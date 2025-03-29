@@ -1,0 +1,19 @@
+[package]
+name = "v-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "V Core is a Rust library for building actor-based systems."
+readme = "../../README.md"
+
+[dependencies]
+serde = { workspace = true, features = ["rc"] }
+
+[lints]
+workspace = true

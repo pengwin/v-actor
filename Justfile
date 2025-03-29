@@ -1,0 +1,56 @@
+# v-actor Justfile
+# Usage: just <recipe>
+
+# Set the default recipe
+default: lint test
+
+# List available recipes
+@list:
+    just --list
+
+# Build the project
+build:
+    cargo build
+
+# Build with release profile
+build-release:
+    cargo build --release
+
+# Run tests
+test:
+    cargo nextest run
+
+# Run tests with coverage using cargo-llvm-cov
+coverage:
+    cargo llvm-cov nextest --all-features --open
+
+# Format code
+fmt:
+    cargo fmt --all
+
+# Check if code is formatted correctly
+fmt-check:
+    cargo fmt --all -- --check
+
+# Run lint
+lint:
+    cargo clippy --all-targets --all-features -- -D warnings
+
+# Run all checks in CI
+ci: fmt-check lint test
+
+# Generate documentation
+docs:
+    cargo doc --no-deps --document-private-items
+
+# Open documentation in browser
+docs-open:
+    cargo doc --no-deps --document-private-items --open
+
+# Watch code and run checks on change (requires cargo-watch)
+watch:
+    cargo watch -x lint -x test -x "lint --all-targets --all-features"
+
+# Clean build artifacts
+clean:
+    cargo clean

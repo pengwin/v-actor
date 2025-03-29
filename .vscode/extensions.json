@@ -1,0 +1,8 @@
+{
+    "recommendations": [
+        "rust-lang.rust-analyzer", // Primary Rust language support
+        "tamasfe.even-better-toml", // TOML file support for Cargo.toml
+        "usernamehw.errorlens", // Inline error display
+        "fill-labs.dependi"
+    ]
+}
