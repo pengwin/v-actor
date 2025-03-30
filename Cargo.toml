@@ -23,8 +23,8 @@ nursery = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 
-
 [workspace.package]
+version = "0.0.1"
 edition = "2024"
 rust-version = "1.85.0"
 authors = ["Ivan Kruchkov <820839+pengwin@users.noreply.github.com>"]
@@ -35,8 +35,11 @@ repository = "https://github.com/pengwin/v-actor"
 
 
 [workspace.dependencies]
-serde = { version = "1.0", features = ["derive"] }
+serde = { version = "1.0" }
 thiserror = "2.0"
+futures = { version = "0.3" }
+
+tokio = { version = "1.44", default-features = false, features = ["rt", "time", "sync"] }
 
 # dev-dependencies
 criterion = "0.5"

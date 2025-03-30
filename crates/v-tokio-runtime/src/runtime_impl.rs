@@ -1,0 +1,26 @@
+use v_core_runtime::Runtime;
+
+use crate::{
+    local_set_executor::TokioLocalSetExecutor, mpsc_channel::TokioMpscChannel,
+    once_cell_async::TokioOnceCellAsync, oneshot_channel::TokioOneshotChannel,
+    thread_executor::TokioThreadExecutor,
+};
+
+/// Tokio runtime implementation of the `v_core_runtime::Runtime` trait.
+pub struct TokioRuntime;
+
+impl Runtime for TokioRuntime {
+    type OneshotChannel<T: Send> = TokioOneshotChannel<T>;
+    type MpscChannel<T: Send> = TokioMpscChannel<T>;
+    type ThreadExecutor = TokioThreadExecutor;
+    type LocalSetExecutor = TokioLocalSetExecutor;
+    type OnceCellAsync<T: Send + Sync + 'static> = TokioOnceCellAsync<T>;
+
+    fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor {
+        TokioThreadExecutor::new(name, stack_size)
+    }
+
+    fn new_local_set_executor() -> Self::LocalSetExecutor {
+        TokioLocalSetExecutor::default()
+    }
+}
