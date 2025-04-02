@@ -1,0 +1,42 @@
+use std::any::Any;
+
+use v_core_runtime::ThreadExecutorError;
+
+use crate::{
+    actor_runner::ActorRunnerError,
+    utils::{PromiseError, unwrap_panic_message},
+};
+
+/// Executor error type.
+#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+pub enum ExecutorError {
+    /// Executor already started.
+    #[error("Executor already started. [{0}]")]
+    AlreadyStarted(&'static str),
+    /// Error starting a thread.
+    #[error("Thread start error: {0}")]
+    ThreadExecutorError(#[from] ThreadExecutorError),
+    /// Callback send error.
+    #[error("Callback send error: {0}")]
+    CallbackSendError(#[from] PromiseError),
+    /// Callback send error.
+    #[error("ExecutorPanic: {0}")]
+    ExecutorPanic(String),
+    /// Callback send error.
+    #[error("Spawner actor execution: {0}")]
+    SpawnerActorError(#[from] ActorRunnerError),
+}
+
+impl From<&Box<dyn Any + Send>> for ExecutorError {
+    fn from(panic_err: &Box<dyn Any + Send>) -> Self {
+        Self::executor_panic_error(panic_err)
+    }
+}
+
+impl ExecutorError {
+    /// Creates a new `ExecutorError` from panic arguments
+    #[must_use]
+    pub fn executor_panic_error(panic_args: &Box<dyn Any + Send>) -> Self {
+        Self::ExecutorPanic(unwrap_panic_message(panic_args))
+    }
+}

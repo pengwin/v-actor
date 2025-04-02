@@ -1,0 +1,22 @@
+use v_core_runtime::MpscSenderError;
+
+use crate::utils::PromiseError;
+
+/// Mailbox sender error
+#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+pub enum MailboxSenderError {
+    /// Underlying sender error
+    #[error("Channel error: {0}")]
+    SenderError(#[from] MpscSenderError),
+    /// Waiting for result promise error
+    #[error("Waiting for result error: {0}")]
+    PromiseError(#[from]PromiseError),
+}
+
+/// Mailbox receiver error
+#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+pub enum MailboxReceiverError {
+    /// Underlying receiver error
+    #[error("Channel error: {0}")]
+    ReceiverError(#[from] MpscSenderError),
+}

@@ -1,0 +1,69 @@
+use std::marker::PhantomData;
+
+use v_core_runtime::Runtime;
+
+use crate::{message::HandleBy, virtual_actor::VirtualActor};
+
+use super::{Actor, LocalActorId};
+
+/// Actor factory
+pub trait ActorFactory<R>: Clone + Send + Sync + 'static
+where
+    R: Runtime,
+    <<Self::Actor as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>:
+        HandleBy<R, Self::Actor>,
+{
+    /// The actor type created by this factory
+    type Actor: Actor<R>;
+    /// Creates an actor instance for the given actor id
+    fn create(&self, id: LocalActorId<R, Self::Actor>) -> impl Future<Output = Self::Actor>;
+}
+
+/// Default actor factory for actors which implement [Default] trait
+pub struct DefaultActorFactory<R, LA>
+where
+    R: Runtime,
+    LA: Actor<R> + Default,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    _a: PhantomData<fn(LA) -> LA>,
+    _r: PhantomData<fn(R) -> R>,
+}
+
+impl<R, LA> Default for DefaultActorFactory<R, LA>
+where
+    R: Runtime,
+    LA: Actor<R> + Default,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    fn default() -> Self {
+        Self {
+            _a: PhantomData,
+            _r: PhantomData,
+        }
+    }
+}
+
+impl<R, LA> Clone for DefaultActorFactory<R, LA>
+where
+    R: Runtime,
+    LA: Actor<R> + Default,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl<R, LA> ActorFactory<R> for DefaultActorFactory<R, LA>
+where
+    R: Runtime,
+    LA: Actor<R> + Default,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    type Actor = LA;
+
+    async fn create(&self, _: LocalActorId<R, Self::Actor>) -> LA {
+        LA::default()
+    }
+}

@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use v_core_runtime::{LocalSetExecutor, LocalSpawner};
+use v_core_runtime::{LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError};
 
 pub struct TokioLocalSetExecutor {
     local_set: tokio::task::LocalSet,
@@ -29,14 +29,41 @@ impl LocalSetExecutor for TokioLocalSetExecutor {
     }
 }
 
+pub struct TokioLocalTaskHandle<T: Send> {
+    task_handle: tokio::task::JoinHandle<T>,
+}
+
+impl<T: Send> TokioLocalTaskHandle<T> {
+    pub const fn new(task_handle: tokio::task::JoinHandle<T>) -> Self {
+        Self { task_handle }
+    }
+}
+
+impl<T: Send> LocalTaskHandle<T> for TokioLocalTaskHandle<T> {
+    fn is_finished(&self) -> bool {
+        self.task_handle.is_finished()
+    }
+
+    async fn join(self) -> Result<T, LocalTaskHandleError> {
+        self.task_handle.await.map_err(|err| match err.try_into_panic(){
+            Ok(panic) => LocalTaskHandleError::Panic(panic),
+            Err(join_err) => LocalTaskHandleError::JoinError(format!("{join_err}")),
+        })
+    }
+}
+
 #[derive(Clone)]
 pub struct TokioLocalSpawner;
 
 impl LocalSpawner for TokioLocalSpawner {
-    fn spawn_local<F>(&self, f: F)
+    fn spawn_local<T, F>(&self, f: F) -> Self::TaskHandle<T>
     where
-        F: Future<Output = ()> + 'static,
+        F: Future<Output = T> + 'static,
+        T: Send + 'static,
     {
-        tokio::task::spawn_local(f);
+        let task_handle = tokio::task::spawn_local(f);
+        TokioLocalTaskHandle::new(task_handle)
     }
+
+    type TaskHandle<T: Send> = TokioLocalTaskHandle<T>;
 }

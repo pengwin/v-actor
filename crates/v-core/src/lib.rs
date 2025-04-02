@@ -6,8 +6,17 @@
 // Allow lints
 #![allow(clippy::module_name_repetitions)]
 
-// Modules
+// Re-exported modules
 pub mod actor;
+pub mod context;
+pub mod executor;
+pub mod mailbox;
+pub mod message;
+pub mod virtual_actor;
+
+// Internal modules
+mod actor_runner;
+mod utils;
 
 // Re-export modules
 
@@ -16,8 +25,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[cfg(test)]
 mod tests {
+
     #[test]
-    fn it_works() {
-        assert_eq!(2 + 2, 4);
+    const fn test_actor() {
+        // TODO: Implement actual actor tests
     }
 }

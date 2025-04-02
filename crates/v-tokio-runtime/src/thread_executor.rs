@@ -17,10 +17,7 @@ impl TokioThreadExecutor {
 }
 
 impl ThreadExecutor for TokioThreadExecutor {
-    fn start<T, S>(
-        self,
-        f: S,
-    ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
+    async fn start<T, S>(self, f: S) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
     where
         T: Send + 'static,
         S: AsyncFnOnce() -> T + 'static + Send,
@@ -31,17 +28,22 @@ impl ThreadExecutor for TokioThreadExecutor {
             builder = builder.stack_size(stack_size);
         }
 
-        builder
+        let res = builder
             .spawn(move || {
+                // create tokio runtime on the current thread
                 let rt = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
-                    .map_err(map_tokio_runtime_error)?;
+                    .map_err(map_tokio_runtime_error)
+                    .map_err(ThreadExecutorError::underlying_error)?;
 
                 let fut = f();
+                // run blocking call with future
                 Ok(rt.block_on(fut))
             })
-            .map_err(|io_error| ThreadExecutorError::thread_start_error(&io_error))
+            .map_err(|io_error| ThreadExecutorError::thread_start_error(&io_error))?;
+
+        Ok(res)
     }
 }
 

@@ -9,9 +9,7 @@ pub struct EmptyMpscSender<T> {
 
 impl<T: Send> Clone for EmptyMpscSender<T> {
     fn clone(&self) -> Self {
-        Self {
-            _t: PhantomData,
-        }
+        Self { _t: PhantomData }
     }
 }
 
@@ -41,12 +39,8 @@ impl<T: Send> MpscChannel<T> for EmptyMpscChannel<T> {
 
     fn channel(_size: usize) -> (Self::Sender, Self::Receiver) {
         (
-            EmptyMpscSender::<T> {
-                _t: PhantomData,
-            },
-            EmptyMpscReceiver::<T> {
-                _t: PhantomData,
-            },
+            EmptyMpscSender::<T> { _t: PhantomData },
+            EmptyMpscReceiver::<T> { _t: PhantomData },
         )
     }
 }

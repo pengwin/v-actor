@@ -1,0 +1,27 @@
+//! This module contains traits for actor message and envelope for a message.
+
+mod envelope;
+mod message_name;
+
+mod handler_trait;
+
+pub use envelope::{Envelope, FromMessage, HandleBy};
+pub use message_name::MessageName;
+
+pub use handler_trait::MessageHandler;
+
+/// Trait for actor message
+pub trait Message: Send  {
+    /// Result type of the message
+    type Result: Send + 'static;
+
+    /// The name of the message
+    fn name() -> MessageName;
+}
+
+impl Message for () {
+    type Result = ();
+    fn name() -> MessageName {
+        ""
+    }
+}

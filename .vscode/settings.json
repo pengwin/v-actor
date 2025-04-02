@@ -3,7 +3,9 @@
         "clippy",
         "mockall",
         "nextest",
+        "Oneshot",
         "serde",
         "thiserror"
-    ]
+    ],
+    "rust-analyzer.check.command": "clippy"
 }

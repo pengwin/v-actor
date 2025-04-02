@@ -1,6 +1,8 @@
 use std::marker::PhantomData;
 
-use crate::{OneshotChannel, OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError};
+use crate::{
+    OneshotChannel, OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError,
+};
 
 pub struct EmptyOneshotSender<T> {
     _t: PhantomData<fn(T) -> T>,
@@ -20,6 +22,10 @@ impl<T: Send> OneshotReceiver<T> for EmptyOneshotReceiver<T> {
     async fn recv(self) -> Result<T, OneshotReceiverError> {
         unimplemented!("EmptyOneshotReceiver::recv")
     }
+    
+    fn try_recv(self) -> Result<Option<T>, OneshotReceiverError> {
+        unimplemented!("EmptyOneshotReceiver::try_recv")
+    }
 }
 
 pub struct EmptyOneshotChannel<T> {
@@ -32,12 +38,8 @@ impl<T: Send> OneshotChannel<T> for EmptyOneshotChannel<T> {
 
     fn channel() -> (Self::Sender, Self::Receiver) {
         (
-            EmptyOneshotSender::<T> {
-                _t: PhantomData,
-            },
-            EmptyOneshotReceiver::<T> {
-                _t: PhantomData,
-            },
+            EmptyOneshotSender::<T> { _t: PhantomData },
+            EmptyOneshotReceiver::<T> { _t: PhantomData },
         )
     }
 }

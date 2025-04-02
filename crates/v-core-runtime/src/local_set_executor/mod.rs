@@ -1,3 +1,11 @@
+mod error;
+mod spawner;
+mod handler;
+
+pub use spawner::LocalSpawner;
+pub use handler::LocalTaskHandle;
+pub use error::LocalTaskHandleError;
+
 /// Abstraction for a local executor that can run futures on the current thread.
 pub trait LocalSetExecutor {
     /// The type of the spawner used to spawn tasks on this executor.
@@ -18,14 +26,4 @@ pub trait LocalSetExecutor {
         S: AsyncFnOnce(Self::Spawner) -> T + 'static;
 }
 
-/// Abstraction for spawner that can spawn tasks on the local executor.
-pub trait LocalSpawner: Send + Sync + Clone {
-    /// Spawns a local task on the `LocalSetExecutor`.
-    ///
-    /// Arguments:
-    ///
-    /// * `f`: The future to be spawned.
-    fn spawn_local<F>(&self, f: F)
-    where
-        F: Future<Output = ()> + 'static;
-}
+

@@ -22,6 +22,7 @@ pedantic = "deny"
 nursery = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
+print_stdout = "deny"
 
 [workspace.package]
 version = "0.0.1"
@@ -37,7 +38,6 @@ repository = "https://github.com/pengwin/v-actor"
 [workspace.dependencies]
 serde = { version = "1.0" }
 thiserror = "2.0"
-futures = { version = "0.3" }
 
 tokio = { version = "1.44", default-features = false, features = ["rt", "time", "sync"] }
 

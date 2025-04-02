@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use v_core_runtime::Runtime;
 
 use crate::{
@@ -22,5 +24,9 @@ impl Runtime for TokioRuntime {
 
     fn new_local_set_executor() -> Self::LocalSetExecutor {
         TokioLocalSetExecutor::default()
+    }
+
+    async fn wait(wait_timeout: Duration) {
+        tokio::time::sleep(wait_timeout).await;
     }
 }

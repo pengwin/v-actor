@@ -1,0 +1,106 @@
+mod inner;
+mod join_handle;
+mod weak;
+
+use std::sync::Arc;
+
+use arc_swap::ArcSwapWeak;
+
+use super::{VirtualActor, errors::MessageSendError};
+use crate::{
+    actor_runner::ActorRunnerError,
+    mailbox::MailboxTx,
+    message::{FromMessage, Message},
+};
+use v_core_runtime::Runtime;
+
+use inner::Inner;
+
+pub use join_handle::ActorTaskJoinHandle;
+pub use weak::WeakActorHandle;
+
+type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
+
+/// Reference to an actor.
+pub struct ActorHandle<R, A>
+where
+    R: Runtime,
+    A: VirtualActor,
+{
+    inner: Arc<Inner<R, A>>,
+}
+
+impl<R, A> ActorHandle<R, A>
+where
+    R: Runtime,
+    A: VirtualActor,
+{
+    /// Creates a new actor handle from the mailbox sender.
+    pub fn new(mailbox_tx: MailboxTx<R, A>, task: ActorTaskJoinHandle<R>) -> Self {
+        Self {
+            inner: Arc::new(Inner::new(mailbox_tx, Some(task))),
+        }
+    }
+
+    /// Creates a new actor handle from the mailbox sender.
+    pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>) -> Self {
+        Self {
+            inner: Arc::new(Inner::new(mailbox_tx, None)),
+        }
+    }
+
+    /// Dispatches an envelope to the actor.
+    ///
+    /// # Errors
+    ///
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    pub async fn dispatch_envelope(
+        &self,
+        envelope: Envelope<R, A>,
+    ) -> Result<(), MessageSendError> {
+        self.inner.dispatch_envelope(envelope).await
+    }
+
+    /// Dispatches a message to the actor.
+    ///
+    /// # Errors
+    ///
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
+    where
+        Envelope<R, A>: FromMessage<R, M>,
+    {
+        self.inner.dispatch(msg).await
+    }
+
+    /// Sends a message to the actor and waits for a response.
+    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
+    where
+        Envelope<R, A>: FromMessage<R, M>,
+    {
+        self.inner.send(msg).await
+    }
+
+    /// Returns weak reference to this actor handle.
+    #[must_use]
+    pub fn downgrade(&self) -> WeakActorHandle<R, A> {
+        let inner = ArcSwapWeak::new(Arc::downgrade(&self.inner));
+        WeakActorHandle::new(inner)
+    }
+
+    /// Returns Some(true) if the actor task is finished
+    #[must_use]
+    pub fn is_finished(&self) -> Option<bool> {
+        self.inner.is_finished()
+    }
+
+    /// Joins actor task and return result
+    #[must_use]
+    pub async fn join_task(self) -> Option<Result<(), ActorRunnerError>> {
+        let inner = Arc::into_inner(self.inner)?;
+        let mut task = inner.take_task()?;
+        task.join().await
+    }
+}

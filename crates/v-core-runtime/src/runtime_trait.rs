@@ -1,3 +1,7 @@
+use std::time::Duration;
+
+use crate::LocalSpawner;
+
 use super::mpsc_channel::MpscChannel;
 use super::oneshot_channel::OneshotChannel;
 use super::{LocalSetExecutor, OnceCellAsync, ThreadExecutor};
@@ -15,17 +19,27 @@ pub trait Runtime: 'static {
     /// The type of the once cell async.
     type OnceCellAsync<T: Send + Sync + 'static>: OnceCellAsync<T>;
 
+    /// Waits for the given duration.
+    fn wait(wait_timeout: Duration) -> impl Future<Output = ()>;
 
     /// Creates a new thread executor with the given name and stack size.
     fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor;
     /// Creates a new local set executor.
     fn new_local_set_executor() -> Self::LocalSetExecutor;
+
+    /// Creates a new oneshot channel.
+    #[must_use]
+    fn new_oneshot<T: Send>() -> (
+        RuntimeOneshotSender<Self, T>,
+        RuntimeOneshotReceiver<Self, T>,
+    ) {
+        Self::OneshotChannel::<T>::channel()
+    }
 }
 
 /// A type alias for the oneshot channel sender of the given runtime.
 pub type RuntimeOneshotSender<R, T> =
     <<R as Runtime>::OneshotChannel<T> as OneshotChannel<T>>::Sender;
-
 
 /// A type alias for the oneshot channel receiver of the given runtime.
 pub type RuntimeOneshotReceiver<R, T> =
@@ -36,3 +50,7 @@ pub type RuntimeMpscSender<R, T> = <<R as Runtime>::MpscChannel<T> as MpscChanne
 
 /// A type alias for the multiple-producer single-consumer channel receiver of the given runtime.
 pub type RuntimeMpscReceiver<R, T> = <<R as Runtime>::MpscChannel<T> as MpscChannel<T>>::Receiver;
+
+/// A type alias for the local task handle type
+pub type RuntimeLocalTaskHandle<R, T> =
+    <<<R as Runtime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<T>;

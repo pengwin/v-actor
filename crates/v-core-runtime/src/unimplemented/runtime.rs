@@ -1,7 +1,7 @@
 use std::{future::Future, marker::PhantomData, thread::JoinHandle};
 
 use crate::{
-    once_cell_async::OnceCellAsync, LocalSetExecutor, LocalSpawner, Runtime, ThreadExecutor, ThreadExecutorError
+    once_cell_async::OnceCellAsync, LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, Runtime, ThreadExecutor, ThreadExecutorError
 };
 
 use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel};
@@ -23,17 +23,19 @@ impl Runtime for UnimplementedRuntime {
     fn new_local_set_executor() -> Self::LocalSetExecutor {
         EmptyLocalSetExecutor
     }
+
+    async fn wait(_: std::time::Duration) {
+        unimplemented!("UnimplementedRuntime::wait")
+    }
 }
 
 pub struct EmptyOnceCellAsync<T: Send> {
     _t: std::marker::PhantomData<fn(T) -> T>,
 }
 
-impl<T: Send + Sync + 'static> Default for EmptyOnceCellAsync<T> {
+impl<T: Send + 'static> Default for EmptyOnceCellAsync<T> {
     fn default() -> Self {
-        Self {
-            _t: PhantomData,
-        }
+        Self { _t: PhantomData }
     }
 }
 
@@ -51,7 +53,7 @@ impl<T: Send + Sync + 'static> OnceCellAsync<T> for EmptyOnceCellAsync<T> {
     }
 
     #[allow(clippy::manual_async_fn)]
-    fn get_or_init<F>(&self, _: F) -> impl Future<Output = &T> 
+    fn get_or_init<F>(&self, _: F) -> impl Future<Output = &T>
     where
         F: AsyncFnOnce() -> T,
     {
@@ -70,12 +72,12 @@ impl<T: Send + Sync + 'static> OnceCellAsync<T> for EmptyOnceCellAsync<T> {
 pub struct EmptyThreadExecutor;
 
 impl ThreadExecutor for EmptyThreadExecutor {
-    fn start<T, S>(self, _: S) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
+    async fn start<T, S>(self, _: S) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
     where
         T: Send + 'static,
         S: AsyncFnOnce() -> T + 'static,
     {
-        unimplemented!("EmptyThreadExecutor::run")
+        unimplemented!("EmptyThreadExecutor::start")
     }
 }
 
@@ -97,10 +99,39 @@ impl LocalSetExecutor for EmptyLocalSetExecutor {
 pub struct EmptyLocalSpawner;
 
 impl LocalSpawner for EmptyLocalSpawner {
-    fn spawn_local<F>(&self, _: F)
+    fn spawn_local<T, F>(&self, _: F) -> Self::TaskHandle<T>
     where
-        F: std::future::Future<Output = ()> + 'static,
+        F: std::future::Future<Output = T> + 'static,
+        T: Send + 'static,
     {
         unimplemented!("EmptyLocalSpawner::spawn_local")
+    }
+
+    type TaskHandle<T: Send> = EmptyTaskHandle<T>;
+}
+
+pub struct EmptyTaskHandle<T: Send> {
+    _t: PhantomData<fn(T) -> T>,
+}
+
+impl<T: Send> EmptyTaskHandle<T> {
+    pub fn new() -> Self {
+        Self { _t: PhantomData }
+    }
+}
+
+impl<T: Send> Default for EmptyTaskHandle<T> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<T: Send> LocalTaskHandle<T> for EmptyTaskHandle<T> {
+    fn is_finished(&self) -> bool {
+        unimplemented!("EmptyTaskHandle::is_finished")
+    }
+
+    async fn join(self) -> Result<T, LocalTaskHandleError> {
+        unimplemented!("EmptyTaskHandle::wait_for_finish")
     }
 }

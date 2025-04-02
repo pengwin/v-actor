@@ -1,3 +1,5 @@
+use std::error::Error;
+
 /// Error type for the thread executor.
 #[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ThreadExecutorError {
@@ -22,5 +24,11 @@ impl ThreadExecutorError {
             kind: io_error.kind().to_string(),
             error: format!("{io_error:?}"),
         }
+    }
+
+    /// Creates a new `ThreadExecutorError` from any error implementing the [`std::error::Error`] trait.
+    #[must_use]
+    pub fn underlying_error<E: Error>(err: E) -> Self {
+        Self::UnderlyingRuntimeError(format!("{err:?}"))
     }
 }

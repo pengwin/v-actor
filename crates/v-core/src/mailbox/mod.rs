@@ -1,0 +1,40 @@
+//! Mailbox module
+//!
+//! This module provides the mailbox implementation for the `v-actor` framework.
+
+mod errors;
+mod mailbox_rx;
+mod mailbox_tx;
+
+use v_core_runtime::{MpscChannel, Runtime, RuntimeMpscReceiver, RuntimeMpscSender};
+
+use crate::virtual_actor::VirtualActor;
+
+pub use mailbox_rx::MailboxRx;
+pub use mailbox_tx::{MailboxSenderError, MailboxTx};
+
+/// Creates a new mailbox for actor.
+///
+/// # Arguments
+///
+/// * `size` - The size of the mailbox.
+///
+/// # Returns
+///
+/// * A tuple containing the mailbox sender and receiver.
+#[must_use]
+pub fn new_mailbox<R, A>(size: usize) -> (MailboxTx<R, A>, MailboxRx<R, A>)
+where
+    R: Runtime,
+    A: VirtualActor,
+{
+    let (sender, receiver) = channel::<R, A::Envelope<R>>(size);
+    (MailboxTx::new(sender), MailboxRx::new(receiver))
+}
+
+fn channel<R: Runtime, T: Send>(
+    size: usize,
+) -> (RuntimeMpscSender<R, T>, RuntimeMpscReceiver<R, T>) {
+    let (sender, receiver) = <R::MpscChannel<T> as MpscChannel<T>>::channel(size);
+    (sender, receiver)
+}

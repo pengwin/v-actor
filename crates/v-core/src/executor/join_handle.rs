@@ -1,0 +1,65 @@
+use std::{marker::PhantomData, thread::JoinHandle, time::Duration};
+
+use v_core_runtime::{Runtime, ThreadExecutorError};
+
+use super::ExecutorError;
+
+type TaskResult = Result<(), ExecutorError>;
+
+type RuntimeJoinHandle = JoinHandle<Result<TaskResult, ThreadExecutorError>>;
+
+/// Wrapper for thread Join handle
+pub struct ExecutorJoinHandle<R: Runtime> {
+    _r: PhantomData<fn(R) -> R>,
+    handle: Option<RuntimeJoinHandle>,
+}
+
+impl<R: Runtime> ExecutorJoinHandle<R> {
+    /// Creates a new `ExecutorJoinHandle`.
+    pub(crate) fn new(join_handle: RuntimeJoinHandle) -> Self {
+        Self {
+            _r: PhantomData,
+            handle: Some(join_handle),
+        }
+    }
+
+    /// Returns true if the executor has finished.
+    #[must_use]
+    pub fn is_finished(&self) -> bool {
+        self.handle.as_ref().is_none_or(JoinHandle::is_finished)
+    }
+
+    /// Wait for the executor to finish.
+    ///
+    /// # Returns
+    ///
+    /// * `None` if timeout exceeded and thread is still running
+    /// * Some(res) if handle was joined
+    pub async fn wait(&mut self, wait_timeout: Duration) -> Option<Result<(), ExecutorError>> {
+        R::wait(wait_timeout).await;
+        if self.is_finished() {
+            self.join()
+        } else {
+            None
+        }
+    }
+
+    /// Joins the executor thread and returns the result of its execution.
+    /// This method will block the current thread until the executor thread has finished.
+    ///
+    /// # Returns
+    ///
+    /// * `None` if handle was joined
+    /// * Some(res) if handle was joined
+    pub fn join(&mut self) -> Option<Result<(), ExecutorError>> {
+        let handle = self.handle.take()?;
+        Some(Self::join_handle(handle))
+    }
+
+    fn join_handle(join_handle: RuntimeJoinHandle) -> Result<(), ExecutorError> {
+        let res = join_handle
+            .join()
+            .map_err(|panic_args| ExecutorError::from(&panic_args))?;
+        res.map_err(ExecutorError::ThreadExecutorError)?
+    }
+}

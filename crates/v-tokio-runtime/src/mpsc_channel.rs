@@ -15,7 +15,10 @@ impl<T: Send> Clone for TokioMpscSender<T> {
 
 impl<T: Send> MpscSender<T> for TokioMpscSender<T> {
     async fn send(&self, value: T) -> Result<(), MpscSenderError> {
-        self.tx.send(value).await.map_err(|e| MpscSenderError::ChannelError(format!("{e}")))
+        self.tx
+            .send(value)
+            .await
+            .map_err(|e| MpscSenderError::ChannelError(format!("{e}")))
     }
 }
 

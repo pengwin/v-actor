@@ -1,13 +1,11 @@
-use std::sync::Arc;
+use std::{fmt::Debug, hash::Hash, sync::Arc};
 
 use serde::{Serialize, de::DeserializeOwned};
 
-/// A trait that represents the ID of an actor.
-pub trait ActorId:
-    Clone + std::fmt::Debug + std::hash::Hash + Eq + Send + Sync + Serialize + DeserializeOwned
-{
-}
+/// A trait that represents the Id of an actor.
+pub trait ActorId: Clone + Debug + Hash + Eq + Send + Sync + Serialize + DeserializeOwned {}
 
+// Implementation for primitive types
 impl ActorId for () {}
 
 impl ActorId for String {}

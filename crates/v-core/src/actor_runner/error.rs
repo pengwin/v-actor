@@ -1,0 +1,34 @@
+use std::any::Any;
+
+use crate::utils::{unwrap_panic_message, PromiseError};
+
+/// [`Actor`] execution error
+#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+pub enum ActorRunnerError {
+    #[error("Actor already started. [{0}]")]
+    AlreadyStarted(String),
+    #[error("Unable to resolve mailbox promise. [{0}]")]
+    MailboxPromiseResolve(PromiseError),
+    #[error("Unable to send message response. [{0}]")]
+    MessageRespondError(PromiseError),
+    /// Actor Panic
+    #[error("ActorPanic: {0}")]
+    ActorPanic(String),
+    /// Actor task join error
+    #[error("ActorTaskJoinError: {0}")]
+    ActorTaskJoinError(String),
+}
+
+impl From<&Box<dyn Any + Send>> for ActorRunnerError {
+    fn from(panic_err: &Box<dyn Any + Send>) -> Self {
+        Self::executor_panic_error(panic_err)
+    }
+}
+
+impl ActorRunnerError {
+    /// Creates a new `ExecutorError` from panic arguments
+    #[must_use]
+    pub fn executor_panic_error(panic_args: &Box<dyn Any + Send>) -> Self {
+        Self::ActorPanic(unwrap_panic_message(panic_args))
+    }
+}

@@ -2,7 +2,6 @@ mod errors;
 
 pub use errors::MpscSenderError;
 
-
 /// Multiple-producer, single-consumer channel sender trait.
 pub trait MpscSender<T: Send>: Clone + Send + Sync {
     /// Sends a data to the channel.
@@ -12,9 +11,9 @@ pub trait MpscSender<T: Send>: Clone + Send + Sync {
 /// Multiple-producer, single-consumer channel receiver trait.
 pub trait MpscReceiver<T: Send>: Send {
     /// Receives a data from the channel.
-    /// 
+    ///
     /// # Returns
-    /// 
+    ///
     /// Returns `None` if the channel is closed.
     fn recv(&mut self) -> impl Future<Output = Option<T>> + Send;
 }
