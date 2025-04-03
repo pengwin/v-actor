@@ -34,7 +34,7 @@ where
 {
     type Actor = ActorSpawner<R>;
 
-    async fn create(&self, (): ActorId<R, Self::Actor>) -> Self::Actor {
-        ActorSpawner::new(&self.spawner)
+    async fn create(&self, id: ActorId<R, Self::Actor>) -> Self::Actor {
+        ActorSpawner::new(&id, &self.spawner)
     }
 }

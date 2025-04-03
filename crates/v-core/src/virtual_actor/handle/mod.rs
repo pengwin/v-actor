@@ -36,7 +36,7 @@ where
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.
-    pub fn new(mailbox_tx: MailboxTx<R, A>, task: ActorTaskJoinHandle<R>) -> Self {
+    pub(crate) fn new(mailbox_tx: MailboxTx<R, A>, task: ActorTaskJoinHandle<R>) -> Self {
         Self {
             inner: Arc::new(Inner::new(mailbox_tx, Some(task))),
         }
@@ -99,7 +99,7 @@ where
     /// Joins actor task and return result
     #[must_use]
     pub async fn join_task(self) -> Option<Result<(), ActorRunnerError>> {
-        let inner = Arc::into_inner(self.inner)?;
+        let mut inner = Arc::into_inner(self.inner)?;
         let mut task = inner.take_task()?;
         task.join().await
     }

@@ -45,10 +45,12 @@ impl<T: Send> LocalTaskHandle<T> for TokioLocalTaskHandle<T> {
     }
 
     async fn join(self) -> Result<T, LocalTaskHandleError> {
-        self.task_handle.await.map_err(|err| match err.try_into_panic(){
-            Ok(panic) => LocalTaskHandleError::Panic(panic),
-            Err(join_err) => LocalTaskHandleError::JoinError(format!("{join_err}")),
-        })
+        self.task_handle
+            .await
+            .map_err(|err| match err.try_into_panic() {
+                Ok(panic) => LocalTaskHandleError::Panic(panic),
+                Err(join_err) => LocalTaskHandleError::JoinError(format!("{join_err}")),
+            })
     }
 }
 

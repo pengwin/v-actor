@@ -1,0 +1,73 @@
+use std::{collections::HashMap, marker::PhantomData};
+
+use v_core_runtime::Runtime;
+
+use crate::{
+    actor::{Actor, ActorEnvelope, ActorId, ActorVirtualRef, DefaultActorFactory},
+    actor_runner::{ActorBundlerFactory, ActorRunnerParameters},
+    executor::ExecutorHandle,
+    message::HandleBy,
+    virtual_actor::{ActorName, VirtualActor},
+};
+
+use super::{VirtualActorRegistry, actor_activator::ActorActivator, any_activator::AnyActivator};
+
+/// A builder for [`VirtualActorRegistry`].
+pub struct RegistryBuilder<R: Runtime> {
+    _r: PhantomData<fn(R) -> R>,
+    actors: HashMap<ActorName, AnyActivator>,
+}
+
+impl<R: Runtime> Default for RegistryBuilder<R> {
+    fn default() -> Self {
+        Self {
+            _r: PhantomData,
+            actors: HashMap::<ActorName, AnyActivator>::default(),
+        }
+    }
+}
+
+impl<R: Runtime> RegistryBuilder<R> {
+    /// Registers an actor which has [`DefaultActorFactory`] as its factory.
+    #[must_use]
+    pub fn register<LA>(self, executor: &ExecutorHandle<R>) -> Self
+    where
+        LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
+        ActorId<R, LA>: Default,
+        ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    {
+        self.register_with_parameters::<LA>(executor, ActorRunnerParameters::default())
+    }
+
+    /// Registers an actor with a custom factory.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the actor is already registered.
+    #[must_use]
+    pub fn register_with_parameters<LA>(
+        mut self,
+        executor: &ExecutorHandle<R>,
+        params: ActorRunnerParameters<R, LA>,
+    ) -> Self
+    where
+        LA: Actor<R>,
+        ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    {
+        let actor_name = ActorVirtualRef::<R, LA>::name();
+        let packager = ActorBundlerFactory::<R, LA>::new(params);
+        let activator = ActorActivator::<R, ActorVirtualRef<R, LA>>::new(executor, packager);
+        assert!(
+            !self.actors.contains_key(&actor_name),
+            "Actor {actor_name} already registered"
+        );
+        self.actors.insert(actor_name, AnyActivator::new(activator));
+        self
+    }
+
+    /// Finalizes the builder and returns a [`VirtualActorRegistry`].
+    #[must_use]
+    pub fn build(self) -> VirtualActorRegistry<R> {
+        VirtualActorRegistry::new(self.actors)
+    }
+}

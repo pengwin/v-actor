@@ -19,6 +19,8 @@ pub trait FromMessage<R: Runtime, M: Message>: Envelope<R> {
     /// # Returns
     ///
     /// * A new envelope.
-    fn from_message(message: M, promise_resolver: Option<PromiseResolver<R, <M as Message>::Result>>)
-    -> Self;
+    fn from_message(
+        message: M,
+        promise_resolver: Option<PromiseResolver<R, <M as Message>::Result>>,
+    ) -> Self;
 }

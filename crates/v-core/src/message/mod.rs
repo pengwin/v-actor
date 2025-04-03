@@ -11,7 +11,7 @@ pub use message_name::MessageName;
 pub use handler_trait::MessageHandler;
 
 /// Trait for actor message
-pub trait Message: Send  {
+pub trait Message: Send {
     /// Result type of the message
     type Result: Send + 'static;
 

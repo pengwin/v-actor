@@ -1,21 +1,22 @@
 use v_core_runtime::Runtime;
 
 use crate::{
-    actor::{Actor, ActorVirtualRef, LocalActorEnvelope, LocalActorFactoryType, ActorId},
+    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, ActorVirtualRef},
     actor_runner::{
-        bundle::{VirtualActorBundle, VirtualActorBundleFactory}, runner_impl::ActorRunner, ActorRunnerParameters
+        ActorRunnerParameters,
+        bundle::{VirtualActorBundle, VirtualActorBundleFactory},
+        runner_impl::ActorRunner,
     },
     message::HandleBy,
 };
-
 
 pub struct ActorBundlerFactory<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    factory: LocalActorFactoryType<R, LA>,
+    factory: ActorFactoryType<R, LA>,
     mailbox_size: usize,
 }
 
@@ -23,7 +24,7 @@ impl<R, LA> ActorBundlerFactory<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     pub fn new(params: ActorRunnerParameters<R, LA>) -> Self {
         Self {
@@ -42,7 +43,7 @@ impl<R, LA> VirtualActorBundleFactory<R, ActorVirtualRef<R, LA>> for ActorBundle
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     fn create(&self, id: ActorId<R, LA>) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
         self.package_inner(id)

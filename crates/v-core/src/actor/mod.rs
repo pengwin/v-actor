@@ -6,6 +6,7 @@ mod actor_factory;
 mod actor_trait;
 mod actor_with_id_trait;
 mod address;
+mod error;
 mod types;
 
 pub use actor_factory::*;

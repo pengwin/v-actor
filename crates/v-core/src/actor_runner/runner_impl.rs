@@ -3,8 +3,8 @@ use v_core_runtime::Runtime;
 
 use crate::{
     actor::{
-        Actor, ActorFactory, ActorMailboxTx, ActorVirtualRef, LocalActorEnvelope,
-        LocalActorFactoryType, ActorId,
+        Actor, ActorEnvelope, ActorFactory, ActorFactoryType, ActorId, ActorMailboxTx,
+        ActorVirtualRef,
     },
     actor_runner::runner_trait::VirtualActorRunner,
     mailbox::new_mailbox,
@@ -18,7 +18,7 @@ pub struct ActorRunner<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     inner: Option<Inner<R, LA>>,
 }
@@ -27,12 +27,12 @@ impl<R, LA> ActorRunner<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     pub fn new(
         id: ActorId<R, LA>,
         mailbox_size: usize,
-        factory: &LocalActorFactoryType<R, LA>,
+        factory: &ActorFactoryType<R, LA>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
         let (promise, inner) = Inner::new(id, mailbox_size, factory);
         (promise, Self { inner: Some(inner) })
@@ -57,7 +57,7 @@ impl<R, LA> VirtualActorRunner<R> for ActorRunner<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     fn run(&mut self) -> BoxedLocal<Result<(), ActorRunnerError>> {
         self.run_inner()
@@ -68,24 +68,24 @@ struct Inner<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     id: ActorId<R, LA>,
     mailbox_size: usize,
     mbox_promise_resolver: PromiseResolver<R, ActorMailboxTx<R, LA>>,
-    factory: LocalActorFactoryType<R, LA>,
+    factory: ActorFactoryType<R, LA>,
 }
 
 impl<R, LA> Inner<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     pub fn new(
         id: ActorId<R, LA>,
         mailbox_size: usize,
-        factory: &LocalActorFactoryType<R, LA>,
+        factory: &ActorFactoryType<R, LA>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
         let (mbox_promise_resolver, mbox_promise) = Promise::<R, ActorMailboxTx<R, LA>>::new();
 
@@ -105,14 +105,13 @@ where
     }
 
     async fn run_inner(self) -> Result<(), ActorRunnerError> {
-        let mut local_actor = self.factory.create(self.id).await;
+        let mut local_actor = self.factory.create(self.id.clone()).await;
 
         let (mbox_tx, mut mbox_rx) = new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size);
 
         self.mbox_promise_resolver
             .resolve(mbox_tx)
             .map_err(ActorRunnerError::MailboxPromiseResolve)?;
-
         while let Some(envelope) = mbox_rx.recv().await {
             let handle_res = envelope.handle_by(&mut local_actor).await;
             if let Err(err) = handle_res {

@@ -1,9 +1,9 @@
 mod actor;
 mod actor_factory;
 mod envelope;
+mod messages;
 mod types;
 mod virtual_actor;
-mod messages;
 
 use actor::ActorSpawner;
 use v_core_runtime::Runtime;
@@ -23,11 +23,12 @@ use super::{
 
 /// Creates a bundle for [`ActorSpawner`] actor.
 pub fn new_actor_spawner_bundle<R: Runtime>(
+    executor_name: &str,
     spawner: &Spawner<R>,
     actors_queue_length: usize,
 ) -> VirtualActorBundle<R, VirtualActorSpawner> {
     let factory = ActorSpawnerFactory::<R>::new(spawner);
     let params = ActorRunnerParameters::new(actors_queue_length, factory);
     let packager = ActorBundlerFactory::<R, ActorSpawner<R>>::new(params);
-    packager.create(())
+    packager.create(executor_name.to_string())
 }

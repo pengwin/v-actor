@@ -8,7 +8,7 @@ use super::envelope::ActorSpawnerEnvelope;
 pub struct VirtualActorSpawner;
 
 impl VirtualActor for VirtualActorSpawner {
-    type Id = ();
+    type Id = String;
 
     fn name() -> ActorName {
         stringify!(ActorSpawner)

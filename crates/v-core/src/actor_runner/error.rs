@@ -1,6 +1,6 @@
 use std::any::Any;
 
-use crate::utils::{unwrap_panic_message, PromiseError};
+use crate::utils::{PromiseError, unwrap_panic_message};
 
 /// [`Actor`] execution error
 #[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]

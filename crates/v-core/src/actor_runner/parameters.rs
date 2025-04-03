@@ -1,7 +1,7 @@
 use v_core_runtime::Runtime;
 
 use crate::{
-    actor::{Actor, DefaultActorFactory, LocalActorEnvelope, LocalActorFactoryType, ActorId},
+    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, DefaultActorFactory},
     message::HandleBy,
 };
 
@@ -10,22 +10,22 @@ pub struct ActorRunnerParameters<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     /// The desired size of the mailbox for the actor.
     pub mailbox_size: usize,
     /// The factory used to create the actor.
-    pub factory: LocalActorFactoryType<R, LA>,
+    pub factory: ActorFactoryType<R, LA>,
 }
 
 impl<R, LA> ActorRunnerParameters<R, LA>
 where
     R: Runtime,
     LA: Actor<R>,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     /// Creates a new `ActorRunnerParameters` with the specified parameters.
-    pub const fn new(mailbox_size: usize, factory: LocalActorFactoryType<R, LA>) -> Self {
+    pub const fn new(mailbox_size: usize, factory: ActorFactoryType<R, LA>) -> Self {
         Self {
             mailbox_size,
             factory,
@@ -38,7 +38,7 @@ where
     R: Runtime,
     LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
     ActorId<R, LA>: Default,
-    LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     fn default() -> Self {
         Self {

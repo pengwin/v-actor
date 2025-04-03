@@ -1,0 +1,73 @@
+use std::sync::Arc;
+
+use dashmap::DashMap;
+use v_core_runtime::{OnceCellAsync, Runtime};
+
+use crate::virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle};
+
+use super::ActorActivationError;
+
+#[allow(type_alias_bounds)]
+type ArcCell<R: Runtime, T> = Arc<R::OnceCellAsync<T>>;
+
+#[allow(type_alias_bounds)]
+type ArcCellHandler<R: Runtime, A> = ArcCell<R, ActorHandle<R, A>>;
+
+pub struct ActorRegistry<R, A>
+where
+    R: Runtime,
+    A: VirtualActor,
+{
+    actors: DashMap<A::Id, ArcCellHandler<R, A>>,
+}
+
+impl<R, A> ActorRegistry<R, A>
+where
+    R: Runtime,
+    A: VirtualActor,
+{
+    pub fn new() -> Self {
+        Self {
+            actors: DashMap::new(),
+        }
+    }
+
+    pub async fn get_or_init<F>(
+        &self,
+        id: A::Id,
+        activator: F,
+    ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
+    where
+        F: AsyncFnOnce(A::Id) -> Result<ActorHandle<R, A>, ActorActivationError> + Send,
+    {
+        let result = self.get(&id);
+        if let Some(handle) = result {
+            return Ok(handle);
+        }
+        let cell = self.get_or_create_cell(&id);
+        let handle = cell
+            .get_or_try_init(async move || activator(id).await)
+            .await?;
+        let res = handle.downgrade();
+        Ok(res)
+    }
+
+    fn get_or_create_cell(&self, id: &A::Id) -> ArcCellHandler<R, A> {
+        let cell = self.actors.entry(id.clone()).or_default();
+        cell.clone()
+    }
+
+    #[allow(clippy::significant_drop_tightening)]
+    fn get(&self, id: &A::Id) -> Option<WeakActorHandle<R, A>> {
+        self.actors
+            .get(id)
+            .map(|lock| lock.get().map(ActorHandle::downgrade))?
+    }
+
+    pub fn _remove(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
+        let (_, arc) = self.actors.remove(id)?;
+        let mut cell = Arc::<_>::into_inner(arc)?;
+        let handle = cell.take()?;
+        Some(handle)
+    }
+}

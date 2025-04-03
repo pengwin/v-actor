@@ -2,8 +2,11 @@ use v_core_runtime::Runtime;
 
 use crate::{
     message::{FromMessage, Message},
-    virtual_actor::{ActorHandle, MessageSendError, VirtualActor, WeakActorHandle}, //registry::ActorRegistry,
+    registry::VirtualActorRegistry,
+    virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle},
 };
+
+use super::error::MessageSendError;
 
 type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
 
@@ -22,12 +25,13 @@ where
     A: VirtualActor,
 {
     /// Creates a new actor address.
-    pub const fn new(
-        /*registry: &ActorRegistry<R>,*/ id: A::Id,
+    pub fn new(
+        registry: &VirtualActorRegistry<R>,
+        id: A::Id,
         weak_handle: WeakActorHandle<R, A>,
     ) -> Self {
         Self {
-            inner: Inner::new(/*registry,*/ id, weak_handle),
+            inner: Inner::new(registry, id, weak_handle),
         }
     }
 
@@ -76,7 +80,7 @@ where
     R: Runtime,
     A: VirtualActor,
 {
-    //registry: ActorRegistry<R>,
+    registry: VirtualActorRegistry<R>,
     id: A::Id,
     weak_handle: WeakActorHandle<R, A>,
 }
@@ -86,12 +90,13 @@ where
     R: Runtime,
     A: VirtualActor,
 {
-    pub const fn new(
-        /*registry: &ActorRegistry<R>,*/ id: A::Id,
+    pub fn new(
+        registry: &VirtualActorRegistry<R>,
+        id: A::Id,
         weak_handle: WeakActorHandle<R, A>,
     ) -> Self {
         Self {
-            //registry: registry.clone(),
+            registry: registry.clone(),
             id,
             weak_handle,
         }
@@ -101,35 +106,41 @@ where
         &self,
         envelope: Envelope<R, A>,
     ) -> Result<(), MessageSendError> {
-        let handle = self.handle().await;
-        handle.dispatch_envelope(envelope).await
+        let handle = self.handle().await?;
+        handle.dispatch_envelope(envelope).await?;
+
+        Ok(())
     }
 
     pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        let handle = self.handle().await;
-        handle.dispatch(msg).await
+        let handle = self.handle().await?;
+        handle.dispatch(msg).await?;
+        Ok(())
     }
 
     pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        let handle = self.handle().await;
-        handle.send(msg).await
+        let handle = self.handle().await?;
+        let res = handle.send(msg).await?;
+        Ok(res)
     }
 
-    async fn handle(&self) -> ActorHandle<R, A> {
-        /*if let Some(handle) = self.weak_handle.upgrade() {
-            handle
+    async fn handle(&self) -> Result<ActorHandle<R, A>, MessageSendError> {
+        if let Some(handle) = self.weak_handle.upgrade() {
+            Ok(handle)
         } else {
-            let new_weak = self.registry.get::<A>(self.id.clone()).await;
-            let handle = new_weak.upgrade().unwrap();
+            // actor handle is dropped, need to re-create it
+            let new_weak = self.registry.get::<A>(self.id.clone()).await?;
+            let handle = new_weak
+                .upgrade()
+                .ok_or(MessageSendError::ActorHandleDropped)?;
             let _old_weak = self.weak_handle.swap(new_weak);
-            handle
-        }*/
-        unimplemented!("Handle actor registry");
+            Ok(handle)
+        }
     }
 }

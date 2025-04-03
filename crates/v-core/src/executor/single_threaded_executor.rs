@@ -10,6 +10,7 @@ use super::{
 
 /// A single-threaded executor for running virtual actors.
 pub struct SingleThreadedExecutor<R: Runtime> {
+    executor_name: String,
     thread_executor: Option<R::ThreadExecutor>,
     start_queue_limit: usize,
 }
@@ -25,6 +26,7 @@ impl<R: Runtime> SingleThreadedExecutor<R> {
     #[must_use]
     pub fn new(name: &str, stack_size: Option<usize>, start_queue_limit: usize) -> Self {
         Self {
+            executor_name: name.to_string(),
             thread_executor: Some(R::new_thread_executor(name, stack_size)),
             start_queue_limit,
         }
@@ -32,9 +34,7 @@ impl<R: Runtime> SingleThreadedExecutor<R> {
 }
 
 impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
-    async fn start(
-        &mut self,
-    ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
+    async fn start(&mut self) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let thread_executor = self
             .thread_executor
             .take()
@@ -43,6 +43,8 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
         // promise of promise, because we need to wait for thread to start and then actor task to start
         let (promise_resolver, promise) = Promise::<R, SpawnerMailboxPromise<R>>::new();
 
+        let executor_name = self.executor_name.clone();
+
         let start_queue_limit = self.start_queue_limit;
         let join_handle = thread_executor
             .start(move || async move {
@@ -50,8 +52,11 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
                 // start local set executor on the executor's thread
                 lt_executor
                     .run(async move |spawner| {
-                        let mut spawner_bundle =
-                            new_actor_spawner_bundle::<R>(&spawner, start_queue_limit);
+                        let mut spawner_bundle = new_actor_spawner_bundle::<R>(
+                            &executor_name,
+                            &spawner,
+                            start_queue_limit,
+                        );
 
                         // return mailbox callback to the caller
                         promise_resolver.resolve(spawner_bundle.mailbox_promise)?;
@@ -70,14 +75,13 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
         // Wait for the executor to finish for half a second to ensure that it's started without errors
         // and ready to receive messages.
         let wait_res = join_handle.wait(Duration::from_millis(500)).await;
+        if let Some(Err(executor_error)) = wait_res {
+            return Err(executor_error);
+        }
 
         // wait for both executor thread and task to start
         let spawner_mailbox = promise.wait().await?.wait().await?;
         let spawner_handle = ActorHandle::without_task(spawner_mailbox);
-
-        if let Some(Err(executor_error)) = wait_res {
-            return Err(executor_error);
-        }
 
         let handle = ExecutorHandle::new(spawner_handle);
 
@@ -87,13 +91,11 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
 
 #[cfg(test)]
 mod tests {
-
     use std::collections::HashSet;
 
     use v_core_runtime::Runtime;
 
     use crate::actor::{Actor, ActorFactory, ActorWithId};
-    use crate::actor_runner::VirtualActorBundleFactory;
     use crate::executor::Executor;
     use crate::executor::single_threaded_executor::SingleThreadedExecutor;
     use crate::message::{Envelope, HandleBy};
@@ -106,7 +108,7 @@ mod tests {
         fn message_name(&self) -> crate::message::MessageName {
             "TestMessage"
         }
-    
+
         fn supported_messages() -> std::collections::HashSet<crate::message::MessageName> {
             let mut res = HashSet::new();
             res.insert("TestMessage");
@@ -124,11 +126,11 @@ mod tests {
 
     impl VirtualActor for TestVirtualActor {
         type Id = u8;
-    
+
         fn name() -> crate::virtual_actor::ActorName {
             stringify!(TestVirtualActor)
         }
-    
+
         type Envelope<R: Runtime> = TestEnvelope;
     }
 
@@ -144,9 +146,9 @@ mod tests {
 
     impl<R: Runtime> Actor<R> for TestActor {
         type VirtualActor = TestVirtualActor;
-    
+
         type Factory = TestActorFactory;
-    
+
         fn name() -> crate::virtual_actor::ActorName {
             stringify!(TestActor)
         }
@@ -157,14 +159,11 @@ mod tests {
 
     impl<R: Runtime> ActorFactory<R> for TestActorFactory {
         type Actor = TestActor;
-    
+
         async fn create(&self, id: crate::actor::ActorId<R, Self::Actor>) -> Self::Actor {
             TestActor { id }
         }
     }
-
-
-
 
     #[tokio::test]
     #[allow(clippy::expect_used)]
@@ -175,9 +174,10 @@ mod tests {
 
         assert!(!join_handle.is_finished());
 
-        join_handle.join()
-        .expect("Failed to join executor")
-        .expect("Executor finished with error");
+        join_handle
+            .join()
+            .expect("Failed to join executor")
+            .expect("Executor finished with error");
 
         assert!(join_handle.is_finished());
     }

@@ -3,9 +3,7 @@ mod weak;
 
 use std::time::Duration;
 
-use errors::ActorSpawnError;
 use v_core_runtime::Runtime;
-use weak::WeakExecutorHandler;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
@@ -13,6 +11,10 @@ use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor
 use crate::virtual_actor::{ActorHandle, ActorTaskJoinHandle};
 
 type SpawnerHandle<R> = ActorHandle<R, VirtualActorSpawner>;
+
+/// Export
+pub use errors::ActorSpawnError;
+pub use weak::WeakExecutorHandle;
 
 /// Handler for [`Executor`]
 pub struct ExecutorHandle<R: Runtime> {
@@ -39,7 +41,10 @@ where
         P: VirtualActorBundleFactory<R, A>,
     {
         let bundle = bundle_factory.create(id);
-        let spawn_message = SpawnActorMessage::<R>::new(bundle.runner);
+        let runner = bundle.runner;
+        let mailbox_promise = bundle.mailbox_promise;
+
+        let spawn_message = SpawnActorMessage::<R>::new(runner);
         let task_handle = self.spawner_handle.send(spawn_message).await?;
         let mut actor_task = ActorTaskJoinHandle::new(task_handle);
 
@@ -47,18 +52,17 @@ where
             if let Err(err) = res {
                 return Err(ActorSpawnError::ActorFinishedWithError(err));
             }
-        } else {
             return Err(ActorSpawnError::ActorFinishedWithoutError);
         }
 
-        let mailbox = bundle.mailbox_promise.wait().await?;
+        let mailbox = mailbox_promise.wait().await?;
 
         Ok(ActorHandle::new(mailbox, actor_task))
     }
 
     /// Returns a [`WeakExecutorHandler`] for this [`ExecutorHandler`].
     #[must_use]
-    pub fn downgrade(&self) -> WeakExecutorHandler<R> {
-        WeakExecutorHandler::new(self.spawner_handle.downgrade())
+    pub fn downgrade(&self) -> WeakExecutorHandle<R> {
+        WeakExecutorHandle::new(self.spawner_handle.downgrade())
     }
 }

@@ -4,11 +4,12 @@ use crate::{actor_runner::VirtualActorSpawner, virtual_actor::WeakActorHandle};
 
 use super::ExecutorHandle;
 
-pub struct WeakExecutorHandler<R: Runtime> {
+/// Weak reference to an [`ExecutorHandle`].
+pub struct WeakExecutorHandle<R: Runtime> {
     inner: WeakActorHandle<R, VirtualActorSpawner>,
 }
 
-impl<R> Clone for WeakExecutorHandler<R>
+impl<R> Clone for WeakExecutorHandle<R>
 where
     R: Runtime,
 {
@@ -19,17 +20,17 @@ where
     }
 }
 
-impl<R> WeakExecutorHandler<R>
+impl<R> WeakExecutorHandle<R>
 where
     R: Runtime,
 {
+    /// Creates a new weak executor handle.
     pub const fn new(inner: WeakActorHandle<R, VirtualActorSpawner>) -> Self {
         Self { inner }
     }
 
+    /// Upgrades the weak reference to a strong reference.
     pub fn upgrade(&self) -> Option<ExecutorHandle<R>> {
-        self.inner
-            .upgrade()
-            .map(|inner| ExecutorHandle::new(inner))
+        self.inner.upgrade().map(|inner| ExecutorHandle::new(inner))
     }
 }

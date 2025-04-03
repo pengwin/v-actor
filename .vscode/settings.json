@@ -1,6 +1,7 @@
 {
     "cSpell.words": [
         "clippy",
+        "dashmap",
         "mockall",
         "nextest",
         "Oneshot",

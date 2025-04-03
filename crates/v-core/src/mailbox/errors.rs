@@ -10,7 +10,7 @@ pub enum MailboxSenderError {
     SenderError(#[from] MpscSenderError),
     /// Waiting for result promise error
     #[error("Waiting for result error: {0}")]
-    PromiseError(#[from]PromiseError),
+    PromiseError(#[from] PromiseError),
 }
 
 /// Mailbox receiver error

@@ -1,7 +1,8 @@
 use std::{future::Future, marker::PhantomData, thread::JoinHandle};
 
 use crate::{
-    once_cell_async::OnceCellAsync, LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, Runtime, ThreadExecutor, ThreadExecutorError
+    LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, Runtime, ThreadExecutor,
+    ThreadExecutorError, once_cell_async::OnceCellAsync,
 };
 
 use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel};
@@ -72,7 +73,10 @@ impl<T: Send + Sync + 'static> OnceCellAsync<T> for EmptyOnceCellAsync<T> {
 pub struct EmptyThreadExecutor;
 
 impl ThreadExecutor for EmptyThreadExecutor {
-    async fn start<T, S>(self, _: S) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
+    async fn start<T, S>(
+        self,
+        _: S,
+    ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
     where
         T: Send + 'static,
         S: AsyncFnOnce() -> T + 'static,

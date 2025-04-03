@@ -22,7 +22,7 @@ impl<T: Send> OneshotReceiver<T> for EmptyOneshotReceiver<T> {
     async fn recv(self) -> Result<T, OneshotReceiverError> {
         unimplemented!("EmptyOneshotReceiver::recv")
     }
-    
+
     fn try_recv(self) -> Result<Option<T>, OneshotReceiverError> {
         unimplemented!("EmptyOneshotReceiver::try_recv")
     }

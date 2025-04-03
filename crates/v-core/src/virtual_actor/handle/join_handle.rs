@@ -26,7 +26,9 @@ impl<R: Runtime> ActorTaskJoinHandle<R> {
     /// Returns true if the executor has finished.
     #[must_use]
     pub fn is_finished(&self) -> bool {
-        self.handle.as_ref().is_none_or(LocalTaskHandle::is_finished)
+        self.handle
+            .as_ref()
+            .is_none_or(LocalTaskHandle::is_finished)
     }
 
     /// Wait for the executor to finish.

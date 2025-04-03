@@ -1,7 +1,10 @@
 use v_core_runtime::Runtime;
 
 use crate::{
-    mailbox::MailboxTx, message::{FromMessage, Message}, utils::Promise, virtual_actor::{MessageSendError, VirtualActor}
+    mailbox::MailboxTx,
+    message::{FromMessage, Message},
+    utils::Promise,
+    virtual_actor::{MessageSendError, VirtualActor},
 };
 
 use super::{ActorTaskJoinHandle, Envelope};
@@ -55,7 +58,7 @@ where
         self.task.as_ref().map(ActorTaskJoinHandle::is_finished)
     }
 
-    pub fn take_task(self) -> Option<ActorTaskJoinHandle<R>> {
-        self.task
+    pub fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {
+        self.task.take()
     }
 }

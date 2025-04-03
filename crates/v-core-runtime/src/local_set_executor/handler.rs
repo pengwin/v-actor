@@ -6,5 +6,5 @@ pub trait LocalTaskHandle<T>: Send + Sync {
     fn is_finished(&self) -> bool;
 
     /// Joins the task and returns the result.
-    fn join(self) -> impl Future<Output = Result<T, LocalTaskHandleError>>;
+    fn join(self) -> impl Future<Output = Result<T, LocalTaskHandleError>> + Send;
 }

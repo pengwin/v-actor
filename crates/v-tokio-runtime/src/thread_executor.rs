@@ -17,7 +17,10 @@ impl TokioThreadExecutor {
 }
 
 impl ThreadExecutor for TokioThreadExecutor {
-    async fn start<T, S>(self, f: S) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
+    async fn start<T, S>(
+        self,
+        f: S,
+    ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
     where
         T: Send + 'static,
         S: AsyncFnOnce() -> T + 'static + Send,

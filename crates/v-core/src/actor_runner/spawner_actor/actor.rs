@@ -1,6 +1,10 @@
 use v_core_runtime::{LocalSpawner, Runtime};
 
-use crate::{actor::Actor, message::MessageHandler, virtual_actor::ActorName};
+use crate::{
+    actor::{Actor, ActorWithId},
+    message::MessageHandler,
+    virtual_actor::ActorName,
+};
 
 use super::{
     actor_factory::ActorSpawnerFactory, messages::SpawnActorMessage, types::Spawner,
@@ -8,6 +12,7 @@ use super::{
 };
 
 pub struct ActorSpawner<R: Runtime> {
+    executor_name: String,
     spawner: Spawner<R>,
 }
 
@@ -19,7 +24,16 @@ where
     type Factory = ActorSpawnerFactory<R>;
 
     fn name() -> ActorName {
-        stringify!(LocalActorSpawner)
+        stringify!(ActorSpawner)
+    }
+}
+
+impl<R> ActorWithId<R, String> for ActorSpawner<R>
+where
+    R: Runtime,
+{
+    fn id(&self) -> &String {
+        &self.executor_name
     }
 }
 
@@ -27,8 +41,9 @@ impl<R> ActorSpawner<R>
 where
     R: Runtime,
 {
-    pub(super) fn new(spawner: &Spawner<R>) -> Self {
+    pub(super) fn new(executor_name: &str, spawner: &Spawner<R>) -> Self {
         Self {
+            executor_name: executor_name.to_string(),
             spawner: spawner.clone(),
         }
     }

@@ -1,10 +1,10 @@
 mod error;
-mod spawner;
 mod handler;
+mod spawner;
 
-pub use spawner::LocalSpawner;
-pub use handler::LocalTaskHandle;
 pub use error::LocalTaskHandleError;
+pub use handler::LocalTaskHandle;
+pub use spawner::LocalSpawner;
 
 /// Abstraction for a local executor that can run futures on the current thread.
 pub trait LocalSetExecutor {
@@ -25,5 +25,3 @@ pub trait LocalSetExecutor {
         T: Send + 'static,
         S: AsyncFnOnce(Self::Spawner) -> T + 'static;
 }
-
-

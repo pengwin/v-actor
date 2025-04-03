@@ -20,7 +20,7 @@ pub trait Runtime: 'static {
     type OnceCellAsync<T: Send + Sync + 'static>: OnceCellAsync<T>;
 
     /// Waits for the given duration.
-    fn wait(wait_timeout: Duration) -> impl Future<Output = ()>;
+    fn wait(wait_timeout: Duration) -> impl Future<Output = ()> + Send;
 
     /// Creates a new thread executor with the given name and stack size.
     fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor;
@@ -53,4 +53,6 @@ pub type RuntimeMpscReceiver<R, T> = <<R as Runtime>::MpscChannel<T> as MpscChan
 
 /// A type alias for the local task handle type
 pub type RuntimeLocalTaskHandle<R, T> =
-    <<<R as Runtime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<T>;
+    <<<R as Runtime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<
+        T,
+    >;
