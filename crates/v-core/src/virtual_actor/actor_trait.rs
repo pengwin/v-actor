@@ -1,6 +1,6 @@
 use super::{ActorId, ActorName};
 use crate::message::Envelope;
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 /// Virtual actor represents an interface or contract of an actor.
 /// It defines name, id type and envelope type which actor can handle.
@@ -11,5 +11,5 @@ pub trait VirtualActor: Sized + 'static {
     fn name() -> ActorName;
     /// The type of the envelope
     /// which can be used to send messages to the actor.
-    type Envelope<R: Runtime>: Envelope<R>;
+    type Envelope<R: AsyncRuntime>: Envelope<R>;
 }

@@ -1,17 +1,17 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{actor_runner::VirtualActorSpawner, virtual_actor::WeakActorHandle};
 
 use super::ExecutorHandle;
 
 /// Weak reference to an [`ExecutorHandle`].
-pub struct WeakExecutorHandle<R: Runtime> {
+pub struct WeakExecutorHandle<R: AsyncRuntime> {
     inner: WeakActorHandle<R, VirtualActorSpawner>,
 }
 
 impl<R> Clone for WeakExecutorHandle<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn clone(&self) -> Self {
         Self {
@@ -22,7 +22,7 @@ where
 
 impl<R> WeakExecutorHandle<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     /// Creates a new weak executor handle.
     pub const fn new(inner: WeakActorHandle<R, VirtualActorSpawner>) -> Self {

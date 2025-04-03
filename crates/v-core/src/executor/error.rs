@@ -1,6 +1,6 @@
 use std::any::Any;
 
-use v_core_runtime::ThreadExecutorError;
+use v_async_runtime::ThreadExecutorError;
 
 use crate::{
     actor_runner::ActorRunnerError,

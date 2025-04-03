@@ -1,5 +1,5 @@
 use tokio::sync::mpsc::{Receiver, Sender};
-use v_core_runtime::{MpscChannel, MpscReceiver, MpscSender, MpscSenderError};
+use v_async_runtime::{MpscChannel, MpscReceiver, MpscSender, MpscSenderError};
 
 pub struct TokioMpscSender<T> {
     tx: Sender<T>,

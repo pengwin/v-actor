@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     mailbox::MailboxTx,
@@ -11,7 +11,7 @@ use super::{ActorTaskJoinHandle, Envelope};
 
 pub struct Inner<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     mailbox_tx: MailboxTx<R, A>,
@@ -20,7 +20,7 @@ where
 
 impl<R, A> Inner<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.

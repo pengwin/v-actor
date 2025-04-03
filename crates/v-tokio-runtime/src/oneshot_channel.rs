@@ -1,5 +1,5 @@
 use tokio::sync::oneshot::{Receiver, Sender};
-use v_core_runtime::{
+use v_async_runtime::{
     OneshotChannel, OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError,
 };
 

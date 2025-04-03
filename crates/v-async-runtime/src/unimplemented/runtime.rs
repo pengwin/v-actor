@@ -1,8 +1,8 @@
 use std::{future::Future, marker::PhantomData, thread::JoinHandle};
 
 use crate::{
-    LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, Runtime, ThreadExecutor,
-    ThreadExecutorError, once_cell_async::OnceCellAsync,
+    AsyncRuntime, LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError,
+    ThreadExecutor, ThreadExecutorError, once_cell_async::OnceCellAsync,
 };
 
 use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel};
@@ -10,7 +10,7 @@ use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel
 /// An empty runtime implementation with unimplemented traits. Just to fulfill the compilation requirements for test.
 pub struct UnimplementedRuntime;
 
-impl Runtime for UnimplementedRuntime {
+impl AsyncRuntime for UnimplementedRuntime {
     type OneshotChannel<T: Send> = EmptyOneshotChannel<T>;
     type MpscChannel<T: Send> = EmptyMpscChannel<T>;
     type ThreadExecutor = EmptyThreadExecutor;

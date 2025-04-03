@@ -6,7 +6,7 @@ mod types;
 mod virtual_actor;
 
 use actor::ActorSpawner;
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use actor_factory::ActorSpawnerFactory;
 use types::Spawner;
@@ -22,7 +22,7 @@ use super::{
 };
 
 /// Creates a bundle for [`ActorSpawner`] actor.
-pub fn new_actor_spawner_bundle<R: Runtime>(
+pub fn new_actor_spawner_bundle<R: AsyncRuntime>(
     executor_name: &str,
     spawner: &Spawner<R>,
     actors_queue_length: usize,

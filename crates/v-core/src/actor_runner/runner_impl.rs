@@ -1,5 +1,5 @@
 use futures_lite::future::BoxedLocal;
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{
@@ -16,7 +16,7 @@ use super::error::ActorRunnerError;
 
 pub struct ActorRunner<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -25,7 +25,7 @@ where
 
 impl<R, LA> ActorRunner<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -55,7 +55,7 @@ where
 
 impl<R, LA> VirtualActorRunner<R> for ActorRunner<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -66,7 +66,7 @@ where
 
 struct Inner<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -78,7 +78,7 @@ where
 
 impl<R, LA> Inner<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {

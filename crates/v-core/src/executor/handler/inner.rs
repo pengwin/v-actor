@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use arc_swap::ArcSwap;
 
-use v_core_runtime::{OnceCellAsync, Runtime};
+use v_async_runtime::{OnceCellAsync, Runtime};
 
 use crate::{
     actor_runner::{SpawnActorMessage, VirtualActorBundleFactory, VirtualActorSpawner}, executor::types::SpawnerMailboxPromise, mailbox::MailboxTx, utils::Promise, virtual_actor::{ActorHandle, VirtualActor}

@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_runner::runner_trait::VirtualActorRunner, mailbox::MailboxTx, utils::Promise,
@@ -10,7 +10,7 @@ use crate::{
 /// and actor runner.
 pub struct VirtualActorBundle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// The mailbox promise which can be resolved to get mailbox sender.
@@ -21,7 +21,7 @@ where
 
 impl<R, A> VirtualActorBundle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new virtual actor bundle.

@@ -1,4 +1,4 @@
-//! This crate provides abstractions for actor runtime and its primitives.
+//! This crate provides abstractions for async runtime and its primitives.
 
 mod local_set_executor;
 mod mpsc_channel;

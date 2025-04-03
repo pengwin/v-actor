@@ -1,6 +1,6 @@
 use std::{collections::HashMap, marker::PhantomData, sync::Arc};
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorAddress,
@@ -12,14 +12,14 @@ use super::{ActorActivationError, any_activator::AnyActivator};
 /// A registry for [`VirtualActor`]s.
 pub struct VirtualActorRegistry<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     inner: Arc<Inner<R>>,
 }
 
 impl<R> Clone for VirtualActorRegistry<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn clone(&self) -> Self {
         Self {
@@ -30,7 +30,7 @@ where
 
 impl<R> VirtualActorRegistry<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     /// Creates a new [`VirtualActorRegistry`].
     #[must_use]
@@ -71,7 +71,7 @@ where
 
 struct Inner<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     _r: PhantomData<fn(R) -> R>,
     actors: HashMap<ActorName, AnyActivator>,
@@ -79,7 +79,7 @@ where
 
 impl<R> Inner<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
         Self {

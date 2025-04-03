@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     local_set_executor::TokioLocalSetExecutor, mpsc_channel::TokioMpscChannel,
@@ -8,10 +8,10 @@ use crate::{
     thread_executor::TokioThreadExecutor,
 };
 
-/// Tokio runtime implementation of the `v_core_runtime::Runtime` trait.
+/// Tokio runtime implementation of the `v_async_runtime::Runtime` trait.
 pub struct TokioRuntime;
 
-impl Runtime for TokioRuntime {
+impl AsyncRuntime for TokioRuntime {
     type OneshotChannel<T: Send> = TokioOneshotChannel<T>;
     type MpscChannel<T: Send> = TokioMpscChannel<T>;
     type ThreadExecutor = TokioThreadExecutor;

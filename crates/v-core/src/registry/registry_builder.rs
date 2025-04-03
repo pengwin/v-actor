@@ -1,6 +1,6 @@
 use std::{collections::HashMap, marker::PhantomData};
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{Actor, ActorEnvelope, ActorId, ActorVirtualRef, DefaultActorFactory},
@@ -13,12 +13,12 @@ use crate::{
 use super::{VirtualActorRegistry, actor_activator::ActorActivator, any_activator::AnyActivator};
 
 /// A builder for [`VirtualActorRegistry`].
-pub struct RegistryBuilder<R: Runtime> {
+pub struct RegistryBuilder<R: AsyncRuntime> {
     _r: PhantomData<fn(R) -> R>,
     actors: HashMap<ActorName, AnyActivator>,
 }
 
-impl<R: Runtime> Default for RegistryBuilder<R> {
+impl<R: AsyncRuntime> Default for RegistryBuilder<R> {
     fn default() -> Self {
         Self {
             _r: PhantomData,
@@ -27,7 +27,7 @@ impl<R: Runtime> Default for RegistryBuilder<R> {
     }
 }
 
-impl<R: Runtime> RegistryBuilder<R> {
+impl<R: AsyncRuntime> RegistryBuilder<R> {
     /// Registers an actor which has [`DefaultActorFactory`] as its factory.
     #[must_use]
     pub fn register<LA>(self, executor: &ExecutorHandle<R>) -> Self

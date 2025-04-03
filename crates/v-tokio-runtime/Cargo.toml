@@ -20,4 +20,4 @@ serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 tokio = { workspace = true, default-features = false }
 
-v-core-runtime = { path = "../v-core-runtime" }
+v-async-runtime = { path = "../v-async-runtime" }

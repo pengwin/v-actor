@@ -315,6 +315,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5a5f39404a5da50712a4c1eecf25e90dd62b613502b7e925fd4e4d19b5c96512"
 
 [[package]]
+name = "v-async-runtime"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "thiserror",
+]
+
+[[package]]
 name = "v-core"
 version = "0.0.1"
 dependencies = [
@@ -324,16 +332,8 @@ dependencies = [
  "serde",
  "thiserror",
  "tokio",
- "v-core-runtime",
+ "v-async-runtime",
  "v-tokio-runtime",
-]
-
-[[package]]
-name = "v-core-runtime"
-version = "0.0.1"
-dependencies = [
- "serde",
- "thiserror",
 ]
 
 [[package]]
@@ -343,7 +343,7 @@ dependencies = [
  "serde",
  "thiserror",
  "tokio",
- "v-core-runtime",
+ "v-async-runtime",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-use v_core_runtime::{Runtime, RuntimeLocalTaskHandle};
+use v_async_runtime::{AsyncRuntime, RuntimeLocalTaskHandle};
 
 use crate::{
     actor_runner::{ActorRunnerError, runner_trait::VirtualActorRunner},
@@ -7,14 +7,14 @@ use crate::{
 
 pub struct SpawnActorMessage<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     pub(super) runner: Box<dyn VirtualActorRunner<R>>,
 }
 
 impl<R> SpawnActorMessage<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     pub fn new(runner: Box<dyn VirtualActorRunner<R>>) -> Self {
         Self { runner }
@@ -23,7 +23,7 @@ where
 
 impl<R> Message for SpawnActorMessage<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     type Result = RuntimeLocalTaskHandle<R, Result<(), ActorRunnerError>>;
 

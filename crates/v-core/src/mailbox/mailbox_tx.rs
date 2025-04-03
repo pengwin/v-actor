@@ -1,4 +1,4 @@
-use v_core_runtime::{MpscSender, Runtime, RuntimeMpscSender};
+use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
 use crate::message::{FromMessage, Message};
 use crate::utils::PromiseResolver;
@@ -9,7 +9,7 @@ pub use super::errors::MailboxSenderError;
 /// Sender for the mailbox.
 pub struct MailboxTx<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     sender: RuntimeMpscSender<R, A::Envelope<R>>,
@@ -17,7 +17,7 @@ where
 
 impl<R, A> MailboxTx<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new mailbox sender from sender channel.

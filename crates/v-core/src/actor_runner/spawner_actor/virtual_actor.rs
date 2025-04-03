@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::virtual_actor::{ActorName, VirtualActor};
 
@@ -14,5 +14,5 @@ impl VirtualActor for VirtualActorSpawner {
         stringify!(ActorSpawner)
     }
 
-    type Envelope<R: Runtime> = ActorSpawnerEnvelope<R>;
+    type Envelope<R: AsyncRuntime> = ActorSpawnerEnvelope<R>;
 }

@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, DefaultActorFactory},
@@ -8,7 +8,7 @@ use crate::{
 /// Parameters for an actor runner.
 pub struct ActorRunnerParameters<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -20,7 +20,7 @@ where
 
 impl<R, LA> ActorRunnerParameters<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -35,7 +35,7 @@ where
 
 impl<R, LA> Default for ActorRunnerParameters<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
     ActorId<R, LA>: Default,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,

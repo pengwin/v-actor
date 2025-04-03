@@ -1,20 +1,20 @@
 use std::{marker::PhantomData, time::Duration};
 
-use v_core_runtime::{LocalTaskHandle, LocalTaskHandleError, Runtime};
+use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
 use crate::actor_runner::ActorRunnerError;
 
-use v_core_runtime::RuntimeLocalTaskHandle;
+use v_async_runtime::RuntimeLocalTaskHandle;
 
 type JoinHandle<R> = RuntimeLocalTaskHandle<R, Result<(), ActorRunnerError>>;
 
 /// Wrapper for actor task Join handle
-pub struct ActorTaskJoinHandle<R: Runtime> {
+pub struct ActorTaskJoinHandle<R: AsyncRuntime> {
     _r: PhantomData<fn(R) -> R>,
     handle: Option<JoinHandle<R>>,
 }
 
-impl<R: Runtime> ActorTaskJoinHandle<R> {
+impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
     /// Creates a new `ActorTaskJoinHandle`.
     pub(crate) fn new(join_handle: JoinHandle<R>) -> Self {
         Self {

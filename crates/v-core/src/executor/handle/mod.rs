@@ -3,7 +3,7 @@ mod weak;
 
 use std::time::Duration;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
@@ -17,13 +17,13 @@ pub use errors::ActorSpawnError;
 pub use weak::WeakExecutorHandle;
 
 /// Handler for [`Executor`]
-pub struct ExecutorHandle<R: Runtime> {
+pub struct ExecutorHandle<R: AsyncRuntime> {
     spawner_handle: SpawnerHandle<R>,
 }
 
 impl<R> ExecutorHandle<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     /// Creates a new [`ExecutorHandler`]
     pub(crate) const fn new(spawner_handle: SpawnerHandle<R>) -> Self {

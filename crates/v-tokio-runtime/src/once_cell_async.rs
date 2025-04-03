@@ -1,4 +1,4 @@
-use v_core_runtime::OnceCellAsync;
+use v_async_runtime::OnceCellAsync;
 
 use tokio::sync::OnceCell;
 

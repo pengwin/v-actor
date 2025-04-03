@@ -1,5 +1,5 @@
 use arc_swap::ArcSwapWeak;
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::virtual_actor::VirtualActor;
 
@@ -8,7 +8,7 @@ use super::{ActorHandle, inner::Inner};
 /// Weak reference to an actor handle.
 pub struct WeakActorHandle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     inner: ArcSwapWeak<Inner<R, A>>,
@@ -16,7 +16,7 @@ where
 
 impl<R, A> Clone for WeakActorHandle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     fn clone(&self) -> Self {
@@ -31,7 +31,7 @@ where
 
 impl<R, A> WeakActorHandle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new weak actor handle.

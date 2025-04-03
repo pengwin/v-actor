@@ -1,6 +1,6 @@
 use std::any::Any;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::virtual_actor::{ActorName, VirtualActor};
 
@@ -14,7 +14,7 @@ pub struct AnyActivator {
 impl AnyActivator {
     pub fn new<R, A>(activator: ActorActivator<R, A>) -> Self
     where
-        R: Runtime,
+        R: AsyncRuntime,
         A: VirtualActor,
     {
         Self {
@@ -25,7 +25,7 @@ impl AnyActivator {
 
     pub fn downcast<R, A>(&self) -> Option<&ActorActivator<R, A>>
     where
-        R: Runtime,
+        R: AsyncRuntime,
         A: VirtualActor,
     {
         self.inner.downcast_ref()

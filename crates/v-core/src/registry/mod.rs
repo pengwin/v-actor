@@ -16,7 +16,7 @@ pub use virtual_actor_registry::VirtualActorRegistry;
 mod tests {
     use std::collections::HashSet;
 
-    use v_core_runtime::Runtime;
+    use v_async_runtime::AsyncRuntime;
     use v_tokio_runtime::TokioRuntime;
 
     use crate::actor::{Actor, ActorFactory, ActorWithId};
@@ -40,12 +40,12 @@ mod tests {
         }
     }
 
-    struct TestEnvelope<R: Runtime> {
+    struct TestEnvelope<R: AsyncRuntime> {
         result: Option<PromiseResolver<R, u8>>,
         message: TestMessage,
     }
 
-    impl<R: Runtime> Envelope<R> for TestEnvelope<R> {
+    impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         fn message_name(&self) -> crate::message::MessageName {
             "TestMessage"
         }
@@ -59,7 +59,7 @@ mod tests {
 
     impl<R, LA> HandleBy<R, LA> for TestEnvelope<R>
     where
-        R: Runtime,
+        R: AsyncRuntime,
         LA: Actor<R> + MessageHandler<R, TestMessage>,
         <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
     {
@@ -72,7 +72,7 @@ mod tests {
         }
     }
 
-    impl<R: Runtime> FromMessage<R, TestMessage> for TestEnvelope<R> {
+    impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
         fn from_message(message: TestMessage, result: Option<PromiseResolver<R, u8>>) -> Self {
             Self { result, message }
         }
@@ -87,20 +87,20 @@ mod tests {
             stringify!(TestVirtualActor)
         }
 
-        type Envelope<R: Runtime> = TestEnvelope<R>;
+        type Envelope<R: AsyncRuntime> = TestEnvelope<R>;
     }
 
     struct TestActor {
         id: u8,
     }
 
-    impl<R: Runtime> ActorWithId<R, u8> for TestActor {
+    impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
         fn id(&self) -> &u8 {
             &self.id
         }
     }
 
-    impl<R: Runtime> Actor<R> for TestActor {
+    impl<R: AsyncRuntime> Actor<R> for TestActor {
         type VirtualActor = TestVirtualActor;
 
         type Factory = TestActorFactory;
@@ -110,7 +110,7 @@ mod tests {
         }
     }
 
-    impl<R: Runtime> MessageHandler<R, TestMessage> for TestActor {
+    impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
         async fn handle(&mut self, message: TestMessage) -> <TestMessage as Message>::Result {
             message.value * 2
         }
@@ -119,7 +119,7 @@ mod tests {
     #[derive(Clone)]
     struct TestActorFactory;
 
-    impl<R: Runtime> ActorFactory<R> for TestActorFactory {
+    impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
         type Actor = TestActor;
 
         async fn create(&self, id: crate::actor::ActorId<R, Self::Actor>) -> Self::Actor {

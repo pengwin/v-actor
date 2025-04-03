@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, ActorVirtualRef},
@@ -12,7 +12,7 @@ use crate::{
 
 pub struct ActorBundlerFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -22,7 +22,7 @@ where
 
 impl<R, LA> ActorBundlerFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
@@ -41,7 +41,7 @@ where
 
 impl<R, LA> VirtualActorBundleFactory<R, ActorVirtualRef<R, LA>> for ActorBundlerFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {

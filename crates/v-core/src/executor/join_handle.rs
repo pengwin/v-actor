@@ -1,6 +1,6 @@
 use std::{marker::PhantomData, thread::JoinHandle, time::Duration};
 
-use v_core_runtime::{Runtime, ThreadExecutorError};
+use v_async_runtime::{AsyncRuntime, ThreadExecutorError};
 
 use super::ExecutorError;
 
@@ -9,12 +9,12 @@ type TaskResult = Result<(), ExecutorError>;
 type RuntimeJoinHandle = JoinHandle<Result<TaskResult, ThreadExecutorError>>;
 
 /// Wrapper for thread Join handle
-pub struct ExecutorJoinHandle<R: Runtime> {
+pub struct ExecutorJoinHandle<R: AsyncRuntime> {
     _r: PhantomData<fn(R) -> R>,
     handle: Option<RuntimeJoinHandle>,
 }
 
-impl<R: Runtime> ExecutorJoinHandle<R> {
+impl<R: AsyncRuntime> ExecutorJoinHandle<R> {
     /// Creates a new `ExecutorJoinHandle`.
     pub(crate) fn new(join_handle: RuntimeJoinHandle) -> Self {
         Self {

@@ -12,7 +12,7 @@ use crate::{
     mailbox::MailboxTx,
     message::{FromMessage, Message},
 };
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use inner::Inner;
 
@@ -24,7 +24,7 @@ type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
 /// Reference to an actor.
 pub struct ActorHandle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     inner: Arc<Inner<R, A>>,
@@ -32,7 +32,7 @@ where
 
 impl<R, A> ActorHandle<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.

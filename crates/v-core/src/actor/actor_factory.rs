@@ -1,6 +1,6 @@
 use std::marker::PhantomData;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{message::HandleBy, virtual_actor::VirtualActor};
 
@@ -9,7 +9,7 @@ use super::{Actor, ActorId};
 /// Actor factory
 pub trait ActorFactory<R>: Clone + Send + Sync + 'static
 where
-    R: Runtime,
+    R: AsyncRuntime,
     <<Self::Actor as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>:
         HandleBy<R, Self::Actor>,
 {
@@ -22,7 +22,7 @@ where
 /// Default actor factory for actors which implement [Default] trait
 pub struct DefaultActorFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R> + Default,
     <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
 {
@@ -32,7 +32,7 @@ where
 
 impl<R, LA> Default for DefaultActorFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R> + Default,
     <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
 {
@@ -46,7 +46,7 @@ where
 
 impl<R, LA> Clone for DefaultActorFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R> + Default,
     <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
 {
@@ -57,7 +57,7 @@ where
 
 impl<R, LA> ActorFactory<R> for DefaultActorFactory<R, LA>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R> + Default,
     <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
 {

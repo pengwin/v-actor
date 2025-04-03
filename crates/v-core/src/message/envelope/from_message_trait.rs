@@ -1,11 +1,11 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{message::Message, utils::PromiseResolver};
 
 use super::Envelope;
 
 /// Factory for enveloper to create an envelope from a message and respond channel if result is expected.
-pub trait FromMessage<R: Runtime, M: Message>: Envelope<R> {
+pub trait FromMessage<R: AsyncRuntime, M: Message>: Envelope<R> {
     /// Creates an envelope from a message and responds channel.
     ///
     /// This method is used to create an envelope from a message and a sender channel.

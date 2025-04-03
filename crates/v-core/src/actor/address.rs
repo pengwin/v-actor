@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     message::{FromMessage, Message},
@@ -13,7 +13,7 @@ type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
 /// [`Actor`] address
 pub struct ActorAddress<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     inner: Inner<R, A>,
@@ -21,7 +21,7 @@ where
 
 impl<R, A> ActorAddress<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new actor address.
@@ -77,7 +77,7 @@ where
 
 struct Inner<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     registry: VirtualActorRegistry<R>,
@@ -87,7 +87,7 @@ where
 
 impl<R, A> Inner<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     pub fn new(

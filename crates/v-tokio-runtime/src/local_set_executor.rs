@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use v_core_runtime::{LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError};
+use v_async_runtime::{LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError};
 
 pub struct TokioLocalSetExecutor {
     local_set: tokio::task::LocalSet,

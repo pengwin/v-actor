@@ -1,5 +1,5 @@
 [package]
-name = "v-core-runtime"
+name = "v-async-runtime"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,7 @@ keywords.workspace = true
 categories.workspace = true
 repository.workspace = true
 
-description = "V Core Runtime is a Rust library for abstractions over async runtime and its primitives."
+description = "V Async Runtime is a Rust library for abstractions over async runtime and its primitives."
 readme = "../../README.md"
 
 [dependencies]

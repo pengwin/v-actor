@@ -6,7 +6,7 @@ mod errors;
 mod mailbox_rx;
 mod mailbox_tx;
 
-use v_core_runtime::{MpscChannel, Runtime, RuntimeMpscReceiver, RuntimeMpscSender};
+use v_async_runtime::{AsyncRuntime, MpscChannel, RuntimeMpscReceiver, RuntimeMpscSender};
 
 use crate::virtual_actor::VirtualActor;
 
@@ -25,14 +25,14 @@ pub use mailbox_tx::{MailboxSenderError, MailboxTx};
 #[must_use]
 pub fn new_mailbox<R, A>(size: usize) -> (MailboxTx<R, A>, MailboxRx<R, A>)
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     let (sender, receiver) = channel::<R, A::Envelope<R>>(size);
     (MailboxTx::new(sender), MailboxRx::new(receiver))
 }
 
-fn channel<R: Runtime, T: Send>(
+fn channel<R: AsyncRuntime, T: Send>(
     size: usize,
 ) -> (RuntimeMpscSender<R, T>, RuntimeMpscReceiver<R, T>) {
     let (sender, receiver) = <R::MpscChannel<T> as MpscChannel<T>>::channel(size);

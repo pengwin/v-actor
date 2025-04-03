@@ -1,21 +1,21 @@
 use std::sync::Arc;
 
 use dashmap::DashMap;
-use v_core_runtime::{OnceCellAsync, Runtime};
+use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
 use crate::virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle};
 
 use super::ActorActivationError;
 
 #[allow(type_alias_bounds)]
-type ArcCell<R: Runtime, T> = Arc<R::OnceCellAsync<T>>;
+type ArcCell<R: AsyncRuntime, T> = Arc<R::OnceCellAsync<T>>;
 
 #[allow(type_alias_bounds)]
-type ArcCellHandler<R: Runtime, A> = ArcCell<R, ActorHandle<R, A>>;
+type ArcCellHandler<R: AsyncRuntime, A> = ArcCell<R, ActorHandle<R, A>>;
 
 pub struct ActorRegistry<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     actors: DashMap<A::Id, ArcCellHandler<R, A>>,
@@ -23,7 +23,7 @@ where
 
 impl<R, A> ActorRegistry<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     pub fn new() -> Self {

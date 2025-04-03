@@ -1,14 +1,14 @@
 use crate::actor::{ActorFactory, ActorId};
 
-use super::{Runtime, actor::ActorSpawner, types::Spawner};
+use super::{AsyncRuntime, actor::ActorSpawner, types::Spawner};
 
-pub struct ActorSpawnerFactory<R: Runtime> {
+pub struct ActorSpawnerFactory<R: AsyncRuntime> {
     spawner: Spawner<R>,
 }
 
 impl<R> ActorSpawnerFactory<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     pub fn new(spawner: &Spawner<R>) -> Self {
         Self {
@@ -19,7 +19,7 @@ where
 
 impl<R> Clone for ActorSpawnerFactory<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn clone(&self) -> Self {
         Self {
@@ -30,7 +30,7 @@ where
 
 impl<R> ActorFactory<R> for ActorSpawnerFactory<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     type Actor = ActorSpawner<R>;
 

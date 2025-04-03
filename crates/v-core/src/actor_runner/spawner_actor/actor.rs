@@ -1,4 +1,4 @@
-use v_core_runtime::{LocalSpawner, Runtime};
+use v_async_runtime::{AsyncRuntime, LocalSpawner};
 
 use crate::{
     actor::{Actor, ActorWithId},
@@ -11,14 +11,14 @@ use super::{
     virtual_actor::VirtualActorSpawner,
 };
 
-pub struct ActorSpawner<R: Runtime> {
+pub struct ActorSpawner<R: AsyncRuntime> {
     executor_name: String,
     spawner: Spawner<R>,
 }
 
 impl<R> Actor<R> for ActorSpawner<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     type VirtualActor = VirtualActorSpawner;
     type Factory = ActorSpawnerFactory<R>;
@@ -30,7 +30,7 @@ where
 
 impl<R> ActorWithId<R, String> for ActorSpawner<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn id(&self) -> &String {
         &self.executor_name
@@ -39,7 +39,7 @@ where
 
 impl<R> ActorSpawner<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     pub(super) fn new(executor_name: &str, spawner: &Spawner<R>) -> Self {
         Self {
@@ -51,7 +51,7 @@ where
 
 impl<R> MessageHandler<R, SpawnActorMessage<R>> for ActorSpawner<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     async fn handle(
         &mut self,

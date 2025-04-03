@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use v_core_runtime::{LocalSetExecutor, Runtime, ThreadExecutor};
+use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{actor_runner::new_actor_spawner_bundle, utils::Promise, virtual_actor::ActorHandle};
 
@@ -9,13 +9,13 @@ use super::{
 };
 
 /// A single-threaded executor for running virtual actors.
-pub struct SingleThreadedExecutor<R: Runtime> {
+pub struct SingleThreadedExecutor<R: AsyncRuntime> {
     executor_name: String,
     thread_executor: Option<R::ThreadExecutor>,
     start_queue_limit: usize,
 }
 
-impl<R: Runtime> SingleThreadedExecutor<R> {
+impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
     /// Creates a new single-threaded executor.
     ///
     /// # Arguments
@@ -33,7 +33,7 @@ impl<R: Runtime> SingleThreadedExecutor<R> {
     }
 }
 
-impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
+impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
     async fn start(&mut self) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let thread_executor = self
             .thread_executor
@@ -93,7 +93,7 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
 mod tests {
     use std::collections::HashSet;
 
-    use v_core_runtime::Runtime;
+    use v_async_runtime::AsyncRuntime;
 
     use crate::actor::{Actor, ActorFactory, ActorWithId};
     use crate::executor::Executor;
@@ -104,7 +104,7 @@ mod tests {
 
     struct TestEnvelope;
 
-    impl<R: Runtime> Envelope<R> for TestEnvelope {
+    impl<R: AsyncRuntime> Envelope<R> for TestEnvelope {
         fn message_name(&self) -> crate::message::MessageName {
             "TestMessage"
         }
@@ -116,7 +116,7 @@ mod tests {
         }
     }
 
-    impl<R: Runtime> HandleBy<R, TestActor> for TestEnvelope {
+    impl<R: AsyncRuntime> HandleBy<R, TestActor> for TestEnvelope {
         async fn handle_by(self, _actor: &mut TestActor) -> Result<(), PromiseError> {
             Ok(())
         }
@@ -131,20 +131,20 @@ mod tests {
             stringify!(TestVirtualActor)
         }
 
-        type Envelope<R: Runtime> = TestEnvelope;
+        type Envelope<R: AsyncRuntime> = TestEnvelope;
     }
 
     struct TestActor {
         id: u8,
     }
 
-    impl<R: Runtime> ActorWithId<R, u8> for TestActor {
+    impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
         fn id(&self) -> &u8 {
             &self.id
         }
     }
 
-    impl<R: Runtime> Actor<R> for TestActor {
+    impl<R: AsyncRuntime> Actor<R> for TestActor {
         type VirtualActor = TestVirtualActor;
 
         type Factory = TestActorFactory;
@@ -157,7 +157,7 @@ mod tests {
     #[derive(Clone)]
     struct TestActorFactory;
 
-    impl<R: Runtime> ActorFactory<R> for TestActorFactory {
+    impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
         type Actor = TestActor;
 
         async fn create(&self, id: crate::actor::ActorId<R, Self::Actor>) -> Self::Actor {

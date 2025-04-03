@@ -3,7 +3,7 @@ mod handle_by_trait;
 
 use std::collections::HashSet;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use super::MessageName;
 
@@ -11,7 +11,7 @@ pub use from_message_trait::FromMessage;
 pub use handle_by_trait::HandleBy;
 
 /// Envelope for messages for an actor.
-pub trait Envelope<R: Runtime>: Send {
+pub trait Envelope<R: AsyncRuntime>: Send {
     /// The name of the message
     fn message_name(&self) -> MessageName;
 
@@ -19,7 +19,7 @@ pub trait Envelope<R: Runtime>: Send {
     fn supported_messages() -> HashSet<MessageName>;
 }
 
-impl<R: Runtime> Envelope<R> for () {
+impl<R: AsyncRuntime> Envelope<R> for () {
     fn message_name(&self) -> MessageName {
         ""
     }

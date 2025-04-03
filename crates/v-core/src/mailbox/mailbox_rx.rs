@@ -1,11 +1,11 @@
 use crate::virtual_actor::VirtualActor;
 
-use v_core_runtime::{MpscReceiver, Runtime, RuntimeMpscReceiver};
+use v_async_runtime::{AsyncRuntime, MpscReceiver, RuntimeMpscReceiver};
 
 /// Receiver for the mailbox.
 pub struct MailboxRx<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     receiver: RuntimeMpscReceiver<R, A::Envelope<R>>,
@@ -13,7 +13,7 @@ where
 
 impl<R, A> MailboxRx<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new mailbox receiver from receiver channel.

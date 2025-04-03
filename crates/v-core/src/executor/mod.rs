@@ -6,7 +6,7 @@ mod join_handle;
 mod single_threaded_executor;
 mod types;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 pub use error::ExecutorError;
 
@@ -15,7 +15,7 @@ pub use join_handle::ExecutorJoinHandle;
 pub use single_threaded_executor::*;
 
 /// Actor executor trait.
-pub trait Executor<R: Runtime>: Send {
+pub trait Executor<R: AsyncRuntime>: Send {
     /// Starts the executor.
     fn start(
         &mut self,

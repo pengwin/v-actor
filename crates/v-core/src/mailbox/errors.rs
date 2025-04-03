@@ -1,4 +1,4 @@
-use v_core_runtime::MpscSenderError;
+use v_async_runtime::MpscSenderError;
 
 use crate::utils::PromiseError;
 

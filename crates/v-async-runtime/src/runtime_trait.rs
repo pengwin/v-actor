@@ -6,8 +6,8 @@ use super::mpsc_channel::MpscChannel;
 use super::oneshot_channel::OneshotChannel;
 use super::{LocalSetExecutor, OnceCellAsync, ThreadExecutor};
 
-/// A trait that defines the actor runtime.
-pub trait Runtime: 'static {
+/// A trait that defines the async runtime.
+pub trait AsyncRuntime: 'static {
     /// The type of the oneshot channel.
     type OneshotChannel<T: Send>: OneshotChannel<T>;
     /// The type of the multiple-producer single-consumer channel.
@@ -39,20 +39,21 @@ pub trait Runtime: 'static {
 
 /// A type alias for the oneshot channel sender of the given runtime.
 pub type RuntimeOneshotSender<R, T> =
-    <<R as Runtime>::OneshotChannel<T> as OneshotChannel<T>>::Sender;
+    <<R as AsyncRuntime>::OneshotChannel<T> as OneshotChannel<T>>::Sender;
 
 /// A type alias for the oneshot channel receiver of the given runtime.
 pub type RuntimeOneshotReceiver<R, T> =
-    <<R as Runtime>::OneshotChannel<T> as OneshotChannel<T>>::Receiver;
+    <<R as AsyncRuntime>::OneshotChannel<T> as OneshotChannel<T>>::Receiver;
 
 /// A type alias for the multiple-producer single-consumer channel sender of the given runtime.
-pub type RuntimeMpscSender<R, T> = <<R as Runtime>::MpscChannel<T> as MpscChannel<T>>::Sender;
+pub type RuntimeMpscSender<R, T> = <<R as AsyncRuntime>::MpscChannel<T> as MpscChannel<T>>::Sender;
 
 /// A type alias for the multiple-producer single-consumer channel receiver of the given runtime.
-pub type RuntimeMpscReceiver<R, T> = <<R as Runtime>::MpscChannel<T> as MpscChannel<T>>::Receiver;
+pub type RuntimeMpscReceiver<R, T> =
+    <<R as AsyncRuntime>::MpscChannel<T> as MpscChannel<T>>::Receiver;
 
 /// A type alias for the local task handle type
 pub type RuntimeLocalTaskHandle<R, T> =
-    <<<R as Runtime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<
+    <<<R as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<
         T,
     >;

@@ -1,6 +1,6 @@
 use std::thread::JoinHandle;
 
-use v_core_runtime::{ThreadExecutor, ThreadExecutorError};
+use v_async_runtime::{ThreadExecutor, ThreadExecutorError};
 
 pub struct TokioThreadExecutor {
     name: String,

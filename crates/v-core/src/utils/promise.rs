@@ -1,5 +1,5 @@
-use v_core_runtime::{
-    OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError, Runtime,
+use v_async_runtime::{
+    AsyncRuntime, OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError,
     RuntimeOneshotReceiver, RuntimeOneshotSender,
 };
 
@@ -17,11 +17,11 @@ pub enum PromiseError {
 }
 
 /// Represents a value which can be resolved later
-pub struct Promise<R: Runtime, T: Send> {
+pub struct Promise<R: AsyncRuntime, T: Send> {
     rx: Option<RuntimeOneshotReceiver<R, T>>,
 }
 
-impl<R: Runtime, T: Send> Promise<R, T> {
+impl<R: AsyncRuntime, T: Send> Promise<R, T> {
     /// Creates a new promise
     pub fn new() -> (PromiseResolver<R, T>, Self) {
         let (tx, rx) = R::new_oneshot();
@@ -37,11 +37,11 @@ impl<R: Runtime, T: Send> Promise<R, T> {
     }
 }
 
-pub struct PromiseResolver<R: Runtime, T: Send> {
+pub struct PromiseResolver<R: AsyncRuntime, T: Send> {
     tx: RuntimeOneshotSender<R, T>,
 }
 
-impl<R: Runtime, T: Send> PromiseResolver<R, T> {
+impl<R: AsyncRuntime, T: Send> PromiseResolver<R, T> {
     /// Creates a new promise resolver
     const fn new(tx: RuntimeOneshotSender<R, T>) -> Self {
         Self { tx }

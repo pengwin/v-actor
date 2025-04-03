@@ -1,6 +1,6 @@
 use std::future::Future;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::actor::Actor;
 use crate::utils::PromiseError;
@@ -11,7 +11,7 @@ use super::Envelope;
 /// Trait for handling messages in an actor.
 pub trait HandleBy<R, LA>: Envelope<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     LA: Actor<R>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {

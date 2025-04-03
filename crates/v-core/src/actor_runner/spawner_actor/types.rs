@@ -1,5 +1,5 @@
-use v_core_runtime::LocalSetExecutor;
+use v_async_runtime::LocalSetExecutor;
 
-use super::Runtime;
+use super::AsyncRuntime;
 
-pub type Spawner<R> = <<R as Runtime>::LocalSetExecutor as LocalSetExecutor>::Spawner;
+pub type Spawner<R> = <<R as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner;

@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     message::HandleBy,
@@ -8,7 +8,7 @@ use crate::{
 use super::Actor;
 
 /// Trait for [Actor] with [`ActorId`]
-pub trait ActorWithId<R: Runtime, I: ActorId> {
+pub trait ActorWithId<R: AsyncRuntime, I: ActorId> {
     /// The Id of the actor
     fn id(&self) -> &I;
 }
@@ -18,7 +18,7 @@ where
     T: Actor<R, VirtualActor = A>,
     <A as VirtualActor>::Envelope<R>: HandleBy<R, Self>,
     A: VirtualActor<Id = ()>,
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn id(&self) -> &() {
         &()

@@ -1,4 +1,4 @@
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_runner::VirtualActorBundleFactory,
@@ -10,7 +10,7 @@ use super::{ActorActivationError, actor_registry::ActorRegistry};
 
 pub struct ActorActivator<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     registry: ActorRegistry<R, A>,
@@ -20,7 +20,7 @@ where
 
 impl<R, A> ActorActivator<R, A>
 where
-    R: Runtime,
+    R: AsyncRuntime,
     A: VirtualActor,
 {
     pub fn new<P: VirtualActorBundleFactory<R, A>>(

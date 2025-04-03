@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use v_core_runtime::Runtime;
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
     message::{Envelope, FromMessage, HandleBy, Message, MessageHandler},
@@ -11,7 +11,7 @@ use super::{ActorSpawner, messages::SpawnActorMessage};
 
 pub struct ActorSpawnerEnvelope<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     message: SpawnActorMessage<R>,
     result_promise: Option<PromiseResolver<R, <SpawnActorMessage<R> as Message>::Result>>,
@@ -19,7 +19,7 @@ where
 
 impl<R> Envelope<R> for ActorSpawnerEnvelope<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     fn message_name(&self) -> crate::message::MessageName {
         stringify!(ActorSpawnerEnvelope)
@@ -32,7 +32,7 @@ where
     }
 }
 
-impl<R: Runtime> FromMessage<R, SpawnActorMessage<R>> for ActorSpawnerEnvelope<R> {
+impl<R: AsyncRuntime> FromMessage<R, SpawnActorMessage<R>> for ActorSpawnerEnvelope<R> {
     fn from_message(
         message: SpawnActorMessage<R>,
         result_promise: Option<PromiseResolver<R, <SpawnActorMessage<R> as Message>::Result>>,
@@ -46,7 +46,7 @@ impl<R: Runtime> FromMessage<R, SpawnActorMessage<R>> for ActorSpawnerEnvelope<R
 
 impl<R> HandleBy<R, ActorSpawner<R>> for ActorSpawnerEnvelope<R>
 where
-    R: Runtime,
+    R: AsyncRuntime,
 {
     async fn handle_by(self, actor: &mut ActorSpawner<R>) -> Result<(), PromiseError> {
         let result = actor.handle(self.message).await;
