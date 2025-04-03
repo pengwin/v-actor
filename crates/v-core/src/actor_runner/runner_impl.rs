@@ -4,7 +4,7 @@ use v_core_runtime::Runtime;
 use crate::{
     actor::{
         Actor, ActorFactory, ActorMailboxTx, ActorVirtualRef, LocalActorEnvelope,
-        LocalActorFactoryType, LocalActorId,
+        LocalActorFactoryType, ActorId,
     },
     actor_runner::runner_trait::VirtualActorRunner,
     mailbox::new_mailbox,
@@ -30,7 +30,7 @@ where
     LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     pub fn new(
-        id: LocalActorId<R, LA>,
+        id: ActorId<R, LA>,
         mailbox_size: usize,
         factory: &LocalActorFactoryType<R, LA>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
@@ -70,7 +70,7 @@ where
     LA: Actor<R>,
     LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    id: LocalActorId<R, LA>,
+    id: ActorId<R, LA>,
     mailbox_size: usize,
     mbox_promise_resolver: PromiseResolver<R, ActorMailboxTx<R, LA>>,
     factory: LocalActorFactoryType<R, LA>,
@@ -83,7 +83,7 @@ where
     LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     pub fn new(
-        id: LocalActorId<R, LA>,
+        id: ActorId<R, LA>,
         mailbox_size: usize,
         factory: &LocalActorFactoryType<R, LA>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {

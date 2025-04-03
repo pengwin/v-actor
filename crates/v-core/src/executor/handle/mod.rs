@@ -15,11 +15,11 @@ use crate::virtual_actor::{ActorHandle, ActorTaskJoinHandle};
 type SpawnerHandle<R> = ActorHandle<R, VirtualActorSpawner>;
 
 /// Handler for [`Executor`]
-pub struct ExecutorHandler<R: Runtime> {
+pub struct ExecutorHandle<R: Runtime> {
     spawner_handle: SpawnerHandle<R>,
 }
 
-impl<R> ExecutorHandler<R>
+impl<R> ExecutorHandle<R>
 where
     R: Runtime,
 {

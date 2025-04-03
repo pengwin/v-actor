@@ -4,7 +4,7 @@ use v_core_runtime::Runtime;
 
 use crate::{message::HandleBy, virtual_actor::VirtualActor};
 
-use super::{Actor, LocalActorId};
+use super::{Actor, ActorId};
 
 /// Actor factory
 pub trait ActorFactory<R>: Clone + Send + Sync + 'static
@@ -16,7 +16,7 @@ where
     /// The actor type created by this factory
     type Actor: Actor<R>;
     /// Creates an actor instance for the given actor id
-    fn create(&self, id: LocalActorId<R, Self::Actor>) -> impl Future<Output = Self::Actor>;
+    fn create(&self, id: ActorId<R, Self::Actor>) -> impl Future<Output = Self::Actor>;
 }
 
 /// Default actor factory for actors which implement [Default] trait
@@ -63,7 +63,7 @@ where
 {
     type Actor = LA;
 
-    async fn create(&self, _: LocalActorId<R, Self::Actor>) -> LA {
+    async fn create(&self, _: ActorId<R, Self::Actor>) -> LA {
         LA::default()
     }
 }

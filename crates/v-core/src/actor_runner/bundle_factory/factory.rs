@@ -1,7 +1,7 @@
 use v_core_runtime::Runtime;
 
 use crate::{
-    actor::{Actor, ActorVirtualRef, LocalActorEnvelope, LocalActorFactoryType, LocalActorId},
+    actor::{Actor, ActorVirtualRef, LocalActorEnvelope, LocalActorFactoryType, ActorId},
     actor_runner::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory}, runner_impl::ActorRunner, ActorRunnerParameters
     },
@@ -32,7 +32,7 @@ where
         }
     }
 
-    fn package_inner(&self, id: LocalActorId<R, LA>) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
+    fn package_inner(&self, id: ActorId<R, LA>) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
         let (rx, package) = ActorRunner::<R, LA>::new(id, self.mailbox_size, &self.factory);
         VirtualActorBundle::new(rx, Box::new(package))
     }
@@ -44,7 +44,7 @@ where
     LA: Actor<R>,
     LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    fn create(&self, id: LocalActorId<R, LA>) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
+    fn create(&self, id: ActorId<R, LA>) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
         self.package_inner(id)
     }
 }

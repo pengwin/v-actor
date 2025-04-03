@@ -2,7 +2,7 @@ use v_core_runtime::Runtime;
 
 use crate::{actor_runner::VirtualActorSpawner, virtual_actor::WeakActorHandle};
 
-use super::ExecutorHandler;
+use super::ExecutorHandle;
 
 pub struct WeakExecutorHandler<R: Runtime> {
     inner: WeakActorHandle<R, VirtualActorSpawner>,
@@ -27,9 +27,9 @@ where
         Self { inner }
     }
 
-    pub fn upgrade(&self) -> Option<ExecutorHandler<R>> {
+    pub fn upgrade(&self) -> Option<ExecutorHandle<R>> {
         self.inner
             .upgrade()
-            .map(|inner| ExecutorHandler::new(inner))
+            .map(|inner| ExecutorHandle::new(inner))
     }
 }

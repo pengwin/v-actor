@@ -5,7 +5,7 @@ use v_core_runtime::{LocalSetExecutor, Runtime, ThreadExecutor};
 use crate::{actor_runner::new_actor_spawner_bundle, utils::Promise, virtual_actor::ActorHandle};
 
 use super::{
-    Executor, ExecutorError, ExecutorHandler, ExecutorJoinHandle, types::SpawnerMailboxPromise,
+    Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, types::SpawnerMailboxPromise,
 };
 
 /// A single-threaded executor for running virtual actors.
@@ -34,7 +34,7 @@ impl<R: Runtime> SingleThreadedExecutor<R> {
 impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
     async fn start(
         &mut self,
-    ) -> Result<(ExecutorHandler<R>, ExecutorJoinHandle<R>), ExecutorError> {
+    ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let thread_executor = self
             .thread_executor
             .take()
@@ -79,7 +79,7 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
             return Err(executor_error);
         }
 
-        let handle = ExecutorHandler::new(spawner_handle);
+        let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
     }
@@ -88,14 +88,97 @@ impl<R: Runtime> Executor<R> for SingleThreadedExecutor<R> {
 #[cfg(test)]
 mod tests {
 
+    use std::collections::HashSet;
+
+    use v_core_runtime::Runtime;
+
+    use crate::actor::{Actor, ActorFactory, ActorWithId};
+    use crate::actor_runner::VirtualActorBundleFactory;
     use crate::executor::Executor;
     use crate::executor::single_threaded_executor::SingleThreadedExecutor;
+    use crate::message::{Envelope, HandleBy};
+    use crate::utils::PromiseError;
+    use crate::virtual_actor::VirtualActor;
+
+    struct TestEnvelope;
+
+    impl<R: Runtime> Envelope<R> for TestEnvelope {
+        fn message_name(&self) -> crate::message::MessageName {
+            "TestMessage"
+        }
+    
+        fn supported_messages() -> std::collections::HashSet<crate::message::MessageName> {
+            let mut res = HashSet::new();
+            res.insert("TestMessage");
+            res
+        }
+    }
+
+    impl<R: Runtime> HandleBy<R, TestActor> for TestEnvelope {
+        async fn handle_by(self, _actor: &mut TestActor) -> Result<(), PromiseError> {
+            Ok(())
+        }
+    }
+
+    struct TestVirtualActor;
+
+    impl VirtualActor for TestVirtualActor {
+        type Id = u8;
+    
+        fn name() -> crate::virtual_actor::ActorName {
+            stringify!(TestVirtualActor)
+        }
+    
+        type Envelope<R: Runtime> = TestEnvelope;
+    }
+
+    struct TestActor {
+        id: u8,
+    }
+
+    impl<R: Runtime> ActorWithId<R, u8> for TestActor {
+        fn id(&self) -> &u8 {
+            &self.id
+        }
+    }
+
+    impl<R: Runtime> Actor<R> for TestActor {
+        type VirtualActor = TestVirtualActor;
+    
+        type Factory = TestActorFactory;
+    
+        fn name() -> crate::virtual_actor::ActorName {
+            stringify!(TestActor)
+        }
+    }
+
+    #[derive(Clone)]
+    struct TestActorFactory;
+
+    impl<R: Runtime> ActorFactory<R> for TestActorFactory {
+        type Actor = TestActor;
+    
+        async fn create(&self, id: crate::actor::ActorId<R, Self::Actor>) -> Self::Actor {
+            TestActor { id }
+        }
+    }
+
+
+
 
     #[tokio::test]
     #[allow(clippy::expect_used)]
     async fn test_single_threaded_executor() {
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        executor.start().await.expect("Failed to start executor");
+        let (_, mut join_handle) = executor.start().await.expect("Failed to start executor");
+
+        assert!(!join_handle.is_finished());
+
+        join_handle.join()
+        .expect("Failed to join executor")
+        .expect("Executor finished with error");
+
+        assert!(join_handle.is_finished());
     }
 }

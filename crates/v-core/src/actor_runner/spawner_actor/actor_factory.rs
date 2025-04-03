@@ -1,4 +1,4 @@
-use crate::actor::{ActorFactory, LocalActorId};
+use crate::actor::{ActorFactory, ActorId};
 
 use super::{Runtime, actor::ActorSpawner, types::Spawner};
 
@@ -34,7 +34,7 @@ where
 {
     type Actor = ActorSpawner<R>;
 
-    async fn create(&self, (): LocalActorId<R, Self::Actor>) -> Self::Actor {
+    async fn create(&self, (): ActorId<R, Self::Actor>) -> Self::Actor {
         ActorSpawner::new(&self.spawner)
     }
 }

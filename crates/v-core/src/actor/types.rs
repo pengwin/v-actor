@@ -18,7 +18,7 @@ pub type LocalActorMailboxRx<R, LA> = MailboxRx<R, ActorVirtualRef<R, LA>>;
 pub type LocalActorEnvelope<R, LA> = <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>;
 
 /// Type alias to get [`ActorId`] type for the [`VirtualActor`] type from the [`Actor`] type
-pub type LocalActorId<R, LA> = <<LA as Actor<R>>::VirtualActor as VirtualActor>::Id;
+pub type ActorId<R, LA> = <<LA as Actor<R>>::VirtualActor as VirtualActor>::Id;
 
 /// Type alias to get [`ActorFactory`] type for the [`Actor`] type
 pub type LocalActorFactoryType<R, LA> = <LA as Actor<R>>::Factory;

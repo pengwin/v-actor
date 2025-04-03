@@ -1,7 +1,7 @@
 use v_core_runtime::Runtime;
 
 use crate::{
-    actor::{Actor, DefaultActorFactory, LocalActorEnvelope, LocalActorFactoryType, LocalActorId},
+    actor::{Actor, DefaultActorFactory, LocalActorEnvelope, LocalActorFactoryType, ActorId},
     message::HandleBy,
 };
 
@@ -37,7 +37,7 @@ impl<R, LA> Default for ActorRunnerParameters<R, LA>
 where
     R: Runtime,
     LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
-    LocalActorId<R, LA>: Default,
+    ActorId<R, LA>: Default,
     LocalActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     fn default() -> Self {
