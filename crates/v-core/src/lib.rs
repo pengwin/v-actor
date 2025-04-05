@@ -13,6 +13,7 @@ pub mod executor;
 pub mod mailbox;
 pub mod message;
 pub mod registry;
+pub mod runtime;
 pub mod virtual_actor;
 
 // Internal modules

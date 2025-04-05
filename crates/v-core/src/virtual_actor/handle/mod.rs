@@ -76,6 +76,11 @@ where
     }
 
     /// Sends a message to the actor and waits for a response.
+    /// 
+    /// # Errors
+    /// 
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
     pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
     where
         Envelope<R, A>: FromMessage<R, M>,

@@ -25,6 +25,12 @@ pub enum ExecutorError {
     /// Callback send error.
     #[error("Spawner actor execution: {0}")]
     SpawnerActorError(#[from] ActorRunnerError),
+    /// Actor mailbox wait timeout
+    #[error("Actor mailbox wait timeout")]
+    ActorMailboxWaitTimeout,
+    /// Executor finished with errors
+    #[error("Executor finished with errors")]
+    ExecutorThreadFinishedWithoutErrors,
 }
 
 impl From<&Box<dyn Any + Send>> for ExecutorError {

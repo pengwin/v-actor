@@ -3,6 +3,7 @@ use std::future::Future;
 use crate::message::FromMessage;
 use crate::message::HandleBy;
 use crate::message::Message;
+use crate::runtime::ActorContext;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor::Actor;
@@ -15,5 +16,5 @@ where
         FromMessage<R, M> + HandleBy<R, Self>,
 {
     /// Handles the message.
-    fn handle(&mut self, message: M) -> impl Future<Output = M::Result>;
+    fn handle(&mut self, message: M, ctx: &ActorContext<R>) -> impl Future<Output = M::Result>;
 }

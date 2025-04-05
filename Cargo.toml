@@ -27,7 +27,7 @@ print_stdout = "deny"
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.85.0"
+rust-version = "1.86.0"
 authors = ["Ivan Kruchkov <820839+pengwin@users.noreply.github.com>"]
 license = "MIT"
 keywords = ["rust", "actors"]

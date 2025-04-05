@@ -3,7 +3,8 @@ use v_async_runtime::{AsyncRuntime, LocalSpawner};
 use crate::{
     actor::{Actor, ActorWithId},
     message::MessageHandler,
-    virtual_actor::ActorName,
+    runtime::ActorContext,
+    virtual_actor::{ActorName, ActorTaskJoinHandle},
 };
 
 use super::{
@@ -56,10 +57,14 @@ where
     async fn handle(
         &mut self,
         message: SpawnActorMessage<R>,
+        ctx: &ActorContext<R>,
     ) -> <SpawnActorMessage<R> as crate::message::Message>::Result {
-        self.spawner.spawn_local(async move {
+        let spawned_actor_ctx = ActorContext::new(ctx.runtime_context());
+        let task_handle = self.spawner.spawn_local(async move {
             let mut package = message.runner;
-            package.run().await
-        })
+            package.run(spawned_actor_ctx).await
+        });
+
+        ActorTaskJoinHandle::new(task_handle)
     }
 }

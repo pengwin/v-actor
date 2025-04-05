@@ -3,6 +3,7 @@
         "clippy",
         "dashmap",
         "mockall",
+        "Mpmc",
         "nextest",
         "Oneshot",
         "serde",

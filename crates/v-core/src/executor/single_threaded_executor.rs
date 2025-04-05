@@ -1,8 +1,9 @@
 use std::time::Duration;
 
+use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
-use crate::{actor_runner::new_actor_spawner_bundle, utils::Promise, virtual_actor::ActorHandle};
+use crate::{actor_runner::new_actor_spawner_bundle, runtime::{ActorContext, RuntimeContext}, utils::Promise, virtual_actor::ActorHandle};
 
 use super::{
     Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, types::SpawnerMailboxPromise,
@@ -34,7 +35,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 }
 
 impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
-    async fn start(&mut self) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
+    async fn start(&mut self, ctx: &RuntimeContext<R>) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let thread_executor = self
             .thread_executor
             .take()
@@ -44,6 +45,14 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
         let (promise_resolver, promise) = Promise::<R, SpawnerMailboxPromise<R>>::new();
 
         let executor_name = self.executor_name.clone();
+
+        let poll_interval = Duration::from_millis(5);
+        let mut timeout = ctx.config().task_start_timeout;
+        if timeout < poll_interval {
+            timeout = poll_interval;
+        }
+
+        let ctx = ctx.clone();
 
         let start_queue_limit = self.start_queue_limit;
         let join_handle = thread_executor
@@ -58,11 +67,13 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
                             start_queue_limit,
                         );
 
+                        let spawner_context = ActorContext::new(&ctx);
+
                         // return mailbox callback to the caller
                         promise_resolver.resolve(spawner_bundle.mailbox_promise)?;
 
                         // start the [`ActorSpawner`] actor, this will block thread on the actor loop
-                        spawner_bundle.runner.run().await?;
+                        spawner_bundle.runner.run(spawner_context).await?;
 
                         Result::<(), ExecutorError>::Ok(())
                     })
@@ -72,17 +83,36 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
 
         let mut join_handle = ExecutorJoinHandle::new(join_handle);
 
-        // Wait for the executor to finish for half a second to ensure that it's started without errors
-        // and ready to receive messages.
-        let wait_res = join_handle.wait(Duration::from_millis(500)).await;
-        if let Some(Err(executor_error)) = wait_res {
-            return Err(executor_error);
-        }
+        let mailbox_promise = async {
+            // wait for both executor thread and task to start
+            let spawner_mailbox = promise.wait().await?.wait().await?;
 
-        // wait for both executor thread and task to start
-        let spawner_mailbox = promise.wait().await?.wait().await?;
+            Ok(Some(spawner_mailbox))
+        };
+
+        let wait_thread = async {
+            // Wait for the executor to finish to ensure that it's started without errors
+            // and ready to receive messages.
+            let is_finished = join_handle.wait_for_finish(poll_interval, timeout).await;
+            if !is_finished {
+                return Ok(None);
+            }
+
+            let wait_res = join_handle.wait(timeout).await;
+            if let Some(wait_result) = wait_res {
+                wait_result?;
+                return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
+            }
+
+            Ok(None)
+        };
+
+        let spawner_mailbox = mailbox_promise
+            .or(wait_thread)
+            .await?
+            .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
+
         let spawner_handle = ActorHandle::without_task(spawner_mailbox);
-
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
@@ -91,94 +121,54 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
+    use std::time::Duration;
 
-    use v_async_runtime::AsyncRuntime;
-
-    use crate::actor::{Actor, ActorFactory, ActorWithId};
     use crate::executor::Executor;
     use crate::executor::single_threaded_executor::SingleThreadedExecutor;
-    use crate::message::{Envelope, HandleBy};
-    use crate::utils::PromiseError;
-    use crate::virtual_actor::VirtualActor;
-
-    struct TestEnvelope;
-
-    impl<R: AsyncRuntime> Envelope<R> for TestEnvelope {
-        fn message_name(&self) -> crate::message::MessageName {
-            "TestMessage"
-        }
-
-        fn supported_messages() -> std::collections::HashSet<crate::message::MessageName> {
-            let mut res = HashSet::new();
-            res.insert("TestMessage");
-            res
-        }
-    }
-
-    impl<R: AsyncRuntime> HandleBy<R, TestActor> for TestEnvelope {
-        async fn handle_by(self, _actor: &mut TestActor) -> Result<(), PromiseError> {
-            Ok(())
-        }
-    }
-
-    struct TestVirtualActor;
-
-    impl VirtualActor for TestVirtualActor {
-        type Id = u8;
-
-        fn name() -> crate::virtual_actor::ActorName {
-            stringify!(TestVirtualActor)
-        }
-
-        type Envelope<R: AsyncRuntime> = TestEnvelope;
-    }
-
-    struct TestActor {
-        id: u8,
-    }
-
-    impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
-        fn id(&self) -> &u8 {
-            &self.id
-        }
-    }
-
-    impl<R: AsyncRuntime> Actor<R> for TestActor {
-        type VirtualActor = TestVirtualActor;
-
-        type Factory = TestActorFactory;
-
-        fn name() -> crate::virtual_actor::ActorName {
-            stringify!(TestActor)
-        }
-    }
-
-    #[derive(Clone)]
-    struct TestActorFactory;
-
-    impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
-        type Actor = TestActor;
-
-        async fn create(&self, id: crate::actor::ActorId<R, Self::Actor>) -> Self::Actor {
-            TestActor { id }
-        }
-    }
 
     #[tokio::test]
     #[allow(clippy::expect_used)]
-    async fn test_single_threaded_executor() {
+    async fn test_single_threaded_executor_drop_handle() {
+        // arrange
+        let ctx = crate::runtime::RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (_, mut join_handle) = executor.start().await.expect("Failed to start executor");
+        let (executor_handle, mut join_handle) = executor.start(&ctx).await.expect("Failed to start executor");
 
         assert!(!join_handle.is_finished());
 
+        // act
+        drop(executor_handle); // drop handle to stop thread
+
+        // assert
         join_handle
             .join()
             .expect("Failed to join executor")
             .expect("Executor finished with error");
 
         assert!(join_handle.is_finished());
+        drop(ctx); // prevent ctx from dropping before
+    }
+
+    #[tokio::test]
+    #[allow(clippy::expect_used)]
+    async fn test_single_threaded_executor_cancel_token() {
+        // arrange
+        let ctx = crate::runtime::RuntimeContext::default();
+        let mut executor =
+            SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
+        let (executor_handle, join_handle) = executor.start(&ctx).await.expect("Failed to start executor");
+
+        assert!(!join_handle.is_finished());
+
+        // act
+        ctx.ct().cancel();
+
+        // assert
+        let is_finished = join_handle.wait_for_finish(Duration::from_micros(10), Duration::from_millis(100)).await;
+        assert!(is_finished, "Executor did not finish after cancel token was cancelled");
+
+        drop(executor_handle);
+        drop(ctx); // prevent ctx from dropping before
     }
 }

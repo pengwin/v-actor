@@ -36,7 +36,7 @@ impl<R: AsyncRuntime> ExecutorJoinHandle<R> {
     /// * `None` if timeout exceeded and thread is still running
     /// * Some(res) if handle was joined
     pub async fn wait(&mut self, wait_timeout: Duration) -> Option<Result<(), ExecutorError>> {
-        R::wait(wait_timeout).await;
+        R::sleep(wait_timeout).await;
         if self.is_finished() {
             self.join()
         } else {
@@ -54,6 +54,24 @@ impl<R: AsyncRuntime> ExecutorJoinHandle<R> {
     pub fn join(&mut self) -> Option<Result<(), ExecutorError>> {
         let handle = self.handle.take()?;
         Some(Self::join_handle(handle))
+    }
+
+    /// Waits for the executor to finish. Polls status every `poll_interval`.
+    ///
+    /// # Returns
+    ///
+    /// * true - finished
+    /// * false - not finished
+    pub async fn wait_for_finish(&self, poll_interval: Duration, wait_duration: Duration) -> bool {
+        let mut attempts = wait_duration.as_micros() / poll_interval.as_micros();
+        while attempts > 0 {
+            R::sleep(poll_interval).await;
+            if self.is_finished() {
+                return true;
+            }
+            attempts -= 1;
+        }
+        false
     }
 
     fn join_handle(join_handle: RuntimeJoinHandle) -> Result<(), ExecutorError> {

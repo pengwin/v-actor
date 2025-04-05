@@ -3,12 +3,13 @@ mod weak;
 
 use std::time::Duration;
 
+use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
-use crate::virtual_actor::{ActorHandle, ActorTaskJoinHandle};
+use crate::virtual_actor::ActorHandle;
 
 type SpawnerHandle<R> = ActorHandle<R, VirtualActorSpawner>;
 
@@ -31,6 +32,16 @@ where
     }
 
     /// Spawns a new actor with the given id and bundle factory.
+    /// 
+    /// # Errors
+    /// 
+    /// This function will return an error if:
+    /// - The spawner mailbox cannot be resolved
+    /// - The actor mailbox cannot be resolved
+    /// - The spawner envelope cannot be sent
+    /// - The actor task unexpectedly finished without errors
+    /// - The actor task finished with errors
+    /// - The mailbox promise times out
     pub async fn spawn<A, P>(
         &self,
         id: A::Id,
@@ -45,17 +56,40 @@ where
         let mailbox_promise = bundle.mailbox_promise;
 
         let spawn_message = SpawnActorMessage::<R>::new(runner);
-        let task_handle = self.spawner_handle.send(spawn_message).await?;
-        let mut actor_task = ActorTaskJoinHandle::new(task_handle);
+        let mut actor_task = self.spawner_handle.send(spawn_message).await?;
 
-        if let Some(res) = actor_task.wait(Duration::from_millis(500)).await {
-            if let Err(err) = res {
-                return Err(ActorSpawnError::ActorFinishedWithError(err));
+        let poll_interval = Duration::from_millis(5);
+        let timeout = Duration::from_secs(1);
+
+        let mailbox_promise = async {
+            let mailbox = mailbox_promise
+                .wait()
+                .await
+                .map_err(ActorSpawnError::ReceiveActorMailbox)?;
+
+            Ok(Some(mailbox))
+        };
+
+        let wait_task = async {
+            let is_finished = actor_task.wait_for_finish(poll_interval, timeout).await;
+
+            if !is_finished {
+                return Ok(None);
             }
-            return Err(ActorSpawnError::ActorFinishedWithoutError);
-        }
 
-        let mailbox = mailbox_promise.wait().await?;
+            if let Some(res) = actor_task.wait(timeout).await {
+                if let Err(err) = res {
+                    return Err(ActorSpawnError::ActorFinishedWithError(err));
+                }
+                return Err(ActorSpawnError::ActorFinishedWithoutError);
+            }
+            Ok(None)
+        };
+
+        let mailbox = mailbox_promise
+            .or(wait_task)
+            .await?
+            .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
         Ok(ActorHandle::new(mailbox, actor_task))
     }

@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::LocalSpawner;
+use crate::{CancellationToken, LocalSpawner};
 
 use super::mpsc_channel::MpscChannel;
 use super::oneshot_channel::OneshotChannel;
@@ -18,9 +18,11 @@ pub trait AsyncRuntime: 'static {
     type LocalSetExecutor: LocalSetExecutor;
     /// The type of the once cell async.
     type OnceCellAsync<T: Send + Sync + 'static>: OnceCellAsync<T>;
+    /// Cancellation token type.
+    type CancellationToken:  CancellationToken + 'static;
 
-    /// Waits for the given duration.
-    fn wait(wait_timeout: Duration) -> impl Future<Output = ()> + Send;
+    /// Pause execution for the given duration.
+    fn sleep(wait_timeout: Duration) -> impl Future<Output = ()> + Send;
 
     /// Creates a new thread executor with the given name and stack size.
     fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor;
@@ -35,6 +37,9 @@ pub trait AsyncRuntime: 'static {
     ) {
         Self::OneshotChannel::<T>::channel()
     }
+
+    /// Creates new cancellation token.
+    fn new_cancellation_token() -> Self::CancellationToken;
 }
 
 /// A type alias for the oneshot channel sender of the given runtime.

@@ -3,9 +3,7 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    local_set_executor::TokioLocalSetExecutor, mpsc_channel::TokioMpscChannel,
-    once_cell_async::TokioOnceCellAsync, oneshot_channel::TokioOneshotChannel,
-    thread_executor::TokioThreadExecutor,
+    cancellation_token::TokioCancellationToken, local_set_executor::TokioLocalSetExecutor, mpsc_channel::TokioMpscChannel, once_cell_async::TokioOnceCellAsync, oneshot_channel::TokioOneshotChannel, thread_executor::TokioThreadExecutor
 };
 
 /// Tokio runtime implementation of the `v_async_runtime::Runtime` trait.
@@ -26,7 +24,13 @@ impl AsyncRuntime for TokioRuntime {
         TokioLocalSetExecutor::default()
     }
 
-    async fn wait(wait_timeout: Duration) {
+    async fn sleep(wait_timeout: Duration) {
         tokio::time::sleep(wait_timeout).await;
+    }
+    
+    type CancellationToken = TokioCancellationToken;
+    
+    fn new_cancellation_token() -> Self::CancellationToken {
+        TokioCancellationToken::new()
     }
 }

@@ -15,6 +15,9 @@ pub enum ActorSpawnError {
     /// Actor unexpectedly finished without errors
     #[error("Actor unexpectedly finished without errors")]
     ActorFinishedWithoutError,
+    /// Actor unexpectedly finished without errors
+    #[error("WaitForMailboxTimeout")]
+    WaitForMailboxTimeout,
     /// Actor finished with errors
     #[error("Actor finished with errors: {0}")]
     ActorFinishedWithError(#[from] ActorRunnerError),

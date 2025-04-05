@@ -41,6 +41,10 @@ where
     }
 
     /// Returns an actor address for the given actor id.
+    /// 
+    /// # Errors
+    /// 
+    /// Returns an error if the actor was not activated
     pub async fn addr<A>(&self, id: A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,

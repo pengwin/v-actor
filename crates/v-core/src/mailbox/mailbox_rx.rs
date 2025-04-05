@@ -1,5 +1,6 @@
-use crate::virtual_actor::VirtualActor;
+use crate::{runtime::ActorContext, virtual_actor::VirtualActor};
 
+use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscReceiver, RuntimeMpscReceiver};
 
 /// Receiver for the mailbox.
@@ -30,7 +31,11 @@ where
     /// # Returns
     ///
     /// * The envelope received from the mailbox or `None` if the mailbox is closed.
-    pub async fn recv(&mut self) -> Option<A::Envelope<R>> {
-        self.receiver.recv().await
+    pub async fn recv(&mut self, ctx: &ActorContext<R>) -> Option<A::Envelope<R>> {
+        let cancel = async {
+            ctx.wait_ct().await;
+            None
+        };
+        self.receiver.recv().or(cancel).await
     }
 }

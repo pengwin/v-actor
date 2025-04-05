@@ -1,8 +1,8 @@
-use v_async_runtime::{AsyncRuntime, RuntimeLocalTaskHandle};
+use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_runner::{ActorRunnerError, runner_trait::VirtualActorRunner},
-    message::Message,
+    actor_runner::runner_trait::VirtualActorRunner, message::Message,
+    virtual_actor::ActorTaskJoinHandle,
 };
 
 pub struct SpawnActorMessage<R>
@@ -25,7 +25,7 @@ impl<R> Message for SpawnActorMessage<R>
 where
     R: AsyncRuntime,
 {
-    type Result = RuntimeLocalTaskHandle<R, Result<(), ActorRunnerError>>;
+    type Result = ActorTaskJoinHandle<R>;
 
     fn name() -> crate::message::MessageName {
         stringify!(SpawnActorMessage)

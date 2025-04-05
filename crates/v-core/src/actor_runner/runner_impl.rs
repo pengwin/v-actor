@@ -9,6 +9,7 @@ use crate::{
     actor_runner::runner_trait::VirtualActorRunner,
     mailbox::new_mailbox,
     message::HandleBy,
+    runtime::ActorContext,
     utils::{Promise, PromiseResolver},
 };
 
@@ -38,10 +39,10 @@ where
         (promise, Self { inner: Some(inner) })
     }
 
-    fn run_inner(&mut self) -> BoxedLocal<Result<(), ActorRunnerError>> {
+    fn run_inner(&mut self, ctx: ActorContext<R>) -> BoxedLocal<Result<(), ActorRunnerError>> {
         self.inner
             .take()
-            .map_or_else(Self::actor_already_started_err, Inner::run_actor)
+            .map_or_else(Self::actor_already_started_err, |r| r.run_actor(ctx))
     }
 
     fn actor_already_started_err() -> BoxedLocal<Result<(), ActorRunnerError>> {
@@ -59,8 +60,8 @@ where
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    fn run(&mut self) -> BoxedLocal<Result<(), ActorRunnerError>> {
-        self.run_inner()
+    fn run(&mut self, ctx: ActorContext<R>) -> BoxedLocal<Result<(), ActorRunnerError>> {
+        self.run_inner(ctx)
     }
 }
 
@@ -100,11 +101,11 @@ where
         )
     }
 
-    fn run_actor(self) -> BoxedLocal<Result<(), ActorRunnerError>> {
-        Box::pin(self.run_inner())
+    fn run_actor(self, ctx: ActorContext<R>) -> BoxedLocal<Result<(), ActorRunnerError>> {
+        Box::pin(self.run_inner(ctx))
     }
 
-    async fn run_inner(self) -> Result<(), ActorRunnerError> {
+    async fn run_inner(self, ctx: ActorContext<R>) -> Result<(), ActorRunnerError> {
         let mut local_actor = self.factory.create(self.id.clone()).await;
 
         let (mbox_tx, mut mbox_rx) = new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size);
@@ -112,8 +113,9 @@ where
         self.mbox_promise_resolver
             .resolve(mbox_tx)
             .map_err(ActorRunnerError::MailboxPromiseResolve)?;
-        while let Some(envelope) = mbox_rx.recv().await {
-            let handle_res = envelope.handle_by(&mut local_actor).await;
+
+        while let Some(envelope) = mbox_rx.recv(&ctx).await {
+            let handle_res = envelope.handle_by(&mut local_actor, &ctx).await;
             if let Err(err) = handle_res {
                 return Err(ActorRunnerError::MessageRespondError(err));
             }

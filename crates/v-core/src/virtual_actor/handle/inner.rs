@@ -58,7 +58,7 @@ where
         self.task.as_ref().map(ActorTaskJoinHandle::is_finished)
     }
 
-    pub fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {
+    pub const fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {
         self.task.take()
     }
 }

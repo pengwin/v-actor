@@ -14,10 +14,13 @@ pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
 pub use single_threaded_executor::*;
 
+use crate::runtime::RuntimeContext;
+
 /// Actor executor trait.
 pub trait Executor<R: AsyncRuntime>: Send {
     /// Starts the executor.
     fn start(
         &mut self,
+        context: &RuntimeContext<R>,
     ) -> impl Future<Output = Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>>;
 }
