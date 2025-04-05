@@ -4,7 +4,7 @@ use std::thread::JoinHandle;
 
 pub use self::error::ThreadExecutorError;
 
-/// A trait for thread executors to run async runtime and giver future on it.
+/// A trait for thread executors to run async runtime and given future on it.
 pub trait ThreadExecutor: Send {
     /// Starts a thread, async runtime and runs the given future on it.
     ///

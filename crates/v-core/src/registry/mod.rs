@@ -25,7 +25,7 @@ mod tests {
     use crate::executor::SingleThreadedExecutor;
     use crate::message::{Envelope, FromMessage, HandleBy, Message, MessageHandler};
     use crate::registry::RegistryBuilder;
-    use crate::runtime::{ActorContext, RuntimeContext};
+    use crate::context::{ActorContext, RuntimeContext};
     use crate::utils::{PromiseError, PromiseResolver};
     use crate::virtual_actor::VirtualActor;
 

@@ -1,7 +1,7 @@
 use futures_lite::future::BoxedLocal;
 use v_async_runtime::AsyncRuntime;
 
-use crate::runtime::ActorContext;
+use crate::context::ActorContext;
 
 use super::error::ActorRunnerError;
 

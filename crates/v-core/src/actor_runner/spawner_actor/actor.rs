@@ -3,7 +3,7 @@ use v_async_runtime::{AsyncRuntime, LocalSpawner};
 use crate::{
     actor::{Actor, ActorWithId},
     message::MessageHandler,
-    runtime::ActorContext,
+    context::ActorContext,
     virtual_actor::{ActorName, ActorTaskJoinHandle},
 };
 

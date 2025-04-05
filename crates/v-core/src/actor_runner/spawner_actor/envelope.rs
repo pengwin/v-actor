@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     message::{Envelope, FromMessage, HandleBy, Message, MessageHandler},
-    runtime::ActorContext,
+    context::ActorContext,
     utils::{PromiseError, PromiseResolver},
 };
 

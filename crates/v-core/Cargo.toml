@@ -22,8 +22,10 @@ futures-lite = "2.6.0"
 dashmap = "6.1.0"
 
 [dev-dependencies]
-v-tokio-runtime = { path = "../v-tokio-runtime" }
 tokio = { workspace = true, default-features = false, features = ["macros"]}
+
+v-tokio-runtime = { path = "../v-tokio-runtime" }
+
 
 [lints]
 workspace = true

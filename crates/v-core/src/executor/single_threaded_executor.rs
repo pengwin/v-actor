@@ -5,7 +5,7 @@ use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
     actor_runner::new_actor_spawner_bundle,
-    runtime::{ActorContext, RuntimeContext},
+    context::{ActorContext, RuntimeContext},
     utils::Promise,
     virtual_actor::ActorHandle,
 };
@@ -138,7 +138,7 @@ mod tests {
     #[allow(clippy::expect_used)]
     async fn test_single_threaded_executor_drop_handle() {
         // arrange
-        let ctx = crate::runtime::RuntimeContext::default();
+        let ctx = crate::context::RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
         let (executor_handle, mut join_handle) = executor
@@ -165,7 +165,7 @@ mod tests {
     #[allow(clippy::expect_used)]
     async fn test_single_threaded_executor_cancel_token() {
         // arrange
-        let ctx = crate::runtime::RuntimeContext::default();
+        let ctx = crate::context::RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
         let (executor_handle, join_handle) = executor

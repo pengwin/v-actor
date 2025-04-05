@@ -1,4 +1,4 @@
-use crate::{runtime::ActorContext, virtual_actor::VirtualActor};
+use crate::{context::ActorContext, virtual_actor::VirtualActor};
 
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscReceiver, RuntimeMpscReceiver};

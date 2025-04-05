@@ -14,7 +14,7 @@ pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
 pub use single_threaded_executor::*;
 
-use crate::runtime::RuntimeContext;
+use crate::context::RuntimeContext;
 
 /// Actor executor trait.
 pub trait Executor<R: AsyncRuntime>: Send {

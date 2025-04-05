@@ -3,7 +3,7 @@ use std::future::Future;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor::Actor;
-use crate::runtime::ActorContext;
+use crate::context::ActorContext;
 use crate::utils::PromiseError;
 use crate::virtual_actor::VirtualActor;
 

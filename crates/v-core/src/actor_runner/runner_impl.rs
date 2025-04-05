@@ -9,7 +9,7 @@ use crate::{
     actor_runner::runner_trait::VirtualActorRunner,
     mailbox::new_mailbox,
     message::HandleBy,
-    runtime::ActorContext,
+    context::ActorContext,
     utils::{Promise, PromiseResolver},
 };
 
