@@ -49,7 +49,6 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
         false
     }
 
-
     /// Wait for the actor task to finish.
     ///
     /// # Returns

@@ -3,7 +3,9 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    message::{Envelope, FromMessage, HandleBy, Message, MessageHandler}, runtime::ActorContext, utils::{PromiseError, PromiseResolver}
+    message::{Envelope, FromMessage, HandleBy, Message, MessageHandler},
+    runtime::ActorContext,
+    utils::{PromiseError, PromiseResolver},
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};
@@ -47,7 +49,11 @@ impl<R> HandleBy<R, ActorSpawner<R>> for ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
 {
-    async fn handle_by(self, actor: &mut ActorSpawner<R>, ctx: &ActorContext<R>) -> Result<(), PromiseError> {
+    async fn handle_by(
+        self,
+        actor: &mut ActorSpawner<R>,
+        ctx: &ActorContext<R>,
+    ) -> Result<(), PromiseError> {
         let result = actor.handle(self.message, ctx).await;
         if let Some(promise) = self.result_promise {
             promise.resolve(result)?;

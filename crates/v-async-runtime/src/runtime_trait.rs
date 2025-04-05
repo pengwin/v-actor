@@ -19,7 +19,7 @@ pub trait AsyncRuntime: 'static {
     /// The type of the once cell async.
     type OnceCellAsync<T: Send + Sync + 'static>: OnceCellAsync<T>;
     /// Cancellation token type.
-    type CancellationToken:  CancellationToken + 'static;
+    type CancellationToken: CancellationToken + 'static;
 
     /// Pause execution for the given duration.
     fn sleep(wait_timeout: Duration) -> impl Future<Output = ()> + Send;

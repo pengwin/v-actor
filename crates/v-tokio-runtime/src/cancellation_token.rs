@@ -29,7 +29,6 @@ impl CancellationTokenTrait for TokioCancellationToken {
     }
 }
 
-
 impl TokioCancellationToken {
     /// Creates a new cancellation token.
     pub(crate) fn new() -> Self {

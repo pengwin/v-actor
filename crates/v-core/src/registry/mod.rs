@@ -64,7 +64,11 @@ mod tests {
         LA: Actor<R> + MessageHandler<R, TestMessage>,
         <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
     {
-        async fn handle_by(self, actor: &mut LA, ctx: &ActorContext<R>) -> Result<(), PromiseError> {
+        async fn handle_by(
+            self,
+            actor: &mut LA,
+            ctx: &ActorContext<R>,
+        ) -> Result<(), PromiseError> {
             let res = actor.handle(self.message, ctx).await;
             if let Some(sender) = self.result {
                 sender.resolve(res)?;
@@ -112,7 +116,11 @@ mod tests {
     }
 
     impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
-        async fn handle(&mut self, message: TestMessage, _: &ActorContext<R>) -> <TestMessage as Message>::Result {
+        async fn handle(
+            &mut self,
+            message: TestMessage,
+            _: &ActorContext<R>,
+        ) -> <TestMessage as Message>::Result {
             message.value * 2
         }
     }
@@ -134,7 +142,10 @@ mod tests {
         let ctx = RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (handle, _) = executor.start(&ctx).await.expect("Failed to start executor");
+        let (handle, _) = executor
+            .start(&ctx)
+            .await
+            .expect("Failed to start executor");
 
         let params = ActorRunnerParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
 
@@ -143,7 +154,7 @@ mod tests {
             .build();
 
         assert!(registry.contains::<TestVirtualActor>());
-        drop(ctx); 
+        drop(ctx);
     }
 
     #[tokio::test]
@@ -152,7 +163,10 @@ mod tests {
         let ctx = RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (handle, _) = executor.start(&ctx).await.expect("Failed to start executor");
+        let (handle, _) = executor
+            .start(&ctx)
+            .await
+            .expect("Failed to start executor");
 
         let params = ActorRunnerParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
 
@@ -171,6 +185,6 @@ mod tests {
             .expect("Failed to send message");
 
         assert_eq!(res, 10);
-        drop(ctx); 
+        drop(ctx);
     }
 }

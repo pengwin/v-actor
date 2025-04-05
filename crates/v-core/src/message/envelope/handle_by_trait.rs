@@ -18,5 +18,9 @@ where
 {
     /// Handle the message by the local actor.
     /// this method required to decouple the envelope and message handling from the actual actor.
-    fn handle_by(self, actor: &mut LA, ctx: &ActorContext<R>) -> impl Future<Output = Result<(), PromiseError>>;
+    fn handle_by(
+        self,
+        actor: &mut LA,
+        ctx: &ActorContext<R>,
+    ) -> impl Future<Output = Result<(), PromiseError>>;
 }

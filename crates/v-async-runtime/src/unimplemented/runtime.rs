@@ -1,7 +1,8 @@
 use std::{future::Future, marker::PhantomData, thread::JoinHandle};
 
 use crate::{
-    once_cell_async::OnceCellAsync, AsyncRuntime, CancellationToken, LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, ThreadExecutor, ThreadExecutorError
+    AsyncRuntime, CancellationToken, LocalSetExecutor, LocalSpawner, LocalTaskHandle,
+    LocalTaskHandleError, ThreadExecutor, ThreadExecutorError, once_cell_async::OnceCellAsync,
 };
 
 use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel};
@@ -27,9 +28,9 @@ impl AsyncRuntime for UnimplementedRuntime {
     async fn sleep(_: std::time::Duration) {
         unimplemented!("UnimplementedRuntime::wait")
     }
-    
+
     type CancellationToken = EmptyCancellationToken;
-    
+
     fn new_cancellation_token() -> Self::CancellationToken {
         EmptyCancellationToken
     }
@@ -46,7 +47,7 @@ impl CancellationToken for EmptyCancellationToken {
     fn is_cancelled(&self) -> bool {
         unimplemented!("EmptyCancellationToken::is_cancelled")
     }
-    
+
     async fn wait(&self) {
         unimplemented!("EmptyCancellationToken::wait")
     }

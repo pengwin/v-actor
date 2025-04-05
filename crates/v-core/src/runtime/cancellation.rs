@@ -16,7 +16,9 @@ impl<R: AsyncRuntime> Clone for CancellationToken<R> {
 
 impl<R: AsyncRuntime> Default for CancellationToken<R> {
     fn default() -> Self {
-        Self { token: R::new_cancellation_token() }
+        Self {
+            token: R::new_cancellation_token(),
+        }
     }
 }
 

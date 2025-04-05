@@ -32,9 +32,9 @@ where
     }
 
     /// Spawns a new actor with the given id and bundle factory.
-    /// 
+    ///
     /// # Errors
-    /// 
+    ///
     /// This function will return an error if:
     /// - The spawner mailbox cannot be resolved
     /// - The actor mailbox cannot be resolved

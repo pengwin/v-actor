@@ -3,7 +3,12 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
-use crate::{actor_runner::new_actor_spawner_bundle, runtime::{ActorContext, RuntimeContext}, utils::Promise, virtual_actor::ActorHandle};
+use crate::{
+    actor_runner::new_actor_spawner_bundle,
+    runtime::{ActorContext, RuntimeContext},
+    utils::Promise,
+    virtual_actor::ActorHandle,
+};
 
 use super::{
     Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, types::SpawnerMailboxPromise,
@@ -35,7 +40,10 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 }
 
 impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
-    async fn start(&mut self, ctx: &RuntimeContext<R>) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
+    async fn start(
+        &mut self,
+        ctx: &RuntimeContext<R>,
+    ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let thread_executor = self
             .thread_executor
             .take()
@@ -133,7 +141,10 @@ mod tests {
         let ctx = crate::runtime::RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (executor_handle, mut join_handle) = executor.start(&ctx).await.expect("Failed to start executor");
+        let (executor_handle, mut join_handle) = executor
+            .start(&ctx)
+            .await
+            .expect("Failed to start executor");
 
         assert!(!join_handle.is_finished());
 
@@ -157,7 +168,10 @@ mod tests {
         let ctx = crate::runtime::RuntimeContext::default();
         let mut executor =
             SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (executor_handle, join_handle) = executor.start(&ctx).await.expect("Failed to start executor");
+        let (executor_handle, join_handle) = executor
+            .start(&ctx)
+            .await
+            .expect("Failed to start executor");
 
         assert!(!join_handle.is_finished());
 
@@ -165,8 +179,13 @@ mod tests {
         ctx.ct().cancel();
 
         // assert
-        let is_finished = join_handle.wait_for_finish(Duration::from_micros(10), Duration::from_millis(100)).await;
-        assert!(is_finished, "Executor did not finish after cancel token was cancelled");
+        let is_finished = join_handle
+            .wait_for_finish(Duration::from_micros(10), Duration::from_millis(100))
+            .await;
+        assert!(
+            is_finished,
+            "Executor did not finish after cancel token was cancelled"
+        );
 
         drop(executor_handle);
         drop(ctx); // prevent ctx from dropping before

@@ -45,9 +45,9 @@ where
     ///
     /// * `msg` - The message to be sent to the actor.
     /// * `sender` - The sender channel to send the result of the message back to the sender or `None` if sender will not wait for the result.
-    /// 
+    ///
     /// # Errors
-    /// 
+    ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
     pub async fn send<M: Message>(
         &self,
