@@ -1,7 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, ActorVirtualRef, ActorParameters},
+    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, ActorParameters, ActorVirtualRef},
     actor_runner::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
         runner_impl::ActorRunner,

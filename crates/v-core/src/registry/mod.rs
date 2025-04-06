@@ -11,4 +11,3 @@ mod virtual_actor_registry;
 pub use errors::ActorActivationError;
 pub use registry_builder::RegistryBuilder;
 pub use virtual_actor_registry::VirtualActorRegistry;
-

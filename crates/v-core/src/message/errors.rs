@@ -34,4 +34,3 @@ impl MessageProcessingError {
         Self::HandlerPanic(unwrap_panic_message(panic_args))
     }
 }
-

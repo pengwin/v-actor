@@ -1,6 +1,6 @@
 use crate::utils::PromiseError;
 
-/// Message responder 
+/// Message responder
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ResponderError {
     /// Unable to resolve promise

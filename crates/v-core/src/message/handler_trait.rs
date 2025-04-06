@@ -42,7 +42,8 @@ where
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         async {
             let fut = AssertUnwindSafe(self.handle(message, ctx));
-            let res = fut.catch_unwind()
+            let res = fut
+                .catch_unwind()
                 .await
                 .map_err(MessageProcessingError::from);
             if let Some(sender) = responder {

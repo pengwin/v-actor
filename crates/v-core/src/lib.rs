@@ -6,7 +6,6 @@
 // Allow lints
 #![allow(clippy::module_name_repetitions)]
 
-
 // Re-exported modules
 pub mod actor;
 pub mod context;

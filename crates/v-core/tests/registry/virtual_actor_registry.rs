@@ -74,18 +74,23 @@ async fn test_registry_addr_send_panic() -> Result<(), Box<dyn std::error::Error
         .register_with_parameters(&handle, params)
         .build();
 
-    
     let addr = registry.addr::<TestVirtualActor>(42).await?;
     // send message to activate actor
     let _ = addr.send(TestMessage { value: 5 }).await?;
 
     // act
     let msg = "SomeText";
-    let res = addr.send(PanicMessage { value: msg.to_string() }).await;
+    let res = addr
+        .send(PanicMessage {
+            value: msg.to_string(),
+        })
+        .await;
 
     // asserts
     match res {
-        Err(ActorAddressError::SendError(MessageSendError::MessageProcessingError(MessageProcessingError::HandlerPanic(panic_msg)))) => {
+        Err(ActorAddressError::SendError(MessageSendError::MessageProcessingError(
+            MessageProcessingError::HandlerPanic(panic_msg),
+        ))) => {
             assert_eq!(panic_msg, format!("PanicMessage: {msg}"));
         }
         _ => panic!("Expected result {res:?}"),

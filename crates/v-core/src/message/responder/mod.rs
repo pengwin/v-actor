@@ -8,7 +8,7 @@ use super::{Message, MessageProcessingError};
 
 pub use error::ResponderError;
 
-type Response<M>= Result<<M as Message>::Result, MessageProcessingError>;
+type Response<M> = Result<<M as Message>::Result, MessageProcessingError>;
 
 /// Responder to the actor message
 pub struct Responder<R: AsyncRuntime, M: Message> {
@@ -28,10 +28,10 @@ impl<R: AsyncRuntime, M: Message> Responder<R, M> {
     }
 
     /// Send response or error back to the sender
-    /// 
+    ///
     /// # Errors
-    /// 
-    /// Error if unable to send response 
+    ///
+    /// Error if unable to send response
     pub fn respond(self, result: Response<M>) -> Result<(), ResponderError> {
         self.resolver.resolve(result)?;
         Ok(())
