@@ -2,7 +2,9 @@ use std::sync::Arc;
 
 use v_async_runtime::AsyncRuntime;
 
-use super::{cancellation::CancellationToken, config::RuntimeConfig};
+use crate::virtual_actor::ActorName;
+
+use super::{ActorContext, cancellation::CancellationToken, config::RuntimeConfig};
 
 /// Runtime context
 pub struct RuntimeContext<R: AsyncRuntime> {
@@ -35,6 +37,12 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     #[must_use]
     pub fn ct(&self) -> &CancellationToken<R> {
         &self.inner.ct
+    }
+
+    /// Creates a new actor context
+    #[must_use]
+    pub fn new_actor_ctx(&self, actor_name: ActorName) -> ActorContext<R> {
+        ActorContext::new(actor_name, self)
     }
 }
 

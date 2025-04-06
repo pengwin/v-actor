@@ -4,10 +4,10 @@ use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
-    actor_runner::new_actor_spawner_bundle,
-    context::{ActorContext, RuntimeContext},
+    actor_runner::{VirtualActorSpawner, new_actor_spawner_bundle},
+    context::RuntimeContext,
     utils::Promise,
-    virtual_actor::ActorHandle,
+    virtual_actor::{ActorHandle, VirtualActor},
 };
 
 use super::{
@@ -42,7 +42,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
     async fn start(
         &mut self,
-        ctx: &RuntimeContext<R>,
+        runtime_context: &RuntimeContext<R>,
     ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let thread_executor = self
             .thread_executor
@@ -55,9 +55,11 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
         let executor_name = self.executor_name.clone();
 
         let poll_interval = Duration::from_millis(5);
-        let timeout = ctx.config().task_start_timeout;
+        let timeout = runtime_context.config().task_start_timeout;
 
-        let ctx = ctx.clone();
+        let spawner_context =
+            runtime_context.new_actor_ctx(<VirtualActorSpawner as VirtualActor>::name());
+        let ctx = spawner_context.clone(); // clone to use it inside thread
 
         let start_queue_limit = self.start_queue_limit;
         let join_handle = thread_executor
@@ -69,16 +71,15 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
                         let mut spawner_bundle = new_actor_spawner_bundle::<R>(
                             &executor_name,
                             &spawner,
+                            &ctx,
                             start_queue_limit,
                         );
-
-                        let spawner_context = ActorContext::new(&ctx);
 
                         // return mailbox callback to the caller
                         promise_resolver.resolve(spawner_bundle.mailbox_promise)?;
 
                         // start the [`ActorSpawner`] actor, this will block thread on the actor loop
-                        spawner_bundle.runner.run(spawner_context).await?;
+                        spawner_bundle.runner.run().await?;
 
                         Result::<(), ExecutorError>::Ok(())
                     })
@@ -117,7 +118,7 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
             .await?
             .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
 
-        let spawner_handle = ActorHandle::without_task(spawner_mailbox);
+        let spawner_handle = ActorHandle::without_task(spawner_mailbox, spawner_context);
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))

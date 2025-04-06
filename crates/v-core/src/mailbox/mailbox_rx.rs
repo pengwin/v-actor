@@ -33,9 +33,9 @@ where
     /// * The envelope received from the mailbox or `None` if the mailbox is closed.
     pub async fn recv(&mut self, ctx: &ActorContext<R>) -> Option<A::Envelope<R>> {
         let cancel = async {
-            ctx.wait_ct().await;
+            ctx.runtime_context().ct().wait().or(ctx.ct().wait()).await;
             None
         };
-        self.receiver.recv().or(cancel).await
+        cancel.or(self.receiver.recv()).await
     }
 }

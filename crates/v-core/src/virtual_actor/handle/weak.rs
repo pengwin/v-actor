@@ -42,8 +42,10 @@ where
     /// Upgrades the weak reference to a strong reference.
     pub fn upgrade(&self) -> Option<ActorHandle<R, A>> {
         let guard = self.inner.load();
-        let weak = &*guard;
-        let inner = weak.upgrade()?;
+        let inner = guard.upgrade()?;
+        if inner.is_finished() {
+            return None;
+        }
         Some(ActorHandle { inner })
     }
 

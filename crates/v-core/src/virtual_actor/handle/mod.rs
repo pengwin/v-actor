@@ -9,6 +9,7 @@ use arc_swap::ArcSwapWeak;
 use super::{VirtualActor, errors::MessageSendError};
 use crate::{
     actor_runner::ActorRunnerError,
+    context::ActorContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
 };
@@ -36,16 +37,20 @@ where
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.
-    pub(crate) fn new(mailbox_tx: MailboxTx<R, A>, task: ActorTaskJoinHandle<R>) -> Self {
+    pub(crate) fn new(
+        mailbox_tx: MailboxTx<R, A>,
+        task: ActorTaskJoinHandle<R>,
+        ctx: ActorContext<R>,
+    ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(mailbox_tx, Some(task))),
+            inner: Arc::new(Inner::new(mailbox_tx, ctx, Some(task))),
         }
     }
 
     /// Creates a new actor handle from the mailbox sender.
-    pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>) -> Self {
+    pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>, ctx: ActorContext<R>) -> Self {
         Self {
-            inner: Arc::new(Inner::new(mailbox_tx, None)),
+            inner: Arc::new(Inner::new(mailbox_tx, ctx, None)),
         }
     }
 
@@ -97,7 +102,7 @@ where
 
     /// Returns Some(true) if the actor task is finished
     #[must_use]
-    pub fn is_finished(&self) -> Option<bool> {
+    pub fn is_finished(&self) -> bool {
         self.inner.is_finished()
     }
 

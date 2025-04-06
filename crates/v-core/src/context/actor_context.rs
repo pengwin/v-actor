@@ -1,22 +1,98 @@
-use futures_lite::FutureExt;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
 use v_async_runtime::AsyncRuntime;
+
+use crate::virtual_actor::ActorName;
 
 use super::{RuntimeContext, cancellation::CancellationToken};
 
 /// Actor context
 pub struct ActorContext<R: AsyncRuntime> {
-    runtime_context: RuntimeContext<R>,
+    inner: Arc<Inner<R>>,
+}
 
-    ct: CancellationToken<R>,
+impl<R: AsyncRuntime> Clone for ActorContext<R> {
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> ActorContext<R> {
     /// Creates a new actor context
     #[must_use]
-    pub fn new(runtime_context: &RuntimeContext<R>) -> Self {
+    pub(super) fn new(actor_name: ActorName, runtime_context: &RuntimeContext<R>) -> Self {
         Self {
+            inner: Arc::new(Inner::new(actor_name, runtime_context)),
+        }
+    }
+
+    /// Returns the runtime context
+    #[allow(clippy::missing_const_for_fn)]
+    #[must_use]
+    pub fn runtime_context(&self) -> &RuntimeContext<R> {
+        self.inner.runtime_context()
+    }
+
+    /// Returns the cancellation token
+    #[allow(clippy::missing_const_for_fn)]
+    #[must_use]
+    pub(crate) fn ct(&self) -> &CancellationToken<R> {
+        self.inner.ct()
+    }
+
+    /// Returns the graceful cancellation token
+    #[allow(clippy::missing_const_for_fn)]
+    #[must_use]
+    pub(crate) fn graceful_ct(&self) -> &CancellationToken<R> {
+        self.inner.graceful_ct()
+    }
+
+    /// Set actor as finished
+    pub(crate) fn set_finished(&self) {
+        self.inner.set_finished();
+    }
+
+    /// Check if actor is finished
+    #[must_use]
+    pub(crate) fn is_finished(&self) -> bool {
+        self.inner.is_finished()
+    }
+
+    /// Check if actor is stopped
+    #[must_use]
+    pub(crate) fn is_stopped(&self) -> bool {
+        self.inner.is_stopped()
+    }
+
+    /// Stops the actor
+    pub fn stop(&self) {
+        self.inner.stop();
+    }
+}
+
+struct Inner<R: AsyncRuntime> {
+    _actor_name: ActorName,
+    runtime_context: RuntimeContext<R>,
+    ct: CancellationToken<R>,
+    graceful_ct: CancellationToken<R>,
+    is_finished: AtomicBool,
+}
+
+impl<R: AsyncRuntime> Inner<R> {
+    /// Creates a new actor context
+    #[must_use]
+    pub fn new(actor_name: ActorName, runtime_context: &RuntimeContext<R>) -> Self {
+        Self {
+            _actor_name: actor_name,
             runtime_context: runtime_context.clone(),
             ct: CancellationToken::<R>::default(),
+            graceful_ct: CancellationToken::<R>::default(),
+            is_finished: AtomicBool::new(false),
         }
     }
 
@@ -34,8 +110,29 @@ impl<R: AsyncRuntime> ActorContext<R> {
         &self.ct
     }
 
-    /// Waits for the cancellation of both tokens
-    pub async fn wait_ct(&self) {
-        self.ct.wait().or(self.runtime_context.ct().wait()).await;
+    #[allow(clippy::missing_const_for_fn)]
+    #[must_use]
+    pub fn graceful_ct(&self) -> &CancellationToken<R> {
+        &self.graceful_ct
+    }
+
+    /// Set actor as finished
+    pub fn set_finished(&self) {
+        self.is_finished.store(true, Ordering::SeqCst);
+    }
+
+    /// Check if actor is finished
+    pub fn is_finished(&self) -> bool {
+        self.is_finished.load(Ordering::SeqCst)
+    }
+
+    /// Check if actor is stopped
+    pub fn is_stopped(&self) -> bool {
+        self.graceful_ct.is_cancelled()
+    }
+
+    /// Stops the actor
+    pub fn stop(&self) {
+        self.graceful_ct().cancel();
     }
 }

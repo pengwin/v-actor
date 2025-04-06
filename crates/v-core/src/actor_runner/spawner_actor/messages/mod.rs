@@ -1,14 +1,18 @@
+use std::fmt::Debug;
+
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_runner::runner_trait::VirtualActorRunner, message::Message,
-    virtual_actor::ActorTaskJoinHandle,
+    actor_runner::runner_trait::VirtualActorRunner,
+    message::Message,
+    virtual_actor::{ActorName, ActorTaskJoinHandle, VirtualActor},
 };
 
 pub struct SpawnActorMessage<R>
 where
     R: AsyncRuntime,
 {
+    pub(super) actor_name: ActorName,
     pub(super) runner: Box<dyn VirtualActorRunner<R>>,
 }
 
@@ -16,8 +20,11 @@ impl<R> SpawnActorMessage<R>
 where
     R: AsyncRuntime,
 {
-    pub fn new(runner: Box<dyn VirtualActorRunner<R>>) -> Self {
-        Self { runner }
+    pub fn new<A: VirtualActor>(runner: Box<dyn VirtualActorRunner<R>>) -> Self {
+        Self {
+            actor_name: A::name(),
+            runner,
+        }
     }
 }
 
@@ -29,5 +36,16 @@ where
 
     fn name() -> crate::message::MessageName {
         stringify!(SpawnActorMessage)
+    }
+}
+
+impl<R> Debug for SpawnActorMessage<R>
+where
+    R: AsyncRuntime,
+{
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SpawnActorMessage")
+            .field("actor_name", &self.actor_name)
+            .finish_non_exhaustive()
     }
 }

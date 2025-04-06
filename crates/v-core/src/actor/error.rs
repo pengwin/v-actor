@@ -5,12 +5,41 @@ use crate::virtual_actor::MessageSendError;
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ActorAddressError {
     /// Message send error
-    #[error("Message send error: {0}")]
-    SendError(#[from] MessageSendError),
+    #[error("Unable to send message [{message}] Actor[{actor}] id:`{actor_id}` error: {error}")]
+    SendError {
+        /// Actor name
+        actor: String,
+        /// Message name
+        message: String,
+        /// Actor id
+        actor_id: String,
+        /// Error
+        error: MessageSendError,
+    },
     /// Actor handle was dropped
-    #[error("Actor handle was unexpectedly dropped")]
-    ActorHandleDropped,
+    #[error(
+        "Unable to send message [{message}] Actor[{actor}] id:`{actor_id}` handle was unexpectedly dropped"
+    )]
+    ActorHandleDropped {
+        /// Actor name
+        actor: String,
+        /// Message name
+        message: String,
+        /// Actor id
+        actor_id: String,
+    },
     /// Actor activation error
-    #[error("Actor activation error: {0}")]
-    ActorActivationError(#[from] ActorActivationError),
+    #[error(
+        "Unable to send message [{message}] Actor[{actor}] id:`{actor_id}` activation error: {error}"
+    )]
+    ActorActivationError {
+        /// Actor name
+        actor: String,
+        /// Message name
+        message: String,
+        /// Actor id
+        actor_id: String,
+        /// Error
+        error: ActorActivationError,
+    },
 }

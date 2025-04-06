@@ -8,7 +8,7 @@ mod mailbox_tx;
 
 use v_async_runtime::{AsyncRuntime, MpscChannel, RuntimeMpscReceiver, RuntimeMpscSender};
 
-use crate::virtual_actor::VirtualActor;
+use crate::{context::ActorContext, virtual_actor::VirtualActor};
 
 pub use mailbox_rx::MailboxRx;
 pub use mailbox_tx::{MailboxSenderError, MailboxTx};
@@ -23,13 +23,19 @@ pub use mailbox_tx::{MailboxSenderError, MailboxTx};
 ///
 /// * A tuple containing the mailbox sender and receiver.
 #[must_use]
-pub fn new_mailbox<R, A>(size: usize) -> (MailboxTx<R, A>, MailboxRx<R, A>)
+pub fn new_mailbox<R, A>(
+    size: usize,
+    actor_ctx: &ActorContext<R>,
+) -> (MailboxTx<R, A>, MailboxRx<R, A>)
 where
     R: AsyncRuntime,
     A: VirtualActor,
 {
     let (sender, receiver) = channel::<R, A::Envelope<R>>(size);
-    (MailboxTx::new(sender), MailboxRx::new(receiver))
+    (
+        MailboxTx::new(sender, actor_ctx.graceful_ct()),
+        MailboxRx::new(receiver),
+    )
 }
 
 fn channel<R: AsyncRuntime, T: Send>(

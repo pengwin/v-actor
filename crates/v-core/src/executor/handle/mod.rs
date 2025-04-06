@@ -7,6 +7,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
+use crate::context::ActorContext;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
 use crate::virtual_actor::ActorHandle;
@@ -46,20 +47,21 @@ where
         &self,
         id: A::Id,
         bundle_factory: &P,
+        actor_context: &ActorContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorSpawnError>
     where
         A: VirtualActor,
         P: VirtualActorBundleFactory<R, A>,
     {
-        let bundle = bundle_factory.create(id);
+        let bundle = bundle_factory.create(id, actor_context.clone());
         let runner = bundle.runner;
         let mailbox_promise = bundle.mailbox_promise;
 
-        let spawn_message = SpawnActorMessage::<R>::new(runner);
+        let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
         let mut actor_task = self.spawner_handle.send(spawn_message).await?;
 
         let poll_interval = Duration::from_millis(5);
-        let timeout = Duration::from_secs(1);
+        let timeout = actor_context.runtime_context().config().task_start_timeout;
 
         let mailbox_promise = async {
             let mailbox = mailbox_promise
@@ -91,7 +93,7 @@ where
             .await?
             .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
-        Ok(ActorHandle::new(mailbox, actor_task))
+        Ok(ActorHandle::new(mailbox, actor_task, actor_context.clone()))
     }
 
     /// Returns a [`WeakExecutorHandler`] for this [`ExecutorHandler`].

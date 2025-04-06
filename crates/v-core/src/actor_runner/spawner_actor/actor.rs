@@ -57,12 +57,11 @@ where
     async fn handle(
         &mut self,
         message: SpawnActorMessage<R>,
-        ctx: &ActorContext<R>,
+        _: &ActorContext<R>,
     ) -> <SpawnActorMessage<R> as crate::message::Message>::Result {
-        let spawned_actor_ctx = ActorContext::new(ctx.runtime_context());
         let task_handle = self.spawner.spawn_local(async move {
-            let mut package = message.runner;
-            package.run(spawned_actor_ctx).await
+            let mut runner = message.runner;
+            runner.run().await
         });
 
         ActorTaskJoinHandle::new(task_handle)

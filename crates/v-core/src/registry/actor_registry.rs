@@ -53,15 +53,30 @@ where
     }
 
     fn get_or_create_cell(&self, id: &A::Id) -> ArcCellHandler<R, A> {
-        let cell = self.actors.entry(id.clone()).or_default();
+        let cell = self
+            .actors
+            .entry(id.clone())
+            .and_modify(|cell| {
+                if let Some(handle) = cell.get() {
+                    if handle.is_finished() {
+                        // If the actor is finished, we need to replace the cell
+                        *cell = ArcCellHandler::<R, A>::default();
+                    }
+                }
+            })
+            .or_default();
         cell.clone()
     }
 
     #[allow(clippy::significant_drop_tightening)]
     fn get(&self, id: &A::Id) -> Option<WeakActorHandle<R, A>> {
-        self.actors
-            .get(id)
-            .map(|lock| lock.get().map(ActorHandle::downgrade))?
+        let cell = self.actors.get(id)?;
+        let handle = cell.get()?;
+        if handle.is_finished() {
+            return None;
+        }
+
+        Some(handle.downgrade())
     }
 
     pub fn _remove(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {

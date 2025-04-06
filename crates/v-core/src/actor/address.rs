@@ -1,14 +1,14 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    message::{FromMessage, Message},
+    message::{Envelope, FromMessage, Message, MessageName},
     registry::VirtualActorRegistry,
     virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle},
 };
 
 use super::error::ActorAddressError;
 
-type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
+type ActorEnvelope<R, A> = <A as VirtualActor>::Envelope<R>;
 
 /// [`Actor`] address
 pub struct ActorAddress<R, A>
@@ -43,7 +43,7 @@ where
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
     pub async fn dispatch_envelope(
         &self,
-        envelope: Envelope<R, A>,
+        envelope: ActorEnvelope<R, A>,
     ) -> Result<(), ActorAddressError> {
         self.inner.dispatch_envelope(envelope).await
     }
@@ -56,7 +56,7 @@ where
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
     pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ActorAddressError>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        ActorEnvelope<R, A>: FromMessage<R, M>,
     {
         self.inner.dispatch(msg).await
     }
@@ -69,7 +69,7 @@ where
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
     pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        ActorEnvelope<R, A>: FromMessage<R, M>,
     {
         self.inner.send(msg).await
     }
@@ -104,41 +104,83 @@ where
 
     pub async fn dispatch_envelope(
         &self,
-        envelope: Envelope<R, A>,
+        envelope: ActorEnvelope<R, A>,
     ) -> Result<(), ActorAddressError> {
-        let handle = self.handle().await?;
-        handle.dispatch_envelope(envelope).await?;
+        let message_name = envelope.message_name();
+        let handle = self.handle(message_name).await?;
+        handle
+            .dispatch_envelope(envelope)
+            .await
+            .map_err(|err| ActorAddressError::SendError {
+                actor: A::name().to_owned(),
+                message: message_name.to_owned(),
+                actor_id: format!("{:?}", self.id),
+                error: err,
+            })?;
 
         Ok(())
     }
 
     pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ActorAddressError>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        ActorEnvelope<R, A>: FromMessage<R, M>,
     {
-        let handle = self.handle().await?;
-        handle.dispatch(msg).await?;
+        let handle = self.handle(M::name()).await?;
+        handle
+            .dispatch(msg)
+            .await
+            .map_err(|err| ActorAddressError::SendError {
+                actor: A::name().to_owned(),
+                message: M::name().to_owned(),
+                actor_id: format!("{:?}", self.id),
+                error: err,
+            })?;
         Ok(())
     }
 
     pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        ActorEnvelope<R, A>: FromMessage<R, M>,
     {
-        let handle = self.handle().await?;
-        let res = handle.send(msg).await?;
+        let handle = self.handle(M::name()).await?;
+        let res = handle
+            .send(msg)
+            .await
+            .map_err(|err| ActorAddressError::SendError {
+                actor: A::name().to_owned(),
+                message: M::name().to_owned(),
+                actor_id: format!("{:?}", self.id),
+                error: err,
+            })?;
         Ok(res)
     }
 
-    async fn handle(&self) -> Result<ActorHandle<R, A>, ActorAddressError> {
+    async fn handle(
+        &self,
+        message_name: MessageName,
+    ) -> Result<ActorHandle<R, A>, ActorAddressError> {
         if let Some(handle) = self.weak_handle.upgrade() {
             Ok(handle)
         } else {
             // actor handle is dropped, need to re-create it
-            let new_weak = self.registry.get::<A>(self.id.clone()).await?;
-            let handle = new_weak
-                .upgrade()
-                .ok_or(ActorAddressError::ActorHandleDropped)?;
+            let new_weak = self
+                .registry
+                .get::<A>(self.id.clone())
+                .await
+                .map_err(|err| ActorAddressError::ActorActivationError {
+                    actor: A::name().to_owned(),
+                    message: message_name.to_owned(),
+                    actor_id: format!("{:?}", self.id),
+                    error: err,
+                })?;
+            let handle =
+                new_weak
+                    .upgrade()
+                    .ok_or_else(|| ActorAddressError::ActorHandleDropped {
+                        actor: A::name().to_owned(),
+                        message: message_name.to_owned(),
+                        actor_id: format!("{:?}", self.id),
+                    })?;
             let _old_weak = self.weak_handle.swap(new_weak);
             Ok(handle)
         }

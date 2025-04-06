@@ -24,14 +24,20 @@ pub enum ActorRunnerError {
 
 impl From<&Box<dyn Any + Send>> for ActorRunnerError {
     fn from(panic_err: &Box<dyn Any + Send>) -> Self {
-        Self::executor_panic_error(panic_err)
+        Self::from_panic(panic_err)
+    }
+}
+
+impl From<Box<dyn Any + Send>> for ActorRunnerError {
+    fn from(panic_err: Box<dyn Any + Send>) -> Self {
+        Self::from(&panic_err)
     }
 }
 
 impl ActorRunnerError {
-    /// Creates a new `ExecutorError` from panic arguments
+    /// Creates a new `ActorRunnerError` from panic arguments
     #[must_use]
-    pub fn executor_panic_error(panic_args: &Box<dyn Any + Send>) -> Self {
+    pub fn from_panic(panic_args: &Box<dyn Any + Send>) -> Self {
         Self::ActorPanic(unwrap_panic_message(panic_args))
     }
 }

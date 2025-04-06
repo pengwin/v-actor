@@ -1,6 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    context::ActorContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
     utils::Promise,
@@ -15,6 +16,7 @@ where
     A: VirtualActor,
 {
     mailbox_tx: MailboxTx<R, A>,
+    ctx: ActorContext<R>,
     task: Option<ActorTaskJoinHandle<R>>,
 }
 
@@ -24,8 +26,16 @@ where
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.
-    pub const fn new(mailbox_tx: MailboxTx<R, A>, task: Option<ActorTaskJoinHandle<R>>) -> Self {
-        Self { mailbox_tx, task }
+    pub const fn new(
+        mailbox_tx: MailboxTx<R, A>,
+        ctx: ActorContext<R>,
+        task: Option<ActorTaskJoinHandle<R>>,
+    ) -> Self {
+        Self {
+            mailbox_tx,
+            ctx,
+            task,
+        }
     }
 
     pub async fn dispatch_envelope(
@@ -54,8 +64,18 @@ where
         Ok(response)
     }
 
-    pub fn is_finished(&self) -> Option<bool> {
-        self.task.as_ref().map(ActorTaskJoinHandle::is_finished)
+    pub fn is_finished(&self) -> bool {
+        if self.ctx.is_stopped() {
+            return true;
+        }
+
+        if self.ctx.is_finished() {
+            return true;
+        }
+
+        self.task
+            .as_ref()
+            .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
     pub const fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {

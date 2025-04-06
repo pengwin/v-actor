@@ -1,5 +1,6 @@
 use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
+use crate::context::CancellationToken;
 use crate::message::{FromMessage, Message, Responder};
 use crate::virtual_actor::VirtualActor;
 
@@ -12,6 +13,7 @@ where
     A: VirtualActor,
 {
     sender: RuntimeMpscSender<R, A::Envelope<R>>,
+    graceful_ct: CancellationToken<R>,
 }
 
 impl<R, A> MailboxTx<R, A>
@@ -20,8 +22,14 @@ where
     A: VirtualActor,
 {
     /// Creates a new mailbox sender from sender channel.
-    pub const fn new(sender: RuntimeMpscSender<R, A::Envelope<R>>) -> Self {
-        Self { sender }
+    pub fn new(
+        sender: RuntimeMpscSender<R, A::Envelope<R>>,
+        graceful_ct: &CancellationToken<R>,
+    ) -> Self {
+        Self {
+            sender,
+            graceful_ct: graceful_ct.clone(),
+        }
     }
 
     /// Sends an envelope to the mailbox.
@@ -34,6 +42,9 @@ where
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
     pub async fn send_envelope(&self, envelope: A::Envelope<R>) -> Result<(), MailboxSenderError> {
+        if self.graceful_ct.is_cancelled() {
+            return Err(MailboxSenderError::ActorStopped);
+        }
         self.sender.send(envelope).await?;
         Ok(())
     }

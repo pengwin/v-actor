@@ -5,6 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor::{Actor, ActorEnvelope, ActorId, ActorParameters, ActorVirtualRef, DefaultActorFactory},
     actor_runner::ActorBundlerFactory,
+    context::RuntimeContext,
     executor::ExecutorHandle,
     message::HandleBy,
     virtual_actor::{ActorName, VirtualActor},
@@ -15,19 +16,21 @@ use super::{VirtualActorRegistry, actor_activator::ActorActivator, any_activator
 /// A builder for [`VirtualActorRegistry`].
 pub struct RegistryBuilder<R: AsyncRuntime> {
     _r: PhantomData<fn(R) -> R>,
+    runtime_context: RuntimeContext<R>,
     actors: HashMap<ActorName, AnyActivator>,
 }
 
-impl<R: AsyncRuntime> Default for RegistryBuilder<R> {
-    fn default() -> Self {
+impl<R: AsyncRuntime> RegistryBuilder<R> {
+    /// Creates a new [`RegistryBuilder`].
+    #[must_use]
+    pub fn new(ctx: &RuntimeContext<R>) -> Self {
         Self {
             _r: PhantomData,
-            actors: HashMap::<ActorName, AnyActivator>::default(),
+            runtime_context: ctx.clone(),
+            actors: HashMap::new(),
         }
     }
-}
 
-impl<R: AsyncRuntime> RegistryBuilder<R> {
     /// Registers an actor which has [`DefaultActorFactory`] as its factory.
     #[must_use]
     pub fn register<LA>(self, executor: &ExecutorHandle<R>) -> Self
@@ -56,7 +59,11 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
     {
         let actor_name = ActorVirtualRef::<R, LA>::name();
         let packager = ActorBundlerFactory::<R, LA>::new(params);
-        let activator = ActorActivator::<R, ActorVirtualRef<R, LA>>::new(executor, packager);
+        let activator = ActorActivator::<R, ActorVirtualRef<R, LA>>::new(
+            executor,
+            &self.runtime_context,
+            packager,
+        );
         assert!(
             !self.actors.contains_key(&actor_name),
             "Actor {actor_name} already registered"

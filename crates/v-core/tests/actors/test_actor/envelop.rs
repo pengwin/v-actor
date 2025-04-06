@@ -5,27 +5,37 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, MessageHandler, MessageName, MessageProcessingError,
-        Responder,
+        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageName,
+        MessageProcessingError, Responder,
     },
     virtual_actor::VirtualActor,
 };
 
-use super::{PanicMessage, TestMessage};
+use super::{IncrementMessage, PanicMessage, StopMessage, TestMessage};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
-    TestMessage(TestMessage, Option<Responder<R, TestMessage>>),
-    PanicMessage(PanicMessage, Option<Responder<R, PanicMessage>>),
+    Test(TestMessage, Option<Responder<R, TestMessage>>),
+    Panic(PanicMessage, Option<Responder<R, PanicMessage>>),
+    Increment(IncrementMessage, Option<Responder<R, IncrementMessage>>),
+    Stop(StopMessage, Option<Responder<R, StopMessage>>),
 }
 
 impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
     fn message_name(&self) -> MessageName {
-        "TestMessage"
+        match self {
+            Self::Test(_, _) => TestMessage::name(),
+            Self::Panic(_, _) => PanicMessage::name(),
+            Self::Increment(_, _) => IncrementMessage::name(),
+            Self::Stop(_, _) => StopMessage::name(),
+        }
     }
 
     fn supported_messages() -> HashSet<MessageName> {
         let mut res = HashSet::new();
-        res.insert("TestMessage");
+        res.insert(TestMessage::name());
+        res.insert(IncrementMessage::name());
+        res.insert(PanicMessage::name());
+        res.insert(StopMessage::name());
         res
     }
 }
@@ -33,7 +43,11 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
 impl<R, LA> HandleBy<R, LA> for TestEnvelope<R>
 where
     R: AsyncRuntime,
-    LA: Actor<R> + MessageHandler<R, TestMessage> + MessageHandler<R, PanicMessage>,
+    LA: Actor<R>
+        + MessageHandler<R, TestMessage>
+        + MessageHandler<R, PanicMessage>
+        + MessageHandler<R, IncrementMessage>
+        + MessageHandler<R, StopMessage>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
@@ -42,10 +56,16 @@ where
         ctx: &ActorContext<R>,
     ) -> Result<(), MessageProcessingError> {
         match self {
-            Self::TestMessage(message, responder) => {
+            Self::Test(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::PanicMessage(message, responder) => {
+            Self::Panic(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::Increment(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::Stop(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
         }
@@ -54,12 +74,27 @@ where
 
 impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
     fn from_message(message: TestMessage, result: Option<Responder<R, TestMessage>>) -> Self {
-        Self::TestMessage(message, result)
+        Self::Test(message, result)
     }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, PanicMessage> for TestEnvelope<R> {
     fn from_message(message: PanicMessage, result: Option<Responder<R, PanicMessage>>) -> Self {
-        Self::PanicMessage(message, result)
+        Self::Panic(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
+    fn from_message(
+        message: IncrementMessage,
+        result: Option<Responder<R, IncrementMessage>>,
+    ) -> Self {
+        Self::Increment(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, StopMessage> for TestEnvelope<R> {
+    fn from_message(message: StopMessage, result: Option<Responder<R, StopMessage>>) -> Self {
+        Self::Stop(message, result)
     }
 }
