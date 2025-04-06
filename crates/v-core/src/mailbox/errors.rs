@@ -3,7 +3,7 @@ use v_async_runtime::MpscSenderError;
 use crate::utils::PromiseError;
 
 /// Mailbox sender error
-#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum MailboxSenderError {
     /// Underlying sender error
     #[error("Channel error: {0}")]

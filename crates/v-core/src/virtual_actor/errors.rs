@@ -1,4 +1,4 @@
-use crate::{mailbox::MailboxSenderError, utils::PromiseError};
+use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils::PromiseError};
 
 /// Message send error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
@@ -9,4 +9,7 @@ pub enum MessageSendError {
     /// Message receiver error
     #[error("Response receive error: {0}")]
     ResponsePromiseError(#[from] PromiseError),
+    /// Message receiver error
+    #[error("Actor was not able to process message: {0}")]
+    MessageProcessingError(#[from] MessageProcessingError),
 }

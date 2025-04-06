@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::actor::Actor;
 use crate::context::ActorContext;
-use crate::utils::PromiseError;
+use crate::message::MessageProcessingError;
 use crate::virtual_actor::VirtualActor;
 
 use super::Envelope;
@@ -22,5 +22,5 @@ where
         self,
         actor: &mut LA,
         ctx: &ActorContext<R>,
-    ) -> impl Future<Output = Result<(), PromiseError>>;
+    ) -> impl Future<Output = Result<(), MessageProcessingError>>;
 }

@@ -1,16 +1,19 @@
 use std::any::Any;
 
-use crate::utils::{PromiseError, unwrap_panic_message};
+use crate::{
+    message::MessageProcessingError,
+    utils::{PromiseError, unwrap_panic_message},
+};
 
 /// [`Actor`] execution error
-#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ActorRunnerError {
     #[error("Actor already started. [{0}]")]
     AlreadyStarted(String),
     #[error("Unable to resolve mailbox promise. [{0}]")]
     MailboxPromiseResolve(PromiseError),
-    #[error("Unable to send message response. [{0}]")]
-    MessageRespondError(PromiseError),
+    #[error("Unable to process message {0}")]
+    MessageProcessingError(#[from] MessageProcessingError),
     /// Actor Panic
     #[error("ActorPanic: {0}")]
     ActorPanic(String),

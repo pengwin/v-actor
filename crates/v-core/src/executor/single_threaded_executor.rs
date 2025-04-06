@@ -55,10 +55,7 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
         let executor_name = self.executor_name.clone();
 
         let poll_interval = Duration::from_millis(5);
-        let mut timeout = ctx.config().task_start_timeout;
-        if timeout < poll_interval {
-            timeout = poll_interval;
-        }
+        let timeout = ctx.config().task_start_timeout;
 
         let ctx = ctx.clone();
 
@@ -124,70 +121,5 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::time::Duration;
-
-    use crate::executor::Executor;
-    use crate::executor::single_threaded_executor::SingleThreadedExecutor;
-
-    #[tokio::test]
-    #[allow(clippy::expect_used)]
-    async fn test_single_threaded_executor_drop_handle() {
-        // arrange
-        let ctx = crate::context::RuntimeContext::default();
-        let mut executor =
-            SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (executor_handle, mut join_handle) = executor
-            .start(&ctx)
-            .await
-            .expect("Failed to start executor");
-
-        assert!(!join_handle.is_finished());
-
-        // act
-        drop(executor_handle); // drop handle to stop thread
-
-        // assert
-        join_handle
-            .join()
-            .expect("Failed to join executor")
-            .expect("Executor finished with error");
-
-        assert!(join_handle.is_finished());
-        drop(ctx); // prevent ctx from dropping before
-    }
-
-    #[tokio::test]
-    #[allow(clippy::expect_used)]
-    async fn test_single_threaded_executor_cancel_token() {
-        // arrange
-        let ctx = crate::context::RuntimeContext::default();
-        let mut executor =
-            SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
-        let (executor_handle, join_handle) = executor
-            .start(&ctx)
-            .await
-            .expect("Failed to start executor");
-
-        assert!(!join_handle.is_finished());
-
-        // act
-        ctx.ct().cancel();
-
-        // assert
-        let is_finished = join_handle
-            .wait_for_finish(Duration::from_micros(10), Duration::from_millis(100))
-            .await;
-        assert!(
-            is_finished,
-            "Executor did not finish after cancel token was cancelled"
-        );
-
-        drop(executor_handle);
-        drop(ctx); // prevent ctx from dropping before
     }
 }

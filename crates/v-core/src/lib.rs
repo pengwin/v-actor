@@ -6,6 +6,7 @@
 // Allow lints
 #![allow(clippy::module_name_repetitions)]
 
+
 // Re-exported modules
 pub mod actor;
 pub mod context;
@@ -23,12 +24,3 @@ mod utils;
 
 /// Version of the crate
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-#[cfg(test)]
-mod tests {
-
-    #[test]
-    const fn test_actor() {
-        // TODO: Implement actual actor tests
-    }
-}

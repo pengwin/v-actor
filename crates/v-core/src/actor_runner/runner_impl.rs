@@ -117,7 +117,7 @@ where
         while let Some(envelope) = mbox_rx.recv(&ctx).await {
             let handle_res = envelope.handle_by(&mut local_actor, &ctx).await;
             if let Err(err) = handle_res {
-                return Err(ActorRunnerError::MessageRespondError(err));
+                return Err(ActorRunnerError::MessageProcessingError(err));
             }
         }
 

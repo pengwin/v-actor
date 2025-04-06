@@ -8,7 +8,7 @@ use crate::{
 };
 
 /// Executor error type.
-#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ExecutorError {
     /// Executor already started.
     #[error("Executor already started. [{0}]")]

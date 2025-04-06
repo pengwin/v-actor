@@ -1,7 +1,6 @@
 use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
-use crate::message::{FromMessage, Message};
-use crate::utils::PromiseResolver;
+use crate::message::{FromMessage, Message, Responder};
 use crate::virtual_actor::VirtualActor;
 
 pub use super::errors::MailboxSenderError;
@@ -44,7 +43,7 @@ where
     /// Arguments
     ///
     /// * `msg` - The message to be sent to the actor.
-    /// * `sender` - The sender channel to send the result of the message back to the sender or `None` if sender will not wait for the result.
+    /// * `responder` - used to return the result of the message back to the sender or `None` if sender will not wait for the result.
     ///
     /// # Errors
     ///
@@ -52,12 +51,12 @@ where
     pub async fn send<M: Message>(
         &self,
         msg: M,
-        sender: Option<PromiseResolver<R, M::Result>>,
+        responder: Option<Responder<R, M>>,
     ) -> Result<(), MailboxSenderError>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
-        let envelope = A::Envelope::from_message(msg, sender);
+        let envelope = A::Envelope::from_message(msg, responder);
         self.send_envelope(envelope).await?;
         Ok(())
     }

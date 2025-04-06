@@ -3,7 +3,7 @@ use v_async_runtime::{
     RuntimeOneshotReceiver, RuntimeOneshotSender,
 };
 
-#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum PromiseError {
     /// Already awaited
     #[error("Promise already awaited")]

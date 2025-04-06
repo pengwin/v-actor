@@ -48,9 +48,9 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        let (tx, rx) = Promise::<R, M::Result>::new();
-        self.mailbox_tx.send(msg, Some(tx)).await?;
-        let response = rx.wait().await?;
+        let (tx, rx) = Promise::new();
+        self.mailbox_tx.send(msg, Some(tx.into())).await?;
+        let response = rx.wait().await??;
         Ok(response)
     }
 

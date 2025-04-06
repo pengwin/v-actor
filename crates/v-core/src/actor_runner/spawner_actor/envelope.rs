@@ -3,9 +3,8 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    message::{Envelope, FromMessage, HandleBy, Message, MessageHandler},
     context::ActorContext,
-    utils::{PromiseError, PromiseResolver},
+    message::{Envelope, FromMessage, HandleBy, MessageHandler, MessageProcessingError, Responder},
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};
@@ -15,7 +14,7 @@ where
     R: AsyncRuntime,
 {
     message: SpawnActorMessage<R>,
-    result_promise: Option<PromiseResolver<R, <SpawnActorMessage<R> as Message>::Result>>,
+    responder: Option<Responder<R, SpawnActorMessage<R>>>,
 }
 
 impl<R> Envelope<R> for ActorSpawnerEnvelope<R>
@@ -36,11 +35,11 @@ where
 impl<R: AsyncRuntime> FromMessage<R, SpawnActorMessage<R>> for ActorSpawnerEnvelope<R> {
     fn from_message(
         message: SpawnActorMessage<R>,
-        result_promise: Option<PromiseResolver<R, <SpawnActorMessage<R> as Message>::Result>>,
+        result_promise: Option<Responder<R, SpawnActorMessage<R>>>,
     ) -> Self {
         Self {
             message,
-            result_promise,
+            responder: result_promise,
         }
     }
 }
@@ -53,11 +52,9 @@ where
         self,
         actor: &mut ActorSpawner<R>,
         ctx: &ActorContext<R>,
-    ) -> Result<(), PromiseError> {
-        let result = actor.handle(self.message, ctx).await;
-        if let Some(promise) = self.result_promise {
-            promise.resolve(result)?;
-        }
-        Ok(())
+    ) -> Result<(), MessageProcessingError> {
+        actor
+            .handle_with_response(self.message, self.responder, ctx)
+            .await
     }
 }

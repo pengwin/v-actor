@@ -6,7 +6,7 @@ use crate::{
     virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle},
 };
 
-use super::error::MessageSendError;
+use super::error::ActorAddressError;
 
 type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
 
@@ -44,7 +44,7 @@ where
     pub async fn dispatch_envelope(
         &self,
         envelope: Envelope<R, A>,
-    ) -> Result<(), MessageSendError> {
+    ) -> Result<(), ActorAddressError> {
         self.inner.dispatch_envelope(envelope).await
     }
 
@@ -54,7 +54,7 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
+    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ActorAddressError>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
@@ -67,7 +67,7 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
+    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
@@ -105,14 +105,14 @@ where
     pub async fn dispatch_envelope(
         &self,
         envelope: Envelope<R, A>,
-    ) -> Result<(), MessageSendError> {
+    ) -> Result<(), ActorAddressError> {
         let handle = self.handle().await?;
         handle.dispatch_envelope(envelope).await?;
 
         Ok(())
     }
 
-    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
+    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ActorAddressError>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
@@ -121,7 +121,7 @@ where
         Ok(())
     }
 
-    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
+    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
@@ -130,7 +130,7 @@ where
         Ok(res)
     }
 
-    async fn handle(&self) -> Result<ActorHandle<R, A>, MessageSendError> {
+    async fn handle(&self) -> Result<ActorHandle<R, A>, ActorAddressError> {
         if let Some(handle) = self.weak_handle.upgrade() {
             Ok(handle)
         } else {
@@ -138,7 +138,7 @@ where
             let new_weak = self.registry.get::<A>(self.id.clone()).await?;
             let handle = new_weak
                 .upgrade()
-                .ok_or(MessageSendError::ActorHandleDropped)?;
+                .ok_or(ActorAddressError::ActorHandleDropped)?;
             let _old_weak = self.weak_handle.swap(new_weak);
             Ok(handle)
         }

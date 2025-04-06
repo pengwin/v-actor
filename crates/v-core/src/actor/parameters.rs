@@ -6,7 +6,7 @@ use crate::{
 };
 
 /// Parameters for an actor runner.
-pub struct ActorRunnerParameters<R, LA>
+pub struct ActorParameters<R, LA>
 where
     R: AsyncRuntime,
     LA: Actor<R>,
@@ -18,7 +18,7 @@ where
     pub factory: ActorFactoryType<R, LA>,
 }
 
-impl<R, LA> ActorRunnerParameters<R, LA>
+impl<R, LA> ActorParameters<R, LA>
 where
     R: AsyncRuntime,
     LA: Actor<R>,
@@ -33,7 +33,7 @@ where
     }
 }
 
-impl<R, LA> Default for ActorRunnerParameters<R, LA>
+impl<R, LA> Default for ActorParameters<R, LA>
 where
     R: AsyncRuntime,
     LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
