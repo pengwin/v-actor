@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use arc_swap::ArcSwapWeak;
 use v_async_runtime::AsyncRuntime;
 
@@ -11,7 +13,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    inner: ArcSwapWeak<Inner<R, A>>,
+    inner: ArcSwapWeak<Option<Inner<R, A>>>,
 }
 
 impl<R, A> Clone for WeakActorHandle<R, A>
@@ -21,11 +23,23 @@ where
 {
     fn clone(&self) -> Self {
         let guard = self.inner.load();
-        let weak = &*guard;
-        let weak_clone = weak.clone();
+        let weak_clone = guard.clone();
         Self {
             inner: ArcSwapWeak::new(weak_clone),
         }
+    }
+}
+
+impl<R, A> Default for WeakActorHandle<R, A>
+where
+    R: AsyncRuntime,
+    A: VirtualActor,
+{
+    fn default() -> Self {
+        let arc_none = Arc::new(None);
+        let weak_none = Arc::downgrade(&arc_none);
+        let inner = ArcSwapWeak::new(weak_none);
+        Self::new(inner)
     }
 }
 
@@ -35,7 +49,7 @@ where
     A: VirtualActor,
 {
     /// Creates a new weak actor handle.
-    pub(super) const fn new(inner: ArcSwapWeak<Inner<R, A>>) -> Self {
+    pub(super) const fn new(inner: ArcSwapWeak<Option<Inner<R, A>>>) -> Self {
         Self { inner }
     }
 
@@ -43,7 +57,7 @@ where
     pub fn upgrade(&self) -> Option<ActorHandle<R, A>> {
         let guard = self.inner.load();
         let inner = guard.upgrade()?;
-        if inner.is_finished() {
+        if inner.as_ref().as_ref().is_some_and(Inner::is_finished) {
             return None;
         }
         Some(ActorHandle { inner })

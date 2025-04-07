@@ -15,7 +15,7 @@ use types::Spawner;
 pub use messages::SpawnActorMessage;
 pub use virtual_actor::VirtualActorSpawner;
 
-use crate::{actor::ActorParameters, context::ActorContext};
+use crate::{actor::ActorParameters, context::ActorContext, executor::ExecutorName};
 
 use super::{
     bundle::{VirtualActorBundle, VirtualActorBundleFactory},
@@ -24,7 +24,7 @@ use super::{
 
 /// Creates a bundle for [`ActorSpawner`] actor.
 pub fn new_actor_spawner_bundle<R: AsyncRuntime>(
-    executor_name: &str,
+    executor_name: ExecutorName,
     spawner: &Spawner<R>,
     actor_context: &ActorContext<R>,
     actors_queue_length: usize,

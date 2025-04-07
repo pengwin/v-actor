@@ -11,13 +11,14 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
-use super::{IncrementMessage, PanicMessage, StopMessage, TestMessage};
+use super::{CommunicateMessage, IncrementMessage, PanicMessage, StopMessage, TestMessage};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
     Test(TestMessage, Option<Responder<R, TestMessage>>),
     Panic(PanicMessage, Option<Responder<R, PanicMessage>>),
     Increment(IncrementMessage, Option<Responder<R, IncrementMessage>>),
     Stop(StopMessage, Option<Responder<R, StopMessage>>),
+    Communicate(CommunicateMessage, Option<Responder<R, CommunicateMessage>>),
 }
 
 impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
@@ -27,6 +28,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
             Self::Panic(_, _) => PanicMessage::name(),
             Self::Increment(_, _) => IncrementMessage::name(),
             Self::Stop(_, _) => StopMessage::name(),
+            Self::Communicate(_, _) => CommunicateMessage::name(),
         }
     }
 
@@ -36,6 +38,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(IncrementMessage::name());
         res.insert(PanicMessage::name());
         res.insert(StopMessage::name());
+        res.insert(CommunicateMessage::name());
         res
     }
 }
@@ -47,7 +50,8 @@ where
         + MessageHandler<R, TestMessage>
         + MessageHandler<R, PanicMessage>
         + MessageHandler<R, IncrementMessage>
-        + MessageHandler<R, StopMessage>,
+        + MessageHandler<R, StopMessage>
+        + MessageHandler<R, CommunicateMessage>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
@@ -66,6 +70,9 @@ where
                 actor.handle_with_response(message, responder, ctx).await
             }
             Self::Stop(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::Communicate(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
         }
@@ -96,5 +103,14 @@ impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
 impl<R: AsyncRuntime> FromMessage<R, StopMessage> for TestEnvelope<R> {
     fn from_message(message: StopMessage, result: Option<Responder<R, StopMessage>>) -> Self {
         Self::Stop(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, CommunicateMessage> for TestEnvelope<R> {
+    fn from_message(
+        message: CommunicateMessage,
+        result: Option<Responder<R, CommunicateMessage>>,
+    ) -> Self {
+        Self::Communicate(message, result)
     }
 }

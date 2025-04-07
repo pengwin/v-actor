@@ -1,6 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    context::RuntimeContext,
     message::{Envelope, FromMessage, Message, MessageName},
     registry::VirtualActorRegistry,
     virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle},
@@ -28,10 +29,10 @@ where
     pub fn new(
         registry: &VirtualActorRegistry<R>,
         id: A::Id,
-        weak_handle: WeakActorHandle<R, A>,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Self {
         Self {
-            inner: Inner::new(registry, id, weak_handle),
+            inner: Inner::new(registry, id, runtime_ctx),
         }
     }
 
@@ -83,6 +84,7 @@ where
     registry: VirtualActorRegistry<R>,
     id: A::Id,
     weak_handle: WeakActorHandle<R, A>,
+    runtime_ctx: RuntimeContext<R>,
 }
 
 impl<R, A> Inner<R, A>
@@ -93,12 +95,13 @@ where
     pub fn new(
         registry: &VirtualActorRegistry<R>,
         id: A::Id,
-        weak_handle: WeakActorHandle<R, A>,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Self {
         Self {
             registry: registry.clone(),
             id,
-            weak_handle,
+            weak_handle: WeakActorHandle::default(),
+            runtime_ctx: runtime_ctx.clone(),
         }
     }
 
@@ -165,7 +168,7 @@ where
             // actor handle is dropped, need to re-create it
             let new_weak = self
                 .registry
-                .get::<A>(self.id.clone())
+                .get::<A>(self.id.clone(), &self.runtime_ctx)
                 .await
                 .map_err(|err| ActorAddressError::ActorActivationError {
                     actor: A::name().to_owned(),

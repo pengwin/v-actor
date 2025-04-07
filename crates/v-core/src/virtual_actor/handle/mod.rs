@@ -28,7 +28,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    inner: Arc<Inner<R, A>>,
+    inner: Arc<Option<Inner<R, A>>>,
 }
 
 impl<R, A> ActorHandle<R, A>
@@ -43,14 +43,14 @@ where
         ctx: ActorContext<R>,
     ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(mailbox_tx, ctx, Some(task))),
+            inner: Arc::new(Some(Inner::new(mailbox_tx, ctx, Some(task)))),
         }
     }
 
     /// Creates a new actor handle from the mailbox sender.
     pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>, ctx: ActorContext<R>) -> Self {
         Self {
-            inner: Arc::new(Inner::new(mailbox_tx, ctx, None)),
+            inner: Arc::new(Some(Inner::new(mailbox_tx, ctx, None))),
         }
     }
 
@@ -64,7 +64,12 @@ where
         &self,
         envelope: Envelope<R, A>,
     ) -> Result<(), MessageSendError> {
-        self.inner.dispatch_envelope(envelope).await
+        self.inner
+            .as_ref() // ref to arc
+            .as_ref() // ref to option
+            .ok_or(MessageSendError::EmptyHandle)?
+            .dispatch_envelope(envelope)
+            .await
     }
 
     /// Dispatches a message to the actor.
@@ -77,7 +82,12 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.inner.dispatch(msg).await
+        self.inner
+            .as_ref() // ref to arc
+            .as_ref() // ref to option
+            .ok_or(MessageSendError::EmptyHandle)?
+            .dispatch(msg)
+            .await
     }
 
     /// Sends a message to the actor and waits for a response.
@@ -90,7 +100,12 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.inner.send(msg).await
+        self.inner
+            .as_ref() // ref to arc
+            .as_ref() // ref to option
+            .ok_or(MessageSendError::EmptyHandle)?
+            .send(msg)
+            .await
     }
 
     /// Returns weak reference to this actor handle.
@@ -103,14 +118,17 @@ where
     /// Returns Some(true) if the actor task is finished
     #[must_use]
     pub fn is_finished(&self) -> bool {
-        self.inner.is_finished()
+        self.inner
+            .as_ref() // ref to arc
+            .as_ref() // ref to option
+            .is_some_and(Inner::is_finished)
     }
 
     /// Joins actor task and return result
     #[must_use]
     pub async fn join_task(self) -> Option<Result<(), ActorRunnerError>> {
         let mut inner = Arc::into_inner(self.inner)?;
-        let mut task = inner.take_task()?;
+        let mut task = inner.take()?.take_task()?;
         task.join().await
     }
 }

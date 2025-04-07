@@ -10,9 +10,6 @@ use crate::{
 /// Executor error type.
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ExecutorError {
-    /// Executor already started.
-    #[error("Executor already started. [{0}]")]
-    AlreadyStarted(&'static str),
     /// Error starting a thread.
     #[error("Thread start error: {0}")]
     ThreadExecutorError(#[from] ThreadExecutorError),

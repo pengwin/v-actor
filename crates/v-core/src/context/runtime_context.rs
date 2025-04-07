@@ -2,7 +2,14 @@ use std::sync::Arc;
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::virtual_actor::ActorName;
+use crate::{
+    executor::{
+        ExecutorName, WeakExecutorHandle,
+        registry::{ExecutorsRegistry, ExecutorsRegistryError},
+    },
+    registry::VirtualActorRegistry,
+    virtual_actor::ActorName,
+};
 
 use super::{ActorContext, cancellation::CancellationToken, config::RuntimeConfig};
 
@@ -11,17 +18,20 @@ pub struct RuntimeContext<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> Default for RuntimeContext<R> {
-    fn default() -> Self {
-        Self::new(RuntimeConfig::default(), CancellationToken::default())
-    }
-}
-
 impl<R: AsyncRuntime> RuntimeContext<R> {
     /// Creates a new runtime context
-    pub(crate) fn new(config: RuntimeConfig, ct: CancellationToken<R>) -> Self {
+    #[must_use]
+    pub fn new(
+        actor_registry: &VirtualActorRegistry<R>,
+        executor_registry: &ExecutorsRegistry<R>,
+    ) -> Self {
         Self {
-            inner: Arc::new(Inner { config, ct }),
+            inner: Arc::new(Inner {
+                config: RuntimeConfig::default(),
+                ct: CancellationToken::default(),
+                actor_registry: actor_registry.clone(),
+                executor_registry: executor_registry.clone(),
+            }),
         }
     }
 
@@ -42,7 +52,14 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// Creates a new actor context
     #[must_use]
     pub fn new_actor_ctx(&self, actor_name: ActorName) -> ActorContext<R> {
-        ActorContext::new(actor_name, self)
+        ActorContext::new(actor_name, self, &self.inner.actor_registry)
+    }
+
+    pub(crate) async fn get_executor(
+        &self,
+        name: ExecutorName,
+    ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
+        self.inner.executor_registry.get_executor(name, self).await
     }
 }
 
@@ -57,7 +74,10 @@ impl<R: AsyncRuntime> Clone for RuntimeContext<R> {
 struct Inner<R: AsyncRuntime> {
     /// Runtime configuration
     config: RuntimeConfig,
-
     /// Runtime cancellation token
     ct: CancellationToken<R>,
+    /// Actor registry
+    actor_registry: VirtualActorRegistry<R>,
+    /// Executor registry
+    executor_registry: ExecutorsRegistry<R>,
 }

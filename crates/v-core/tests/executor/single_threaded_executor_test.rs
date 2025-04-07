@@ -3,11 +3,15 @@ use std::time::Duration;
 use v_core::context::RuntimeContext;
 use v_core::executor::Executor;
 use v_core::executor::SingleThreadedExecutor;
+use v_core::executor::registry::ExecutorRegistryBuilder;
+use v_core::registry::RegistryBuilder;
 
 #[tokio::test]
 async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let ctx = RuntimeContext::default();
+    let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
+    let executor_registry = ExecutorRegistryBuilder::default().build();
+    let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
     let mut executor =
         SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
     let (executor_handle, mut join_handle) = executor.start(&ctx).await?;
@@ -30,7 +34,9 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
 #[tokio::test]
 async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let ctx = RuntimeContext::default();
+    let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
+    let executor_registry = ExecutorRegistryBuilder::default().build();
+    let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
     let mut executor =
         SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new("test_executor", None, 10);
     let (executor_handle, join_handle) = executor.start(&ctx).await?;

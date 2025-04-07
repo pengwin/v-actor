@@ -4,10 +4,11 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorAddress,
+    context::RuntimeContext,
     virtual_actor::{ActorName, VirtualActor, WeakActorHandle},
 };
 
-use super::{ActorActivationError, any_activator::AnyActivator};
+use super::{ActorActivationError, actor_activator::ActorActivator, any_activator::AnyActivator};
 
 /// A registry for [`VirtualActor`]s.
 pub struct VirtualActorRegistry<R>
@@ -45,12 +46,18 @@ where
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub async fn addr<A>(&self, id: A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
+    pub fn addr<A>(
+        &self,
+        id: A::Id,
+        runtime_ctx: &RuntimeContext<R>,
+    ) -> Result<ActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        let weak_handle = self.get::<A>(id.clone()).await?;
-        Ok(ActorAddress::new(self, id, weak_handle))
+        if !self.contains::<A>() {
+            return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
+        }
+        Ok(ActorAddress::new(self, id, runtime_ctx))
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].
@@ -65,11 +72,24 @@ where
     pub(crate) async fn get<A>(
         &self,
         id: A::Id,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.inner.get::<A>(id).await
+        self.inner.get::<A>(id, runtime_ctx).await
+    }
+
+    /// Removes the actor with the given id from the registry.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not found
+    pub fn remove<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        self.inner.remove::<A>(id)
     }
 }
 
@@ -92,7 +112,37 @@ where
         }
     }
 
-    pub async fn get<A>(&self, id: A::Id) -> Result<WeakActorHandle<R, A>, ActorActivationError>
+    pub async fn get<A>(
+        &self,
+        id: A::Id,
+        runtime_ctx: &RuntimeContext<R>,
+    ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        let activator = self.activator::<A>()?;
+        activator.get(id, runtime_ctx).await
+    }
+
+    pub fn contains<A>(&self) -> bool
+    where
+        A: VirtualActor,
+    {
+        let actor_name = A::name();
+        self.actors.contains_key(&actor_name)
+    }
+
+    pub fn remove<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        let activator = self.activator::<A>()?;
+        activator.remove(id);
+
+        Ok(())
+    }
+
+    fn activator<A>(&self) -> Result<&ActorActivator<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -107,14 +157,7 @@ where
                     activator_type: any.actor_name.to_owned(),
                     target_type: A::name().to_owned(),
                 })?;
-        activator.get(id).await
-    }
 
-    pub fn contains<A>(&self) -> bool
-    where
-        A: VirtualActor,
-    {
-        let actor_name = A::name();
-        self.actors.contains_key(&actor_name)
+        Ok(activator)
     }
 }

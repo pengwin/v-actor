@@ -79,7 +79,7 @@ where
         Some(handle.downgrade())
     }
 
-    pub fn _remove(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
+    pub fn remove(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
         let (_, arc) = self.actors.remove(id)?;
         let mut cell = Arc::<_>::into_inner(arc)?;
         let handle = cell.take()?;

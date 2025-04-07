@@ -1,11 +1,14 @@
-use crate::executor::ActorSpawnError;
+use crate::executor::{ActorSpawnError, registry::ExecutorsRegistryError};
 
 /// Actor activator error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ActorActivationError {
-    /// Executor handle dropped
-    #[error("Executor handle dropped")]
-    ExecutorHandleDropped,
+    /// Executor stopped
+    #[error("Executor stopped")]
+    ExecutorStopped,
+    /// Executor registry error
+    #[error("Executor registry error: {0}")]
+    ExecutorError(#[from] ExecutorsRegistryError),
     /// Actor spawn error
     #[error("Actor spawn error: {0}")]
     ActorSpawnError(#[from] ActorSpawnError),

@@ -5,9 +5,9 @@ mod errors;
 mod actor_activator;
 mod actor_registry;
 mod any_activator;
-mod registry_builder;
+mod builder;
 mod virtual_actor_registry;
 
+pub use builder::RegistryBuilder;
 pub use errors::ActorActivationError;
-pub use registry_builder::RegistryBuilder;
 pub use virtual_actor_registry::VirtualActorRegistry;

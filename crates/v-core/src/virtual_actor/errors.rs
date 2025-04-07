@@ -3,6 +3,9 @@ use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils:
 /// Message send error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum MessageSendError {
+    /// Empty handle
+    #[error("Empty handle")]
+    EmptyHandle,
     /// Mailbox send error
     #[error("Mailbox send error: {0}")]
     MailboxSendError(#[from] MailboxSenderError),

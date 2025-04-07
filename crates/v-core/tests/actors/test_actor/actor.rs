@@ -4,12 +4,13 @@ use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
     context::ActorContext,
-    message::MessageHandler,
+    message::{Message, MessageHandler},
     virtual_actor::ActorName,
 };
 
 use super::{
-    IncrementMessage, PanicMessage, StopMessage, TestActorFactory, TestMessage, TestVirtualActor,
+    CommunicateMessage, IncrementMessage, PanicMessage, StopMessage, TestActorFactory, TestMessage,
+    TestVirtualActor,
 };
 
 pub struct TestActor {
@@ -61,5 +62,20 @@ impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
 impl<R: AsyncRuntime> MessageHandler<R, StopMessage> for TestActor {
     async fn handle(&mut self, _: StopMessage, ctx: &ActorContext<R>) {
         ctx.stop();
+    }
+}
+
+impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
+    async fn handle(
+        &mut self,
+        msg: CommunicateMessage,
+        ctx: &ActorContext<R>,
+    ) -> <CommunicateMessage as Message>::Result {
+        let addr = ctx.addr::<Self::VirtualActor>(self.id + 10, ctx.runtime_context())?;
+
+        let new_msg = TestMessage { value: msg.value };
+        let response = addr.send(new_msg).await?;
+
+        Ok(msg.value + response)
     }
 }
