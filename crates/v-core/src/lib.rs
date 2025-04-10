@@ -8,6 +8,7 @@
 
 // Re-exported modules
 pub mod actor;
+pub mod actor_handle;
 pub mod context;
 pub mod executor;
 pub mod mailbox;

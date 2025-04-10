@@ -15,6 +15,8 @@ use v_core::message::MessageProcessingError;
 
 use v_core::registry::RegistryBuilder;
 
+use crate::actors::default_actor::DefaultActor;
+use crate::actors::default_actor::DefaultVirtualActor;
 use crate::actors::test_actor::{
     CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
     StopMessage, TestMessage, WaitMessage,
@@ -281,6 +283,32 @@ async fn test_registry_addr_should_process_dispatched_messages_after_graceful_sh
     wait_ct.notified().or(timeout_fut).await;
     let val = counter.load(Ordering::Relaxed);
     assert_eq!(val, 3);
+
+    // cleanup
+    drop(ctx);
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_registry_default_actor() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let executor_name = "test_executor";
+    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+        .register_single_threaded(executor_name, None, 10)
+        .build();
+
+    let registry = RegistryBuilder::<TokioRuntime>::default()
+        .register::<DefaultActor>(executor_name)
+        .build();
+
+    let ctx = RuntimeContext::new(&registry, &executor_registry);
+
+    // act
+    let addr = registry.addr::<DefaultVirtualActor>((), &ctx)?;
+    let res = addr.send(()).await;
+
+    // assert
+    assert!(res.is_ok());
 
     // cleanup
     drop(ctx);

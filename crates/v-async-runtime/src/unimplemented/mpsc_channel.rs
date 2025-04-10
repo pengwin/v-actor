@@ -27,7 +27,7 @@ impl<T: Send> MpscReceiver<T> for EmptyMpscReceiver<T> {
     async fn recv(&mut self) -> Option<T> {
         unimplemented!("EmptyMpscReceiver::recv")
     }
-    
+
     fn try_recv(&mut self) -> Result<T, crate::MpscTryReceiverError> {
         unimplemented!("EmptyMpscReceiver::try_recv")
     }

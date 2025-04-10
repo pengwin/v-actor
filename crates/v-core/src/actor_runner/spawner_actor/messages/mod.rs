@@ -3,9 +3,10 @@ use std::fmt::Debug;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    actor_handle::ActorTaskJoinHandle,
     actor_runner::runner_trait::VirtualActorRunner,
     message::Message,
-    virtual_actor::{ActorName, ActorTaskJoinHandle, VirtualActor},
+    virtual_actor::{ActorName, VirtualActor},
 };
 
 pub struct SpawnActorMessage<R>

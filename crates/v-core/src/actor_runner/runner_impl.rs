@@ -127,8 +127,7 @@ where
     async fn run_inner(self) -> Result<(), ActorRunnerError> {
         let mut local_actor = self.factory.create(self.id.clone()).await;
 
-        let (mbox_tx, mut mbox_rx) =
-            new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size);
+        let (mbox_tx, mut mbox_rx) = new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size);
 
         self.mbox_promise_resolver
             .resolve(mbox_tx)

@@ -18,9 +18,9 @@ pub trait MpscReceiver<T: Send>: Send {
     fn recv(&mut self) -> impl Future<Output = Option<T>> + Send;
 
     /// Tries to receive a data from the channel.
-    /// 
+    ///
     /// # Errors
-    /// 
+    ///
     /// Returns `Err(MpscTryReceiverError::Empty)` if the channel is empty.
     /// Returns `Err(MpscTryReceiverError::Closed)` if the channel is closed.
     /// Returns `Err(MpscTryReceiverError::ChannelError)` if the underlying channel error occurs.

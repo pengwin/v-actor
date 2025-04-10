@@ -4,8 +4,9 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorAddress,
+    actor_handle::WeakActorHandle,
     context::RuntimeContext,
-    virtual_actor::{ActorName, VirtualActor, WeakActorHandle},
+    virtual_actor::{ActorName, VirtualActor},
 };
 
 use super::{ActorActivationError, actor_activator::ActorActivator, any_activator::AnyActivator};

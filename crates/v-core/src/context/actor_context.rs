@@ -6,7 +6,10 @@ use std::sync::{
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::ActorAddress, registry::{ActorActivationError, VirtualActorRegistry}, utils::Notifier, virtual_actor::{ActorName, VirtualActor}
+    actor::ActorAddress,
+    registry::{ActorActivationError, VirtualActorRegistry},
+    utils::Notifier,
+    virtual_actor::{ActorName, VirtualActor},
 };
 
 use super::{RuntimeContext, cancellation::CancellationToken};

@@ -4,8 +4,8 @@ use futures_lite::FutureExt;
 use tokio::time::sleep;
 
 use v_core::executor::registry::ExecutorRegistryBuilder;
-use v_core::mailbox::new_mailbox;
 use v_core::mailbox::MailboxSenderError;
+use v_core::mailbox::new_mailbox;
 use v_tokio_runtime::TokioRuntime;
 
 use v_core::context::RuntimeContext;
@@ -29,10 +29,13 @@ async fn test_should_not_send_messages_if_actor_context_canceled()
     // act
     ctx.stop();
 
-    let res = tx.send(TestMessage { value: 1 }, None, &ctx).or(async {
-        sleep(Duration::from_millis(100)).await;
-        panic!("Timeout")
-    }).await;
+    let res = tx
+        .send(TestMessage { value: 1 }, None, &ctx)
+        .or(async {
+            sleep(Duration::from_millis(100)).await;
+            panic!("Timeout")
+        })
+        .await;
 
     // assert
     assert!(matches!(res, Err(MailboxSenderError::ActorStopped)));
@@ -58,10 +61,13 @@ async fn test_should_not_send_messages_if_runtime_context_canceled()
     // act
     runtime_ctx.ct().cancel();
 
-    let res = tx.send(TestMessage { value: 1 }, None, &ctx).or(async {
-        sleep(Duration::from_millis(100)).await;
-        panic!("Timeout")
-    }).await;
+    let res = tx
+        .send(TestMessage { value: 1 }, None, &ctx)
+        .or(async {
+            sleep(Duration::from_millis(100)).await;
+            panic!("Timeout")
+        })
+        .await;
 
     // assert
     assert!(matches!(res, Err(MailboxSenderError::ActorStopped)));

@@ -2,9 +2,10 @@ use v_async_runtime::{AsyncRuntime, LocalSpawner};
 
 use crate::{
     actor::{Actor, ActorWithId},
+    actor_handle::ActorTaskJoinHandle,
     context::ActorContext,
     message::MessageHandler,
-    virtual_actor::{ActorName, ActorTaskJoinHandle},
+    virtual_actor::ActorName,
 };
 
 use super::{

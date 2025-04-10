@@ -38,14 +38,6 @@ where
         }
     }
 
-    pub async fn dispatch_envelope(
-        &self,
-        envelope: Envelope<R, A>,
-    ) -> Result<(), MessageSendError> {
-        self.mailbox_tx.send_envelope(envelope, &self.ctx).await?;
-        Ok(())
-    }
-
     pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
     where
         Envelope<R, A>: FromMessage<R, M>,
@@ -59,15 +51,16 @@ where
         Envelope<R, A>: FromMessage<R, M>,
     {
         let (tx, rx) = Promise::new();
-        self.mailbox_tx.send(msg, Some(tx.into()), &self.ctx).await?;
+        self.mailbox_tx
+            .send(msg, Some(tx.into()), &self.ctx)
+            .await?;
         let response = rx.wait().await??;
         Ok(response)
     }
 
-    pub fn  is_graceful_stopped(&self) -> bool {
+    pub fn is_graceful_stopped(&self) -> bool {
         self.ctx.is_graceful_stopped()
     }
-
 
     pub fn is_finished(&self) -> bool {
         if self.ctx.is_finished() {

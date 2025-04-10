@@ -7,7 +7,7 @@ mod responder;
 
 mod handler_trait;
 
-pub use envelope::{Envelope, FromMessage, HandleBy};
+pub use envelope::{DefaultEnvelope, Envelope, FromMessage, HandleBy};
 pub use message_name::MessageName;
 
 pub use errors::MessageProcessingError;

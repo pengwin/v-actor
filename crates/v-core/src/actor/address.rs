@@ -1,10 +1,11 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    actor_handle::{ActorHandle, WeakActorHandle},
     context::RuntimeContext,
-    message::{Envelope, FromMessage, Message, MessageName},
+    message::{FromMessage, Message, MessageName},
     registry::VirtualActorRegistry,
-    virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle},
+    virtual_actor::VirtualActor,
 };
 
 use super::error::ActorAddressError;
@@ -34,19 +35,6 @@ where
         Self {
             inner: Inner::new(registry, id, runtime_ctx),
         }
-    }
-
-    /// Dispatches an envelope to the actor.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn dispatch_envelope(
-        &self,
-        envelope: ActorEnvelope<R, A>,
-    ) -> Result<(), ActorAddressError> {
-        self.inner.dispatch_envelope(envelope).await
     }
 
     /// Dispatches a message to the actor.
@@ -103,25 +91,6 @@ where
             weak_handle: WeakActorHandle::default(),
             runtime_ctx: runtime_ctx.clone(),
         }
-    }
-
-    pub async fn dispatch_envelope(
-        &self,
-        envelope: ActorEnvelope<R, A>,
-    ) -> Result<(), ActorAddressError> {
-        let message_name = envelope.message_name();
-        let handle = self.handle(message_name).await?;
-        handle
-            .dispatch_envelope(envelope)
-            .await
-            .map_err(|err| ActorAddressError::SendError {
-                actor: A::name().to_owned(),
-                message: message_name.to_owned(),
-                actor_id: format!("{:?}", self.id),
-                error: err,
-            })?;
-
-        Ok(())
     }
 
     pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ActorAddressError>

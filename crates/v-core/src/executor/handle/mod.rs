@@ -10,7 +10,7 @@ use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::ActorContext;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
-use crate::virtual_actor::ActorHandle;
+use crate::actor_handle::ActorHandle;
 
 type SpawnerHandle<R> = ActorHandle<R, VirtualActorSpawner>;
 

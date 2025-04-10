@@ -28,7 +28,7 @@ impl<R: AsyncRuntime> Notifier<R> {
         }
         self.notify.wait().await;
     }
-    
+
     fn is_notified(&self) -> bool {
         self.is_notified.load(Ordering::SeqCst)
     }

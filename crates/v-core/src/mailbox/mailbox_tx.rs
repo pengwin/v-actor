@@ -47,7 +47,12 @@ where
             return Err(MailboxSenderError::ActorStopped);
         }
         let cancel = async {
-            ctx.runtime_context().ct().wait().or(ctx.ct().wait()).or(ctx.graceful_ct().wait()).await;
+            ctx.runtime_context()
+                .ct()
+                .wait()
+                .or(ctx.ct().wait())
+                .or(ctx.graceful_ct().wait())
+                .await;
             Result::<(), MailboxSenderError>::Err(MailboxSenderError::ActorStopped)
         };
         let data = async {

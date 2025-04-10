@@ -1,10 +1,8 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_runner::VirtualActorBundleFactory,
-    context::RuntimeContext,
-    executor::ExecutorName,
-    virtual_actor::{VirtualActor, WeakActorHandle},
+    actor_handle::WeakActorHandle, actor_runner::VirtualActorBundleFactory,
+    context::RuntimeContext, executor::ExecutorName, virtual_actor::VirtualActor,
 };
 
 use super::{ActorActivationError, actor_registry::ActorRegistry};

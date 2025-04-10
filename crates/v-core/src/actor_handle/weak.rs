@@ -16,20 +16,6 @@ where
     inner: ArcSwapWeak<Option<Inner<R, A>>>,
 }
 
-impl<R, A> Clone for WeakActorHandle<R, A>
-where
-    R: AsyncRuntime,
-    A: VirtualActor,
-{
-    fn clone(&self) -> Self {
-        let guard = self.inner.load();
-        let weak_clone = guard.clone();
-        Self {
-            inner: ArcSwapWeak::new(weak_clone),
-        }
-    }
-}
-
 impl<R, A> Default for WeakActorHandle<R, A>
 where
     R: AsyncRuntime,

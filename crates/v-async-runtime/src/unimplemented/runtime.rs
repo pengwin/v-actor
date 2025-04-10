@@ -1,7 +1,9 @@
 use std::{future::Future, marker::PhantomData, thread::JoinHandle};
 
 use crate::{
-    once_cell_async::OnceCellAsync, AsyncRuntime, CancellationToken, LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, Notify, ThreadExecutor, ThreadExecutorError
+    AsyncRuntime, CancellationToken, LocalSetExecutor, LocalSpawner, LocalTaskHandle,
+    LocalTaskHandleError, Notify, ThreadExecutor, ThreadExecutorError,
+    once_cell_async::OnceCellAsync,
 };
 
 use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel};
@@ -174,5 +176,7 @@ impl Notify for EmptyNotify {
         unimplemented!("EmptyNotify::notify")
     }
 
-    async fn wait(&self) { unimplemented!("EmptyNotify::wait") }
+    async fn wait(&self) {
+        unimplemented!("EmptyNotify::wait")
+    }
 }

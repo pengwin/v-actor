@@ -1,3 +1,5 @@
+//! Actor handle module
+
 mod inner;
 mod join_handle;
 mod weak;
@@ -6,7 +8,7 @@ use std::sync::Arc;
 
 use arc_swap::ArcSwapWeak;
 
-use super::{VirtualActor, errors::MessageSendError};
+use crate::virtual_actor::{MessageSendError, VirtualActor};
 use crate::{
     actor_runner::ActorRunnerError,
     context::ActorContext,
@@ -52,24 +54,6 @@ where
         Self {
             inner: Arc::new(Some(Inner::new(mailbox_tx, ctx, None))),
         }
-    }
-
-    /// Dispatches an envelope to the actor.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn dispatch_envelope(
-        &self,
-        envelope: Envelope<R, A>,
-    ) -> Result<(), MessageSendError> {
-        self.inner
-            .as_ref() // ref to arc
-            .as_ref() // ref to option
-            .ok_or(MessageSendError::EmptyHandle)?
-            .dispatch_envelope(envelope)
-            .await
     }
 
     /// Dispatches a message to the actor.

@@ -3,7 +3,10 @@ use std::sync::Arc;
 use dashmap::DashMap;
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
-use crate::virtual_actor::{ActorHandle, VirtualActor, WeakActorHandle};
+use crate::{
+    actor_handle::{ActorHandle, WeakActorHandle},
+    virtual_actor::VirtualActor,
+};
 
 use super::ActorActivationError;
 

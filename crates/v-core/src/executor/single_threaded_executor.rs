@@ -4,10 +4,11 @@ use futures_lite::{FutureExt, future::BoxedLocal};
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
+    actor_handle::ActorHandle,
     actor_runner::{VirtualActorSpawner, new_actor_spawner_bundle},
     context::RuntimeContext,
     utils::Promise,
-    virtual_actor::{ActorHandle, VirtualActor},
+    virtual_actor::VirtualActor,
 };
 
 use super::{
