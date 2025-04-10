@@ -1,3 +1,9 @@
+use std::sync::Arc;
+use std::sync::atomic::AtomicU8;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use futures_lite::FutureExt;
 use v_core::actor::ActorAddressError;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::virtual_actor::MessageSendError;
@@ -9,14 +15,13 @@ use v_core::message::MessageProcessingError;
 
 use v_core::registry::RegistryBuilder;
 
-use crate::actors::test_actor::CommunicateMessage;
-use crate::actors::test_actor::IncrementMessage;
-use crate::actors::test_actor::PanicMessage;
-use crate::actors::test_actor::StopMessage;
-use crate::actors::test_actor::{TestActor, TestActorFactory, TestMessage, TestVirtualActor};
+use crate::actors::test_actor::{
+    CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
+    StopMessage, TestMessage, WaitMessage,
+};
+use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
 
 #[tokio::test]
-#[allow(clippy::expect_used)]
 async fn test_registry_contains_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
@@ -215,6 +220,67 @@ async fn test_registry_addr_should_communicate_other_actors()
 
     // asserts
     assert_eq!(res, 15);
+
+    // cleanup
+    drop(ctx);
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_registry_addr_should_process_dispatched_messages_after_graceful_shutdown()
+-> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let executor_name = "test_executor";
+    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+        .register_single_threaded(executor_name, None, 10)
+        .build();
+
+    let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
+
+    let registry = RegistryBuilder::<TokioRuntime>::default()
+        .register_with_parameters(executor_name, params)
+        .build();
+
+    let ctx = RuntimeContext::new(&registry, &executor_registry);
+
+    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+
+    let counter = Arc::new(AtomicU8::new(0));
+
+    let wait_mgs = WaitMessage::new(Duration::from_millis(100));
+    let signal_msg = SignalMessage::new(); // message should be executed at the end
+
+    let wait_ct = signal_msg.notify.clone();
+    let ct = wait_mgs.notify.clone();
+
+    // act
+    addr.dispatch(wait_mgs).await?;
+    addr.dispatch(StopMessage).await?;
+    addr.dispatch(ExternalCounterMessage {
+        counter: counter.clone(),
+    })
+    .await?;
+    addr.dispatch(ExternalCounterMessage {
+        counter: counter.clone(),
+    })
+    .await?;
+    addr.dispatch(ExternalCounterMessage {
+        counter: counter.clone(),
+    })
+    .await?;
+    addr.dispatch(signal_msg).await?;
+
+    ct.notify_one();
+
+    // asserts
+    let timeout_fut = async {
+        let duration = Duration::from_millis(200);
+        tokio::time::sleep(duration).await;
+        panic!("Timeout after {duration:?}");
+    };
+    wait_ct.notified().or(timeout_fut).await;
+    let val = counter.load(Ordering::Relaxed);
+    assert_eq!(val, 3);
 
     // cleanup
     drop(ctx);

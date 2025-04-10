@@ -115,7 +115,7 @@ where
         WeakActorHandle::new(inner)
     }
 
-    /// Returns Some(true) if the actor task is finished
+    /// Returns true if the actor task is finished
     #[must_use]
     pub fn is_finished(&self) -> bool {
         self.inner
@@ -124,11 +124,32 @@ where
             .is_some_and(Inner::is_finished)
     }
 
+    /// Returns true if the actor task is gracefully stopped
+    pub fn is_graceful_stopped(&self) -> bool {
+        self.inner
+            .as_ref() // ref to arc
+            .as_ref()
+            .is_some_and(Inner::is_graceful_stopped)
+    }
+
     /// Joins actor task and return result
     #[must_use]
     pub async fn join_task(self) -> Option<Result<(), ActorRunnerError>> {
         let mut inner = Arc::into_inner(self.inner)?;
         let mut task = inner.take()?.take_task()?;
         task.join().await
+    }
+
+    pub(crate) async fn wait_for_finish(&self) {
+        let inner = self
+            .inner
+            .as_ref() // ref to arc
+            .as_ref(); // ref to option
+
+        if let Some(inner) = inner {
+            inner.wait_for_finish().await;
+        } else {
+            // Actor is already finished
+        }
     }
 }

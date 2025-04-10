@@ -3,6 +3,12 @@ use crate::{context::ActorContext, virtual_actor::VirtualActor};
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscReceiver, RuntimeMpscReceiver};
 
+enum ReceiveResult<T> {
+    Cancelled,
+    GracefulCancelled,
+    Receive(Option<T>),
+}
+
 /// Receiver for the mailbox.
 pub struct MailboxRx<R, A>
 where
@@ -32,10 +38,27 @@ where
     ///
     /// * The envelope received from the mailbox or `None` if the mailbox is closed.
     pub async fn recv(&mut self, ctx: &ActorContext<R>) -> Option<A::Envelope<R>> {
+        let result = self.recv_inner(ctx).await;
+        match result {
+            ReceiveResult::Cancelled => None,
+            ReceiveResult::GracefulCancelled => self.receiver.try_recv().ok(),
+            ReceiveResult::Receive(data) => data,
+        }
+    }
+
+    async fn recv_inner(&mut self, ctx: &ActorContext<R>) -> ReceiveResult<A::Envelope<R>> {
         let cancel = async {
             ctx.runtime_context().ct().wait().or(ctx.ct().wait()).await;
-            None
+            ReceiveResult::Cancelled
         };
-        cancel.or(self.receiver.recv()).await
+        let graceful_cancel = async {
+            ctx.graceful_ct().wait().await;
+            ReceiveResult::GracefulCancelled
+        };
+        let data = async {
+            let data = self.receiver.recv().await;
+            ReceiveResult::Receive(data)
+        };
+        cancel.or(graceful_cancel).or(data).await
     }
 }

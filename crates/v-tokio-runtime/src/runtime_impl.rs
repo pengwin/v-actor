@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     cancellation_token::TokioCancellationToken, local_set_executor::TokioLocalSetExecutor,
-    mpsc_channel::TokioMpscChannel, once_cell_async::TokioOnceCellAsync,
+    mpsc_channel::TokioMpscChannel, notify::TokioNotify, once_cell_async::TokioOnceCellAsync,
     oneshot_channel::TokioOneshotChannel, thread_executor::TokioThreadExecutor,
 };
 
@@ -17,6 +17,7 @@ impl AsyncRuntime for TokioRuntime {
     type ThreadExecutor = TokioThreadExecutor;
     type LocalSetExecutor = TokioLocalSetExecutor;
     type OnceCellAsync<T: Send + Sync + 'static> = TokioOnceCellAsync<T>;
+    type Notify = TokioNotify;
 
     fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor {
         TokioThreadExecutor::new(name, stack_size)
@@ -34,5 +35,9 @@ impl AsyncRuntime for TokioRuntime {
 
     fn new_cancellation_token() -> Self::CancellationToken {
         TokioCancellationToken::new()
+    }
+
+    fn new_notify() -> Self::Notify {
+        TokioNotify::default()
     }
 }

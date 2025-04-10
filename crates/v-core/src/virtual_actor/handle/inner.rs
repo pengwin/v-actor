@@ -42,7 +42,7 @@ where
         &self,
         envelope: Envelope<R, A>,
     ) -> Result<(), MessageSendError> {
-        self.mailbox_tx.send_envelope(envelope).await?;
+        self.mailbox_tx.send_envelope(envelope, &self.ctx).await?;
         Ok(())
     }
 
@@ -50,7 +50,7 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.mailbox_tx.send(msg, None).await?;
+        self.mailbox_tx.send(msg, None, &self.ctx).await?;
         Ok(())
     }
 
@@ -59,16 +59,17 @@ where
         Envelope<R, A>: FromMessage<R, M>,
     {
         let (tx, rx) = Promise::new();
-        self.mailbox_tx.send(msg, Some(tx.into())).await?;
+        self.mailbox_tx.send(msg, Some(tx.into()), &self.ctx).await?;
         let response = rx.wait().await??;
         Ok(response)
     }
 
-    pub fn is_finished(&self) -> bool {
-        if self.ctx.is_stopped() {
-            return true;
-        }
+    pub fn  is_graceful_stopped(&self) -> bool {
+        self.ctx.is_graceful_stopped()
+    }
 
+
+    pub fn is_finished(&self) -> bool {
         if self.ctx.is_finished() {
             return true;
         }
@@ -80,5 +81,9 @@ where
 
     pub const fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {
         self.task.take()
+    }
+
+    pub(crate) async fn wait_for_finish(&self) {
+        self.ctx.wait_for_finish().await;
     }
 }

@@ -7,5 +7,6 @@ mod once_cell_async;
 mod oneshot_channel;
 mod runtime_impl;
 mod thread_executor;
+mod notify;
 
 pub use runtime_impl::TokioRuntime;

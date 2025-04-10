@@ -1,5 +1,7 @@
 use core::panic;
+use std::sync::atomic::Ordering;
 
+use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
@@ -9,8 +11,8 @@ use v_core::{
 };
 
 use super::{
-    CommunicateMessage, IncrementMessage, PanicMessage, StopMessage, TestActorFactory, TestMessage,
-    TestVirtualActor,
+    CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
+    StopMessage, TestActorFactory, TestMessage, TestVirtualActor, WaitMessage,
 };
 
 pub struct TestActor {
@@ -61,7 +63,7 @@ impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
 
 impl<R: AsyncRuntime> MessageHandler<R, StopMessage> for TestActor {
     async fn handle(&mut self, _: StopMessage, ctx: &ActorContext<R>) {
-        ctx.stop();
+        ctx.graceful_shutdown();
     }
 }
 
@@ -77,5 +79,41 @@ impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
         let response = addr.send(new_msg).await?;
 
         Ok(msg.value + response)
+    }
+}
+
+impl<R: AsyncRuntime> MessageHandler<R, ExternalCounterMessage> for TestActor {
+    async fn handle(
+        &mut self,
+        msg: ExternalCounterMessage,
+        _: &ActorContext<R>,
+    ) -> <ExternalCounterMessage as Message>::Result {
+        msg.counter.fetch_add(1, Ordering::AcqRel);
+    }
+}
+
+impl<R: AsyncRuntime> MessageHandler<R, WaitMessage> for TestActor {
+    async fn handle(
+        &mut self,
+        msg: WaitMessage,
+        _: &ActorContext<R>,
+    ) -> <WaitMessage as Message>::Result {
+        let duration = msg.timeout;
+        let timeout_fut = async {
+            R::sleep(duration).await;
+
+            panic!("Timeout after {:?}", duration);
+        };
+        msg.notify.notified().or(timeout_fut).await;
+    }
+}
+
+impl<R: AsyncRuntime> MessageHandler<R, SignalMessage> for TestActor {
+    async fn handle(
+        &mut self,
+        msg: SignalMessage,
+        _: &ActorContext<R>,
+    ) -> <SignalMessage as Message>::Result {
+        msg.notify.notify_one();
     }
 }

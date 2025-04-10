@@ -162,6 +162,18 @@ where
         &self,
         message_name: MessageName,
     ) -> Result<ActorHandle<R, A>, ActorAddressError> {
+        let handle = self.handle_or_from_registry(message_name).await?;
+        if handle.is_graceful_stopped() && !handle.is_finished() {
+            handle.wait_for_finish().await; // wait previous actor to finish
+            return self.handle_or_from_registry(message_name).await;
+        }
+        Ok(handle)
+    }
+
+    async fn handle_or_from_registry(
+        &self,
+        message_name: MessageName,
+    ) -> Result<ActorHandle<R, A>, ActorAddressError> {
         if let Some(handle) = self.weak_handle.upgrade() {
             Ok(handle)
         } else {

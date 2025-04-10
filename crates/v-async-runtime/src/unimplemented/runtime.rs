@@ -1,8 +1,7 @@
 use std::{future::Future, marker::PhantomData, thread::JoinHandle};
 
 use crate::{
-    AsyncRuntime, CancellationToken, LocalSetExecutor, LocalSpawner, LocalTaskHandle,
-    LocalTaskHandleError, ThreadExecutor, ThreadExecutorError, once_cell_async::OnceCellAsync,
+    once_cell_async::OnceCellAsync, AsyncRuntime, CancellationToken, LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError, Notify, ThreadExecutor, ThreadExecutorError
 };
 
 use super::{mpsc_channel::EmptyMpscChannel, oneshot_channel::EmptyOneshotChannel};
@@ -16,6 +15,7 @@ impl AsyncRuntime for UnimplementedRuntime {
     type ThreadExecutor = EmptyThreadExecutor;
     type LocalSetExecutor = EmptyLocalSetExecutor;
     type OnceCellAsync<T: Send + Sync + 'static> = EmptyOnceCellAsync<T>;
+    type Notify = EmptyNotify;
 
     fn new_thread_executor(_: &str, _: Option<usize>) -> Self::ThreadExecutor {
         EmptyThreadExecutor
@@ -33,6 +33,10 @@ impl AsyncRuntime for UnimplementedRuntime {
 
     fn new_cancellation_token() -> Self::CancellationToken {
         EmptyCancellationToken
+    }
+
+    fn new_notify() -> Self::Notify {
+        EmptyNotify
     }
 }
 
@@ -161,4 +165,14 @@ impl<T: Send> LocalTaskHandle<T> for EmptyTaskHandle<T> {
     async fn join(self) -> Result<T, LocalTaskHandleError> {
         unimplemented!("EmptyTaskHandle::wait_for_finish")
     }
+}
+
+pub struct EmptyNotify;
+
+impl Notify for EmptyNotify {
+    fn notify(&self) {
+        unimplemented!("EmptyNotify::notify")
+    }
+
+    async fn wait(&self) { unimplemented!("EmptyNotify::wait") }
 }

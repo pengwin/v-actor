@@ -119,6 +119,7 @@ where
             };
 
             ctx.set_finished();
+            ctx.notify_finish();
             res
         })
     }
@@ -127,7 +128,7 @@ where
         let mut local_actor = self.factory.create(self.id.clone()).await;
 
         let (mbox_tx, mut mbox_rx) =
-            new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size, &self.ctx);
+            new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size);
 
         self.mbox_promise_resolver
             .resolve(mbox_tx)

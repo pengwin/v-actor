@@ -11,7 +11,10 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
-use super::{CommunicateMessage, IncrementMessage, PanicMessage, StopMessage, TestMessage};
+use super::{
+    CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
+    StopMessage, TestMessage, WaitMessage,
+};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
     Test(TestMessage, Option<Responder<R, TestMessage>>),
@@ -19,6 +22,12 @@ pub enum TestEnvelope<R: AsyncRuntime> {
     Increment(IncrementMessage, Option<Responder<R, IncrementMessage>>),
     Stop(StopMessage, Option<Responder<R, StopMessage>>),
     Communicate(CommunicateMessage, Option<Responder<R, CommunicateMessage>>),
+    ExternalCounterMessage(
+        ExternalCounterMessage,
+        Option<Responder<R, ExternalCounterMessage>>,
+    ),
+    PauseMessage(WaitMessage, Option<Responder<R, WaitMessage>>),
+    SignalMessage(SignalMessage, Option<Responder<R, SignalMessage>>),
 }
 
 impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
@@ -29,6 +38,9 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
             Self::Increment(_, _) => IncrementMessage::name(),
             Self::Stop(_, _) => StopMessage::name(),
             Self::Communicate(_, _) => CommunicateMessage::name(),
+            Self::ExternalCounterMessage(_, _) => ExternalCounterMessage::name(),
+            Self::PauseMessage(_, _) => WaitMessage::name(),
+            Self::SignalMessage(_, _) => SignalMessage::name(),
         }
     }
 
@@ -39,6 +51,9 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(PanicMessage::name());
         res.insert(StopMessage::name());
         res.insert(CommunicateMessage::name());
+        res.insert(ExternalCounterMessage::name());
+        res.insert(WaitMessage::name());
+        res.insert(SignalMessage::name());
         res
     }
 }
@@ -51,7 +66,10 @@ where
         + MessageHandler<R, PanicMessage>
         + MessageHandler<R, IncrementMessage>
         + MessageHandler<R, StopMessage>
-        + MessageHandler<R, CommunicateMessage>,
+        + MessageHandler<R, CommunicateMessage>
+        + MessageHandler<R, ExternalCounterMessage>
+        + MessageHandler<R, WaitMessage>
+        + MessageHandler<R, SignalMessage>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
@@ -73,6 +91,15 @@ where
                 actor.handle_with_response(message, responder, ctx).await
             }
             Self::Communicate(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::ExternalCounterMessage(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::PauseMessage(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::SignalMessage(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
         }
@@ -112,5 +139,26 @@ impl<R: AsyncRuntime> FromMessage<R, CommunicateMessage> for TestEnvelope<R> {
         result: Option<Responder<R, CommunicateMessage>>,
     ) -> Self {
         Self::Communicate(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, ExternalCounterMessage> for TestEnvelope<R> {
+    fn from_message(
+        message: ExternalCounterMessage,
+        result: Option<Responder<R, ExternalCounterMessage>>,
+    ) -> Self {
+        Self::ExternalCounterMessage(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, WaitMessage> for TestEnvelope<R> {
+    fn from_message(message: WaitMessage, result: Option<Responder<R, WaitMessage>>) -> Self {
+        Self::PauseMessage(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, SignalMessage> for TestEnvelope<R> {
+    fn from_message(message: SignalMessage, result: Option<Responder<R, SignalMessage>>) -> Self {
+        Self::SignalMessage(message, result)
     }
 }

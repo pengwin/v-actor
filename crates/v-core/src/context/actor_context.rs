@@ -6,9 +6,7 @@ use std::sync::{
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::ActorAddress,
-    registry::{ActorActivationError, VirtualActorRegistry},
-    virtual_actor::{ActorName, VirtualActor},
+    actor::ActorAddress, registry::{ActorActivationError, VirtualActorRegistry}, utils::Notifier, virtual_actor::{ActorName, VirtualActor}
 };
 
 use super::{RuntimeContext, cancellation::CancellationToken};
@@ -73,11 +71,16 @@ impl<R: AsyncRuntime> ActorContext<R> {
 
     /// Check if actor is stopped
     #[must_use]
-    pub(crate) fn is_stopped(&self) -> bool {
-        self.inner.is_stopped()
+    pub(crate) fn is_graceful_stopped(&self) -> bool {
+        self.inner.is_graceful_stopped()
     }
 
-    /// Stops the actor
+    /// Gracefully shutdowns the actor
+    pub fn graceful_shutdown(&self) {
+        self.inner.graceful_shutdown();
+    }
+
+    /// Stops the actor, without waiting for pending messages
     pub fn stop(&self) {
         self.inner.stop();
     }
@@ -97,6 +100,14 @@ impl<R: AsyncRuntime> ActorContext<R> {
     {
         self.inner.addr::<A>(id, runtime_ctx)
     }
+
+    pub(crate) async fn wait_for_finish(&self) {
+        self.inner.wait_for_finish().await;
+    }
+
+    pub(crate) fn notify_finish(&self) {
+        self.inner.notify_finish();
+    }
 }
 
 struct Inner<R: AsyncRuntime> {
@@ -106,6 +117,7 @@ struct Inner<R: AsyncRuntime> {
     ct: CancellationToken<R>,
     graceful_ct: CancellationToken<R>,
     is_finished: AtomicBool,
+    finish_notification: Notifier<R>,
 }
 
 impl<R: AsyncRuntime> Inner<R> {
@@ -123,6 +135,7 @@ impl<R: AsyncRuntime> Inner<R> {
             graceful_ct: CancellationToken::<R>::default(),
             is_finished: AtomicBool::new(false),
             actor_registry: registry.clone(),
+            finish_notification: Notifier::default(),
         }
     }
 
@@ -156,14 +169,18 @@ impl<R: AsyncRuntime> Inner<R> {
         self.is_finished.load(Ordering::SeqCst)
     }
 
-    /// Check if actor is stopped
-    pub fn is_stopped(&self) -> bool {
+    /// Check if actor is graceful stopped
+    pub fn is_graceful_stopped(&self) -> bool {
         self.graceful_ct.is_cancelled()
     }
 
-    /// Stops the actor
-    pub fn stop(&self) {
+    /// Gracefully shutdowns the actor
+    pub fn graceful_shutdown(&self) {
         self.graceful_ct().cancel();
+    }
+
+    pub fn stop(&self) {
+        self.ct.cancel();
     }
 
     pub fn addr<A>(
@@ -175,5 +192,13 @@ impl<R: AsyncRuntime> Inner<R> {
         A: VirtualActor,
     {
         self.actor_registry.addr::<A>(id, runtime_ctx)
+    }
+
+    pub async fn wait_for_finish(&self) {
+        self.finish_notification.wait().await;
+    }
+
+    pub fn notify_finish(&self) {
+        self.finish_notification.notify();
     }
 }

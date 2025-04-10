@@ -1,6 +1,7 @@
+use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
-use crate::context::CancellationToken;
+use crate::context::ActorContext;
 use crate::message::{FromMessage, Message, Responder};
 use crate::virtual_actor::VirtualActor;
 
@@ -13,7 +14,6 @@ where
     A: VirtualActor,
 {
     sender: RuntimeMpscSender<R, A::Envelope<R>>,
-    graceful_ct: CancellationToken<R>,
 }
 
 impl<R, A> MailboxTx<R, A>
@@ -22,14 +22,8 @@ where
     A: VirtualActor,
 {
     /// Creates a new mailbox sender from sender channel.
-    pub fn new(
-        sender: RuntimeMpscSender<R, A::Envelope<R>>,
-        graceful_ct: &CancellationToken<R>,
-    ) -> Self {
-        Self {
-            sender,
-            graceful_ct: graceful_ct.clone(),
-        }
+    pub const fn new(sender: RuntimeMpscSender<R, A::Envelope<R>>) -> Self {
+        Self { sender }
     }
 
     /// Sends an envelope to the mailbox.
@@ -41,12 +35,26 @@ where
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn send_envelope(&self, envelope: A::Envelope<R>) -> Result<(), MailboxSenderError> {
-        if self.graceful_ct.is_cancelled() {
+    pub async fn send_envelope(
+        &self,
+        envelope: A::Envelope<R>,
+        ctx: &ActorContext<R>,
+    ) -> Result<(), MailboxSenderError> {
+        if ctx.graceful_ct().is_cancelled() {
             return Err(MailboxSenderError::ActorStopped);
         }
-        self.sender.send(envelope).await?;
-        Ok(())
+        if ctx.is_finished() {
+            return Err(MailboxSenderError::ActorStopped);
+        }
+        let cancel = async {
+            ctx.runtime_context().ct().wait().or(ctx.ct().wait()).or(ctx.graceful_ct().wait()).await;
+            Result::<(), MailboxSenderError>::Err(MailboxSenderError::ActorStopped)
+        };
+        let data = async {
+            self.sender.send(envelope).await?;
+            Result::<(), MailboxSenderError>::Ok(())
+        };
+        cancel.or(data).await
     }
 
     /// Sends a message to the mailbox.
@@ -63,12 +71,13 @@ where
         &self,
         msg: M,
         responder: Option<Responder<R, M>>,
+        ctx: &ActorContext<R>,
     ) -> Result<(), MailboxSenderError>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
         let envelope = A::Envelope::from_message(msg, responder);
-        self.send_envelope(envelope).await?;
+        self.send_envelope(envelope, ctx).await?;
         Ok(())
     }
 }

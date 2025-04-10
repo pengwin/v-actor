@@ -1,6 +1,6 @@
 mod errors;
 
-pub use errors::MpscSenderError;
+pub use errors::*;
 
 /// Multiple-producer, single-consumer channel sender trait.
 pub trait MpscSender<T: Send>: Clone + Send + Sync {
@@ -16,6 +16,15 @@ pub trait MpscReceiver<T: Send>: Send {
     ///
     /// Returns `None` if the channel is closed.
     fn recv(&mut self) -> impl Future<Output = Option<T>> + Send;
+
+    /// Tries to receive a data from the channel.
+    /// 
+    /// # Errors
+    /// 
+    /// Returns `Err(MpscTryReceiverError::Empty)` if the channel is empty.
+    /// Returns `Err(MpscTryReceiverError::Closed)` if the channel is closed.
+    /// Returns `Err(MpscTryReceiverError::ChannelError)` if the underlying channel error occurs.
+    fn try_recv(&mut self) -> Result<T, MpscTryReceiverError>;
 }
 
 /// Multiple-producer, single-consumer channel trait.

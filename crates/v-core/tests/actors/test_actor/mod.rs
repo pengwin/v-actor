@@ -9,3 +9,4 @@ pub use messages::*;
 pub use actor::TestActor;
 pub use factory::TestActorFactory;
 pub use virtual_actor::TestVirtualActor;
+pub use envelop::TestEnvelope;

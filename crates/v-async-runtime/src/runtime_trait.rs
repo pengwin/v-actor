@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use crate::{CancellationToken, LocalSpawner};
+use crate::{CancellationToken, LocalSpawner, Notify};
 
 use super::mpsc_channel::MpscChannel;
 use super::oneshot_channel::OneshotChannel;
@@ -20,6 +20,8 @@ pub trait AsyncRuntime: 'static {
     type OnceCellAsync<T: Send + Sync + 'static>: OnceCellAsync<T>;
     /// Cancellation token type.
     type CancellationToken: CancellationToken + 'static;
+    /// Notify type.
+    type Notify: Notify + 'static;
 
     /// Pause execution for the given duration.
     fn sleep(wait_timeout: Duration) -> impl Future<Output = ()> + Send;
@@ -40,6 +42,9 @@ pub trait AsyncRuntime: 'static {
 
     /// Creates new cancellation token.
     fn new_cancellation_token() -> Self::CancellationToken;
+
+    /// Creates a new notify.
+    fn new_notify() -> Self::Notify;
 }
 
 /// A type alias for the oneshot channel sender of the given runtime.
