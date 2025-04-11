@@ -16,6 +16,26 @@ use super::{
     types::SpawnerMailboxPromise,
 };
 
+/// Parameters for the [`SingleThreadedExecutor`].
+pub struct SingleThreadedExecutorParams {
+    /// The name of the executor's thread.
+    pub name: ExecutorName,
+    /// The stack size of the executor's thread.
+    pub stack_size: Option<usize>,
+    /// The limit of the actors to start in the queue.
+    pub start_queue_limit: usize,
+}
+
+impl Default for SingleThreadedExecutorParams {
+    fn default() -> Self {
+        Self {
+            name: "default",
+            stack_size: None,
+            start_queue_limit: 65535,
+        }
+    }
+}
+
 /// A single-threaded executor for running virtual actors.
 pub struct SingleThreadedExecutor<R: AsyncRuntime> {
     inner: Option<Inner<R>>,
@@ -30,9 +50,13 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
     /// * `stack_size` - The stack size of the executor's thread
     /// * `start_queue_limit` - The limit of the actors to start in the queue
     #[must_use]
-    pub fn new(name: ExecutorName, stack_size: Option<usize>, start_queue_limit: usize) -> Self {
+    pub fn new(params: &SingleThreadedExecutorParams) -> Self {
         Self {
-            inner: Some(Inner::new(name, stack_size, start_queue_limit)),
+            inner: Some(Inner::new(
+                params.name,
+                params.stack_size,
+                params.start_queue_limit,
+            )),
         }
     }
 }
@@ -139,7 +163,6 @@ impl<R: AsyncRuntime> Inner<R> {
                 wait_result?;
                 return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
             }
-
             Ok(None)
         };
 

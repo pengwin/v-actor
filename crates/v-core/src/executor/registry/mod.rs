@@ -16,11 +16,11 @@ use super::ExecutorName;
 pub use error::ExecutorsRegistryError;
 
 /// Registry for executors
-pub struct ExecutorsRegistry<R: AsyncRuntime> {
+pub struct ExecutorRegistry<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> Clone for ExecutorsRegistry<R> {
+impl<R: AsyncRuntime> Clone for ExecutorRegistry<R> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -28,7 +28,7 @@ impl<R: AsyncRuntime> Clone for ExecutorsRegistry<R> {
     }
 }
 
-impl<R: AsyncRuntime> ExecutorsRegistry<R> {
+impl<R: AsyncRuntime> ExecutorRegistry<R> {
     /// Creates a new executor registry
     #[must_use]
     pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>) -> Self {

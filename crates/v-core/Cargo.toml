@@ -15,10 +15,11 @@ readme = "../../README.md"
 [dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
+futures-lite = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 arc-swap = { version = "1.7.1", features = ["weak"] }
-futures-lite = "2.6.0"
+
 dashmap = "6.1.0"
 
 [dev-dependencies]

@@ -16,7 +16,7 @@ pub use error::ExecutorError;
 
 pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
-pub use single_threaded_executor::SingleThreadedExecutor;
+pub use single_threaded_executor::{SingleThreadedExecutor, SingleThreadedExecutorParams};
 pub use types::ExecutorName;
 
 use crate::context::RuntimeContext;

@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use futures_lite::FutureExt;
 use v_core::actor::ActorAddressError;
+use v_core::executor::SingleThreadedExecutorParams;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::virtual_actor::MessageSendError;
 use v_tokio_runtime::TokioRuntime;
@@ -44,8 +45,13 @@ async fn test_registry_contains_actor() -> Result<(), Box<dyn std::error::Error>
 async fn test_registry_addr_send_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
@@ -73,8 +79,13 @@ async fn test_registry_addr_send_message() -> Result<(), Box<dyn std::error::Err
 async fn test_registry_addr_send_panic() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
@@ -123,8 +134,13 @@ async fn test_registry_addr_should_restart_stopped_actor() -> Result<(), Box<dyn
 {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
@@ -163,8 +179,13 @@ async fn test_registry_addr_should_reactivate_removed_actor()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
@@ -202,8 +223,13 @@ async fn test_registry_addr_should_communicate_other_actors()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
@@ -233,8 +259,13 @@ async fn test_registry_addr_should_process_dispatched_messages_after_graceful_sh
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let params = ActorParameters::<TokioRuntime, TestActor>::new(10, TestActorFactory);
@@ -293,8 +324,13 @@ async fn test_registry_addr_should_process_dispatched_messages_after_graceful_sh
 async fn test_registry_default_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(executor_name, None, 10)
+        .register_single_threaded(params)
         .build();
 
     let registry = RegistryBuilder::<TokioRuntime>::default()

@@ -362,6 +362,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "v-runtime"
+version = "0.0.1"
+dependencies = [
+ "futures-lite",
+ "serde",
+ "thiserror",
+ "tokio",
+ "v-async-runtime",
+ "v-core",
+ "v-tokio-runtime",
+]
+
+[[package]]
 name = "v-tokio-runtime"
 version = "0.0.1"
 dependencies = [

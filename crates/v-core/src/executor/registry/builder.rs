@@ -2,9 +2,11 @@ use std::collections::HashMap;
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::executor::{Executor, ExecutorName, SingleThreadedExecutor};
+use crate::executor::{
+    Executor, ExecutorName, SingleThreadedExecutor, SingleThreadedExecutorParams,
+};
 
-use super::{ExecutorsRegistry, types::BoxExecutorFactory};
+use super::{ExecutorRegistry, types::BoxExecutorFactory};
 
 /// Builder for the [`ExecutorsRegistry`]
 pub struct ExecutorRegistryBuilder<R: AsyncRuntime> {
@@ -26,14 +28,10 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
     ///
     /// Panics if an executor with the same name is already registered
     #[must_use]
-    pub fn register_single_threaded(
-        self,
-        name: ExecutorName,
-        stack_size: Option<usize>,
-        start_queue_limit: usize,
-    ) -> Self {
+    pub fn register_single_threaded(self, params: SingleThreadedExecutorParams) -> Self {
+        let name = params.name;
         self.register_executor(name, move || {
-            let st = SingleThreadedExecutor::new(name, stack_size, start_queue_limit);
+            let st = SingleThreadedExecutor::new(&params);
             Box::new(st)
         })
     }
@@ -60,7 +58,7 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
 
     /// Builds the executor registry
     #[must_use]
-    pub fn build(self) -> ExecutorsRegistry<R> {
-        ExecutorsRegistry::new(self.executor_factories)
+    pub fn build(self) -> ExecutorRegistry<R> {
+        ExecutorRegistry::new(self.executor_factories)
     }
 }

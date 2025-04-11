@@ -1,0 +1,29 @@
+[package]
+name = "v-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "V Runtime is a Rust library for actor runtime."
+readme = "../../README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive", "rc"] }
+thiserror = { workspace = true }
+futures-lite = { workspace = true }
+
+v-async-runtime = { path = "../v-async-runtime" }
+v-core = { path = "../v-core" }
+
+[dev-dependencies]
+tokio = { workspace = true, default-features = false, features = ["macros"]}
+
+v-tokio-runtime = { path = "../v-tokio-runtime" }

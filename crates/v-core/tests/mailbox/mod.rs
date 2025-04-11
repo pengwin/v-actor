@@ -1,2 +1,2 @@
-mod mailbox_rx;
-mod mailbox_tx;
+mod mailbox_rx_test;
+mod mailbox_tx_test;

@@ -27,9 +27,4 @@ pub trait OnceCellAsync<T: Send + Sync + 'static>: Default + Send + Sync {
 
     /// Takes the value from the cell, leaving it uninitialized.
     fn take(&mut self) -> Option<T>;
-
-    /// Is initialized.
-    fn is_initialized(&self) -> bool {
-        self.get().is_some()
-    }
 }

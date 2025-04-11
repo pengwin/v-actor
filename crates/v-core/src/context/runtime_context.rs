@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     executor::{
         ExecutorName, WeakExecutorHandle,
-        registry::{ExecutorsRegistry, ExecutorsRegistryError},
+        registry::{ExecutorRegistry, ExecutorsRegistryError},
     },
     registry::VirtualActorRegistry,
     virtual_actor::ActorName,
@@ -23,7 +23,7 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     #[must_use]
     pub fn new(
         actor_registry: &VirtualActorRegistry<R>,
-        executor_registry: &ExecutorsRegistry<R>,
+        executor_registry: &ExecutorRegistry<R>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -79,5 +79,5 @@ struct Inner<R: AsyncRuntime> {
     /// Actor registry
     actor_registry: VirtualActorRegistry<R>,
     /// Executor registry
-    executor_registry: ExecutorsRegistry<R>,
+    executor_registry: ExecutorRegistry<R>,
 }
