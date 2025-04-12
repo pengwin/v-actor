@@ -8,7 +8,6 @@ mod once_cell_async;
 mod oneshot_channel;
 mod runtime_trait;
 mod thread_executor;
-mod unimplemented;
 
 pub use cancellation_token::*;
 pub use local_set_executor::*;
@@ -18,4 +17,3 @@ pub use once_cell_async::*;
 pub use oneshot_channel::*;
 pub use runtime_trait::*;
 pub use thread_executor::*;
-pub use unimplemented::UnimplementedRuntime;
