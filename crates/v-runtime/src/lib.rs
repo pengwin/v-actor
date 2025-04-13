@@ -1,5 +1,6 @@
 //! V-Runtime crate. Contains actor runtime and related actors.
 
+pub mod actors;
 mod builder;
 mod v_runtime;
 

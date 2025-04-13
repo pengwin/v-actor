@@ -1,5 +1,6 @@
 use v_core::message::{Message, MessageName};
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct TestMessage {
     pub value: u8,
 }

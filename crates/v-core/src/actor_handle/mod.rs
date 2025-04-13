@@ -11,7 +11,7 @@ use arc_swap::ArcSwapWeak;
 use crate::virtual_actor::{MessageSendError, VirtualActor};
 use crate::{
     actor_runner::ActorRunnerError,
-    context::ActorContext,
+    context::WeakActorContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
 };
@@ -42,17 +42,17 @@ where
     pub(crate) fn new(
         mailbox_tx: MailboxTx<R, A>,
         task: ActorTaskJoinHandle<R>,
-        ctx: ActorContext<R>,
+        weak_ctx: WeakActorContext<R>,
     ) -> Self {
         Self {
-            inner: Arc::new(Some(Inner::new(mailbox_tx, ctx, Some(task)))),
+            inner: Arc::new(Some(Inner::new(mailbox_tx, weak_ctx, Some(task)))),
         }
     }
 
     /// Creates a new actor handle from the mailbox sender.
-    pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>, ctx: ActorContext<R>) -> Self {
+    pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>, weak_ctx: WeakActorContext<R>) -> Self {
         Self {
-            inner: Arc::new(Some(Inner::new(mailbox_tx, ctx, None))),
+            inner: Arc::new(Some(Inner::new(mailbox_tx, weak_ctx, None))),
         }
     }
 
@@ -97,6 +97,15 @@ where
     pub fn downgrade(&self) -> WeakActorHandle<R, A> {
         let inner = ArcSwapWeak::new(Arc::downgrade(&self.inner));
         WeakActorHandle::new(inner)
+    }
+
+    /// Returns reference to weak actor context
+    #[must_use]
+    pub fn weak_ctx(&self) -> Option<&WeakActorContext<R>> {
+        self.inner
+            .as_ref() // ref to arc
+            .as_ref() // ref to option
+            .map(inner::Inner::weak_ctx)
     }
 
     /// Returns true if the actor task is finished

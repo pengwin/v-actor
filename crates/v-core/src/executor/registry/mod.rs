@@ -42,7 +42,6 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
     /// # Errors
     ///
     /// Returns an error if the executor is not found and executor was not started successfully
-    #[allow(clippy::future_not_send)]
     pub async fn get_executor(
         &self,
         name: ExecutorName,
@@ -52,13 +51,12 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         let inner = self.inner.clone();
         let runtime_ctx = runtime_ctx.clone();
         let tuple = cell
-            .get_or_try_init(async move || Self::init(inner, name, runtime_ctx).await)
+            .get_or_try_init(move || Self::init(inner, name, runtime_ctx))
             .await?;
 
         Ok(tuple.0.downgrade())
     }
 
-    #[allow(clippy::future_not_send)]
     async fn init(
         inner: Arc<Inner<R>>,
         name: ExecutorName,

@@ -15,7 +15,11 @@ use types::Spawner;
 pub use messages::SpawnActorMessage;
 pub use virtual_actor::VirtualActorSpawner;
 
-use crate::{actor::ActorParameters, context::ActorContext, executor::ExecutorName};
+use crate::{
+    actor::{ActorParameters, ActorRunnerParameters},
+    context::ActorContext,
+    executor::ExecutorName,
+};
 
 use super::{
     bundle::{VirtualActorBundle, VirtualActorBundleFactory},
@@ -26,11 +30,14 @@ use super::{
 pub fn new_actor_spawner_bundle<R: AsyncRuntime>(
     executor_name: ExecutorName,
     spawner: &Spawner<R>,
-    actor_context: &ActorContext<R>,
-    actors_queue_length: usize,
+    actor_context: ActorContext<R>,
+    spawner_parameters: ActorParameters,
 ) -> VirtualActorBundle<R, VirtualActorSpawner> {
     let factory = ActorSpawnerFactory::<R>::new(spawner);
-    let params = ActorParameters::new(actors_queue_length, factory);
+    let params = ActorRunnerParameters {
+        parameters: spawner_parameters,
+        factory,
+    };
     let packager = ActorBundlerFactory::<R, ActorSpawner<R>>::new(params);
-    packager.create(executor_name.to_string(), actor_context.clone())
+    packager.create(executor_name.to_string(), actor_context)
 }

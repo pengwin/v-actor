@@ -19,11 +19,14 @@ workspace = true
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 futures-lite = { workspace = true }
+chrono = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
 
 [dev-dependencies]
-tokio = { workspace = true, default-features = false, features = ["macros"]}
+dashmap = { workspace = true }
+pretty_assertions = { workspace = true}
+tokio = { workspace = true, default-features = false, features = ["macros", "rt-multi-thread"]}
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }

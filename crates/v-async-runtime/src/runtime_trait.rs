@@ -8,6 +8,8 @@ use super::{LocalSetExecutor, OnceCellAsync, ThreadExecutor};
 
 /// A trait that defines the async runtime.
 pub trait AsyncRuntime: 'static {
+    /// The name of the runtime.
+    fn name() -> &'static str;
     /// The type of the oneshot channel.
     type OneshotChannel<T: Send>: OneshotChannel<T>;
     /// The type of the multiple-producer single-consumer channel.
@@ -30,6 +32,13 @@ pub trait AsyncRuntime: 'static {
     fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor;
     /// Creates a new local set executor.
     fn new_local_set_executor() -> Self::LocalSetExecutor;
+
+    /// Schedules a task to be executed on the current thread.
+    /// This is a non-blocking call.
+    /// The task will be executed in the context of the current thread.
+    fn schedule_local_task<T: Send + 'static, Fut: Future<Output = T> + 'static>(
+        task: impl FnOnce() -> Fut + Send + 'static,
+    ) -> RuntimeLocalTaskHandle<Self, T>;
 
     /// Creates a new oneshot channel.
     #[must_use]

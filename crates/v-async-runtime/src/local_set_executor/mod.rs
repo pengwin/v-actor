@@ -20,8 +20,8 @@ pub trait LocalSetExecutor {
     /// Returns:
     ///
     /// * The result of the provided future.
-    fn run<T, S>(self, f: S) -> impl Future<Output = T> + 'static
+    fn run<T, F, Fut>(self, f: F) -> impl Future<Output = T>
     where
-        T: Send + 'static,
-        S: AsyncFnOnce(Self::Spawner) -> T + 'static;
+        F: FnOnce(Self::Spawner) -> Fut,
+        Fut: Future<Output = T>;
 }

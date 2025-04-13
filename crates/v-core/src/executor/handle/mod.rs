@@ -47,21 +47,23 @@ where
         &self,
         id: A::Id,
         bundle_factory: &P,
-        actor_context: &ActorContext<R>,
+        actor_context: ActorContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorSpawnError>
     where
         A: VirtualActor,
         P: VirtualActorBundleFactory<R, A>,
     {
-        let bundle = bundle_factory.create(id, actor_context.clone());
+        let runtime_ct = actor_context.runtime_context().ct().clone();
+        let weak_ctx = actor_context.downgrade();
+        let poll_interval = Duration::from_millis(5);
+        let timeout = actor_context.runtime_context().config().task_start_timeout;
+
+        let bundle = bundle_factory.create(id, actor_context);
         let runner = bundle.runner;
         let mailbox_promise = bundle.mailbox_promise;
 
         let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
         let mut actor_task = self.spawner_handle.send(spawn_message).await?;
-
-        let poll_interval = Duration::from_millis(5);
-        let timeout = actor_context.runtime_context().config().task_start_timeout;
 
         let mailbox_promise = async {
             let mailbox = mailbox_promise
@@ -88,12 +90,18 @@ where
             Ok(None)
         };
 
-        let mailbox = mailbox_promise
+        let wait_ct = async {
+            runtime_ct.wait().await;
+            Err(ActorSpawnError::Cancelled)
+        };
+
+        let mailbox = wait_ct
+            .or(mailbox_promise)
             .or(wait_task)
             .await?
             .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
-        Ok(ActorHandle::new(mailbox, actor_task, actor_context.clone()))
+        Ok(ActorHandle::new(mailbox, actor_task, weak_ctx))
     }
 
     /// Returns a [`WeakExecutorHandler`] for this [`ExecutorHandler`].

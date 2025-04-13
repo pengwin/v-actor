@@ -3,6 +3,7 @@ use std::sync::Arc;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    actor::ActorParameters,
     executor::{
         ExecutorName, WeakExecutorHandle,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
@@ -51,8 +52,24 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
 
     /// Creates a new actor context
     #[must_use]
-    pub fn new_actor_ctx(&self, actor_name: ActorName) -> ActorContext<R> {
-        ActorContext::new(actor_name, self, &self.inner.actor_registry)
+    pub fn new_actor_ctx(
+        &self,
+        actor_name: ActorName,
+        parameters: &ActorParameters,
+    ) -> ActorContext<R> {
+        ActorContext::new(
+            actor_name,
+            parameters.clone(),
+            self,
+            &self.inner.actor_registry,
+        )
+    }
+
+    /// Returns the actor registry
+    #[allow(clippy::missing_const_for_fn)]
+    #[must_use]
+    pub fn actor_registry(&self) -> &VirtualActorRegistry<R> {
+        &self.inner.actor_registry
     }
 
     pub(crate) async fn get_executor(

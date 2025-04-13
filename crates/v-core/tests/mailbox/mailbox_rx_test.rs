@@ -3,6 +3,7 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use v_core::actor::ActorParameters;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::mailbox::new_mailbox;
 use v_tokio_runtime::TokioRuntime;
@@ -22,14 +23,15 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx("TestActor");
+    let ctx = runtime_ctx.new_actor_ctx("TestActor".into(), &ActorParameters::default());
+    let weak_ctx = ctx.downgrade();
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
 
     // act
-    tx.send(TestMessage { value: 1 }, None, &ctx).await?;
-    tx.send(TestMessage { value: 2 }, None, &ctx).await?;
-    tx.send(TestMessage { value: 3 }, None, &ctx).await?;
+    tx.send(TestMessage { value: 1 }, None, &weak_ctx).await?;
+    tx.send(TestMessage { value: 2 }, None, &weak_ctx).await?;
+    tx.send(TestMessage { value: 3 }, None, &weak_ctx).await?;
     ctx.graceful_shutdown();
 
     let mut res_vec = Vec::new();
@@ -68,14 +70,15 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx("TestActor");
+    let ctx = runtime_ctx.new_actor_ctx("TestActor".into(), &ActorParameters::default());
+    let weak_ctx = ctx.downgrade();
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
 
     // act
-    tx.send(TestMessage { value: 1 }, None, &ctx).await?;
-    tx.send(TestMessage { value: 2 }, None, &ctx).await?;
-    tx.send(TestMessage { value: 3 }, None, &ctx).await?;
+    tx.send(TestMessage { value: 1 }, None, &weak_ctx).await?;
+    tx.send(TestMessage { value: 2 }, None, &weak_ctx).await?;
+    tx.send(TestMessage { value: 3 }, None, &weak_ctx).await?;
     ctx.stop();
 
     let envelope = rx

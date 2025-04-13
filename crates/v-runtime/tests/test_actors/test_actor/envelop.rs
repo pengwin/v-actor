@@ -11,22 +11,25 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
-use super::TestMessage;
+use super::{IncrementMessage, TestMessage};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
     Test(TestMessage, Option<Responder<R, TestMessage>>),
+    Increment(IncrementMessage, Option<Responder<R, IncrementMessage>>),
 }
 
 impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
     fn message_name(&self) -> MessageName {
         match self {
             Self::Test(_, _) => TestMessage::name(),
+            Self::Increment(_, _) => IncrementMessage::name(),
         }
     }
 
     fn supported_messages() -> HashSet<MessageName> {
         let mut res = HashSet::new();
         res.insert(TestMessage::name());
+        res.insert(IncrementMessage::name());
 
         res
     }
@@ -35,7 +38,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
 impl<R, LA> HandleBy<R, LA> for TestEnvelope<R>
 where
     R: AsyncRuntime,
-    LA: Actor<R> + MessageHandler<R, TestMessage>,
+    LA: Actor<R> + MessageHandler<R, TestMessage> + MessageHandler<R, IncrementMessage>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
@@ -47,6 +50,9 @@ where
             Self::Test(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
+            Self::Increment(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
         }
     }
 }
@@ -54,5 +60,14 @@ where
 impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
     fn from_message(message: TestMessage, result: Option<Responder<R, TestMessage>>) -> Self {
         Self::Test(message, result)
+    }
+}
+
+impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
+    fn from_message(
+        message: IncrementMessage,
+        result: Option<Responder<R, IncrementMessage>>,
+    ) -> Self {
+        Self::Increment(message, result)
     }
 }

@@ -1,7 +1,7 @@
 use v_core::{
-    actor::ActorAddressError,
     message::{Message, MessageName},
     registry::ActorActivationError,
+    virtual_actor::ActorAddressError,
 };
 
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
@@ -12,6 +12,7 @@ pub enum CommunicateError {
     SendError(#[from] ActorAddressError),
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 pub struct CommunicateMessage {
     pub value: u8,
 }

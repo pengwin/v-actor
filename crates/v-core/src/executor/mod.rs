@@ -9,7 +9,7 @@ mod types;
 /// exported mods
 pub mod registry;
 
-use futures_lite::future::BoxedLocal;
+use futures_lite::future::Boxed;
 use v_async_runtime::AsyncRuntime;
 
 pub use error::ExecutorError;
@@ -22,8 +22,7 @@ pub use types::ExecutorName;
 use crate::context::RuntimeContext;
 
 /// Type alias for the result of starting an executor.
-pub type ResultFuture<R> =
-    BoxedLocal<Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>>;
+pub type ResultFuture<R> = Boxed<Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>>;
 
 /// Actor executor trait.
 pub trait Executor<R: AsyncRuntime>: Send {

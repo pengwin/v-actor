@@ -1,12 +1,13 @@
 use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
+    Arc, Weak,
+    atomic::{AtomicBool, AtomicUsize, Ordering},
 };
 
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::ActorAddress,
+    actor::ActorParameters,
+    local_address::{LocalActorAddress, OnActorActivation},
     registry::{ActorActivationError, VirtualActorRegistry},
     utils::Notifier,
     virtual_actor::{ActorName, VirtualActor},
@@ -14,12 +15,12 @@ use crate::{
 
 use super::{RuntimeContext, cancellation::CancellationToken};
 
-/// Actor context
-pub struct ActorContext<R: AsyncRuntime> {
-    inner: Arc<Inner<R>>,
+/// Weak actor context
+pub struct WeakActorContext<R: AsyncRuntime> {
+    inner: Weak<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> Clone for ActorContext<R> {
+impl<R: AsyncRuntime> Clone for WeakActorContext<R> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -27,16 +28,35 @@ impl<R: AsyncRuntime> Clone for ActorContext<R> {
     }
 }
 
+impl<R: AsyncRuntime> WeakActorContext<R> {
+    /// Upgrades the weak actor context to a strong actor context
+    #[must_use]
+    pub fn upgrade(&self) -> Option<ActorContext<R>> {
+        self.inner.upgrade().map(|inner| ActorContext { inner })
+    }
+}
+
+/// Actor context
+pub struct ActorContext<R: AsyncRuntime> {
+    inner: Arc<Inner<R>>,
+}
+
 impl<R: AsyncRuntime> ActorContext<R> {
     /// Creates a new actor context
     #[must_use]
     pub(super) fn new(
         actor_name: ActorName,
+        parameters: ActorParameters,
         runtime_context: &RuntimeContext<R>,
         registry: &VirtualActorRegistry<R>,
     ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(actor_name, runtime_context, registry)),
+            inner: Arc::new(Inner::new(
+                actor_name,
+                parameters,
+                runtime_context,
+                registry,
+            )),
         }
     }
 
@@ -68,8 +88,15 @@ impl<R: AsyncRuntime> ActorContext<R> {
 
     /// Check if actor is finished
     #[must_use]
-    pub(crate) fn is_finished(&self) -> bool {
+    pub fn is_finished(&self) -> bool {
         self.inner.is_finished()
+    }
+
+    /// Actor parameters
+    #[must_use]
+    #[allow(clippy::missing_const_for_fn)]
+    pub fn parameters(&self) -> &ActorParameters {
+        &self.inner.parameters
     }
 
     /// Check if actor is stopped
@@ -96,15 +123,47 @@ impl<R: AsyncRuntime> ActorContext<R> {
     pub fn addr<A>(
         &self,
         id: A::Id,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<ActorAddress<R, A>, ActorActivationError>
+        on_activation: OnActorActivation<R>,
+    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.inner.addr::<A>(id, runtime_ctx)
+        self.inner
+            .addr::<A>(id, self.runtime_context(), on_activation)
     }
 
-    pub(crate) async fn wait_for_finish(&self) {
+    /// Returns weak actor context
+    #[must_use]
+    pub fn downgrade(&self) -> WeakActorContext<R> {
+        WeakActorContext {
+            inner: Arc::downgrade(&self.inner),
+        }
+    }
+
+    /// Returns the number of sent messages
+    #[must_use]
+    pub fn sent_count(&self) -> usize {
+        self.inner.sent_count()
+    }
+
+    /// Returns the number of processed messages
+    #[must_use]
+    pub fn processed_count(&self) -> usize {
+        self.inner.processed_count()
+    }
+
+    /// Increments the sent message count
+    pub(crate) fn increment_sent_count(&self) {
+        self.inner.increment_sent_count();
+    }
+
+    /// Increments the processed message count
+    pub(crate) fn increment_processed_count(&self) {
+        self.inner.increment_processed_count();
+    }
+
+    /// Waits for the actor to finish
+    pub async fn wait_for_finish(&self) {
         self.inner.wait_for_finish().await;
     }
 
@@ -115,12 +174,15 @@ impl<R: AsyncRuntime> ActorContext<R> {
 
 struct Inner<R: AsyncRuntime> {
     _actor_name: ActorName,
+    parameters: ActorParameters,
     actor_registry: VirtualActorRegistry<R>,
     runtime_context: RuntimeContext<R>,
     ct: CancellationToken<R>,
     graceful_ct: CancellationToken<R>,
     is_finished: AtomicBool,
     finish_notification: Notifier<R>,
+    sent_messages: AtomicUsize,
+    processed_messages: AtomicUsize,
 }
 
 impl<R: AsyncRuntime> Inner<R> {
@@ -128,17 +190,21 @@ impl<R: AsyncRuntime> Inner<R> {
     #[must_use]
     pub fn new(
         actor_name: ActorName,
+        parameters: ActorParameters,
         runtime_context: &RuntimeContext<R>,
         registry: &VirtualActorRegistry<R>,
     ) -> Self {
         Self {
             _actor_name: actor_name,
+            parameters,
             runtime_context: runtime_context.clone(),
             ct: CancellationToken::<R>::default(),
             graceful_ct: CancellationToken::<R>::default(),
             is_finished: AtomicBool::new(false),
             actor_registry: registry.clone(),
             finish_notification: Notifier::default(),
+            sent_messages: AtomicUsize::new(0),
+            processed_messages: AtomicUsize::new(0),
         }
     }
 
@@ -190,11 +256,13 @@ impl<R: AsyncRuntime> Inner<R> {
         &self,
         id: A::Id,
         runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<ActorAddress<R, A>, ActorActivationError>
+        on_activation: OnActorActivation<R>,
+    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.actor_registry.addr::<A>(id, runtime_ctx)
+        self.actor_registry
+            .addr::<A>(id, runtime_ctx, on_activation)
     }
 
     pub async fn wait_for_finish(&self) {
@@ -203,5 +271,21 @@ impl<R: AsyncRuntime> Inner<R> {
 
     pub fn notify_finish(&self) {
         self.finish_notification.notify();
+    }
+
+    pub fn increment_sent_count(&self) {
+        self.sent_messages.fetch_add(1, Ordering::SeqCst);
+    }
+
+    pub fn sent_count(&self) -> usize {
+        self.sent_messages.load(Ordering::SeqCst)
+    }
+
+    pub fn processed_count(&self) -> usize {
+        self.processed_messages.load(Ordering::SeqCst)
+    }
+
+    pub fn increment_processed_count(&self) {
+        self.processed_messages.fetch_add(1, Ordering::SeqCst);
     }
 }

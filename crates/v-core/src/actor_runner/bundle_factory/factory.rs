@@ -1,7 +1,9 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, ActorParameters, ActorVirtualRef},
+    actor::{
+        Actor, ActorEnvelope, ActorId, ActorParameters, ActorRunnerParameters, ActorVirtualRef,
+    },
     actor_runner::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
         runner_impl::ActorRunner,
@@ -16,8 +18,7 @@ where
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    factory: ActorFactoryType<R, LA>,
-    mailbox_size: usize,
+    parameters: ActorRunnerParameters<R, LA>,
 }
 
 impl<R, LA> ActorBundlerFactory<R, LA>
@@ -26,11 +27,8 @@ where
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    pub fn new(params: ActorParameters<R, LA>) -> Self {
-        Self {
-            factory: params.factory,
-            mailbox_size: params.mailbox_size,
-        }
+    pub const fn new(parameters: ActorRunnerParameters<R, LA>) -> Self {
+        Self { parameters }
     }
 
     fn package_inner(
@@ -38,7 +36,7 @@ where
         id: ActorId<R, LA>,
         ctx: ActorContext<R>,
     ) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
-        let (rx, runner) = ActorRunner::<R, LA>::new(id, self.mailbox_size, &self.factory, ctx);
+        let (rx, runner) = ActorRunner::<R, LA>::new(id, self.parameters.clone(), ctx);
         VirtualActorBundle::new(rx, Box::new(runner))
     }
 }
@@ -55,5 +53,9 @@ where
         ctx: ActorContext<R>,
     ) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
         self.package_inner(id, ctx)
+    }
+
+    fn parameters(&self) -> &ActorParameters {
+        &self.parameters.parameters
     }
 }

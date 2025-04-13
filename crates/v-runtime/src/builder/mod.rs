@@ -13,14 +13,22 @@ pub struct VRuntimeBuilder<R>
 where
     R: AsyncRuntime,
 {
+    runtime_executor_name: ExecutorName,
     executor_registry: ExecutorRegistryBuilder<R>,
     actor_registry: RegistryBuilder<R>,
 }
 
 impl<R: AsyncRuntime> Default for VRuntimeBuilder<R> {
     fn default() -> Self {
+        let runtime_executor_name = "V-Runtime::Executor";
         Self {
-            executor_registry: ExecutorRegistryBuilder::default(),
+            runtime_executor_name,
+            executor_registry: ExecutorRegistryBuilder::default().register_single_threaded(
+                SingleThreadedExecutorParams {
+                    name: runtime_executor_name,
+                    ..Default::default()
+                },
+            ),
             actor_registry: RegistryBuilder::default(),
         }
     }
@@ -41,8 +49,9 @@ where
         F: FnOnce(ActorRegistryBuilder<R>) -> ActorRegistryBuilder<R>,
     {
         let executor_name = params.name;
-        let builder = ActorRegistryBuilder::new(executor_name);
+        let builder = ActorRegistryBuilder::new(executor_name, self.runtime_executor_name);
         Self {
+            runtime_executor_name: self.runtime_executor_name,
             executor_registry: self.executor_registry.register_single_threaded(params),
             actor_registry: configurator(builder).into(),
         }

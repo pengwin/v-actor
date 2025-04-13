@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{
-        Actor, ActorEnvelope, ActorFactory, ActorFactoryType, ActorId, ActorMailboxTx,
+        Actor, ActorEnvelope, ActorFactory, ActorId, ActorMailboxTx, ActorRunnerParameters,
         ActorVirtualRef,
     },
     actor_runner::runner_trait::VirtualActorRunner,
@@ -34,11 +34,10 @@ where
 {
     pub fn new(
         id: ActorId<R, LA>,
-        mailbox_size: usize,
-        factory: &ActorFactoryType<R, LA>,
+        parameters: ActorRunnerParameters<R, LA>,
         ctx: ActorContext<R>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
-        let (promise, inner) = Inner::new(id, mailbox_size, factory, ctx);
+        let (promise, inner) = Inner::new(id, parameters, ctx);
         (promise, Self { inner: Some(inner) })
     }
 
@@ -75,9 +74,8 @@ where
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     id: ActorId<R, LA>,
-    mailbox_size: usize,
+    parameters: ActorRunnerParameters<R, LA>,
     mbox_promise_resolver: PromiseResolver<R, ActorMailboxTx<R, LA>>,
-    factory: ActorFactoryType<R, LA>,
     ctx: ActorContext<R>,
 }
 
@@ -89,8 +87,7 @@ where
 {
     pub fn new(
         id: ActorId<R, LA>,
-        mailbox_size: usize,
-        factory: &ActorFactoryType<R, LA>,
+        parameters: ActorRunnerParameters<R, LA>,
         ctx: ActorContext<R>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
         let (mbox_promise_resolver, mbox_promise) = Promise::<R, ActorMailboxTx<R, LA>>::new();
@@ -99,9 +96,8 @@ where
             mbox_promise,
             Self {
                 id,
-                mailbox_size,
+                parameters,
                 mbox_promise_resolver,
-                factory: factory.clone(),
                 ctx,
             },
         )
@@ -109,25 +105,28 @@ where
 
     fn run_actor(self) -> BoxedLocal<Result<(), ActorRunnerError>> {
         Box::pin(async move {
-            let ctx = self.ctx.clone();
+            let weak_ctx = self.ctx.downgrade();
             let fut = AssertUnwindSafe(self.run_inner());
-            let res = fut.catch_unwind().await;
+            let res = fut.catch_unwind().await?;
 
-            let res = match res {
-                Ok(res) => res,
-                Err(err) => return Err(ActorRunnerError::from(err)),
-            };
+            if let Some(ctx) = weak_ctx.upgrade() {
+                ctx.set_finished();
+                ctx.notify_finish();
+            }
 
-            ctx.set_finished();
-            ctx.notify_finish();
             res
         })
     }
 
     async fn run_inner(self) -> Result<(), ActorRunnerError> {
-        let mut local_actor = self.factory.create(self.id.clone()).await;
+        let mut local_actor = self
+            .parameters
+            .factory
+            .create(self.id.clone(), &self.ctx)
+            .await;
 
-        let (mbox_tx, mut mbox_rx) = new_mailbox::<R, ActorVirtualRef<R, LA>>(self.mailbox_size);
+        let (mbox_tx, mut mbox_rx) =
+            new_mailbox::<R, ActorVirtualRef<R, LA>>(self.parameters.mailbox_size());
 
         self.mbox_promise_resolver
             .resolve(mbox_tx)
@@ -138,6 +137,7 @@ where
             if let Err(err) = handle_res {
                 return Err(ActorRunnerError::MessageProcessingError(err));
             }
+            self.ctx.increment_processed_count();
         }
 
         Ok(())

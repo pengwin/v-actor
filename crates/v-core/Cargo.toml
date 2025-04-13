@@ -20,7 +20,7 @@ futures-lite = { workspace = true }
 v-async-runtime = { path = "../v-async-runtime" }
 arc-swap = { version = "1.7.1", features = ["weak"] }
 
-dashmap = "6.1.0"
+dashmap = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = ["macros"]}

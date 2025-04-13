@@ -2,30 +2,21 @@ use std::future::Future;
 
 use v_async_runtime::{LocalSetExecutor, LocalSpawner, LocalTaskHandle, LocalTaskHandleError};
 
-pub struct TokioLocalSetExecutor {
-    local_set: tokio::task::LocalSet,
-}
-
-impl Default for TokioLocalSetExecutor {
-    fn default() -> Self {
-        Self {
-            local_set: tokio::task::LocalSet::new(),
-        }
-    }
-}
+pub struct TokioLocalSetExecutor;
 
 impl LocalSetExecutor for TokioLocalSetExecutor {
     type Spawner = TokioLocalSpawner;
 
     #[allow(clippy::future_not_send)]
-    async fn run<T, S>(self, f: S) -> T
+    async fn run<T, F, Fut>(self, f: F) -> T
     where
-        T: 'static,
-        S: AsyncFnOnce(Self::Spawner) -> T + 'static,
+        F: FnOnce(Self::Spawner) -> Fut,
+        Fut: Future<Output = T>,
     {
+        let local_set = tokio::task::LocalSet::new();
         let spawner = TokioLocalSpawner;
         let fut = f(spawner);
-        self.local_set.run_until(fut).await
+        local_set.run_until(fut).await
     }
 }
 

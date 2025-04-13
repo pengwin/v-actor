@@ -19,6 +19,7 @@ workspace = true
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 tokio = { workspace = true, default-features = false }
+futures-lite = { workspace = true }
 tokio-util = "0.7.14"
 
 v-async-runtime = { path = "../v-async-runtime" }

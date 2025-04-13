@@ -3,11 +3,13 @@
 //! See [`VirtualActor`] for more details.
 
 mod actor_trait;
+mod address_trait;
 mod errors;
 mod id_trait;
 mod name_type;
 
 pub use actor_trait::VirtualActor;
-pub use errors::MessageSendError;
+pub use address_trait::VirtualActorAddress;
+pub use errors::{ActorAddressError, MessageSendError};
 pub use id_trait::ActorId;
 pub use name_type::ActorName;

@@ -1,2 +1,2 @@
-pub mod default_actor;
-pub mod test_actor;
+#[path = "gc/gc_test.rs"]
+mod gc;

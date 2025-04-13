@@ -3,7 +3,9 @@ use std::{collections::HashMap, marker::PhantomData};
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::{Actor, ActorEnvelope, ActorId, ActorParameters, ActorVirtualRef, DefaultActorFactory},
+    actor::{
+        Actor, ActorEnvelope, ActorId, ActorRunnerParameters, ActorVirtualRef, DefaultActorFactory,
+    },
     actor_runner::ActorBundlerFactory,
     executor::ExecutorName,
     message::HandleBy,
@@ -42,7 +44,7 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
         ActorId<R, LA>: Default,
         ActorEnvelope<R, LA>: HandleBy<R, LA>,
     {
-        self.register_with_parameters::<LA>(executor_name, ActorParameters::default())
+        self.register_with_parameters::<LA>(executor_name, ActorRunnerParameters::default())
     }
 
     /// Registers an actor with a custom factory.
@@ -54,7 +56,7 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
     pub fn register_with_parameters<LA>(
         mut self,
         executor_name: ExecutorName,
-        params: ActorParameters<R, LA>,
+        params: ActorRunnerParameters<R, LA>,
     ) -> Self
     where
         LA: Actor<R>,

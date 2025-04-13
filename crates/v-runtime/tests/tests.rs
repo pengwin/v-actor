@@ -1,6 +1,9 @@
 #![allow(missing_docs)]
 
-mod actors;
+mod test_actors;
 
 #[path = "builder/builder_test.rs"]
 mod builder;
+
+#[path = "actors/mod.rs"]
+mod actors;

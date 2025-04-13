@@ -7,5 +7,5 @@ pub trait CancellationToken: Send + Sync + Clone {
     fn is_cancelled(&self) -> bool;
 
     /// Returns a cancellation token that will be cancelled when this token is cancelled.
-    fn wait(&self) -> impl Future<Output = ()>;
+    fn wait(&self) -> impl Future<Output = ()> + Send;
 }

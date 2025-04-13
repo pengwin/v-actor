@@ -3,9 +3,9 @@ use std::{collections::HashMap, marker::PhantomData, sync::Arc};
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::ActorAddress,
     actor_handle::WeakActorHandle,
     context::RuntimeContext,
+    local_address::{LocalActorAddress, OnActorActivation},
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -51,14 +51,15 @@ where
         &self,
         id: A::Id,
         runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<ActorAddress<R, A>, ActorActivationError>
+        on_activation: OnActorActivation<R>,
+    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
         if !self.contains::<A>() {
             return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
         }
-        Ok(ActorAddress::new(self, id, runtime_ctx))
+        Ok(LocalActorAddress::new(id, self, runtime_ctx, on_activation))
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].
@@ -155,8 +156,8 @@ where
         let activator =
             any.downcast::<R, A>()
                 .ok_or_else(|| ActorActivationError::ActivatorCastError {
-                    activator_type: any.actor_name.to_owned(),
-                    target_type: A::name().to_owned(),
+                    activator_type: any.actor_name.to_string(),
+                    target_type: A::name().to_string(),
                 })?;
 
         Ok(activator)

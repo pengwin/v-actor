@@ -1,0 +1,217 @@
+use std::{sync::atomic::Ordering, time::Duration};
+
+use pretty_assertions::assert_eq;
+
+use v_core::{
+    actor::{ActorParameters, ActorRunnerParameters},
+    virtual_actor::VirtualActorAddress,
+};
+use v_runtime::{
+    VRuntimeBuilder,
+    actors::gc::{GcVirtualActor, GetStatsMessage},
+};
+use v_tokio_runtime::TokioRuntime;
+
+use crate::test_actors::test_actor::{
+    IncrementMessage, TestActor, TestActorFactory, TestMessage, TestVirtualActor,
+};
+
+#[tokio::test]
+async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_factory(TestActorFactory::default())
+        })
+        .build();
+
+    // assert
+    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
+    let res = addr
+        .send(GetStatsMessage::<TestVirtualActor>::default())
+        .await?;
+    assert!(res.is_empty());
+
+    // cleanup
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_factory(TestActorFactory::default())
+        })
+        .build();
+
+    let tets_addr = runtime.addr::<TestVirtualActor>(42)?;
+    tets_addr.send(TestMessage { value: 10 }).await?;
+
+    // act
+    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
+    let res = addr
+        .send(GetStatsMessage::<TestVirtualActor>::default())
+        .await?;
+
+    // assert
+    assert!(res.contains_key(&42));
+    //let data = res.get(&42).ok_or("Actor not found")?;
+    //assert_eq!(data.sent_counter, 1);
+    //assert_eq!(data.processed_counter, 1);
+
+    // cleanup
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let gc_period = Duration::from_millis(1);
+    let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
+        factory: TestActorFactory::default(),
+        parameters: ActorParameters {
+            idle_timeout: Some(Duration::from_millis(100)),
+            gc_period: Some(gc_period),
+            ..Default::default()
+        },
+    };
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_parameters(parameters)
+        })
+        .build();
+
+    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
+
+    let test_addr = runtime.addr::<TestVirtualActor>(42)?;
+    test_addr.send(TestMessage { value: 10 }).await?;
+    tokio::time::sleep(gc_period * 2).await;
+    let res_before = addr
+        .send(GetStatsMessage::<TestVirtualActor>::default())
+        .await?;
+    let data_before = res_before.get(&42).ok_or("Actor not found")?;
+    test_addr.send(TestMessage { value: 10 }).await?;
+    test_addr.send(TestMessage { value: 10 }).await?;
+    tokio::time::sleep(gc_period * 2).await;
+    let res_after = addr
+        .send(GetStatsMessage::<TestVirtualActor>::default())
+        .await?;
+    let data_after = res_after.get(&42).ok_or("Actor not found")?;
+
+    // act
+
+    // assert
+    assert_eq!(data_before.sent_counter, 1, "Before: sent_counter");
+    assert_eq!(
+        data_before.processed_counter, 1,
+        "Before: processed_counter"
+    );
+    assert_eq!(data_after.sent_counter, 3, "After: sent_counter");
+    assert_eq!(data_after.processed_counter, 3, "After: processed_counter");
+
+    // cleanup
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let idle_timeout = Duration::from_millis(1);
+    let gc_period = idle_timeout / 100;
+
+    let factory = TestActorFactory::default();
+    let drop_counters = factory.drop_counters.clone();
+    let drop_notifies = factory.drop_notifies.clone();
+
+    let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
+        factory,
+        parameters: ActorParameters {
+            idle_timeout: Some(idle_timeout),
+            gc_period: Some(gc_period),
+            ..Default::default()
+        },
+    };
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_parameters(parameters)
+        })
+        .build();
+
+    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
+
+    let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;
+    let test_addr_2 = runtime.addr::<TestVirtualActor>(2)?;
+
+    // act
+    test_addr_1.send(IncrementMessage).await?;
+    test_addr_1.send(IncrementMessage).await?;
+    let state_1_before = test_addr_1.send(IncrementMessage).await?; // prepare state for actor 1
+
+    test_addr_2.send(IncrementMessage).await?;
+    test_addr_2.send(IncrementMessage).await?;
+    let state_2_before = test_addr_2.send(IncrementMessage).await?; // prepare state for actor 2
+
+    drop_notifies
+        .get(&1)
+        .ok_or("Missing notify 1")?
+        .notified()
+        .await; // wait for actor 1 to drop
+    drop_notifies
+        .get(&2)
+        .ok_or("Missing notify 2")?
+        .notified()
+        .await; // wait for actor 2 to drop
+    let drop_count_1 = drop_counters
+        .get(&1)
+        .ok_or("Missing drop counter 1")?
+        .load(Ordering::SeqCst);
+    let drop_count_2 = drop_counters
+        .get(&2)
+        .ok_or("Missing drop counter 2")?
+        .load(Ordering::SeqCst);
+
+    let res_after_gc = addr
+        .send(GetStatsMessage::<TestVirtualActor>::default())
+        .await?;
+
+    let val_1_after = test_addr_1.send(IncrementMessage).await?; // actor 1 should be recreated
+    test_addr_2.send(IncrementMessage).await?;
+    let val_2_after = test_addr_2.send(IncrementMessage).await?; // actor 2 should be recreated
+
+    drop_notifies
+        .get(&2)
+        .ok_or("Missing notify 2")?
+        .notified()
+        .await; // wait for actor 2 to drop
+    let drop_count_2_after = drop_counters
+        .get(&2)
+        .ok_or("Missing drop counter 2")?
+        .load(Ordering::SeqCst);
+
+    // assert
+    assert_eq!(drop_count_1, 1, "Drop count[1]");
+    assert_eq!(drop_count_2, 1, "Drop count[2]");
+    assert_eq!(drop_count_2_after, 2, "After: Drop count[2]");
+    assert_eq!(state_1_before, 3, "Before[1]: state");
+    assert_eq!(state_2_before, 3, "Before[2]: state");
+    assert_eq!(val_1_after, 1, "After[1]: state");
+    assert_eq!(val_2_after, 2, "After[2]: state");
+    assert!(res_after_gc.is_empty(), "After: stats");
+
+    // cleanup
+    drop(runtime);
+
+    Ok(())
+}

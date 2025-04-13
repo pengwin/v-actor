@@ -3,6 +3,9 @@ use crate::{actor_runner::ActorRunnerError, utils::PromiseError, virtual_actor::
 /// [`Actor`] spawn errors
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ActorSpawnError {
+    /// Cancelled
+    #[error("Cancelled")]
+    Cancelled,
     /// Unable to get spawner mailbox
     #[error("Unable to get spawner mailbox: {0}")]
     ResolveSpawnerMailbox(String),

@@ -2,11 +2,11 @@ use v_async_runtime::OnceCellAsync;
 
 use tokio::sync::OnceCell;
 
-pub struct TokioOnceCellAsync<T: Send + Sync> {
+pub struct TokioOnceCellAsync<T: Send + Sync + 'static> {
     inner: OnceCell<T>,
 }
 
-impl<T: Send + Sync + 'static> Default for TokioOnceCellAsync<T> {
+impl<T: Send + Sync> Default for TokioOnceCellAsync<T> {
     fn default() -> Self {
         Self {
             inner: OnceCell::default(),
@@ -25,20 +25,20 @@ impl<T: Send + Sync + 'static> OnceCellAsync<T> for TokioOnceCellAsync<T> {
         self.inner.get()
     }
 
-    #[allow(clippy::redundant_closure)]
-    async fn get_or_init<F>(&self, f: F) -> &T
+    async fn get_or_init<F, Fut>(&self, f: F) -> &T
     where
-        F: AsyncFnOnce() -> T,
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = T> + Send,
     {
-        self.inner.get_or_init(|| f()).await
+        self.inner.get_or_init(f).await
     }
 
-    #[allow(clippy::redundant_closure)]
-    async fn get_or_try_init<E, F>(&self, f: F) -> Result<&T, E>
+    async fn get_or_try_init<E, F, Fut>(&self, f: F) -> Result<&T, E>
     where
-        F: AsyncFnOnce() -> Result<T, E>,
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Result<T, E>> + Send,
     {
-        self.inner.get_or_try_init(|| f()).await
+        self.inner.get_or_try_init(f).await
     }
 
     fn take(&mut self) -> Option<T> {

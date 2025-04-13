@@ -1,7 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::ActorContext,
+    context::WeakActorContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
     utils::Promise,
@@ -16,7 +16,7 @@ where
     A: VirtualActor,
 {
     mailbox_tx: MailboxTx<R, A>,
-    ctx: ActorContext<R>,
+    weak_ctx: WeakActorContext<R>,
     task: Option<ActorTaskJoinHandle<R>>,
 }
 
@@ -28,12 +28,12 @@ where
     /// Creates a new actor handle from the mailbox sender.
     pub const fn new(
         mailbox_tx: MailboxTx<R, A>,
-        ctx: ActorContext<R>,
+        ctx: WeakActorContext<R>,
         task: Option<ActorTaskJoinHandle<R>>,
     ) -> Self {
         Self {
             mailbox_tx,
-            ctx,
+            weak_ctx: ctx,
             task,
         }
     }
@@ -42,7 +42,7 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.mailbox_tx.send(msg, None, &self.ctx).await?;
+        self.mailbox_tx.send(msg, None, &self.weak_ctx).await?;
         Ok(())
     }
 
@@ -52,18 +52,25 @@ where
     {
         let (tx, rx) = Promise::new();
         self.mailbox_tx
-            .send(msg, Some(tx.into()), &self.ctx)
+            .send(msg, Some(tx.into()), &self.weak_ctx)
             .await?;
         let response = rx.wait().await??;
         Ok(response)
     }
 
     pub fn is_graceful_stopped(&self) -> bool {
-        self.ctx.is_graceful_stopped()
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            return true;
+        };
+        ctx.is_graceful_stopped()
     }
 
     pub fn is_finished(&self) -> bool {
-        if self.ctx.is_finished() {
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            return true;
+        };
+
+        if ctx.is_finished() {
             return true;
         }
 
@@ -72,11 +79,18 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
+    pub const fn weak_ctx(&self) -> &WeakActorContext<R> {
+        &self.weak_ctx
+    }
+
     pub const fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {
         self.task.take()
     }
 
     pub(crate) async fn wait_for_finish(&self) {
-        self.ctx.wait_for_finish().await;
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            return;
+        };
+        ctx.wait_for_finish().await;
     }
 }

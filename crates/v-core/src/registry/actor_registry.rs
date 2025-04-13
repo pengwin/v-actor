@@ -35,13 +35,14 @@ where
         }
     }
 
-    pub async fn get_or_init<F>(
+    pub async fn get_or_init<F, Fut>(
         &self,
         id: A::Id,
         activator: F,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
     where
-        F: AsyncFnOnce(A::Id) -> Result<ActorHandle<R, A>, ActorActivationError> + Send,
+        F: FnOnce(A::Id) -> Fut + Send,
+        Fut: Future<Output = Result<ActorHandle<R, A>, ActorActivationError>> + Send,
     {
         let result = self.get(&id);
         if let Some(handle) = result {
