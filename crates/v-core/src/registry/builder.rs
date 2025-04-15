@@ -22,20 +22,14 @@ pub struct RegistryBuilder<R: AsyncRuntime> {
 
 impl<R: AsyncRuntime> Default for RegistryBuilder<R> {
     fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<R: AsyncRuntime> RegistryBuilder<R> {
-    /// Creates a new [`RegistryBuilder`].
-    #[must_use]
-    pub fn new() -> Self {
         Self {
             _r: PhantomData,
             actors: HashMap::new(),
         }
     }
+}
 
+impl<R: AsyncRuntime> RegistryBuilder<R> {
     /// Registers an actor which has [`DefaultActorFactory`] as its factory.
     #[must_use]
     pub fn register<LA>(self, executor_name: ExecutorName) -> Self

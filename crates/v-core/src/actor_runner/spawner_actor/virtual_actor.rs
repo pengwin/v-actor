@@ -11,7 +11,7 @@ impl VirtualActor for VirtualActorSpawner {
     type Id = String;
 
     fn name() -> ActorName {
-        stringify!(ActorSpawner).into()
+        stringify!(ActorSpawner)
     }
 
     type Envelope<R: AsyncRuntime> = ActorSpawnerEnvelope<R>;

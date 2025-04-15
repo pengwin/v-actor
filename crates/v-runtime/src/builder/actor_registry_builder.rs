@@ -9,27 +9,17 @@ use v_core::{
     registry::RegistryBuilder,
 };
 
-use crate::actors::gc::{GcActor, GcActorFactory};
-
 pub struct ActorRegistryBuilder<R: AsyncRuntime> {
     executor_name: ExecutorName,
-    runtime_executor_name: ExecutorName,
     registry: RegistryBuilder<R>,
-}
-
-impl<R: AsyncRuntime> From<ActorRegistryBuilder<R>> for RegistryBuilder<R> {
-    fn from(val: ActorRegistryBuilder<R>) -> Self {
-        val.registry
-    }
 }
 
 impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     /// Create a new [`ActorRegistryBuilder`]
-    pub fn new(executor_name: ExecutorName, runtime_executor_name: ExecutorName) -> Self {
+    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder<R>) -> Self {
         Self {
             executor_name,
-            runtime_executor_name,
-            registry: RegistryBuilder::new(),
+            registry,
         }
     }
 
@@ -73,32 +63,17 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
         LA: Actor<R>,
         ActorEnvelope<R, LA>: HandleBy<R, LA>,
     {
-        let gc_period = params.parameters.gc_period;
         self.registry = self
             .registry
             .register_with_parameters::<LA>(self.executor_name, params);
 
-        let Some(gc_period) = gc_period else {
-            // if gc_period is not set not schedule gc actor
-            return self;
-        };
-
-        // register  gc actor
-        let params = ActorRunnerParameters {
-            factory: GcActorFactory::new(gc_period),
-            parameters: ActorParameters {
-                idle_timeout: None,
-                ..Default::default()
-            },
-        };
-
-        self.registry = self
-            .registry
-            .register_with_parameters::<GcActor<R, LA::VirtualActor>>(
-                self.runtime_executor_name,
-                params,
-            );
-
         self
+    }
+}
+
+#[allow(clippy::from_over_into)]
+impl<R: AsyncRuntime> Into<RegistryBuilder<R>> for ActorRegistryBuilder<R> {
+    fn into(self) -> RegistryBuilder<R> {
+        self.registry
     }
 }

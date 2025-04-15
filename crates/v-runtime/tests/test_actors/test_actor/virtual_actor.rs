@@ -9,7 +9,7 @@ impl VirtualActor for TestVirtualActor {
     type Id = u8;
 
     fn name() -> ActorName {
-        stringify!(TestVirtualActor).into()
+        stringify!(TestVirtualActor)
     }
 
     type Envelope<R: AsyncRuntime> = TestEnvelope<R>;

@@ -10,7 +10,7 @@ impl VirtualActor for DefaultVirtualActor {
     type Id = ();
 
     fn name() -> ActorName {
-        stringify!(DefaultVirtualActor).into()
+        stringify!(DefaultVirtualActor)
     }
 
     type Envelope<R: AsyncRuntime> = DefaultEnvelope<R>;

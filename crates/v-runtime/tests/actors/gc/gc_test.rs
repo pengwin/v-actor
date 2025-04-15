@@ -6,14 +6,12 @@ use v_core::{
     actor::{ActorParameters, ActorRunnerParameters},
     virtual_actor::VirtualActorAddress,
 };
-use v_runtime::{
-    VRuntimeBuilder,
-    actors::gc::{GcVirtualActor, GetStatsMessage},
-};
+use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};
 use v_tokio_runtime::TokioRuntime;
 
-use crate::test_actors::test_actor::{
-    IncrementMessage, TestActor, TestActorFactory, TestMessage, TestVirtualActor,
+use crate::test_actors::{
+    default_actor::{DefaultActor, DefaultVirtualActor},
+    test_actor::{IncrementMessage, TestActor, TestActorFactory, TestMessage, TestVirtualActor},
 };
 
 #[tokio::test]
@@ -28,10 +26,8 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
         .build();
 
     // assert
-    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
-    let res = addr
-        .send(GetStatsMessage::<TestVirtualActor>::default())
-        .await?;
+    let addr = runtime.gc_addr::<TestVirtualActor>()?;
+    let res = addr.get_stats().await?;
     assert!(res.is_empty());
 
     // cleanup
@@ -54,10 +50,8 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     tets_addr.send(TestMessage { value: 10 }).await?;
 
     // act
-    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
-    let res = addr
-        .send(GetStatsMessage::<TestVirtualActor>::default())
-        .await?;
+    let addr = runtime.gc_addr::<TestVirtualActor>()?;
+    let res = addr.get_stats().await?;
 
     // assert
     assert!(res.contains_key(&42));
@@ -90,21 +84,17 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build();
 
-    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
+    let addr = runtime.gc_addr::<TestVirtualActor>()?;
 
     let test_addr = runtime.addr::<TestVirtualActor>(42)?;
     test_addr.send(TestMessage { value: 10 }).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let res_before = addr
-        .send(GetStatsMessage::<TestVirtualActor>::default())
-        .await?;
+    let res_before = addr.get_stats().await?;
     let data_before = res_before.get(&42).ok_or("Actor not found")?;
     test_addr.send(TestMessage { value: 10 }).await?;
     test_addr.send(TestMessage { value: 10 }).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let res_after = addr
-        .send(GetStatsMessage::<TestVirtualActor>::default())
-        .await?;
+    let res_after = addr.get_stats().await?;
     let data_after = res_after.get(&42).ok_or("Actor not found")?;
 
     // act
@@ -117,6 +107,60 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     );
     assert_eq!(data_after.sent_counter, 3, "After: sent_counter");
     assert_eq!(data_after.processed_counter, 3, "After: processed_counter");
+
+    // cleanup
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn std::error::Error>>
+{
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let gc_period = Duration::from_millis(1);
+    let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
+        factory: TestActorFactory::default(),
+        parameters: ActorParameters {
+            idle_timeout: Some(Duration::from_millis(100)),
+            gc_period: Some(gc_period),
+            ..Default::default()
+        },
+    };
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder
+                .register_with_parameters(parameters)
+                .register::<DefaultActor>()
+        })
+        .build();
+
+    let gc_test = runtime.gc_addr::<TestVirtualActor>()?;
+    let gc_default = runtime.gc_addr::<DefaultVirtualActor>()?;
+
+    let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;
+    test_addr_1.send(TestMessage { value: 10 }).await?;
+    test_addr_1.send(TestMessage { value: 10 }).await?;
+    test_addr_1.send(TestMessage { value: 10 }).await?;
+    test_addr_1.send(TestMessage { value: 10 }).await?;
+    let test_addr_2 = runtime.addr::<TestVirtualActor>(2)?;
+    test_addr_2.send(TestMessage { value: 10 }).await?;
+    test_addr_2.send(TestMessage { value: 10 }).await?;
+    test_addr_2.send(TestMessage { value: 10 }).await?;
+
+    let def_addr = runtime.addr::<DefaultVirtualActor>(())?;
+    def_addr.send(()).await?;
+    def_addr.send(()).await?;
+    tokio::time::sleep(gc_period * 2).await;
+    let res_test = gc_test.get_stats().await?;
+    let res_default = gc_default.get_stats().await?;
+
+    // act
+
+    // assert
+    assert_eq!(res_test.len(), 2, "TestActor count");
+    assert_eq!(res_default.len(), 1, "DefaultActor count");
 
     // cleanup
     drop(runtime);
@@ -149,7 +193,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build();
 
-    let addr = runtime.addr::<GcVirtualActor<TestVirtualActor>>(())?;
+    let addr = runtime.gc_addr::<TestVirtualActor>()?;
 
     let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;
     let test_addr_2 = runtime.addr::<TestVirtualActor>(2)?;
@@ -182,9 +226,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Missing drop counter 2")?
         .load(Ordering::SeqCst);
 
-    let res_after_gc = addr
-        .send(GetStatsMessage::<TestVirtualActor>::default())
-        .await?;
+    let res_after_gc = addr.get_stats().await?;
 
     let val_1_after = test_addr_1.send(IncrementMessage).await?; // actor 1 should be recreated
     test_addr_2.send(IncrementMessage).await?;

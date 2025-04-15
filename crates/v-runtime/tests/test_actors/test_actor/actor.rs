@@ -44,7 +44,7 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
     type Factory = TestActorFactory;
 
     fn name() -> ActorName {
-        stringify!(TestActor).into()
+        stringify!(TestActor)
     }
 }
 

@@ -17,7 +17,7 @@ impl<R: AsyncRuntime> Actor<R> for DefaultActor {
     type Factory = DefaultActorFactory<R, Self>;
 
     fn name() -> ActorName {
-        stringify!(DefaultActor).into()
+        stringify!(DefaultActor)
     }
 }
 

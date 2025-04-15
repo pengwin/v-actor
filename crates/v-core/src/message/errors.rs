@@ -13,6 +13,9 @@ pub enum MessageProcessingError {
     /// Handler panics
     #[error("Handler panics: {0}")]
     HandlerPanic(String),
+    /// Other error
+    #[error("InvalidMessage: {0}")]
+    InvalidMessage(String),
 }
 
 impl From<&Box<dyn Any + Send>> for MessageProcessingError {

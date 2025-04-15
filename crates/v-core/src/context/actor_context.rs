@@ -8,7 +8,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor::ActorParameters,
     local_address::{LocalActorAddress, OnActorActivation},
-    registry::{ActorActivationError, VirtualActorRegistry},
+    registry::ActorActivationError,
     utils::Notifier,
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -41,6 +41,14 @@ pub struct ActorContext<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }
 
+impl<R: AsyncRuntime> Clone for ActorContext<R> {
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+        }
+    }
+}
+
 impl<R: AsyncRuntime> ActorContext<R> {
     /// Creates a new actor context
     #[must_use]
@@ -48,15 +56,9 @@ impl<R: AsyncRuntime> ActorContext<R> {
         actor_name: ActorName,
         parameters: ActorParameters,
         runtime_context: &RuntimeContext<R>,
-        registry: &VirtualActorRegistry<R>,
     ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(
-                actor_name,
-                parameters,
-                runtime_context,
-                registry,
-            )),
+            inner: Arc::new(Inner::new(actor_name, parameters, runtime_context)),
         }
     }
 
@@ -128,8 +130,7 @@ impl<R: AsyncRuntime> ActorContext<R> {
     where
         A: VirtualActor,
     {
-        self.inner
-            .addr::<A>(id, self.runtime_context(), on_activation)
+        self.runtime_context().addr(id, on_activation)
     }
 
     /// Returns weak actor context
@@ -175,7 +176,6 @@ impl<R: AsyncRuntime> ActorContext<R> {
 struct Inner<R: AsyncRuntime> {
     _actor_name: ActorName,
     parameters: ActorParameters,
-    actor_registry: VirtualActorRegistry<R>,
     runtime_context: RuntimeContext<R>,
     ct: CancellationToken<R>,
     graceful_ct: CancellationToken<R>,
@@ -192,7 +192,6 @@ impl<R: AsyncRuntime> Inner<R> {
         actor_name: ActorName,
         parameters: ActorParameters,
         runtime_context: &RuntimeContext<R>,
-        registry: &VirtualActorRegistry<R>,
     ) -> Self {
         Self {
             _actor_name: actor_name,
@@ -201,7 +200,6 @@ impl<R: AsyncRuntime> Inner<R> {
             ct: CancellationToken::<R>::default(),
             graceful_ct: CancellationToken::<R>::default(),
             is_finished: AtomicBool::new(false),
-            actor_registry: registry.clone(),
             finish_notification: Notifier::default(),
             sent_messages: AtomicUsize::new(0),
             processed_messages: AtomicUsize::new(0),
@@ -250,19 +248,6 @@ impl<R: AsyncRuntime> Inner<R> {
 
     pub fn stop(&self) {
         self.ct.cancel();
-    }
-
-    pub fn addr<A>(
-        &self,
-        id: A::Id,
-        runtime_ctx: &RuntimeContext<R>,
-        on_activation: OnActorActivation<R>,
-    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
-    where
-        A: VirtualActor,
-    {
-        self.actor_registry
-            .addr::<A>(id, runtime_ctx, on_activation)
     }
 
     pub async fn wait_for_finish(&self) {

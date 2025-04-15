@@ -26,7 +26,7 @@ where
     type Factory = ActorSpawnerFactory<R>;
 
     fn name() -> ActorName {
-        stringify!(ActorSpawner).into()
+        stringify!(ActorSpawner)
     }
 }
 

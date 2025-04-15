@@ -10,11 +10,12 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
-use crate::actors::gc::{AddActorMessage, GcVirtualActor};
+use crate::actors::gc::{GcAddr, GcAddrProvider};
 
 pub struct ActorActivationCallback<R: AsyncRuntime, A: VirtualActor> {
     id: A::Id,
-    addr: Arc<LocalActorAddress<R, GcVirtualActor<A>>>,
+    addr: Arc<GcAddr<R, A>>,
+    actor_registry: VirtualActorRegistry<R>,
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> ActorActivationCallback<R, A> {
@@ -24,10 +25,11 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorActivationCallback<R, A> {
     ///
     /// Panics if gc actor was not registered
     #[must_use]
-    pub fn new(id: &A::Id, addr: LocalActorAddress<R, GcVirtualActor<A>>) -> Self {
+    pub fn new(id: &A::Id, addr: GcAddr<R, A>, actor_registry: &VirtualActorRegistry<R>) -> Self {
         Self {
             id: id.clone(),
             addr: Arc::new(addr),
+            actor_registry: actor_registry.clone(),
         }
     }
 
@@ -42,7 +44,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorActivationCallback<R, A> {
         actor_registry: &VirtualActorRegistry<R>,
         ctx: &RuntimeContext<R>,
     ) -> OnActorActivation<R> {
-        let addr = actor_registry.addr::<GcVirtualActor<A>>((), ctx, None);
+        let addr = ctx.gc_addr::<A>();
         let addr = match addr {
             Ok(addr) => addr,
             Err(ActorActivationError::ActorNotFound(_)) => {
@@ -50,7 +52,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorActivationCallback<R, A> {
             }
             Err(err) => panic!("Failed to get GcActor address: {err:?}"),
         };
-        Some(Box::new(Self::new(id, addr)))
+        Some(Box::new(Self::new(id, addr, actor_registry)))
     }
 }
 
@@ -60,9 +62,9 @@ impl<R: AsyncRuntime, A: VirtualActor> OnActorActivationCallback<R>
     fn call(&self, weak_ctx: WeakActorContext<R>) -> Boxed<()> {
         let id = self.id.clone();
         let addr = self.addr.clone();
+        let reg = self.actor_registry.clone();
         async move {
-            let msg = AddActorMessage { id, weak_ctx };
-            if let Err(err) = addr.dispatch_local(msg).await {
+            if let Err(err) = addr.add_actor(id, weak_ctx, reg).await {
                 eprintln!("Failed to notify GC: {err:?}");
             }
         }
