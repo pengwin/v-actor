@@ -42,6 +42,7 @@ impl<R> HandleBy<R, GcActor<R>> for GcActorEnvelope<R>
 where
     R: AsyncRuntime,
 {
+    #[allow(clippy::future_not_send)]
     async fn handle_by(
         self,
         actor: &mut GcActor<R>,

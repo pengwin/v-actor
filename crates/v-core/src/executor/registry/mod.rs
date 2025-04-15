@@ -68,7 +68,7 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
             });
         };
 
-        let mut executor = executor_factory();
+        let executor = executor_factory();
         let (handle, join_handle) = executor.start(&runtime_ctx).await?;
 
         Ok((handle, join_handle))

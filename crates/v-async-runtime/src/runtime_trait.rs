@@ -7,7 +7,7 @@ use super::oneshot_channel::OneshotChannel;
 use super::{LocalSetExecutor, OnceCellAsync, ThreadExecutor};
 
 /// A trait that defines the async runtime.
-pub trait AsyncRuntime: 'static {
+pub trait AsyncRuntime: Send + Sync + 'static {
     /// The name of the runtime.
     fn name() -> &'static str;
     /// The type of the oneshot channel.

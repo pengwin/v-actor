@@ -8,7 +8,7 @@ use crate::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
         runner_impl::ActorRunner,
     },
-    context::ActorContext,
+    context::{ActorContext, RuntimeContext, WeakActorContext},
     message::HandleBy,
 };
 
@@ -31,7 +31,7 @@ where
         Self { parameters }
     }
 
-    fn package_inner(
+    pub fn package_with_context(
         &self,
         id: ActorId<R, LA>,
         ctx: ActorContext<R>,
@@ -50,9 +50,14 @@ where
     fn create(
         &self,
         id: ActorId<R, LA>,
-        ctx: ActorContext<R>,
-    ) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
-        self.package_inner(id, ctx)
+        ctx: &RuntimeContext<R>,
+    ) -> (
+        WeakActorContext<R>,
+        VirtualActorBundle<R, ActorVirtualRef<R, LA>>,
+    ) {
+        let ctx = ctx.new_actor_ctx::<LA>(&self.parameters.parameters);
+        let weak_ctx = ctx.downgrade();
+        (weak_ctx, self.package_with_context(id, ctx))
     }
 
     fn parameters(&self) -> &ActorParameters {

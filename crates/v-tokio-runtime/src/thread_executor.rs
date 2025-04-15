@@ -1,6 +1,5 @@
 use std::thread::JoinHandle;
 
-use futures_lite::future::BoxedLocal;
 use v_async_runtime::{ThreadExecutor, ThreadExecutorError};
 
 pub struct TokioThreadExecutor {
@@ -18,13 +17,14 @@ impl TokioThreadExecutor {
 }
 
 impl ThreadExecutor for TokioThreadExecutor {
-    fn start<T, F>(
+    fn start<T, F, Fut>(
         self,
         f: F,
     ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
     where
         T: Send + Sync + 'static,
-        F: FnOnce() -> BoxedLocal<T> + Send + 'static,
+        F: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = T> + 'static,
     {
         let mut builder = std::thread::Builder::new().name(self.name);
 

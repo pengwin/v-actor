@@ -7,7 +7,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
-use crate::context::ActorContext;
+use crate::context::RuntimeContext;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
 use crate::actor_handle::ActorHandle;
@@ -47,18 +47,18 @@ where
         &self,
         id: A::Id,
         bundle_factory: &P,
-        actor_context: ActorContext<R>,
+        context: &RuntimeContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorSpawnError>
     where
         A: VirtualActor,
         P: VirtualActorBundleFactory<R, A>,
     {
-        let runtime_ct = actor_context.runtime_context().ct().clone();
-        let weak_ctx = actor_context.downgrade();
-        let poll_interval = Duration::from_millis(5);
-        let timeout = actor_context.runtime_context().config().task_start_timeout;
+        let runtime_ct = context.ct().clone();
 
-        let bundle = bundle_factory.create(id, actor_context);
+        let poll_interval = Duration::from_millis(5);
+        let timeout = context.config().task_start_timeout;
+
+        let (weak_ctx, bundle) = bundle_factory.create(id, context);
         let runner = bundle.runner;
         let mailbox_promise = bundle.mailbox_promise;
 

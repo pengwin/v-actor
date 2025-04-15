@@ -1,6 +1,6 @@
 use std::panic::AssertUnwindSafe;
 
-use futures_lite::{FutureExt, future::BoxedLocal};
+use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -12,10 +12,12 @@ use crate::{
     context::ActorContext,
     mailbox::new_mailbox,
     message::HandleBy,
-    utils::{Promise, PromiseResolver},
+    utils::{BoxedFuture, Promise, PromiseResolver},
 };
 
 use super::error::ActorRunnerError;
+
+type OptionResolver<R, LA> = Option<PromiseResolver<R, ActorMailboxTx<R, LA>>>;
 
 pub struct ActorRunner<R, LA>
 where
@@ -23,7 +25,10 @@ where
     LA: Actor<R>,
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
-    inner: Option<Inner<R, LA>>,
+    id: ActorId<R, LA>,
+    parameters: ActorRunnerParameters<R, LA>,
+    mbox_promise_resolver: OptionResolver<R, LA>,
+    ctx: ActorContext<R>,
 }
 
 impl<R, LA> ActorRunner<R, LA>
@@ -37,61 +42,8 @@ where
         parameters: ActorRunnerParameters<R, LA>,
         ctx: ActorContext<R>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
-        let (promise, inner) = Inner::new(id, parameters, ctx);
-        (promise, Self { inner: Some(inner) })
-    }
-
-    fn run_inner(&mut self) -> BoxedLocal<Result<(), ActorRunnerError>> {
-        self.inner
-            .take()
-            .map_or_else(Self::actor_already_started_err, |r| r.run_actor())
-    }
-
-    fn actor_already_started_err() -> BoxedLocal<Result<(), ActorRunnerError>> {
-        Box::pin(async {
-            Err(ActorRunnerError::AlreadyStarted(
-                "ActorRunner is already started".to_owned(),
-            ))
-        })
-    }
-}
-
-impl<R, LA> VirtualActorRunner<R> for ActorRunner<R, LA>
-where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
-{
-    fn run(&mut self) -> BoxedLocal<Result<(), ActorRunnerError>> {
-        self.run_inner()
-    }
-}
-
-struct Inner<R, LA>
-where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
-{
-    id: ActorId<R, LA>,
-    parameters: ActorRunnerParameters<R, LA>,
-    mbox_promise_resolver: PromiseResolver<R, ActorMailboxTx<R, LA>>,
-    ctx: ActorContext<R>,
-}
-
-impl<R, LA> Inner<R, LA>
-where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
-{
-    pub fn new(
-        id: ActorId<R, LA>,
-        parameters: ActorRunnerParameters<R, LA>,
-        ctx: ActorContext<R>,
-    ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
         let (mbox_promise_resolver, mbox_promise) = Promise::<R, ActorMailboxTx<R, LA>>::new();
-
+        let mbox_promise_resolver = Some(mbox_promise_resolver);
         (
             mbox_promise,
             Self {
@@ -103,7 +55,12 @@ where
         )
     }
 
-    fn run_actor(self) -> BoxedLocal<Result<(), ActorRunnerError>> {
+    fn run_inner_with_catch<'async_trait>(
+        &'async_trait mut self,
+    ) -> BoxedFuture<'async_trait, Result<(), ActorRunnerError>>
+    where
+        Self: 'async_trait,
+    {
         Box::pin(async move {
             let weak_ctx = self.ctx.downgrade();
             let fut = AssertUnwindSafe(self.run_inner());
@@ -118,7 +75,18 @@ where
         })
     }
 
-    async fn run_inner(self) -> Result<(), ActorRunnerError> {
+    async fn run_inner<'async_trait>(&'async_trait mut self) -> Result<(), ActorRunnerError>
+    where
+        Self: 'async_trait,
+    {
+        let Some(mbox_resolver) = self.mbox_promise_resolver.take() else {
+            return Err(ActorRunnerError::AlreadyStarted(format!(
+                "Actor[{}] with id {:?} already started",
+                LA::name(),
+                &self.id
+            )));
+        };
+
         let mut local_actor = self
             .parameters
             .factory
@@ -128,7 +96,7 @@ where
         let (mbox_tx, mut mbox_rx) =
             new_mailbox::<R, ActorVirtualRef<R, LA>>(self.parameters.mailbox_size());
 
-        self.mbox_promise_resolver
+        mbox_resolver
             .resolve(mbox_tx)
             .map_err(ActorRunnerError::MailboxPromiseResolve)?;
 
@@ -141,5 +109,21 @@ where
         }
 
         Ok(())
+    }
+}
+
+impl<R, LA> VirtualActorRunner<R> for ActorRunner<R, LA>
+where
+    R: AsyncRuntime,
+    LA: Actor<R>,
+    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+{
+    fn run<'async_trait>(
+        &'async_trait mut self,
+    ) -> BoxedFuture<'async_trait, Result<(), ActorRunnerError>>
+    where
+        Self: 'async_trait,
+    {
+        self.run_inner_with_catch()
     }
 }

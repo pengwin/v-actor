@@ -34,6 +34,12 @@ impl<R: AsyncRuntime> WeakActorContext<R> {
     pub fn upgrade(&self) -> Option<ActorContext<R>> {
         self.inner.upgrade().map(|inner| ActorContext { inner })
     }
+
+    /// Returns the actor name for which this context was created
+    #[must_use]
+    pub fn name(&self) -> Option<ActorName> {
+        self.inner.upgrade().map(|inner| inner.actor_name)
+    }
 }
 
 /// Actor context
@@ -174,7 +180,7 @@ impl<R: AsyncRuntime> ActorContext<R> {
 }
 
 struct Inner<R: AsyncRuntime> {
-    _actor_name: ActorName,
+    actor_name: ActorName,
     parameters: ActorParameters,
     runtime_context: RuntimeContext<R>,
     ct: CancellationToken<R>,
@@ -194,7 +200,7 @@ impl<R: AsyncRuntime> Inner<R> {
         runtime_context: &RuntimeContext<R>,
     ) -> Self {
         Self {
-            _actor_name: actor_name,
+            actor_name,
             parameters,
             runtime_context: runtime_context.clone(),
             ct: CancellationToken::<R>::default(),

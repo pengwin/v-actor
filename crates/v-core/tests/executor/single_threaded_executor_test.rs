@@ -17,7 +17,7 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
         name: "test_executor",
         ..Default::default()
     };
-    let mut executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
+    let executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
     let (executor_handle, mut join_handle) = executor.start(&ctx).await?;
 
     assert!(!join_handle.is_finished());
@@ -45,7 +45,7 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
         name: "test_executor",
         ..Default::default()
     };
-    let mut executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
+    let executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
     let (executor_handle, join_handle) = executor.start(&ctx).await?;
 
     assert!(!join_handle.is_finished());

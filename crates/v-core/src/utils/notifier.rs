@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use v_async_runtime::{AsyncRuntime, Notify};
 
+/// Represents a notifier which can be used to notify a task
 pub struct Notifier<R: AsyncRuntime> {
     notify: R::Notify,
     is_notified: AtomicBool,
@@ -17,11 +18,13 @@ impl<R: AsyncRuntime> Default for Notifier<R> {
 }
 
 impl<R: AsyncRuntime> Notifier<R> {
+    /// Notifies awaiters
     pub fn notify(&self) {
         self.notify.notify();
         self.is_notified.store(true, Ordering::SeqCst);
     }
 
+    /// Waits for the notifier to be notified
     pub async fn wait(&self) {
         if self.is_notified() {
             return;

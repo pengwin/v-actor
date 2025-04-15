@@ -1,6 +1,5 @@
 //! [`VirtualActorAddress`] trait implementation for local actor.
 
-use futures_lite::future::Boxed;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -8,6 +7,7 @@ use crate::{
     context::{RuntimeContext, WeakActorContext},
     message::{FromMessage, Message, MessageName},
     registry::VirtualActorRegistry,
+    utils::BoxedSendFuture,
     virtual_actor::{ActorName, VirtualActor, VirtualActorAddress},
 };
 
@@ -16,7 +16,12 @@ use crate::virtual_actor::ActorAddressError;
 /// Callback function to be called when the actor is activated.
 pub trait OnActorActivationCallback<R: AsyncRuntime>: Send + Sync {
     /// Called when the actor is activated.
-    fn call(&self, weak_ctx: WeakActorContext<R>) -> Boxed<()>;
+    fn call<'async_trait>(
+        &'async_trait self,
+        weak_ctx: &'async_trait WeakActorContext<R>,
+    ) -> BoxedSendFuture<'async_trait, ()>
+    where
+        Self: 'async_trait;
 }
 
 /// Callback wrapper for [`OnActivationCallbackTrait`]
@@ -91,12 +96,8 @@ where
         self.send_inner(msg).await
     }
 
-    fn id(&self) -> &<A as VirtualActor>::Id {
-        &self.id
-    }
-
     fn name(&self) -> ActorName {
-        A::name()
+        self.weak_handle.name().unwrap_or("Actor Dropped")
     }
 }
 
@@ -211,7 +212,7 @@ where
                     })?;
 
             if let Some(on_activation) = self.on_activation.as_ref() {
-                if let Some(weak_ctx) = handle.weak_ctx().cloned() {
+                if let Some(weak_ctx) = handle.weak_ctx() {
                     on_activation.call(weak_ctx).await;
                 }
             }

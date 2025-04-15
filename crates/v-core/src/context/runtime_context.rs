@@ -3,14 +3,14 @@ use std::sync::Arc;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::ActorParameters,
+    actor::{Actor, ActorParameters},
     executor::{
         ExecutorName, WeakExecutorHandle,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
     },
     local_address::{LocalActorAddress, OnActorActivation},
     registry::{ActorActivationError, VirtualActorRegistry},
-    virtual_actor::{ActorName, VirtualActor},
+    virtual_actor::VirtualActor,
 };
 
 use super::{ActorContext, cancellation::CancellationToken, config::RuntimeConfig};
@@ -53,12 +53,8 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
 
     /// Creates a new actor context
     #[must_use]
-    pub fn new_actor_ctx(
-        &self,
-        actor_name: ActorName,
-        parameters: &ActorParameters,
-    ) -> ActorContext<R> {
-        ActorContext::new(actor_name, parameters.clone(), self)
+    pub fn new_actor_ctx<A: Actor<R>>(&self, parameters: &ActorParameters) -> ActorContext<R> {
+        ActorContext::new(A::name(), parameters.clone(), self)
     }
 
     /// Returns an actor address for the given actor id.

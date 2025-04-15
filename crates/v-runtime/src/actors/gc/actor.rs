@@ -44,7 +44,8 @@ impl<R: AsyncRuntime> Actor<R> for GcActor<R> {
 }
 
 impl<R: AsyncRuntime> GcActor<R> {
-    pub(crate) async fn add_actor(
+    #[allow(clippy::future_not_send)]
+    pub(super) async fn add_actor(
         &mut self,
         boxed_msg: Box<dyn AddAnyActorMessage<R>>,
         ctx: &ActorContext<R>,
@@ -64,7 +65,8 @@ impl<R: AsyncRuntime> GcActor<R> {
         res
     }
 
-    pub(crate) async fn gc_actors(
+    #[allow(clippy::future_not_send)]
+    pub(super) async fn gc_actors(
         &mut self,
         msg: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
@@ -79,7 +81,7 @@ impl<R: AsyncRuntime> GcActor<R> {
     }
 
     /// Collect stats of actors.
-    pub(crate) fn collect_stats(
+    pub(super) fn collect_stats(
         &self,
         mut boxed_msg: Box<dyn GetAnyStatsMessage<R>>,
     ) -> Result<(), MessageProcessingError> {

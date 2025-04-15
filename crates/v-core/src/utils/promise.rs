@@ -3,6 +3,7 @@ use v_async_runtime::{
     RuntimeOneshotReceiver, RuntimeOneshotSender,
 };
 
+/// Represents an error which can occur while resolving a promise
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum PromiseError {
     /// Already awaited
@@ -23,12 +24,17 @@ pub struct Promise<R: AsyncRuntime, T: Send> {
 
 impl<R: AsyncRuntime, T: Send> Promise<R, T> {
     /// Creates a new promise
+    #[must_use]
     pub fn new() -> (PromiseResolver<R, T>, Self) {
         let (tx, rx) = R::new_oneshot();
         (PromiseResolver::new(tx), Self { rx: Some(rx) })
     }
 
     /// Wait for the promise to be resolved
+    ///
+    /// # Errors
+    ///
+    /// If the promise was already awaited, or if the promise was not resolved
     pub async fn wait(mut self) -> Result<T, PromiseError> {
         let rx = self.rx.take().ok_or(PromiseError::AlreadyAwaited)?;
         let res = rx.recv().await?;
@@ -37,6 +43,7 @@ impl<R: AsyncRuntime, T: Send> Promise<R, T> {
     }
 }
 
+/// Represents a resolver for a promise
 pub struct PromiseResolver<R: AsyncRuntime, T: Send> {
     tx: RuntimeOneshotSender<R, T>,
 }
@@ -48,6 +55,10 @@ impl<R: AsyncRuntime, T: Send> PromiseResolver<R, T> {
     }
 
     /// Resolves the promise with the given value
+    ///
+    /// # Errors
+    ///
+    /// If the promise was already awaited, or if the promise was not resolved
     pub fn resolve(self, value: T) -> Result<(), PromiseError> {
         self.tx.send(value)?;
         Ok(())

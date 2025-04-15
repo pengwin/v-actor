@@ -29,7 +29,7 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
     /// Panics if an executor with the same name is already registered
     #[must_use]
     pub fn register_single_threaded(self, params: SingleThreadedExecutorParams) -> Self {
-        let name = params.name;
+        let name: ExecutorName = params.name;
         self.register_executor(name, move || {
             let st = SingleThreadedExecutor::new(&params);
             Box::new(st)

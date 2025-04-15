@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use arc_swap::ArcSwapWeak;
 
-use crate::virtual_actor::{MessageSendError, VirtualActor};
+use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
 use crate::{
     actor_runner::ActorRunnerError,
     context::WeakActorContext,
@@ -123,6 +123,15 @@ where
             .as_ref() // ref to arc
             .as_ref()
             .is_some_and(Inner::is_graceful_stopped)
+    }
+
+    /// Returns actor name for which this handle was created
+    #[must_use]
+    pub fn name(&self) -> Option<ActorName> {
+        if let Some(inner) = self.inner.as_ref() {
+            return inner.weak_ctx().name();
+        }
+        None
     }
 
     /// Joins actor task and return result

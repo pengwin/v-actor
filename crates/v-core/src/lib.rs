@@ -15,11 +15,11 @@ pub mod local_address;
 pub mod mailbox;
 pub mod message;
 pub mod registry;
+pub mod utils;
 pub mod virtual_actor;
 
 // Internal modules
 mod actor_runner;
-mod utils;
 
 // Re-export modules
 

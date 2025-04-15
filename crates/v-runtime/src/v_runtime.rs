@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use futures_lite::{FutureExt, future::Boxed};
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::{RuntimeContext, WeakActorContext},
     executor::registry::ExecutorRegistryBuilder,
     local_address::{LocalActorAddress, OnActorActivation, OnActorActivationCallback},
     registry::{ActorActivationError, RegistryBuilder, VirtualActorRegistry},
+    utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
@@ -59,16 +59,22 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorActivationCallback<R, A> {
 impl<R: AsyncRuntime, A: VirtualActor> OnActorActivationCallback<R>
     for ActorActivationCallback<R, A>
 {
-    fn call(&self, weak_ctx: WeakActorContext<R>) -> Boxed<()> {
-        let id = self.id.clone();
-        let addr = self.addr.clone();
-        let reg = self.actor_registry.clone();
-        async move {
-            if let Err(err) = addr.add_actor(id, weak_ctx, reg).await {
+    fn call<'async_trait>(
+        &'async_trait self,
+        weak_ctx: &'async_trait WeakActorContext<R>,
+    ) -> BoxedSendFuture<'async_trait, ()>
+    where
+        Self: 'async_trait,
+    {
+        Box::pin(async move {
+            if let Err(err) = self
+                .addr
+                .add_actor(&self.id, weak_ctx, &self.actor_registry)
+                .await
+            {
                 eprintln!("Failed to notify GC: {err:?}");
             }
-        }
-        .boxed()
+        })
     }
 }
 

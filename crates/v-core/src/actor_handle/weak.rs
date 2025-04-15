@@ -3,7 +3,7 @@ use std::sync::Arc;
 use arc_swap::ArcSwapWeak;
 use v_async_runtime::AsyncRuntime;
 
-use crate::virtual_actor::VirtualActor;
+use crate::virtual_actor::{ActorName, VirtualActor};
 
 use super::{ActorHandle, inner::Inner};
 
@@ -57,5 +57,13 @@ where
         Self {
             inner: ArcSwapWeak::new(old_inner),
         }
+    }
+
+    /// Returns the actor name for which this handle was created.
+    pub fn name(&self) -> Option<ActorName> {
+        if let Some(handle) = self.upgrade() {
+            return handle.name();
+        }
+        None
     }
 }

@@ -9,7 +9,6 @@ mod types;
 /// exported mods
 pub mod registry;
 
-use futures_lite::future::Boxed;
 use v_async_runtime::AsyncRuntime;
 
 pub use error::ExecutorError;
@@ -19,13 +18,19 @@ pub use join_handle::ExecutorJoinHandle;
 pub use single_threaded_executor::{SingleThreadedExecutor, SingleThreadedExecutorParams};
 pub use types::ExecutorName;
 
-use crate::context::RuntimeContext;
+use crate::{context::RuntimeContext, utils::BoxedSendFuture};
 
 /// Type alias for the result of starting an executor.
-pub type ResultFuture<R> = Boxed<Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>>;
+pub type ResultFuture<'a, R> =
+    BoxedSendFuture<'a, Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>>;
 
 /// Actor executor trait.
 pub trait Executor<R: AsyncRuntime>: Send {
     /// Starts the executor.
-    fn start(&mut self, context: &RuntimeContext<R>) -> ResultFuture<R>;
+    fn start<'async_trait>(
+        &'async_trait self,
+        context: &'async_trait RuntimeContext<R>,
+    ) -> ResultFuture<'async_trait, R>
+    where
+        Self: 'async_trait;
 }

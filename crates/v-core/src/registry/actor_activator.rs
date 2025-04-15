@@ -41,12 +41,12 @@ where
         let executor_handler_weak = runtime_ctx.get_executor(self.executor_name).await?;
         self.registry
             .get_or_init(id, async move |id| {
-                let actor_ctx =
-                    runtime_ctx.new_actor_ctx(A::name(), self.bundle_factory.parameters());
                 let executor = executor_handler_weak
                     .upgrade()
                     .ok_or(ActorActivationError::ExecutorStopped)?;
-                let handle = executor.spawn(id, &self.bundle_factory, actor_ctx).await?;
+                let handle = executor
+                    .spawn(id, &self.bundle_factory, runtime_ctx)
+                    .await?;
                 Ok(handle)
             })
             .await

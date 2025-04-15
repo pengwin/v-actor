@@ -1,6 +1,5 @@
 use std::{
     collections::HashMap,
-    pin::Pin,
     time::{Duration, Instant},
 };
 
@@ -22,7 +21,7 @@ use super::{
     },
 };
 
-type Boxed<'a> = Pin<Box<dyn Future<Output = Result<(), MessageProcessingError>> + Send + 'a>>;
+type BoxedFuture<'a> = v_core::utils::BoxedFuture<'a, Result<(), MessageProcessingError>>;
 
 pub trait GarbageCollector<R: AsyncRuntime>: Send {
     /// Add actor to garbage collector.
@@ -31,7 +30,7 @@ pub trait GarbageCollector<R: AsyncRuntime>: Send {
         gc_actor_id: &'async_trait str,
         boxed_msg: Box<dyn AddAnyActorMessage<R>>,
         ctx: &'async_trait ActorContext<R>,
-    ) -> Boxed<'async_trait>
+    ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait;
 
@@ -41,7 +40,7 @@ pub trait GarbageCollector<R: AsyncRuntime>: Send {
         msg: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
         ctx: &'async_trait ActorContext<R>,
-    ) -> Boxed<'async_trait>
+    ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait;
 
@@ -67,7 +66,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
         gc_actor_id: &'async_trait str,
         boxed_msg: Box<dyn AddAnyActorMessage<R>>,
         ctx: &'async_trait ActorContext<R>,
-    ) -> Boxed<'async_trait>
+    ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait,
     {
@@ -99,7 +98,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
         msg: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
         ctx: &'async_trait ActorContext<R>,
-    ) -> Boxed<'async_trait>
+    ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait,
     {

@@ -9,9 +9,6 @@ use super::{ActorName, VirtualActor};
 
 /// Trait for [`VirtualActor`] address
 pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
-    /// Returns the actor id.
-    fn id(&self) -> &A::Id;
-
     /// Returns the actor name.
     fn name(&self) -> ActorName;
 

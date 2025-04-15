@@ -1,26 +1,23 @@
-use std::time::Duration;
+use std::{marker::PhantomData, time::Duration};
 
-use futures_lite::{
-    FutureExt,
-    future::{Boxed, BoxedLocal},
-};
+use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
     actor::ActorParameters,
     actor_handle::ActorHandle,
-    actor_runner::{VirtualActorSpawner, new_actor_spawner_bundle},
+    actor_runner::{ActorSpawner, new_actor_spawner_bundle},
     context::{ActorContext, RuntimeContext},
     utils::{Promise, PromiseResolver},
-    virtual_actor::VirtualActor,
 };
 
 use super::{
-    Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName,
+    Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
     types::SpawnerMailboxPromise,
 };
 
 /// Parameters for the [`SingleThreadedExecutor`].
+#[derive(Clone)]
 pub struct SingleThreadedExecutorParams {
     /// The name of the executor's thread.
     pub name: ExecutorName,
@@ -42,7 +39,8 @@ impl Default for SingleThreadedExecutorParams {
 
 /// A single-threaded executor for running virtual actors.
 pub struct SingleThreadedExecutor<R: AsyncRuntime> {
-    inner: Option<Inner<R>>,
+    _r: PhantomData<fn(R) -> R>,
+    params: SingleThreadedExecutorParams,
 }
 
 impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
@@ -56,82 +54,42 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
     #[must_use]
     pub fn new(params: &SingleThreadedExecutorParams) -> Self {
         Self {
-            inner: Some(Inner::new(
-                params.name,
-                params.stack_size,
-                params.start_queue_limit,
-            )),
+            _r: PhantomData,
+            params: params.clone(),
         }
     }
-}
 
-impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
-    fn start(
-        &mut self,
-        context: &RuntimeContext<R>,
-    ) -> Boxed<Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>> {
-        let Some(inner) = self.inner.take() else {
-            panic!("Executor already started");
-        };
-        let ctx = context.clone();
-        inner.start(ctx)
-    }
-}
-
-/// A single-threaded executor for running virtual actors.
-struct Inner<R: AsyncRuntime> {
-    executor_name: ExecutorName,
-    thread_executor: R::ThreadExecutor,
-    spawner_parameters: ActorParameters,
-}
-
-impl<R: AsyncRuntime> Inner<R> {
-    /// Creates a new single-threaded executor.
-    ///
-    /// # Arguments
-    ///
-    /// * `name` - The name of the executor's thread
-    /// * `stack_size` - The stack size of the executor's thread
-    /// * `start_queue_limit` - The limit of the actors to start in the queue
-    #[must_use]
-    pub fn new(name: ExecutorName, stack_size: Option<usize>, start_queue_limit: usize) -> Self {
-        Self {
-            executor_name: name,
-            thread_executor: R::new_thread_executor(name, stack_size),
-            spawner_parameters: ActorParameters {
-                mailbox_size: start_queue_limit,
-                idle_timeout: None,
-                gc_period: None,
-                graceful_shutdown_timeout: Duration::from_secs(20),
-                shutdown_timeout: Duration::from_secs(50),
-            },
+    const fn create_spawner_params(&self) -> ActorParameters {
+        let mailbox_size = self.params.start_queue_limit;
+        ActorParameters {
+            mailbox_size,
+            idle_timeout: None,
+            gc_period: None,
+            graceful_shutdown_timeout: Duration::from_secs(20),
+            shutdown_timeout: Duration::from_secs(50),
         }
     }
 
     async fn start_inner(
-        self,
-        runtime_context: RuntimeContext<R>,
+        &self,
+        runtime_context: &RuntimeContext<R>,
     ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         // promise of promise, because we need to wait for thread to start and then actor task to start
         let (promise_resolver, promise) = Promise::<R, SpawnerMailboxPromise<R>>::new();
 
-        let executor_name = self.executor_name;
+        let spawner_params = self.create_spawner_params();
 
-        let poll_interval = Duration::from_millis(5);
-        let timeout = runtime_context.config().task_start_timeout;
+        let spawner_context = runtime_context.new_actor_ctx::<ActorSpawner<R>>(&spawner_params);
+        let weak_ctx = spawner_context.downgrade();
 
-        let spawner_context = runtime_context.new_actor_ctx(
-            <VirtualActorSpawner as VirtualActor>::name(),
-            &self.spawner_parameters,
-        );
-        let weak_ctx = spawner_context.downgrade(); // clone to use it inside thread
+        let thread_executor = R::new_thread_executor(self.params.name, self.params.stack_size);
 
-        let spawner_parameters = self.spawner_parameters.clone();
-        let join_handle = self.thread_executor.start(move || {
-            Self::thread_inner_boxed(
+        let executor_name = self.params.name;
+        let join_handle = thread_executor.start(move || {
+            Self::thread_inner(
                 executor_name,
                 spawner_context,
-                spawner_parameters,
+                spawner_params,
                 promise_resolver,
             )
         })?;
@@ -144,6 +102,9 @@ impl<R: AsyncRuntime> Inner<R> {
 
             Result::<_, ExecutorError>::Ok(Some(spawner_mailbox))
         };
+
+        let poll_interval = Duration::from_millis(5);
+        let timeout = runtime_context.config().task_start_timeout;
 
         let wait_thread = async {
             // Wait for the executor to finish to ensure that it's started without errors
@@ -172,25 +133,6 @@ impl<R: AsyncRuntime> Inner<R> {
         Ok((handle, join_handle))
     }
 
-    pub fn start(self, context: RuntimeContext<R>) -> super::ResultFuture<R> {
-        Box::pin(async move { self.start_inner(context).await })
-    }
-
-    fn thread_inner_boxed(
-        executor_name: ExecutorName,
-        spawner_context: ActorContext<R>,
-        spawner_parameters: ActorParameters,
-        promise_resolver: PromiseResolver<R, SpawnerMailboxPromise<R>>,
-    ) -> BoxedLocal<Result<(), ExecutorError>> {
-        Self::thread_inner(
-            executor_name,
-            spawner_context,
-            spawner_parameters,
-            promise_resolver,
-        )
-        .boxed_local()
-    }
-
     async fn thread_inner(
         executor_name: ExecutorName,
         spawner_context: ActorContext<R>,
@@ -204,8 +146,8 @@ impl<R: AsyncRuntime> Inner<R> {
                 let mut spawner_bundle = new_actor_spawner_bundle::<R>(
                     executor_name,
                     &spawner,
-                    spawner_context,
                     spawner_parameters,
+                    spawner_context,
                 );
 
                 // return mailbox callback to the caller
@@ -217,5 +159,17 @@ impl<R: AsyncRuntime> Inner<R> {
                 Result::<(), ExecutorError>::Ok(())
             })
             .await
+    }
+}
+
+impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
+    fn start<'async_trait>(
+        &'async_trait self,
+        context: &'async_trait RuntimeContext<R>,
+    ) -> ResultFuture<'async_trait, R>
+    where
+        Self: 'async_trait,
+    {
+        Box::pin(self.start_inner(context))
     }
 }
