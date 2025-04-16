@@ -73,7 +73,7 @@ impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
         msg: CommunicateMessage,
         ctx: &ActorContext<R>,
     ) -> <CommunicateMessage as Message>::Result {
-        let addr = ctx.addr::<Self::VirtualActor>(self.id + 10, None)?;
+        let addr = ctx.addr::<Self::VirtualActor>(self.id + 10)?;
 
         let new_msg = TestMessage { value: msg.value };
         let response = addr.send(new_msg).await?;

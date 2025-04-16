@@ -1,8 +1,5 @@
 /// Abstraction for asynchronous version of `std::cell:OnceCell`.
 pub trait OnceCellAsync<T: Send + Sync + 'static>: Default + Send + Sync {
-    /// Creates a new instance of `OnceCellAsync`.
-    fn from(val: T) -> Self;
-
     /// Gets the value if it has been initialized, otherwise returns `None`.
     fn get(&self) -> Option<&T>;
 

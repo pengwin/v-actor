@@ -38,5 +38,5 @@ pub fn register_gc_actor<R: AsyncRuntime>(
             ..Default::default()
         },
     };
-    builder.register_with_parameters::<GcActor<R>>(executor_name, gc_params)
+    builder.register_with_parameters::<GcActor<R>>(executor_name, gc_params, None)
 }

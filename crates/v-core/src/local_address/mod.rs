@@ -4,28 +4,13 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
-    context::{RuntimeContext, WeakActorContext},
+    context::RuntimeContext,
     message::{FromMessage, Message, MessageName},
     registry::VirtualActorRegistry,
-    utils::BoxedSendFuture,
     virtual_actor::{ActorName, VirtualActor, VirtualActorAddress},
 };
 
 use crate::virtual_actor::ActorAddressError;
-
-/// Callback function to be called when the actor is activated.
-pub trait OnActorActivationCallback<R: AsyncRuntime>: Send + Sync {
-    /// Called when the actor is activated.
-    fn call<'async_trait>(
-        &'async_trait self,
-        weak_ctx: &'async_trait WeakActorContext<R>,
-    ) -> BoxedSendFuture<'async_trait, ()>
-    where
-        Self: 'async_trait;
-}
-
-/// Callback wrapper for [`OnActivationCallbackTrait`]
-pub type OnActorActivation<R> = Option<Box<dyn OnActorActivationCallback<R>>>;
 
 /// [`Actor`] address
 pub struct LocalActorAddress<R, A>
@@ -37,7 +22,6 @@ where
     registry: VirtualActorRegistry<R>,
     weak_handle: WeakActorHandle<R, A>,
     runtime_ctx: RuntimeContext<R>,
-    on_activation: OnActorActivation<R>,
 }
 
 impl<R, A> LocalActorAddress<R, A>
@@ -50,14 +34,12 @@ where
         id: A::Id,
         registry: &VirtualActorRegistry<R>,
         runtime_ctx: &RuntimeContext<R>,
-        on_activation: OnActorActivation<R>,
     ) -> Self {
         Self {
             id,
             registry: registry.clone(),
             weak_handle: WeakActorHandle::default(),
             runtime_ctx: runtime_ctx.clone(),
-            on_activation,
         }
     }
 }
@@ -210,12 +192,6 @@ where
                         message: message_name.to_owned(),
                         actor_id: format!("{:?}", self.id),
                     })?;
-
-            if let Some(on_activation) = self.on_activation.as_ref() {
-                if let Some(weak_ctx) = handle.weak_ctx() {
-                    on_activation.call(weak_ctx).await;
-                }
-            }
 
             let _old_weak = self.weak_handle.swap(new_weak);
 

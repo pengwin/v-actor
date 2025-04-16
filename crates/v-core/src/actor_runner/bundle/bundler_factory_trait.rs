@@ -15,7 +15,7 @@ pub trait VirtualActorBundleFactory<R: AsyncRuntime, A: VirtualActor>:
     /// Creates a bundle for the given actor id.
     fn create(
         &self,
-        id: A::Id,
+        id: &A::Id,
         ctx: &RuntimeContext<R>,
     ) -> (WeakActorContext<R>, VirtualActorBundle<R, A>);
 }
@@ -30,7 +30,7 @@ where
     }
     fn create(
         &self,
-        id: A::Id,
+        id: &A::Id,
         ctx: &RuntimeContext<R>,
     ) -> (WeakActorContext<R>, VirtualActorBundle<R, A>) {
         self.as_ref().create(id, ctx)

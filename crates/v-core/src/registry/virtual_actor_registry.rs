@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor_handle::WeakActorHandle,
     context::RuntimeContext,
-    local_address::{LocalActorAddress, OnActorActivation},
+    local_address::LocalActorAddress,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -51,7 +51,6 @@ where
         &self,
         id: A::Id,
         runtime_ctx: &RuntimeContext<R>,
-        on_activation: OnActorActivation<R>,
     ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
@@ -59,7 +58,7 @@ where
         if !self.contains::<A>() {
             return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
         }
-        Ok(LocalActorAddress::new(id, self, runtime_ctx, on_activation))
+        Ok(LocalActorAddress::new(id, self, runtime_ctx))
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].

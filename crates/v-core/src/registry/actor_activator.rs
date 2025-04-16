@@ -5,7 +5,7 @@ use crate::{
     context::RuntimeContext, executor::ExecutorName, virtual_actor::VirtualActor,
 };
 
-use super::{ActorActivationError, actor_registry::ActorRegistry};
+use super::{ActorActivationError, OnActorActivation, actor_registry::ActorRegistry};
 
 pub struct ActorActivator<R, A>
 where
@@ -14,6 +14,7 @@ where
 {
     registry: ActorRegistry<R, A>,
     executor_name: ExecutorName,
+    on_activation: OnActorActivation<R, A>,
     bundle_factory: Box<dyn VirtualActorBundleFactory<R, A>>,
 }
 
@@ -25,11 +26,13 @@ where
     pub fn new<P: VirtualActorBundleFactory<R, A>>(
         executor_name: ExecutorName,
         bundle_factory: P,
+        on_activation: OnActorActivation<R, A>,
     ) -> Self {
         Self {
             executor_name,
             bundle_factory: Box::new(bundle_factory),
             registry: ActorRegistry::new(),
+            on_activation,
         }
     }
 
@@ -39,14 +42,18 @@ where
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
         let executor_handler_weak = runtime_ctx.get_executor(self.executor_name).await?;
+        let on_activation = self.on_activation.clone();
         self.registry
             .get_or_init(id, async move |id| {
                 let executor = executor_handler_weak
                     .upgrade()
                     .ok_or(ActorActivationError::ExecutorStopped)?;
                 let handle = executor
-                    .spawn(id, &self.bundle_factory, runtime_ctx)
+                    .spawn(&id, &self.bundle_factory, runtime_ctx)
                     .await?;
+                if let (Some(on_activation), Some(weak_ctx)) = (on_activation, handle.weak_ctx()) {
+                    on_activation.call(&id, weak_ctx, runtime_ctx).await;
+                }
                 Ok(handle)
             })
             .await

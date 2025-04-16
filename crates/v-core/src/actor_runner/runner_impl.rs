@@ -38,7 +38,7 @@ where
     ActorEnvelope<R, LA>: HandleBy<R, LA>,
 {
     pub fn new(
-        id: ActorId<R, LA>,
+        id: &ActorId<R, LA>,
         parameters: ActorRunnerParameters<R, LA>,
         ctx: ActorContext<R>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
@@ -47,7 +47,7 @@ where
         (
             mbox_promise,
             Self {
-                id,
+                id: id.clone(),
                 parameters,
                 mbox_promise_resolver,
                 ctx,

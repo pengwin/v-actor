@@ -8,7 +8,7 @@ use crate::{
         ExecutorName, WeakExecutorHandle,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
     },
-    local_address::{LocalActorAddress, OnActorActivation},
+    local_address::LocalActorAddress,
     registry::{ActorActivationError, VirtualActorRegistry},
     virtual_actor::VirtualActor,
 };
@@ -62,15 +62,18 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(
-        &self,
-        id: A::Id,
-        on_activation: OnActorActivation<R>,
-    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn addr<A>(&self, id: A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.inner.actor_registry.addr::<A>(id, self, on_activation)
+        self.inner.actor_registry.addr::<A>(id, self)
+    }
+
+    /// Returns reference to [`VirtualActorRegistry`]
+    #[must_use]
+    #[allow(clippy::missing_const_for_fn)]
+    pub fn actor_registry(&self) -> &VirtualActorRegistry<R> {
+        &self.inner.actor_registry
     }
 
     pub(crate) async fn get_executor(

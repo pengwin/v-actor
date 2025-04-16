@@ -15,12 +15,6 @@ impl<T: Send + Sync> Default for TokioOnceCellAsync<T> {
 }
 
 impl<T: Send + Sync + 'static> OnceCellAsync<T> for TokioOnceCellAsync<T> {
-    fn from(val: T) -> Self {
-        Self {
-            inner: OnceCell::from(val),
-        }
-    }
-
     fn get(&self) -> Option<&T> {
         self.inner.get()
     }

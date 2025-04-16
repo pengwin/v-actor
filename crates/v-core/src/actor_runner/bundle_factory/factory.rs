@@ -33,7 +33,7 @@ where
 
     pub fn package_with_context(
         &self,
-        id: ActorId<R, LA>,
+        id: &ActorId<R, LA>,
         ctx: ActorContext<R>,
     ) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
         let (rx, runner) = ActorRunner::<R, LA>::new(id, self.parameters.clone(), ctx);
@@ -49,7 +49,7 @@ where
 {
     fn create(
         &self,
-        id: ActorId<R, LA>,
+        id: &ActorId<R, LA>,
         ctx: &RuntimeContext<R>,
     ) -> (
         WeakActorContext<R>,

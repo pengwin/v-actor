@@ -36,5 +36,5 @@ pub fn new_actor_spawner_bundle<R: AsyncRuntime>(
         factory,
     };
     let packager = ActorBundlerFactory::<R, ActorSpawner<R>>::new(params);
-    packager.package_with_context(executor_name.to_string(), spawner_context)
+    packager.package_with_context(&executor_name.to_string(), spawner_context)
 }

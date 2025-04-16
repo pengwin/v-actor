@@ -45,7 +45,7 @@ where
     /// - The mailbox promise times out
     pub async fn spawn<A, P>(
         &self,
-        id: A::Id,
+        id: &A::Id,
         bundle_factory: &P,
         context: &RuntimeContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorSpawnError>

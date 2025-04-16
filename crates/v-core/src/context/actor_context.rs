@@ -7,7 +7,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
-    local_address::{LocalActorAddress, OnActorActivation},
+    local_address::LocalActorAddress,
     registry::ActorActivationError,
     utils::Notifier,
     virtual_actor::{ActorName, VirtualActor},
@@ -128,15 +128,11 @@ impl<R: AsyncRuntime> ActorContext<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(
-        &self,
-        id: A::Id,
-        on_activation: OnActorActivation<R>,
-    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn addr<A>(&self, id: A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.runtime_context().addr(id, on_activation)
+        self.runtime_context().addr(id)
     }
 
     /// Returns weak actor context
