@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{context::ActorContext, message::HandleBy, virtual_actor::VirtualActor};
 
-use super::{Actor, ActorId};
+use super::{Actor, ActorId, actor_factory_error::ActorFactoryError};
 
 /// Actor factory
 pub trait ActorFactory<R>: Clone + Send + Sync + 'static
@@ -20,7 +20,7 @@ where
         &self,
         id: ActorId<R, Self::Actor>,
         ctx: &ActorContext<R>,
-    ) -> impl Future<Output = Self::Actor>;
+    ) -> impl Future<Output = Result<Self::Actor, ActorFactoryError>>;
 }
 
 /// Default actor factory for actors which implement [Default] trait
@@ -67,7 +67,11 @@ where
 {
     type Actor = LA;
 
-    async fn create(&self, _: ActorId<R, Self::Actor>, _: &ActorContext<R>) -> LA {
-        LA::default()
+    async fn create(
+        &self,
+        _: ActorId<R, Self::Actor>,
+        _: &ActorContext<R>,
+    ) -> Result<LA, ActorFactoryError> {
+        Ok(LA::default())
     }
 }

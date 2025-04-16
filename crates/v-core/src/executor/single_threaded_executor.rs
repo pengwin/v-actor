@@ -77,22 +77,19 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
         // promise of promise, because we need to wait for thread to start and then actor task to start
         let (promise_resolver, promise) = Promise::<R, SpawnerMailboxPromise<R>>::new();
 
-        let spawner_params = self.create_spawner_params();
-
-        let spawner_context = runtime_context.new_actor_ctx::<ActorSpawner<R>>(&spawner_params);
+        let spawner_parameters = self.create_spawner_params();
+        let spawner_context = runtime_context.new_actor_ctx::<ActorSpawner<R>>(&spawner_parameters);
         let weak_ctx = spawner_context.downgrade();
 
         let thread_executor = R::new_thread_executor(self.params.name, self.params.stack_size);
 
-        let executor_name = self.params.name;
-        let join_handle = thread_executor.start(move || {
-            Self::thread_inner(
-                executor_name,
-                spawner_context,
-                spawner_params,
-                promise_resolver,
-            )
-        })?;
+        let spawner_loop = SpawnerLoop::<R> {
+            executor_name: self.params.name,
+            spawner_context,
+            spawner_parameters,
+            promise_resolver,
+        };
+        let join_handle = thread_executor.start(move || spawner_loop.run())?;
 
         let mut join_handle = ExecutorJoinHandle::new(join_handle);
 
@@ -132,34 +129,6 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 
         Ok((handle, join_handle))
     }
-
-    async fn thread_inner(
-        executor_name: ExecutorName,
-        spawner_context: ActorContext<R>,
-        spawner_parameters: ActorParameters,
-        promise_resolver: PromiseResolver<R, SpawnerMailboxPromise<R>>,
-    ) -> Result<(), ExecutorError> {
-        let lt_executor = R::new_local_set_executor();
-        // start local set executor on the executor's thread
-        lt_executor
-            .run(async move |spawner| {
-                let mut spawner_bundle = new_actor_spawner_bundle::<R>(
-                    executor_name,
-                    &spawner,
-                    spawner_parameters,
-                    spawner_context,
-                );
-
-                // return mailbox callback to the caller
-                promise_resolver.resolve(spawner_bundle.mailbox_promise)?;
-
-                // start the [`ActorSpawner`] actor, this will block thread on the actor loop
-                spawner_bundle.runner.run().await?;
-
-                Result::<(), ExecutorError>::Ok(())
-            })
-            .await
-    }
 }
 
 impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
@@ -171,5 +140,38 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
         Self: 'async_trait,
     {
         Box::pin(self.start_inner(context))
+    }
+}
+
+struct SpawnerLoop<R: AsyncRuntime> {
+    executor_name: ExecutorName,
+    spawner_context: ActorContext<R>,
+    spawner_parameters: ActorParameters,
+    promise_resolver: PromiseResolver<R, SpawnerMailboxPromise<R>>,
+}
+
+impl<R: AsyncRuntime> SpawnerLoop<R> {
+    async fn run(self) -> Result<(), ExecutorError> {
+        let lt_executor = R::new_local_set_executor();
+        // start local set executor on the executor's thread
+        lt_executor
+            .run(async move |spawner| {
+                let mut spawner_bundle = new_actor_spawner_bundle::<R>(
+                    self.executor_name,
+                    &spawner,
+                    self.spawner_parameters,
+                    self.spawner_context,
+                );
+
+                // return mailbox callback to the caller
+                self.promise_resolver
+                    .resolve(spawner_bundle.mailbox_promise)?;
+
+                // start the [`ActorSpawner`] actor, this will block thread on the actor loop
+                spawner_bundle.runner.run().await?;
+
+                Result::<(), ExecutorError>::Ok(())
+            })
+            .await
     }
 }

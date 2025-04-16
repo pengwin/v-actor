@@ -67,7 +67,6 @@ where
             let res = fut.catch_unwind().await?;
 
             if let Some(ctx) = weak_ctx.upgrade() {
-                ctx.set_finished();
                 ctx.notify_finish();
             }
 
@@ -91,7 +90,7 @@ where
             .parameters
             .factory
             .create(self.id.clone(), &self.ctx)
-            .await;
+            .await?;
 
         let (mbox_tx, mut mbox_rx) =
             new_mailbox::<R, ActorVirtualRef<R, LA>>(self.parameters.mailbox_size());

@@ -10,7 +10,6 @@ use arc_swap::ArcSwapWeak;
 
 use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
 use crate::{
-    actor_runner::ActorRunnerError,
     context::WeakActorContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
@@ -132,14 +131,6 @@ where
             return inner.weak_ctx().name();
         }
         None
-    }
-
-    /// Joins actor task and return result
-    #[must_use]
-    pub async fn join_task(self) -> Option<Result<(), ActorRunnerError>> {
-        let mut inner = Arc::into_inner(self.inner)?;
-        let mut task = inner.take()?.take_task()?;
-        task.join().await
     }
 
     pub(crate) async fn wait_for_finish(&self) {

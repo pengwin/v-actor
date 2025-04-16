@@ -1,6 +1,6 @@
 use std::sync::{
     Arc, Weak,
-    atomic::{AtomicBool, AtomicUsize, Ordering},
+    atomic::{AtomicUsize, Ordering},
 };
 
 use v_async_runtime::AsyncRuntime;
@@ -87,11 +87,6 @@ impl<R: AsyncRuntime> ActorContext<R> {
     #[must_use]
     pub(crate) fn graceful_ct(&self) -> &CancellationToken<R> {
         self.inner.graceful_ct()
-    }
-
-    /// Set actor as finished
-    pub(crate) fn set_finished(&self) {
-        self.inner.set_finished();
     }
 
     /// Check if actor is finished
@@ -181,7 +176,6 @@ struct Inner<R: AsyncRuntime> {
     runtime_context: RuntimeContext<R>,
     ct: CancellationToken<R>,
     graceful_ct: CancellationToken<R>,
-    is_finished: AtomicBool,
     finish_notification: Notifier<R>,
     sent_messages: AtomicUsize,
     processed_messages: AtomicUsize,
@@ -201,7 +195,6 @@ impl<R: AsyncRuntime> Inner<R> {
             runtime_context: runtime_context.clone(),
             ct: CancellationToken::<R>::default(),
             graceful_ct: CancellationToken::<R>::default(),
-            is_finished: AtomicBool::new(false),
             finish_notification: Notifier::default(),
             sent_messages: AtomicUsize::new(0),
             processed_messages: AtomicUsize::new(0),
@@ -228,14 +221,9 @@ impl<R: AsyncRuntime> Inner<R> {
         &self.graceful_ct
     }
 
-    /// Set actor as finished
-    pub fn set_finished(&self) {
-        self.is_finished.store(true, Ordering::SeqCst);
-    }
-
     /// Check if actor is finished
     pub fn is_finished(&self) -> bool {
-        self.is_finished.load(Ordering::SeqCst)
+        self.finish_notification.is_notified()
     }
 
     /// Check if actor is graceful stopped

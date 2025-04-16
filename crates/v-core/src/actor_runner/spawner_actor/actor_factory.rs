@@ -1,5 +1,5 @@
 use crate::{
-    actor::{ActorFactory, ActorId},
+    actor::{ActorFactory, ActorFactoryError, ActorId},
     context::ActorContext,
 };
 
@@ -37,7 +37,11 @@ where
 {
     type Actor = ActorSpawner<R>;
 
-    async fn create(&self, id: ActorId<R, Self::Actor>, _: &ActorContext<R>) -> Self::Actor {
-        ActorSpawner::new(&id, &self.spawner)
+    async fn create(
+        &self,
+        id: ActorId<R, Self::Actor>,
+        _: &ActorContext<R>,
+    ) -> Result<Self::Actor, ActorFactoryError> {
+        Ok(ActorSpawner::new(&id, &self.spawner))
     }
 }

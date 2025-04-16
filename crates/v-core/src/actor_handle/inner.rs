@@ -83,10 +83,6 @@ where
         &self.weak_ctx
     }
 
-    pub const fn take_task(&mut self) -> Option<ActorTaskJoinHandle<R>> {
-        self.task.take()
-    }
-
     pub(crate) async fn wait_for_finish(&self) {
         let Some(ctx) = self.weak_ctx.upgrade() else {
             return;

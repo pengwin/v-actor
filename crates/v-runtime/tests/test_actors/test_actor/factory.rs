@@ -4,7 +4,7 @@ use dashmap::DashMap;
 use tokio::sync::Notify;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::{ActorFactory, ActorId},
+    actor::{ActorFactory, ActorFactoryError, ActorId},
     context::ActorContext,
 };
 
@@ -28,7 +28,11 @@ impl Default for TestActorFactory {
 impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
     type Actor = TestActor;
 
-    async fn create(&self, id: ActorId<R, Self::Actor>, _: &ActorContext<R>) -> Self::Actor {
+    async fn create(
+        &self,
+        id: ActorId<R, Self::Actor>,
+        _: &ActorContext<R>,
+    ) -> Result<Self::Actor, ActorFactoryError> {
         let drop_counter = self.drop_counters.entry(id).or_default().clone();
         let drop_notify = self
             .drop_notifies
@@ -39,6 +43,6 @@ impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
             .or_default()
             .clone();
 
-        TestActor::new(id, drop_counter, drop_notify)
+        Ok(TestActor::new(id, drop_counter, drop_notify))
     }
 }
