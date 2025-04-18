@@ -16,14 +16,15 @@ readme = "../../README.md"
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 futures-lite = { workspace = true }
+dashmap = { workspace = true }
+
+parking_lot = { version = "0.12.3" }
 
 v-async-runtime = { path = "../v-async-runtime" }
-arc-swap = { version = "1.7.1", features = ["weak"] }
-
-dashmap = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = ["macros"]}
+pretty_assertions = { workspace = true }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 

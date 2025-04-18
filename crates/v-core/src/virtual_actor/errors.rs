@@ -1,6 +1,9 @@
+use crate::message::Message;
 use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils::PromiseError};
 
 use crate::registry::ActorActivationError;
+
+use super::VirtualActor;
 
 /// Message send error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
@@ -60,4 +63,41 @@ pub enum ActorAddressError {
         /// Error
         error: ActorActivationError,
     },
+}
+
+impl ActorAddressError {
+    /// Creates a new actor address error from a message send error
+    pub fn from_send_err<A: VirtualActor, M: Message>(
+        actor_id: &A::Id,
+        error: MessageSendError,
+    ) -> Self {
+        Self::SendError {
+            actor: A::name().to_string(),
+            message: M::name().to_string(),
+            actor_id: format!("{actor_id:?}"),
+            error,
+        }
+    }
+
+    /// Creates a new actor address error from an activation error
+    pub fn from_activation_err<A: VirtualActor, M: Message>(
+        actor_id: &A::Id,
+        error: ActorActivationError,
+    ) -> Self {
+        Self::ActorActivationError {
+            actor: A::name().to_string(),
+            message: M::name().to_string(),
+            actor_id: format!("{actor_id:?}"),
+            error,
+        }
+    }
+
+    /// Converts a message send error for a dropped actor handle
+    pub fn handle_dropped<A: VirtualActor, M: Message>(actor_id: &A::Id) -> Self {
+        Self::ActorHandleDropped {
+            actor: A::name().to_string(),
+            message: M::name().to_string(),
+            actor_id: format!("{actor_id:?}"),
+        }
+    }
 }

@@ -63,7 +63,7 @@ impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
 
 impl Drop for TestActor {
     fn drop(&mut self) {
-        self.drop_counter.fetch_add(1, Ordering::SeqCst);
+        self.drop_counter.fetch_add(1, Ordering::Relaxed);
         self.drop_notify.notify_one();
     }
 }

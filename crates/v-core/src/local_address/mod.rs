@@ -5,9 +5,11 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     context::RuntimeContext,
-    message::{FromMessage, Message, MessageName},
+    mailbox::{ActorStoppedReasons, MailboxSenderError},
+    message::{FromMessage, Message},
     registry::VirtualActorRegistry,
-    virtual_actor::{ActorName, VirtualActor, VirtualActorAddress},
+    utils::ErrWithData,
+    virtual_actor::{ActorName, MessageSendError, VirtualActor, VirtualActorAddress},
 };
 
 use crate::virtual_actor::ActorAddressError;
@@ -123,16 +125,11 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.handle(M::name()).await?;
+        let handle = self.handle::<M>().await?;
         handle
             .dispatch(msg)
             .await
-            .map_err(|err| ActorAddressError::SendError {
-                actor: A::name().to_string(),
-                message: M::name().to_owned(),
-                actor_id: format!("{:?}", self.id),
-                error: err,
-            })?;
+            .map_err(|err| ActorAddressError::from_send_err::<A, M>(&self.id, err.error))?;
         Ok(())
     }
 
@@ -141,61 +138,77 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.handle(M::name()).await?;
-        let res = handle
-            .send(msg)
-            .await
-            .map_err(|err| ActorAddressError::SendError {
-                actor: A::name().to_string(),
-                message: M::name().to_owned(),
-                actor_id: format!("{:?}", self.id),
-                error: err,
-            })?;
-        Ok(res)
+        let handle = self.handle::<M>().await?;
+        let res = handle.send(msg).await;
+
+        match res {
+            Ok(res) => Ok(res),
+            Err(e) => self.handle_error(e, handle).await,
+        }
     }
 
-    async fn handle(
+    async fn handle_error<M>(
         &self,
-        message_name: MessageName,
-    ) -> Result<ActorHandle<R, A>, ActorAddressError> {
-        let handle = self.handle_or_from_registry(message_name).await?;
-        if handle.is_graceful_stopped() && !handle.is_finished() {
-            handle.wait_for_finish().await; // wait previous actor to finish
-            return self.handle_or_from_registry(message_name).await;
+        err: ErrWithData<M, MessageSendError>,
+        handle: ActorHandle<R, A>,
+    ) -> Result<M::Result, ActorAddressError>
+    where
+        A::Envelope<R>: FromMessage<R, M>,
+        M: Message,
+    {
+        if let (
+            Some(msg),
+            MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)),
+        ) = (err.data, &err.error)
+        {
+            return self.retry_send(handle, reason, msg).await;
         }
+
+        Err(ActorAddressError::from_send_err::<A, M>(
+            &self.id, err.error,
+        ))
+    }
+
+    /// Returns the actor handle or gets the new from registry if the old one is dropped.
+    async fn handle<M: Message>(&self) -> Result<ActorHandle<R, A>, ActorAddressError> {
+        if let Some(handle) = self.weak_handle.upgrade() {
+            return Ok(handle);
+        }
+        // actor handle is dropped, need to re-create it
+        let new_weak = self
+            .registry
+            .get::<A>(self.id.clone(), &self.runtime_ctx)
+            .await
+            .map_err(|err| ActorAddressError::from_activation_err::<A, M>(&self.id, err))?;
+        let handle = new_weak
+            .upgrade()
+            .ok_or_else(|| ActorAddressError::handle_dropped::<A, M>(&self.id))?;
+
+        self.weak_handle.swap(new_weak);
+
         Ok(handle)
     }
 
-    async fn handle_or_from_registry(
+    async fn retry_send<M>(
         &self,
-        message_name: MessageName,
-    ) -> Result<ActorHandle<R, A>, ActorAddressError> {
-        if let Some(handle) = self.weak_handle.upgrade() {
-            Ok(handle)
-        } else {
-            // actor handle is dropped, need to re-create it
-            let new_weak = self
-                .registry
-                .get::<A>(self.id.clone(), &self.runtime_ctx)
-                .await
-                .map_err(|err| ActorAddressError::ActorActivationError {
-                    actor: A::name().to_string(),
-                    message: message_name.to_owned(),
-                    actor_id: format!("{:?}", self.id),
-                    error: err,
-                })?;
-            let handle =
-                new_weak
-                    .upgrade()
-                    .ok_or_else(|| ActorAddressError::ActorHandleDropped {
-                        actor: A::name().to_string(),
-                        message: message_name.to_owned(),
-                        actor_id: format!("{:?}", self.id),
-                    })?;
-
-            let _old_weak = self.weak_handle.swap(new_weak);
-
-            Ok(handle)
+        handle: ActorHandle<R, A>,
+        reason: &ActorStoppedReasons,
+        msg: M,
+    ) -> Result<M::Result, ActorAddressError>
+    where
+        A::Envelope<R>: FromMessage<R, M>,
+        M: Message,
+    {
+        // if the actor is gracefully stopped, we need to wait for it to finish
+        if reason == &ActorStoppedReasons::GracefulCancellationRequested && !handle.is_finished() {
+            handle.wait_for_finish().await;
         }
+
+        // get new handle
+        let handle = self.handle::<M>().await?;
+        handle
+            .send(msg)
+            .await
+            .map_err(|e| ActorAddressError::from_send_err::<A, M>(&self.id, e.error))
     }
 }

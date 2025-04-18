@@ -110,11 +110,25 @@ impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
     fn from_message(message: TestMessage, result: Option<Responder<R, TestMessage>>) -> Self {
         Self::Test(message, result)
     }
+
+    fn try_into_message(self) -> Result<(TestMessage, Option<Responder<R, TestMessage>>), Self> {
+        match self {
+            Self::Test(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, PanicMessage> for TestEnvelope<R> {
     fn from_message(message: PanicMessage, result: Option<Responder<R, PanicMessage>>) -> Self {
         Self::Panic(message, result)
+    }
+
+    fn try_into_message(self) -> Result<(PanicMessage, Option<Responder<R, PanicMessage>>), Self> {
+        match self {
+            Self::Panic(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
     }
 }
 
@@ -125,11 +139,27 @@ impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
     ) -> Self {
         Self::Increment(message, result)
     }
+
+    fn try_into_message(
+        self,
+    ) -> Result<(IncrementMessage, Option<Responder<R, IncrementMessage>>), Self> {
+        match self {
+            Self::Increment(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, StopMessage> for TestEnvelope<R> {
     fn from_message(message: StopMessage, result: Option<Responder<R, StopMessage>>) -> Self {
         Self::Stop(message, result)
+    }
+
+    fn try_into_message(self) -> Result<(StopMessage, Option<Responder<R, StopMessage>>), Self> {
+        match self {
+            Self::Stop(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
     }
 }
 
@@ -140,6 +170,15 @@ impl<R: AsyncRuntime> FromMessage<R, CommunicateMessage> for TestEnvelope<R> {
     ) -> Self {
         Self::Communicate(message, result)
     }
+
+    fn try_into_message(
+        self,
+    ) -> Result<(CommunicateMessage, Option<Responder<R, CommunicateMessage>>), Self> {
+        match self {
+            Self::Communicate(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, ExternalCounterMessage> for TestEnvelope<R> {
@@ -149,16 +188,47 @@ impl<R: AsyncRuntime> FromMessage<R, ExternalCounterMessage> for TestEnvelope<R>
     ) -> Self {
         Self::ExternalCounterMessage(message, result)
     }
+
+    fn try_into_message(
+        self,
+    ) -> Result<
+        (
+            ExternalCounterMessage,
+            Option<Responder<R, ExternalCounterMessage>>,
+        ),
+        Self,
+    > {
+        match self {
+            Self::ExternalCounterMessage(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, WaitMessage> for TestEnvelope<R> {
     fn from_message(message: WaitMessage, result: Option<Responder<R, WaitMessage>>) -> Self {
         Self::PauseMessage(message, result)
     }
+
+    fn try_into_message(self) -> Result<(WaitMessage, Option<Responder<R, WaitMessage>>), Self> {
+        match self {
+            Self::PauseMessage(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, SignalMessage> for TestEnvelope<R> {
     fn from_message(message: SignalMessage, result: Option<Responder<R, SignalMessage>>) -> Self {
         Self::SignalMessage(message, result)
+    }
+
+    fn try_into_message(
+        self,
+    ) -> Result<(SignalMessage, Option<Responder<R, SignalMessage>>), Self> {
+        match self {
+            Self::SignalMessage(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
     }
 }

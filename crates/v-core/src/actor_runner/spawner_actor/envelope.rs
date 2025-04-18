@@ -42,6 +42,18 @@ impl<R: AsyncRuntime> FromMessage<R, SpawnActorMessage<R>> for ActorSpawnerEnvel
             responder: result_promise,
         }
     }
+
+    fn try_into_message(
+        self,
+    ) -> Result<
+        (
+            SpawnActorMessage<R>,
+            Option<Responder<R, SpawnActorMessage<R>>>,
+        ),
+        Self,
+    > {
+        Ok((self.message, self.responder))
+    }
 }
 
 impl<R> HandleBy<R, ActorSpawner<R>> for ActorSpawnerEnvelope<R>

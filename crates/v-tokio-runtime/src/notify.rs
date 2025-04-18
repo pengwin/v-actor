@@ -14,7 +14,8 @@ impl Default for TokioNotify {
 
 impl Notify for TokioNotify {
     fn notify(&self) {
-        self.notify.notify_one();
+        self.notify.notify_waiters(); // notify all waiters
+        self.notify.notify_one(); // set permit for future notifies
     }
 
     async fn wait(&self) {

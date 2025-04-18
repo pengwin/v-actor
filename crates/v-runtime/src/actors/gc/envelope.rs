@@ -65,6 +65,19 @@ impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, AddActorMessage<R, A>>
     ) -> Self {
         Self::AddActor(message.box_any(responder))
     }
+
+    fn try_into_message(
+        self,
+    ) -> Result<
+        (
+            AddActorMessage<R, A>,
+            Option<Responder<R, AddActorMessage<R, A>>>,
+        ),
+        Self,
+    > {
+        // Doesn't support casting to message
+        Err(self)
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, GcActorsMessage> for GcActorEnvelope<R> {
@@ -73,6 +86,13 @@ impl<R: AsyncRuntime> FromMessage<R, GcActorsMessage> for GcActorEnvelope<R> {
         responder: Option<Responder<R, GcActorsMessage>>,
     ) -> Self {
         Self::GcActors(message, responder)
+    }
+
+    fn try_into_message(
+        self,
+    ) -> Result<(GcActorsMessage, Option<Responder<R, GcActorsMessage>>), Self> {
+        // Doesn't support casting to message
+        Err(self)
     }
 }
 
@@ -84,5 +104,18 @@ impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GetStatsMessage<R, A>>
         responder: Option<Responder<R, GetStatsMessage<R, A>>>,
     ) -> Self {
         Self::GetStats(message.box_any(responder))
+    }
+
+    fn try_into_message(
+        self,
+    ) -> Result<
+        (
+            GetStatsMessage<R, A>,
+            Option<Responder<R, GetStatsMessage<R, A>>>,
+        ),
+        Self,
+    > {
+        // Doesn't support casting to message
+        Err(self)
     }
 }

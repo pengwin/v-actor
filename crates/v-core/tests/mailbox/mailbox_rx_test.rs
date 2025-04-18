@@ -30,9 +30,15 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
 
     // act
-    tx.send(TestMessage { value: 1 }, None, &weak_ctx).await?;
-    tx.send(TestMessage { value: 2 }, None, &weak_ctx).await?;
-    tx.send(TestMessage { value: 3 }, None, &weak_ctx).await?;
+    tx.send(TestMessage { value: 1 }, None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
+    tx.send(TestMessage { value: 2 }, None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
+    tx.send(TestMessage { value: 3 }, None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
     ctx.graceful_shutdown();
 
     let mut res_vec = Vec::new();
@@ -77,9 +83,15 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
 
     // act
-    tx.send(TestMessage { value: 1 }, None, &weak_ctx).await?;
-    tx.send(TestMessage { value: 2 }, None, &weak_ctx).await?;
-    tx.send(TestMessage { value: 3 }, None, &weak_ctx).await?;
+    tx.send(TestMessage { value: 1 }, None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
+    tx.send(TestMessage { value: 2 }, None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
+    tx.send(TestMessage { value: 3 }, None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
     ctx.stop();
 
     let envelope = rx

@@ -51,7 +51,8 @@ where
                 let handle = executor
                     .spawn(&id, &self.bundle_factory, runtime_ctx)
                     .await?;
-                if let (Some(on_activation), Some(weak_ctx)) = (on_activation, handle.weak_ctx()) {
+                if let Some(on_activation) = on_activation {
+                    let weak_ctx = handle.weak_ctx();
                     on_activation.call(&id, weak_ctx, runtime_ctx).await;
                 }
                 Ok(handle)

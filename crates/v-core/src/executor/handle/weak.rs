@@ -14,11 +14,13 @@ where
     R: AsyncRuntime,
 {
     /// Creates a new weak executor handle.
+    #[must_use]
     pub const fn new(inner: WeakActorHandle<R, VirtualActorSpawner>) -> Self {
         Self { inner }
     }
 
     /// Upgrades the weak reference to a strong reference.
+    #[must_use]
     pub fn upgrade(&self) -> Option<ExecutorHandle<R>> {
         self.inner.upgrade().map(|inner| ExecutorHandle::new(inner))
     }

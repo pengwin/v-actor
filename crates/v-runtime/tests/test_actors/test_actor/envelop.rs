@@ -61,6 +61,13 @@ impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
     fn from_message(message: TestMessage, result: Option<Responder<R, TestMessage>>) -> Self {
         Self::Test(message, result)
     }
+
+    fn try_into_message(self) -> Result<(TestMessage, Option<Responder<R, TestMessage>>), Self> {
+        match self {
+            Self::Test(message, result) => Ok((message, result)),
+            Self::Increment(_, _) => Err(self),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
@@ -69,5 +76,14 @@ impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
         result: Option<Responder<R, IncrementMessage>>,
     ) -> Self {
         Self::Increment(message, result)
+    }
+
+    fn try_into_message(
+        self,
+    ) -> Result<(IncrementMessage, Option<Responder<R, IncrementMessage>>), Self> {
+        match self {
+            Self::Increment(message, result) => Ok((message, result)),
+            Self::Test(_, _) => Err(self),
+        }
     }
 }

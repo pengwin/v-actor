@@ -55,29 +55,19 @@ where
         )
     }
 
-    fn run_inner_with_catch<'async_trait>(
-        &'async_trait mut self,
-    ) -> BoxedFuture<'async_trait, Result<(), ActorRunnerError>>
-    where
-        Self: 'async_trait,
-    {
-        Box::pin(async move {
-            let weak_ctx = self.ctx.downgrade();
-            let fut = AssertUnwindSafe(self.run_inner());
-            let res = fut.catch_unwind().await?;
+    async fn run_inner_with_catch(&mut self) -> Result<(), ActorRunnerError> {
+        let weak_ctx = self.ctx.downgrade();
+        let fut = AssertUnwindSafe(self.run_inner());
+        let res = fut.catch_unwind().await?;
 
-            if let Some(ctx) = weak_ctx.upgrade() {
-                ctx.notify_finish();
-            }
+        if let Some(ctx) = weak_ctx.upgrade() {
+            ctx.notify_finish();
+        }
 
-            res
-        })
+        res
     }
 
-    async fn run_inner<'async_trait>(&'async_trait mut self) -> Result<(), ActorRunnerError>
-    where
-        Self: 'async_trait,
-    {
+    async fn run_inner(&mut self) -> Result<(), ActorRunnerError> {
         let Some(mbox_resolver) = self.mbox_promise_resolver.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
@@ -123,6 +113,6 @@ where
     where
         Self: 'async_trait,
     {
-        self.run_inner_with_catch()
+        Box::pin(self.run_inner_with_catch())
     }
 }

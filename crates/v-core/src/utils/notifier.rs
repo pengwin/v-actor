@@ -20,8 +20,8 @@ impl<R: AsyncRuntime> Default for Notifier<R> {
 impl<R: AsyncRuntime> Notifier<R> {
     /// Notifies awaiters
     pub fn notify(&self) {
-        self.notify.notify();
-        self.is_notified.store(true, Ordering::SeqCst);
+        self.is_notified.store(true, Ordering::Release); // Set the notified flag
+        self.notify.notify(); // notify all waiters
     }
 
     /// Waits for the notifier to be notified
@@ -34,15 +34,16 @@ impl<R: AsyncRuntime> Notifier<R> {
 
     /// Checks if the notifier has been notified
     pub fn is_notified(&self) -> bool {
-        self.is_notified.load(Ordering::SeqCst)
+        self.is_notified.load(Ordering::Acquire)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::{sync::Arc, time::Duration};
 
     use super::*;
+    use futures_lite::FutureExt;
     use v_tokio_runtime::TokioRuntime;
 
     #[tokio::test]
@@ -70,5 +71,47 @@ mod tests {
         notifier_clone.notify();
         notifier.wait().await;
         assert!(notifier.is_notified());
+    }
+
+    #[test]
+    fn test_notifier_wait_mutiple_threads() -> Result<(), Box<dyn std::error::Error>> {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(11)
+            .enable_time()
+            .build()?;
+
+        let notifier = Arc::new(Notifier::<TokioRuntime>::default());
+
+        let mut tasks = Vec::new();
+
+        for _ in 0..10 {
+            let notifier_clone = notifier.clone();
+            let task = rt.spawn(async move {
+                notifier_clone.wait().await;
+            });
+            tasks.push(task);
+        }
+
+        rt.spawn(async move {
+            notifier.notify();
+        });
+
+        rt.block_on(
+            async {
+                for task in tasks {
+                    let task = task.await;
+                    if let Err(err) = task {
+                        eprintln!("Task failed: {err:?}");
+                    }
+                }
+                Ok(())
+            }
+            .or(async {
+                tokio::time::sleep(Duration::from_secs(1)).await;
+                Err("Timeout to wait for tasks")
+            }),
+        )?;
+
+        Ok(())
     }
 }

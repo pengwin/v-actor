@@ -6,8 +6,7 @@ mod weak;
 
 use std::sync::Arc;
 
-use arc_swap::ArcSwapWeak;
-
+use crate::utils::ErrWithData;
 use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
 use crate::{
     context::WeakActorContext,
@@ -29,7 +28,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    inner: Arc<Option<Inner<R, A>>>,
+    inner: Arc<Inner<R, A>>,
 }
 
 impl<R, A> ActorHandle<R, A>
@@ -44,14 +43,14 @@ where
         weak_ctx: WeakActorContext<R>,
     ) -> Self {
         Self {
-            inner: Arc::new(Some(Inner::new(mailbox_tx, weak_ctx, Some(task)))),
+            inner: Arc::new(Inner::new(mailbox_tx, weak_ctx, Some(task))),
         }
     }
 
     /// Creates a new actor handle from the mailbox sender.
     pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>, weak_ctx: WeakActorContext<R>) -> Self {
         Self {
-            inner: Arc::new(Some(Inner::new(mailbox_tx, weak_ctx, None))),
+            inner: Arc::new(Inner::new(mailbox_tx, weak_ctx, None)),
         }
     }
 
@@ -61,16 +60,11 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
+    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.inner
-            .as_ref() // ref to arc
-            .as_ref() // ref to option
-            .ok_or(MessageSendError::EmptyHandle)?
-            .dispatch(msg)
-            .await
+        self.inner.dispatch(msg).await
     }
 
     /// Sends a message to the actor and waits for a response.
@@ -79,70 +73,49 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
-    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
+    pub async fn send<M: Message>(
+        &self,
+        msg: M,
+    ) -> Result<M::Result, ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.inner
-            .as_ref() // ref to arc
-            .as_ref() // ref to option
-            .ok_or(MessageSendError::EmptyHandle)?
-            .send(msg)
-            .await
+        self.inner.send(msg).await
     }
 
     /// Returns weak reference to this actor handle.
     #[must_use]
     pub fn downgrade(&self) -> WeakActorHandle<R, A> {
-        let inner = ArcSwapWeak::new(Arc::downgrade(&self.inner));
+        let inner = Arc::downgrade(&self.inner);
         WeakActorHandle::new(inner)
     }
 
     /// Returns reference to weak actor context
     #[must_use]
-    pub fn weak_ctx(&self) -> Option<&WeakActorContext<R>> {
-        self.inner
-            .as_ref() // ref to arc
-            .as_ref() // ref to option
-            .map(inner::Inner::weak_ctx)
+    #[allow(clippy::missing_const_for_fn)]
+    pub fn weak_ctx(&self) -> &WeakActorContext<R> {
+        self.inner.weak_ctx()
     }
 
     /// Returns true if the actor task is finished
     #[must_use]
     pub fn is_finished(&self) -> bool {
-        self.inner
-            .as_ref() // ref to arc
-            .as_ref() // ref to option
-            .is_some_and(Inner::is_finished)
+        self.inner.is_finished()
     }
 
     /// Returns true if the actor task is gracefully stopped
+    #[must_use]
     pub fn is_graceful_stopped(&self) -> bool {
-        self.inner
-            .as_ref() // ref to arc
-            .as_ref()
-            .is_some_and(Inner::is_graceful_stopped)
+        self.inner.is_graceful_stopped()
     }
 
     /// Returns actor name for which this handle was created
     #[must_use]
     pub fn name(&self) -> Option<ActorName> {
-        if let Some(inner) = self.inner.as_ref() {
-            return inner.weak_ctx().name();
-        }
-        None
+        self.inner.weak_ctx().name()
     }
 
     pub(crate) async fn wait_for_finish(&self) {
-        let inner = self
-            .inner
-            .as_ref() // ref to arc
-            .as_ref(); // ref to option
-
-        if let Some(inner) = inner {
-            inner.wait_for_finish().await;
-        } else {
-            // Actor is already finished
-        }
+        self.inner.wait_for_finish().await;
     }
 }

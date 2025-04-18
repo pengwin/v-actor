@@ -3,9 +3,11 @@ use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
 use crate::context::WeakActorContext;
 use crate::message::{FromMessage, Message, Responder};
+use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
 
-pub use super::errors::MailboxSenderError;
+use super::errors::ActorStoppedReasons;
+use super::errors::MailboxSenderError;
 
 /// Sender for the mailbox.
 pub struct MailboxTx<R, A>
@@ -39,16 +41,30 @@ where
         &self,
         envelope: A::Envelope<R>,
         weak_ctx: &WeakActorContext<R>,
-    ) -> Result<(), MailboxSenderError> {
+    ) -> Result<(), ErrWithData<A::Envelope<R>, MailboxSenderError>> {
         let Some(ctx) = weak_ctx.upgrade() else {
-            return Err(MailboxSenderError::ActorStopped);
+            return Err((
+                Some(envelope),
+                MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped),
+            )
+                .into());
         };
 
-        if ctx.graceful_ct().is_cancelled() {
-            return Err(MailboxSenderError::ActorStopped);
+        if ctx.is_graceful_stopped() {
+            return Err((
+                Some(envelope),
+                MailboxSenderError::ActorStopped(
+                    ActorStoppedReasons::GracefulCancellationRequested,
+                ),
+            )
+                .into());
         }
         if ctx.is_finished() {
-            return Err(MailboxSenderError::ActorStopped);
+            return Err((
+                Some(envelope),
+                MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished),
+            )
+                .into());
         }
         let cancel = async {
             ctx.runtime_context()
@@ -57,12 +73,14 @@ where
                 .or(ctx.ct().wait())
                 .or(ctx.graceful_ct().wait())
                 .await;
-            Result::<(), MailboxSenderError>::Err(MailboxSenderError::ActorStopped)
+            Result::<(), ErrWithData<_, _>>::Err(
+                (None, MailboxSenderError::SendingCancelled).into(),
+            )
         };
         let data = async {
             self.sender.send(envelope).await?;
             ctx.increment_sent_count();
-            Result::<(), MailboxSenderError>::Ok(())
+            Result::<(), ErrWithData<_, _>>::Ok(())
         };
         cancel.or(data).await
     }
@@ -82,12 +100,18 @@ where
         msg: M,
         responder: Option<Responder<R, M>>,
         weak_ctx: &WeakActorContext<R>,
-    ) -> Result<(), MailboxSenderError>
+    ) -> Result<(), ErrWithData<M, MailboxSenderError>>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
         let envelope = A::Envelope::from_message(msg, responder);
-        self.send_envelope(envelope, weak_ctx).await?;
+        self.send_envelope(envelope, weak_ctx).await.map_err(|e| {
+            let msg = e
+                .data
+                .map(|e| e.try_into_message().ok())
+                .and_then(|e| e.map(|(msg, _)| msg));
+            ErrWithData::new(e.error, msg)
+        })?;
         Ok(())
     }
 }

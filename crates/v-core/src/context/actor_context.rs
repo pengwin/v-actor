@@ -47,14 +47,6 @@ pub struct ActorContext<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> Clone for ActorContext<R> {
-    fn clone(&self) -> Self {
-        Self {
-            inner: self.inner.clone(),
-        }
-    }
-}
-
 impl<R: AsyncRuntime> ActorContext<R> {
     /// Creates a new actor context
     #[must_use]
@@ -249,18 +241,18 @@ impl<R: AsyncRuntime> Inner<R> {
     }
 
     pub fn increment_sent_count(&self) {
-        self.sent_messages.fetch_add(1, Ordering::SeqCst);
+        self.sent_messages.fetch_add(1, Ordering::Release);
     }
 
     pub fn sent_count(&self) -> usize {
-        self.sent_messages.load(Ordering::SeqCst)
+        self.sent_messages.load(Ordering::Acquire)
     }
 
     pub fn processed_count(&self) -> usize {
-        self.processed_messages.load(Ordering::SeqCst)
+        self.processed_messages.load(Ordering::Acquire)
     }
 
     pub fn increment_processed_count(&self) {
-        self.processed_messages.fetch_add(1, Ordering::SeqCst);
+        self.processed_messages.fetch_add(1, Ordering::Release);
     }
 }

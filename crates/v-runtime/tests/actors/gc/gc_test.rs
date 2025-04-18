@@ -220,11 +220,11 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let drop_count_1 = drop_counters
         .get(&1)
         .ok_or("Missing drop counter 1")?
-        .load(Ordering::SeqCst);
+        .load(Ordering::Relaxed);
     let drop_count_2 = drop_counters
         .get(&2)
         .ok_or("Missing drop counter 2")?
-        .load(Ordering::SeqCst);
+        .load(Ordering::Relaxed);
 
     let res_after_gc = addr.get_stats().await?;
 
@@ -240,7 +240,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let drop_count_2_after = drop_counters
         .get(&2)
         .ok_or("Missing drop counter 2")?
-        .load(Ordering::SeqCst);
+        .load(Ordering::Relaxed);
 
     // assert
     assert_eq!(drop_count_1, 1, "Drop count[1]");

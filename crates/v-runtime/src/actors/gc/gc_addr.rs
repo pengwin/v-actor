@@ -22,6 +22,7 @@ pub struct GcAddr<R: AsyncRuntime, A: VirtualActor> {
 
 impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     /// Creates a new address for the garbage collector actor
+    #[must_use]
     pub fn new(inner: LocalActorAddress<R, GcVirtualActor>) -> Self {
         Self {
             _a: PhantomData,

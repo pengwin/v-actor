@@ -5,7 +5,7 @@ pub use errors::*;
 /// Multiple-producer, single-consumer channel sender trait.
 pub trait MpscSender<T: Send>: Clone + Send + Sync {
     /// Sends a data to the channel.
-    fn send(&self, value: T) -> impl Future<Output = Result<(), MpscSenderError>> + Send;
+    fn send(&self, value: T) -> impl Future<Output = Result<(), (T, MpscSenderError)>> + Send;
 }
 
 /// Multiple-producer, single-consumer channel receiver trait.

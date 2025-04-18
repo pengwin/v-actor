@@ -4,7 +4,7 @@ use crate::{
     context::WeakActorContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
-    utils::Promise,
+    utils::{ErrWithData, Promise},
     virtual_actor::{MessageSendError, VirtualActor},
 };
 
@@ -38,23 +38,34 @@ where
         }
     }
 
-    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), MessageSendError>
+    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.mailbox_tx.send(msg, None, &self.weak_ctx).await?;
+        self.mailbox_tx
+            .send(msg, None, &self.weak_ctx)
+            .await
+            .map_err(ErrWithData::into_self)?;
         Ok(())
     }
 
-    pub async fn send<M: Message>(&self, msg: M) -> Result<M::Result, MessageSendError>
+    pub async fn send<M: Message>(
+        &self,
+        msg: M,
+    ) -> Result<M::Result, ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
         let (tx, rx) = Promise::new();
         self.mailbox_tx
             .send(msg, Some(tx.into()), &self.weak_ctx)
-            .await?;
-        let response = rx.wait().await??;
+            .await
+            .map_err(ErrWithData::into_self)?;
+        let response = rx
+            .wait()
+            .await
+            .map_err(ErrWithData::from_err)?
+            .map_err(ErrWithData::from_err)?;
         Ok(response)
     }
 
