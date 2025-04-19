@@ -4,10 +4,14 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
+use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::executor::SingleThreadedExecutorParams;
+use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
+use v_core::registry::VirtualActorRegistry;
+use v_core::utils::TasksLocalSet;
 use v_core::virtual_actor::ActorAddressError;
 use v_core::virtual_actor::MessageSendError;
 use v_core::virtual_actor::VirtualActorAddress;
@@ -61,6 +65,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     assert_eq!(addr.name(), <TestActor as Actor<TokioRuntime>>::name());
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -103,6 +108,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(res, 10);
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -146,6 +152,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(state, 3);
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -207,6 +214,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -261,6 +269,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
     assert_eq!(res, 11);
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -311,6 +320,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     assert_eq!(res, 1);
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -353,6 +363,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
     assert_eq!(res, 15);
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
 }
@@ -426,6 +437,26 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     assert_eq!(val, 3);
 
     // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
     Ok(())
+}
+
+async fn cleanup<R: AsyncRuntime>(
+    registry: &VirtualActorRegistry<R>,
+    executors: &ExecutorRegistry<R>,
+    ctx: &RuntimeContext<R>,
+) {
+    let timeout = Duration::from_secs(1);
+    let mut waiters = TasksLocalSet::new(timeout);
+    registry.graceful_shutdown(&mut waiters);
+    let res = waiters.wait().await;
+    assert!(
+        res.timed_out == 0,
+        "Timed out actors graceful shutdown {res:?}"
+    );
+    ctx.ct().cancel();
+
+    let res = executors.wait_shutdown(timeout).await;
+    assert!(res.timed_out == 0, "Timed out executors shutdown {res:?}");
 }

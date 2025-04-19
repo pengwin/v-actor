@@ -2,13 +2,17 @@ mod builder;
 mod error;
 mod types;
 
-use std::{collections::HashMap, sync::Arc};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use dashmap::DashMap;
 use types::{ArcCellTuple, BoxExecutorFactory, ExecutorTuple};
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
-use crate::{context::RuntimeContext, executor::WeakExecutorHandle};
+use crate::{
+    context::RuntimeContext,
+    executor::WeakExecutorHandle,
+    utils::{TasksLocalSet, TasksLocalSetWaitResult},
+};
 
 pub use builder::ExecutorRegistryBuilder;
 
@@ -57,6 +61,11 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         Ok(tuple.0.downgrade())
     }
 
+    /// Waits executors for shutdown
+    pub async fn wait_shutdown(&self, timeout: Duration) -> TasksLocalSetWaitResult {
+        self.inner.wait_shutdown(timeout).await
+    }
+
     async fn init(
         inner: Arc<Inner<R>>,
         name: ExecutorName,
@@ -86,5 +95,20 @@ impl<R: AsyncRuntime> Inner<R> {
             executor_factories,
             executors: DashMap::new(),
         }
+    }
+
+    pub async fn wait_shutdown(&self, timeout: Duration) -> TasksLocalSetWaitResult {
+        let mut waiters = TasksLocalSet::<R>::new(timeout);
+        for cell in &self.executors {
+            let cell_clone = cell.clone();
+            waiters.add_fut(async move {
+                let Some(handle) = cell_clone.get() else {
+                    return true;
+                };
+
+                handle.0.wait_for_finish(timeout).await
+            });
+        }
+        waiters.wait().await
     }
 }

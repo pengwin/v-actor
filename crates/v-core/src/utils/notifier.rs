@@ -74,7 +74,7 @@ mod tests {
     }
 
     #[test]
-    fn test_notifier_wait_mutiple_threads() -> Result<(), Box<dyn std::error::Error>> {
+    fn test_notifier_wait_multiple_threads() -> Result<(), Box<dyn std::error::Error>> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(11)
             .enable_time()

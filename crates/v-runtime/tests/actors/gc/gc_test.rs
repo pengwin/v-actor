@@ -31,6 +31,7 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     assert!(res.is_empty());
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())
@@ -55,11 +56,9 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
 
     // assert
     assert!(res.contains_key(&42));
-    //let data = res.get(&42).ok_or("Actor not found")?;
-    //assert_eq!(data.sent_counter, 1);
-    //assert_eq!(data.processed_counter, 1);
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())
@@ -109,6 +108,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(data_after.processed_counter, 3, "After: processed_counter");
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())
@@ -163,6 +163,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     assert_eq!(res_default.len(), 1, "DefaultActor count");
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())
@@ -253,6 +254,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     assert!(res_after_gc.is_empty(), "After: stats");
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())

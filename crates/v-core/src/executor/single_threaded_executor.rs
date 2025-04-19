@@ -152,7 +152,7 @@ struct SpawnerLoop<R: AsyncRuntime> {
 
 impl<R: AsyncRuntime> SpawnerLoop<R> {
     async fn run(self) -> Result<(), ExecutorError> {
-        let lt_executor = R::new_local_set_executor();
+        let lt_executor = R::LocalSetExecutor::default();
         // start local set executor on the executor's thread
         lt_executor
             .run(async move |spawner| {

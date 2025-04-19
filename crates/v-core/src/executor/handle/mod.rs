@@ -55,7 +55,6 @@ where
     {
         let runtime_ct = context.ct().clone();
 
-        let poll_interval = Duration::from_millis(5);
         let timeout = context.config().task_start_timeout;
 
         let (weak_ctx, bundle) = bundle_factory.create(id, context);
@@ -79,7 +78,7 @@ where
         };
 
         let wait_task = async {
-            let is_finished = actor_task.wait_for_finish(poll_interval, timeout).await;
+            let is_finished = actor_task.wait_for_finish_with_ctx(&weak_ctx).await;
 
             if !is_finished {
                 return Ok(None);
@@ -106,6 +105,11 @@ where
             .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
         Ok(ActorHandle::new(mailbox, actor_task, weak_ctx))
+    }
+
+    /// Waits for the executor to finish.
+    pub async fn wait_for_finish(&self, timeout: Duration) -> bool {
+        self.spawner_handle.wait_shutdown(timeout).await
     }
 
     /// Returns a [`WeakExecutorHandler`] for this [`ExecutorHandler`].

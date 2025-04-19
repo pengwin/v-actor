@@ -1,10 +1,12 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use dashmap::DashMap;
+
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
+    utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };
 
@@ -88,5 +90,31 @@ where
         let mut cell = Arc::<_>::into_inner(arc)?;
         let handle = cell.take()?;
         Some(handle)
+    }
+
+    pub fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet<R>) {
+        for cell in &self.actors {
+            let cell_clone = cell.clone();
+            let fut = async move {
+                if let Some(handle) = cell_clone.get() {
+                    handle.shutdown_gracefully().await;
+                }
+                true
+            };
+            waiters.add_fut(fut);
+        }
+    }
+
+    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+        for cell in &self.actors {
+            let cell_clone = cell.clone();
+            let fut = async move {
+                if let Some(handle) = cell_clone.get() {
+                    return handle.wait_shutdown(timeout).await;
+                }
+                true
+            };
+            waiters.add_fut(fut);
+        }
     }
 }

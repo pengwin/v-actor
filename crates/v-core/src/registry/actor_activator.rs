@@ -1,11 +1,17 @@
+use std::time::Duration;
+
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::WeakActorHandle, actor_runner::VirtualActorBundleFactory,
-    context::RuntimeContext, executor::ExecutorName, virtual_actor::VirtualActor,
+    context::RuntimeContext, executor::ExecutorName, utils::TasksLocalSet,
+    virtual_actor::VirtualActor,
 };
 
-use super::{ActorActivationError, OnActorActivation, actor_registry::ActorRegistry};
+use super::{
+    ActorActivationError, OnActorActivation, actor_registry::ActorRegistry,
+    any_actor_activator_trait::AnyActorActivator,
+};
 
 pub struct ActorActivator<R, A>
 where
@@ -62,5 +68,19 @@ where
 
     pub fn remove(&self, id: &A::Id) {
         self.registry.remove(id);
+    }
+}
+
+impl<R, A> AnyActorActivator<R> for ActorActivator<R, A>
+where
+    R: AsyncRuntime,
+    A: VirtualActor,
+{
+    fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet<R>) {
+        self.registry.shutdown_gracefully(waiters);
+    }
+
+    fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+        self.registry.wait_shutdown(waiters, timeout);
     }
 }

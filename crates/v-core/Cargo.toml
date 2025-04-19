@@ -23,7 +23,7 @@ parking_lot = { version = "0.12.3" }
 v-async-runtime = { path = "../v-async-runtime" }
 
 [dev-dependencies]
-tokio = { workspace = true, default-features = false, features = ["macros"]}
+tokio = { workspace = true, default-features = false, features = ["macros", "rt"]}
 pretty_assertions = { workspace = true }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }

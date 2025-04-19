@@ -2,7 +2,7 @@ use std::{marker::PhantomData, time::Duration};
 
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
-use crate::actor_runner::ActorRunnerError;
+use crate::{actor_runner::ActorRunnerError, context::WeakActorContext};
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 
@@ -50,6 +50,23 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
             }
             attempts -= 1;
         }
+    }
+
+    /// Wait for the actor task to finish. Polls status every `poll_interval`.
+    ///
+    /// # Returns
+    ///
+    /// * true - finished
+    /// * false - not finished
+    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakActorContext<R>) -> bool {
+        let Some(ctx) = ctx.upgrade() else {
+            return true;
+        };
+
+        let poll_interval = Duration::from_millis(5);
+        let timeout = ctx.runtime_context().config().actor_shutdown_timeout;
+
+        self.wait_for_finish(poll_interval, timeout).await
     }
 
     /// Wait for the actor task to finish.

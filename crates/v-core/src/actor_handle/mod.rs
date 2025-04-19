@@ -5,6 +5,7 @@ mod join_handle;
 mod weak;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::utils::ErrWithData;
 use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
@@ -117,5 +118,13 @@ where
 
     pub(crate) async fn wait_for_finish(&self) {
         self.inner.wait_for_finish().await;
+    }
+
+    pub(crate) async fn wait_shutdown(&self, timeout: Duration) -> bool {
+        self.inner.wait_shutdown(timeout).await
+    }
+
+    pub(crate) async fn shutdown_gracefully(&self) {
+        self.inner.shutdown_gracefully().await;
     }
 }

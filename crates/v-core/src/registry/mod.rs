@@ -5,6 +5,7 @@ mod errors;
 mod actor_activator;
 mod actor_registry;
 mod any_activator;
+mod any_actor_activator_trait;
 mod builder;
 mod on_activation;
 mod virtual_actor_registry;

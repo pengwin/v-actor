@@ -18,7 +18,7 @@ use super::{
 /// A builder for [`VirtualActorRegistry`].
 pub struct RegistryBuilder<R: AsyncRuntime> {
     _r: PhantomData<fn(R) -> R>,
-    actors: HashMap<ActorName, AnyActivator>,
+    actors: HashMap<ActorName, AnyActivator<R>>,
 }
 
 impl<R: AsyncRuntime> Default for RegistryBuilder<R> {

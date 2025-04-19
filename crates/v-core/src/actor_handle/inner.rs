@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -99,5 +101,20 @@ where
             return;
         };
         ctx.wait_for_finish().await;
+    }
+
+    pub(crate) async fn wait_shutdown(&self, timeout: Duration) -> bool {
+        let Some(task) = &self.task else {
+            return true;
+        };
+        let poll_interval = Duration::from_millis(1);
+        task.wait_for_finish(poll_interval, timeout).await
+    }
+
+    pub(crate) async fn shutdown_gracefully(&self) {
+        if let Some(ctx) = self.weak_ctx.upgrade() {
+            ctx.graceful_shutdown();
+            ctx.wait_for_finish().await;
+        }
     }
 }

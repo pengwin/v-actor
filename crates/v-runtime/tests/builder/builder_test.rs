@@ -18,6 +18,7 @@ async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>
     // assert
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())
@@ -40,6 +41,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     addr.send(()).await?;
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())
@@ -62,6 +64,7 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
     assert_eq!(res, 20);
 
     // cleanup
+    runtime.shutdown().await;
     drop(runtime);
 
     Ok(())

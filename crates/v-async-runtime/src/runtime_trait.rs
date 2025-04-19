@@ -30,8 +30,6 @@ pub trait AsyncRuntime: Send + Sync + 'static {
 
     /// Creates a new thread executor with the given name and stack size.
     fn new_thread_executor(name: &str, stack_size: Option<usize>) -> Self::ThreadExecutor;
-    /// Creates a new local set executor.
-    fn new_local_set_executor() -> Self::LocalSetExecutor;
 
     /// Schedules a task to be executed on the current thread.
     /// This is a non-blocking call.

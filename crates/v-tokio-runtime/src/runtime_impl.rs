@@ -30,10 +30,6 @@ impl AsyncRuntime for TokioRuntime {
         TokioThreadExecutor::new(name, stack_size)
     }
 
-    fn new_local_set_executor() -> Self::LocalSetExecutor {
-        TokioLocalSetExecutor
-    }
-
     async fn sleep(wait_timeout: Duration) {
         tokio::time::sleep(wait_timeout).await;
     }

@@ -1,4 +1,4 @@
-use std::{collections::HashMap, marker::PhantomData, sync::Arc};
+use std::{collections::HashMap, marker::PhantomData, sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
@@ -6,6 +6,7 @@ use crate::{
     actor_handle::WeakActorHandle,
     context::RuntimeContext,
     local_address::LocalActorAddress,
+    utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -36,7 +37,7 @@ where
 {
     /// Creates a new [`VirtualActorRegistry`].
     #[must_use]
-    pub fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
+    pub fn new(actors: HashMap<ActorName, AnyActivator<R>>) -> Self {
         Self {
             inner: Arc::new(Inner::new(actors)),
         }
@@ -92,6 +93,16 @@ where
     {
         self.inner.remove::<A>(id)
     }
+
+    /// Gracefully shuts down all actors in the registry.
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+        self.inner.graceful_shutdown(waiters);
+    }
+
+    /// Waits for all actors in the registry to shut down.
+    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+        self.inner.wait_shutdown(waiters, timeout);
+    }
 }
 
 struct Inner<R>
@@ -99,14 +110,14 @@ where
     R: AsyncRuntime,
 {
     _r: PhantomData<fn(R) -> R>,
-    actors: HashMap<ActorName, AnyActivator>,
+    actors: HashMap<ActorName, AnyActivator<R>>,
 }
 
 impl<R> Inner<R>
 where
     R: AsyncRuntime,
 {
-    fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
+    fn new(actors: HashMap<ActorName, AnyActivator<R>>) -> Self {
         Self {
             _r: PhantomData,
             actors,
@@ -143,6 +154,18 @@ where
         Ok(())
     }
 
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+        for activator in self.actors.values() {
+            activator.shutdown_gracefully(waiters);
+        }
+    }
+
+    fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+        for activator in self.actors.values() {
+            activator.wait_shutdown(waiters, timeout);
+        }
+    }
+
     fn activator<A>(&self) -> Result<&ActorActivator<R, A>, ActorActivationError>
     where
         A: VirtualActor,
@@ -153,7 +176,7 @@ where
             .get(&actor_name)
             .ok_or_else(|| ActorActivationError::ActorNotFound(actor_name.to_string()))?;
         let activator =
-            any.downcast::<R, A>()
+            any.downcast::<A>()
                 .ok_or_else(|| ActorActivationError::ActivatorCastError {
                     activator_type: any.actor_name.to_string(),
                     target_type: A::name().to_string(),

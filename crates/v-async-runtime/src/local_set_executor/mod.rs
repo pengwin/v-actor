@@ -7,7 +7,7 @@ pub use handler::LocalTaskHandle;
 pub use spawner::LocalSpawner;
 
 /// Abstraction for a local executor that can run futures on the current thread.
-pub trait LocalSetExecutor {
+pub trait LocalSetExecutor: Default {
     /// The type of the spawner used to spawn tasks on this executor.
     type Spawner: LocalSpawner;
 
@@ -24,4 +24,13 @@ pub trait LocalSetExecutor {
     where
         F: FnOnce(Self::Spawner) -> Fut,
         Fut: Future<Output = T>;
+
+    /// Spawns a local task on the executor.
+    fn spawn_local<T, F>(&self, f: F) -> <Self::Spawner as LocalSpawner>::TaskHandle<T>
+    where
+        F: Future<Output = T> + 'static,
+        T: Send + 'static;
+
+    /// Wait for all spawned tasks to finish.
+    fn wait_all(self) -> impl Future<Output = ()>;
 }
