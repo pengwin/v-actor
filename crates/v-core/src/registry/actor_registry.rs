@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
-use dashmap::DashMap;
+use scc::HashMap as SccHashMap;
 
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
@@ -23,7 +23,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    actors: DashMap<A::Id, ArcCellHandler<R, A>>,
+    actors: SccHashMap<A::Id, ArcCellHandler<R, A>>,
 }
 
 impl<R, A> ActorRegistry<R, A>
@@ -33,7 +33,7 @@ where
 {
     pub fn new() -> Self {
         Self {
-            actors: DashMap::new(),
+            actors: SccHashMap::new(),
         }
     }
 
@@ -77,7 +77,7 @@ where
     #[allow(clippy::significant_drop_tightening)]
     fn get(&self, id: &A::Id) -> Option<WeakActorHandle<R, A>> {
         let cell = self.actors.get(id)?;
-        let handle = cell.get()?;
+        let handle = cell.as_ref().get()?;
         if handle.is_finished() {
             return None;
         }
@@ -93,8 +93,11 @@ where
     }
 
     pub fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet<R>) {
-        for cell in &self.actors {
-            let cell_clone = cell.clone();
+        let Some(mut next_entry) = self.actors.first_entry() else {
+            return;
+        };
+        while let Some(entry) = next_entry.next() {
+            let cell_clone = entry.clone();
             let fut = async move {
                 if let Some(handle) = cell_clone.get() {
                     handle.shutdown_gracefully().await;
@@ -102,12 +105,16 @@ where
                 true
             };
             waiters.add_fut(fut);
+            next_entry = entry;
         }
     }
 
     pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
-        for cell in &self.actors {
-            let cell_clone = cell.clone();
+        let Some(mut next_entry) = self.actors.first_entry() else {
+            return;
+        };
+        while let Some(entry) = next_entry.next() {
+            let cell_clone = entry.clone();
             let fut = async move {
                 if let Some(handle) = cell_clone.get() {
                     return handle.wait_shutdown(timeout).await;
@@ -115,6 +122,7 @@ where
                 true
             };
             waiters.add_fut(fut);
+            next_entry = entry;
         }
     }
 }

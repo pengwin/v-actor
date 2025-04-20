@@ -16,7 +16,7 @@ readme = "../../README.md"
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 futures-lite = { workspace = true }
-dashmap = { workspace = true }
+scc = { workspace = true }
 
 parking_lot = { version = "0.12.3" }
 

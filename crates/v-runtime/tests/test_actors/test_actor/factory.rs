@@ -1,6 +1,6 @@
 use std::sync::{Arc, atomic::AtomicU8};
 
-use dashmap::DashMap;
+use scc::HashMap;
 use tokio::sync::Notify;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
@@ -12,15 +12,15 @@ use super::TestActor;
 
 #[derive(Clone)]
 pub struct TestActorFactory {
-    pub drop_counters: Arc<DashMap<u8, Arc<AtomicU8>>>,
-    pub drop_notifies: Arc<DashMap<u8, Arc<Notify>>>,
+    pub drop_counters: Arc<HashMap<u8, Arc<AtomicU8>>>,
+    pub drop_notifies: Arc<HashMap<u8, Arc<Notify>>>,
 }
 
 impl Default for TestActorFactory {
     fn default() -> Self {
         Self {
-            drop_counters: Arc::new(DashMap::new()),
-            drop_notifies: Arc::new(DashMap::new()),
+            drop_counters: Arc::new(HashMap::new()),
+            drop_notifies: Arc::new(HashMap::new()),
         }
     }
 }

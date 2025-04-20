@@ -4,7 +4,7 @@ mod types;
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use dashmap::DashMap;
+use scc::HashMap as SccHashMap;
 use types::{ArcCellTuple, BoxExecutorFactory, ExecutorTuple};
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
@@ -86,21 +86,25 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
 
 struct Inner<R: AsyncRuntime> {
     executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>,
-    executors: DashMap<ExecutorName, ArcCellTuple<R>>,
+    executors: SccHashMap<ExecutorName, ArcCellTuple<R>>,
 }
 
 impl<R: AsyncRuntime> Inner<R> {
     fn new(executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>) -> Self {
         Self {
             executor_factories,
-            executors: DashMap::new(),
+            executors: SccHashMap::new(),
         }
     }
 
     pub async fn wait_shutdown(&self, timeout: Duration) -> TasksLocalSetWaitResult {
         let mut waiters = TasksLocalSet::<R>::new(timeout);
-        for cell in &self.executors {
-            let cell_clone = cell.clone();
+        let Some(mut next_entry) = self.executors.first_entry() else {
+            return waiters.wait().await;
+        };
+
+        while let Some(entry) = next_entry.next() {
+            let cell_clone = entry.clone();
             waiters.add_fut(async move {
                 let Some(handle) = cell_clone.get() else {
                     return true;
@@ -108,6 +112,7 @@ impl<R: AsyncRuntime> Inner<R> {
 
                 handle.0.wait_for_finish(timeout).await
             });
+            next_entry = entry;
         }
         waiters.wait().await
     }

@@ -25,7 +25,7 @@ v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
 
 [dev-dependencies]
-dashmap = { workspace = true }
+scc = { workspace = true }
 pretty_assertions = { workspace = true }
 tokio = { workspace = true, default-features = false, features = ["macros", "rt-multi-thread"]}
 
