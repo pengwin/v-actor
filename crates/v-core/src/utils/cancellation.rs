@@ -6,14 +6,6 @@ pub struct CancellationToken<R: AsyncRuntime> {
     token: R::CancellationToken,
 }
 
-impl<R: AsyncRuntime> Clone for CancellationToken<R> {
-    fn clone(&self) -> Self {
-        Self {
-            token: self.token.clone(),
-        }
-    }
-}
-
 impl<R: AsyncRuntime> Default for CancellationToken<R> {
     fn default() -> Self {
         Self {
@@ -36,5 +28,21 @@ impl<R: AsyncRuntime> CancellationToken<R> {
     /// Returns a cancellation token that will be cancelled when this token is cancelled.
     pub async fn wait(&self) {
         self.token.wait().await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use v_tokio_runtime::TokioRuntime;
+
+    #[test]
+    fn should_be_canceled_after_cancel() {
+        let token = CancellationToken::<TokioRuntime>::default();
+
+        assert!(!token.is_cancelled());
+
+        token.cancel();
+        assert!(token.is_cancelled());
     }
 }

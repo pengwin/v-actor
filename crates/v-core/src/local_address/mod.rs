@@ -161,7 +161,13 @@ where
             MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)),
         ) = (err.data, &err.error)
         {
-            return self.retry_send(handle, reason, msg).await;
+            // if the actor is gracefully stopped, we need to wait for it to finish
+            if reason == &ActorStoppedReasons::GracefulCancellationRequested
+                && !handle.is_finished()
+            {
+                handle.wait_for_finish().await;
+            }
+            return self.retry_send(msg).await;
         }
 
         Err(ActorAddressError::from_send_err::<A, M>(
@@ -175,35 +181,42 @@ where
             return Ok(handle);
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = self
-            .registry
-            .get::<A>(self.id.clone(), &self.runtime_ctx)
-            .await
-            .map_err(|err| ActorAddressError::from_activation_err::<A, M>(&self.id, err))?;
-        let handle = new_weak
-            .upgrade()
-            .ok_or_else(|| ActorAddressError::handle_dropped::<A, M>(&self.id))?;
+        let new_weak = self.weak_from_reg::<M>().await?;
+        let (new_weak, handle) = self.upgrade_weak_with_retry::<M>(new_weak).await?;
 
         self.weak_handle.swap(new_weak);
 
         Ok(handle)
     }
 
-    async fn retry_send<M>(
+    async fn weak_from_reg<M: Message>(&self) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
+        self.registry
+            .get::<A>(self.id.clone(), &self.runtime_ctx)
+            .await
+            .map_err(|err| ActorAddressError::from_activation_err::<A, M>(&self.id, err))
+    }
+
+    async fn upgrade_weak_with_retry<M: Message>(
         &self,
-        handle: ActorHandle<R, A>,
-        reason: &ActorStoppedReasons,
-        msg: M,
-    ) -> Result<M::Result, ActorAddressError>
+        weak_handle: WeakActorHandle<R, A>,
+    ) -> Result<(WeakActorHandle<R, A>, ActorHandle<R, A>), ActorAddressError> {
+        if let Some(handle) = weak_handle.upgrade() {
+            return Ok((weak_handle, handle));
+        }
+        // actor handle is dropped, need to re-create it
+        let new_weak = self.weak_from_reg::<M>().await?;
+        let Some(handle) = new_weak.upgrade() else {
+            return Err(ActorAddressError::handle_dropped::<A, M>(&self.id));
+        };
+
+        Ok((new_weak, handle))
+    }
+
+    async fn retry_send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        // if the actor is gracefully stopped, we need to wait for it to finish
-        if reason == &ActorStoppedReasons::GracefulCancellationRequested && !handle.is_finished() {
-            handle.wait_for_finish().await;
-        }
-
         // get new handle
         let handle = self.handle::<M>().await?;
         handle

@@ -53,7 +53,7 @@ where
         A: VirtualActor,
         P: VirtualActorBundleFactory<R, A>,
     {
-        let runtime_ct = context.ct().clone();
+        let runtime_ct = context.ct();
 
         let timeout = context.config().task_start_timeout;
 

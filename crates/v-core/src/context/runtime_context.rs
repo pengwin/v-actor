@@ -10,10 +10,11 @@ use crate::{
     },
     local_address::LocalActorAddress,
     registry::{ActorActivationError, VirtualActorRegistry},
+    utils::CancellationToken,
     virtual_actor::VirtualActor,
 };
 
-use super::{ActorContext, cancellation::CancellationToken, config::RuntimeConfig};
+use super::{ActorContext, config::RuntimeConfig};
 
 /// Runtime context
 pub struct RuntimeContext<R: AsyncRuntime> {
@@ -101,4 +102,10 @@ struct Inner<R: AsyncRuntime> {
     actor_registry: VirtualActorRegistry<R>,
     /// Executor registry
     executor_registry: ExecutorRegistry<R>,
+}
+
+impl<R: AsyncRuntime> Drop for Inner<R> {
+    fn drop(&mut self) {
+        self.ct.cancel();
+    }
 }

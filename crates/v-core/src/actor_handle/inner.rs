@@ -118,3 +118,16 @@ where
         }
     }
 }
+
+impl<R, A> Drop for Inner<R, A>
+where
+    R: AsyncRuntime,
+    A: VirtualActor,
+{
+    fn drop(&mut self) {
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            return;
+        };
+        ctx.stop();
+    }
+}

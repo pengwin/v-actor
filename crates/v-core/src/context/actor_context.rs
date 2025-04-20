@@ -9,11 +9,11 @@ use crate::{
     actor::ActorParameters,
     local_address::LocalActorAddress,
     registry::ActorActivationError,
-    utils::Notifier,
+    utils::{CancellationToken, Notifier},
     virtual_actor::{ActorName, VirtualActor},
 };
 
-use super::{RuntimeContext, cancellation::CancellationToken};
+use super::RuntimeContext;
 
 /// Weak actor context
 pub struct WeakActorContext<R: AsyncRuntime> {
@@ -254,5 +254,11 @@ impl<R: AsyncRuntime> Inner<R> {
 
     pub fn increment_processed_count(&self) {
         self.processed_messages.fetch_add(1, Ordering::Release);
+    }
+}
+
+impl<R: AsyncRuntime> Drop for Inner<R> {
+    fn drop(&mut self) {
+        self.stop();
     }
 }

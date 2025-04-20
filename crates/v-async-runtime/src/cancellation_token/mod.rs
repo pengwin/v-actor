@@ -1,5 +1,5 @@
 /// A cancellation token is a handle that can be used to cancel an operation.
-pub trait CancellationToken: Send + Sync + Clone {
+pub trait CancellationToken: Send + Sync {
     /// Cancels the token.
     fn cancel(&self);
 
