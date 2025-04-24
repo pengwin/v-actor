@@ -1,6 +1,6 @@
 use std::{sync::atomic::Ordering, time::Duration};
 
-use pretty_assertions::assert_eq;
+use googletest::prelude::{assert_that, contains_each, eq};
 
 use v_core::{
     actor::{ActorParameters, ActorRunnerParameters},
@@ -53,9 +53,10 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
     let res = addr.get_stats().await?;
+    let keys = res.keys().copied().collect::<Vec<_>>();
 
     // assert
-    assert!(res.contains_key(&42));
+    assert_that!(keys, contains_each![&42]);
 
     // cleanup
     runtime.shutdown().await;
@@ -194,8 +195,6 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build();
 
-    let addr = runtime.gc_addr::<TestVirtualActor>()?;
-
     let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;
     let test_addr_2 = runtime.addr::<TestVirtualActor>(2)?;
 
@@ -227,8 +226,6 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Missing drop counter 2")?
         .load(Ordering::Relaxed);
 
-    let res_after_gc = addr.get_stats().await?;
-
     let val_1_after = test_addr_1.send(IncrementMessage).await?; // actor 1 should be recreated
     test_addr_2.send(IncrementMessage).await?;
     let val_2_after = test_addr_2.send(IncrementMessage).await?; // actor 2 should be recreated
@@ -244,14 +241,13 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .load(Ordering::Relaxed);
 
     // assert
-    assert_eq!(drop_count_1, 1, "Drop count[1]");
-    assert_eq!(drop_count_2, 1, "Drop count[2]");
-    assert_eq!(drop_count_2_after, 2, "After: Drop count[2]");
-    assert_eq!(state_1_before, 3, "Before[1]: state");
-    assert_eq!(state_2_before, 3, "Before[2]: state");
-    assert_eq!(val_1_after, 1, "After[1]: state");
-    assert_eq!(val_2_after, 2, "After[2]: state");
-    assert!(res_after_gc.is_empty(), "After: stats");
+    assert_that!(drop_count_1, eq(1));
+    assert_that!(drop_count_2, eq(1));
+    assert_that!(drop_count_2_after, eq(2));
+    assert_that!(state_1_before, eq(3));
+    assert_that!(state_2_before, eq(3));
+    assert_that!(val_1_after, eq(1));
+    assert_that!(val_2_after, eq(2));
 
     // cleanup
     runtime.shutdown().await;

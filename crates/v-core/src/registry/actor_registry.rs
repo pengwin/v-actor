@@ -85,8 +85,13 @@ where
         Some(handle.downgrade())
     }
 
-    pub fn remove(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
-        let (_, arc) = self.actors.remove(id)?;
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
+        let (_, arc) = self.actors.remove_if(id, |a| {
+            let Some(handle) = a.get() else {
+                return true;
+            };
+            handle.is_finished()
+        })?;
         let mut cell = Arc::<_>::into_inner(arc)?;
         let handle = cell.take()?;
         Some(handle)

@@ -26,7 +26,7 @@ v-core = { path = "../v-core" }
 
 [dev-dependencies]
 scc = { workspace = true }
-pretty_assertions = { workspace = true }
+googletest = { workspace = true }
 tokio = { workspace = true, default-features = false, features = ["macros", "rt-multi-thread"]}
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }

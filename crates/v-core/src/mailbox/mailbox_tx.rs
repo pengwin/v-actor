@@ -67,12 +67,7 @@ where
                 .into());
         }
         let cancel = async {
-            ctx.runtime_context()
-                .ct()
-                .wait()
-                .or(ctx.ct().wait())
-                .or(ctx.graceful_ct().wait())
-                .await;
+            ctx.cancellation().or(ctx.graceful_cancellation()).await;
             Result::<(), ErrWithData<_, _>>::Err(
                 (None, MailboxSenderError::SendingCancelled).into(),
             )

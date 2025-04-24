@@ -3,8 +3,11 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_handle::WeakActorHandle, actor_runner::VirtualActorBundleFactory,
-    context::RuntimeContext, executor::ExecutorName, utils::TasksLocalSet,
+    actor_handle::{ActorHandle, WeakActorHandle},
+    actor_runner::VirtualActorBundleFactory,
+    context::RuntimeContext,
+    executor::ExecutorName,
+    utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };
 
@@ -66,8 +69,8 @@ where
             .await
     }
 
-    pub fn remove(&self, id: &A::Id) {
-        self.registry.remove(id);
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
+        self.registry.remove_if_stopped(id)
     }
 }
 

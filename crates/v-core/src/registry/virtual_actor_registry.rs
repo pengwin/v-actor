@@ -87,11 +87,11 @@ where
     /// # Errors
     ///
     /// Returns an error if the actor was not found
-    pub fn remove<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
+    pub fn remove_if_stopped<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.inner.remove::<A>(id)
+        self.inner.remove_if_stopped::<A>(id)
     }
 
     /// Gracefully shuts down all actors in the registry.
@@ -144,12 +144,12 @@ where
         self.actors.contains_key(&actor_name)
     }
 
-    pub fn remove<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
+    pub fn remove_if_stopped<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
     where
         A: VirtualActor,
     {
         let activator = self.activator::<A>()?;
-        activator.remove(id);
+        activator.remove_if_stopped(id);
 
         Ok(())
     }

@@ -1,2 +1,5 @@
-#[path = "gc/gc_test.rs"]
-mod gc;
+#[path = "gc/gc_actor_test.rs"]
+mod gc_actor_test;
+
+#[path = "gc/garbage_collector_test.rs"]
+mod garbage_collector_test;

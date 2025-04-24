@@ -11,11 +11,16 @@ mod messages;
 mod virtual_actor;
 
 // Exports
+pub use actor::GcActor;
 pub use actor_stats::ActorStatsView;
+pub use garbage_collector::GarbageCollector;
 pub use gc_addr::GcAddr;
 pub use gc_addr_provider::GcAddrProvider;
+pub use messages::{
+    AddActorMessage, AddAnyActorMessage, GcActorsMessage, GetAnyStatsMessage, GetStatsMessage,
+};
+pub use virtual_actor::GcVirtualActor;
 
-use actor::GcActor;
 use factory::GcActorFactory;
 
 use v_async_runtime::AsyncRuntime;

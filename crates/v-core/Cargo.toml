@@ -24,7 +24,7 @@ v-async-runtime = { path = "../v-async-runtime" }
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = ["macros", "rt"]}
-pretty_assertions = { workspace = true }
+googletest = { workspace = true }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 

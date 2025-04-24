@@ -3,6 +3,7 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 
+use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -55,36 +56,47 @@ impl<R: AsyncRuntime> ActorContext<R> {
         parameters: ActorParameters,
         runtime_context: &RuntimeContext<R>,
     ) -> Self {
+        let inner = Inner {
+            actor_name,
+            parameters,
+            runtime_context: runtime_context.clone(),
+            ct: CancellationToken::<R>::default(),
+            graceful_ct: CancellationToken::<R>::default(),
+            finish_notification: Notifier::default(),
+            sent_messages: AtomicUsize::new(0),
+            processed_messages: AtomicUsize::new(0),
+        };
         Self {
-            inner: Arc::new(Inner::new(actor_name, parameters, runtime_context)),
+            inner: Arc::new(inner),
         }
+    }
+
+    /// Return future to wait for context cancellation
+    pub async fn cancellation(&self) {
+        self.inner
+            .runtime_context
+            .ct()
+            .wait()
+            .or(self.inner.ct.wait())
+            .await;
+    }
+
+    /// Return future to wait for graceful cancellation
+    pub async fn graceful_cancellation(&self) {
+        self.inner.graceful_ct.wait().await;
     }
 
     /// Returns the runtime context
     #[allow(clippy::missing_const_for_fn)]
     #[must_use]
-    pub fn runtime_context(&self) -> &RuntimeContext<R> {
-        self.inner.runtime_context()
-    }
-
-    /// Returns the cancellation token
-    #[allow(clippy::missing_const_for_fn)]
-    #[must_use]
-    pub(crate) fn ct(&self) -> &CancellationToken<R> {
-        self.inner.ct()
-    }
-
-    /// Returns the graceful cancellation token
-    #[allow(clippy::missing_const_for_fn)]
-    #[must_use]
-    pub(crate) fn graceful_ct(&self) -> &CancellationToken<R> {
-        self.inner.graceful_ct()
+    pub(crate) fn runtime_context(&self) -> &RuntimeContext<R> {
+        &self.inner.runtime_context
     }
 
     /// Check if actor is finished
     #[must_use]
     pub fn is_finished(&self) -> bool {
-        self.inner.is_finished()
+        self.inner.finish_notification.is_notified()
     }
 
     /// Actor parameters
@@ -97,17 +109,17 @@ impl<R: AsyncRuntime> ActorContext<R> {
     /// Check if actor is stopped
     #[must_use]
     pub(crate) fn is_graceful_stopped(&self) -> bool {
-        self.inner.is_graceful_stopped()
+        self.inner.graceful_ct.is_cancelled()
     }
 
     /// Gracefully shutdowns the actor
     pub fn graceful_shutdown(&self) {
-        self.inner.graceful_shutdown();
+        self.inner.graceful_ct.cancel();
     }
 
     /// Stops the actor, without waiting for pending messages
     pub fn stop(&self) {
-        self.inner.stop();
+        self.inner.ct.cancel();
     }
 
     /// Returns an actor address for the given actor id.
@@ -133,32 +145,34 @@ impl<R: AsyncRuntime> ActorContext<R> {
     /// Returns the number of sent messages
     #[must_use]
     pub fn sent_count(&self) -> usize {
-        self.inner.sent_count()
+        self.inner.sent_messages.load(Ordering::Acquire)
     }
 
     /// Returns the number of processed messages
     #[must_use]
     pub fn processed_count(&self) -> usize {
-        self.inner.processed_count()
+        self.inner.processed_messages.load(Ordering::Acquire)
     }
 
     /// Increments the sent message count
     pub(crate) fn increment_sent_count(&self) {
-        self.inner.increment_sent_count();
+        self.inner.sent_messages.fetch_add(1, Ordering::Release);
     }
 
     /// Increments the processed message count
     pub(crate) fn increment_processed_count(&self) {
-        self.inner.increment_processed_count();
+        self.inner
+            .processed_messages
+            .fetch_add(1, Ordering::Release);
     }
 
     /// Waits for the actor to finish
     pub async fn wait_for_finish(&self) {
-        self.inner.wait_for_finish().await;
+        self.inner.finish_notification.wait().await;
     }
 
     pub(crate) fn notify_finish(&self) {
-        self.inner.notify_finish();
+        self.inner.finish_notification.notify();
     }
 }
 
@@ -173,92 +187,8 @@ struct Inner<R: AsyncRuntime> {
     processed_messages: AtomicUsize,
 }
 
-impl<R: AsyncRuntime> Inner<R> {
-    /// Creates a new actor context
-    #[must_use]
-    pub fn new(
-        actor_name: ActorName,
-        parameters: ActorParameters,
-        runtime_context: &RuntimeContext<R>,
-    ) -> Self {
-        Self {
-            actor_name,
-            parameters,
-            runtime_context: runtime_context.clone(),
-            ct: CancellationToken::<R>::default(),
-            graceful_ct: CancellationToken::<R>::default(),
-            finish_notification: Notifier::default(),
-            sent_messages: AtomicUsize::new(0),
-            processed_messages: AtomicUsize::new(0),
-        }
-    }
-
-    /// Returns the runtime context
-    #[allow(clippy::missing_const_for_fn)]
-    #[must_use]
-    pub fn runtime_context(&self) -> &RuntimeContext<R> {
-        &self.runtime_context
-    }
-
-    /// Returns the cancellation token
-    #[allow(clippy::missing_const_for_fn)]
-    #[must_use]
-    pub fn ct(&self) -> &CancellationToken<R> {
-        &self.ct
-    }
-
-    #[allow(clippy::missing_const_for_fn)]
-    #[must_use]
-    pub fn graceful_ct(&self) -> &CancellationToken<R> {
-        &self.graceful_ct
-    }
-
-    /// Check if actor is finished
-    pub fn is_finished(&self) -> bool {
-        self.finish_notification.is_notified()
-    }
-
-    /// Check if actor is graceful stopped
-    pub fn is_graceful_stopped(&self) -> bool {
-        self.graceful_ct.is_cancelled()
-    }
-
-    /// Gracefully shutdowns the actor
-    pub fn graceful_shutdown(&self) {
-        self.graceful_ct().cancel();
-    }
-
-    pub fn stop(&self) {
-        self.ct.cancel();
-    }
-
-    pub async fn wait_for_finish(&self) {
-        self.finish_notification.wait().await;
-    }
-
-    pub fn notify_finish(&self) {
-        self.finish_notification.notify();
-    }
-
-    pub fn increment_sent_count(&self) {
-        self.sent_messages.fetch_add(1, Ordering::Release);
-    }
-
-    pub fn sent_count(&self) -> usize {
-        self.sent_messages.load(Ordering::Acquire)
-    }
-
-    pub fn processed_count(&self) -> usize {
-        self.processed_messages.load(Ordering::Acquire)
-    }
-
-    pub fn increment_processed_count(&self) {
-        self.processed_messages.fetch_add(1, Ordering::Release);
-    }
-}
-
 impl<R: AsyncRuntime> Drop for Inner<R> {
     fn drop(&mut self) {
-        self.stop();
+        self.graceful_ct.cancel();
     }
 }

@@ -13,7 +13,13 @@ type MessageTuple<R, A> = (
     Option<Responder<R, GetStatsMessage<R, A>>>,
 );
 
+/// Trait for message that gets stats of the actor.
 pub trait GetAnyStatsMessage<R: AsyncRuntime>: Any + Send {
+    /// Returns empty stats to responder.
+    ///
+    /// # Errors
+    ///
+    /// Returns message processing error
     fn send_empty_response(&mut self) -> Result<(), MessageProcessingError>;
 }
 
@@ -42,14 +48,14 @@ impl<R: AsyncRuntime, A: VirtualActor> Message for GetStatsMessage<R, A> {
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> GetStatsMessage<R, A> {
-    pub(crate) fn box_any(
-        self,
-        responder: Option<Responder<R, Self>>,
-    ) -> Box<dyn GetAnyStatsMessage<R>> {
+    /// Creates a new message to get stats of the actor.
+    pub fn box_any(self, responder: Option<Responder<R, Self>>) -> Box<dyn GetAnyStatsMessage<R>> {
         Box::new((self, responder))
     }
 
-    pub(crate) fn unbox_any(boxed: Box<dyn GetAnyStatsMessage<R>>) -> Option<MessageTuple<R, A>> {
+    /// Attempts to unbox message from boxed one.
+    #[must_use]
+    pub fn unbox_any(boxed: Box<dyn GetAnyStatsMessage<R>>) -> Option<MessageTuple<R, A>> {
         let box_any: Box<dyn Any + Send> = boxed;
         let unboxed = box_any.downcast::<MessageTuple<R, A>>().ok()?;
         Some(*unboxed)

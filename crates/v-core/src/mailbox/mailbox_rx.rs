@@ -48,11 +48,11 @@ where
 
     async fn recv_inner(&mut self, ctx: &ActorContext<R>) -> ReceiveResult<A::Envelope<R>> {
         let cancel = async {
-            ctx.runtime_context().ct().wait().or(ctx.ct().wait()).await;
+            ctx.cancellation().await;
             ReceiveResult::Cancelled
         };
         let graceful_cancel = async {
-            ctx.graceful_ct().wait().await;
+            ctx.graceful_cancellation().await;
             ReceiveResult::GracefulCancelled
         };
         let data = async {

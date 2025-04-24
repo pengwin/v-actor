@@ -47,4 +47,4 @@ tokio = { version = "1.44", default-features = false, features = ["rt", "time", 
 # dev-dependencies
 criterion = "0.5"
 mockall = "0.13"
-pretty_assertions = "1.4.1"
+googletest = "0.14.0"

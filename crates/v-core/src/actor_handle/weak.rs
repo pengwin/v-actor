@@ -8,8 +8,7 @@ use crate::virtual_actor::{ActorName, VirtualActor};
 use super::{ActorHandle, inner::Inner};
 
 type WeakInner<R, A> = Weak<Inner<R, A>>;
-type OptionWeak<R, A> = Option<WeakInner<R, A>>;
-type LockOption<R, A> = RwLock<OptionWeak<R, A>>;
+type LockOption<R, A> = RwLock<WeakInner<R, A>>;
 
 /// Weak reference to an actor handle.
 pub struct WeakActorHandle<R, A>
@@ -26,7 +25,7 @@ where
     A: VirtualActor,
 {
     fn default() -> Self {
-        let weak_none: OptionWeak<R, A> = None;
+        let weak_none: WeakInner<R, A> = Weak::new();
         let lock_none: LockOption<R, A> = RwLock::new(weak_none);
         let inner = Arc::new(lock_none);
         Self { inner }
@@ -39,8 +38,7 @@ where
     A: VirtualActor,
 {
     /// Creates a new weak actor handle.
-    pub(super) fn new(inner: Weak<Inner<R, A>>) -> Self {
-        let weak: OptionWeak<R, A> = Some(inner);
+    pub(super) fn new(weak: WeakInner<R, A>) -> Self {
         let lock: LockOption<R, A> = RwLock::new(weak);
         let inner = Arc::new(lock);
         Self { inner }
@@ -51,7 +49,7 @@ where
     pub fn upgrade(&self) -> Option<ActorHandle<R, A>> {
         let inner = {
             let guard = self.inner.read();
-            guard.as_ref()?.upgrade()
+            guard.upgrade()
         }?;
         if inner.is_finished() {
             return None;

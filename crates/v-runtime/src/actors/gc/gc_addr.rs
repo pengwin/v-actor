@@ -46,6 +46,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
                 id: id.clone(),
                 weak_ctx: weak_ctx.clone(),
                 actor_registry: actor_registry.clone(),
+                start_gc: true,
             })
             .await
     }
@@ -67,6 +68,8 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     ///
     /// Returns an error if the actor was not activated
     pub async fn gc_actors(&self) -> Result<(), ActorAddressError> {
-        self.inner.dispatch_local(GcActorsMessage).await
+        self.inner
+            .dispatch_local(GcActorsMessage { start_gc: true })
+            .await
     }
 }

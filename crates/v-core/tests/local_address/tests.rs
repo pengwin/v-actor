@@ -313,7 +313,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     // act
     // stop the actor to reset state
     addr.send(StopMessage).await?;
-    registry.remove::<TestVirtualActor>(&42)?;
+    registry.remove_if_stopped::<TestVirtualActor>(&42)?;
     let res = addr.send(IncrementMessage).await?;
 
     // asserts

@@ -3,7 +3,7 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
-use pretty_assertions::assert_eq;
+use googletest::prelude::{assert_that, eq};
 
 use v_core::actor::ActorParameters;
 use v_core::executor::registry::ExecutorRegistryBuilder;
@@ -123,9 +123,9 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     match res {
         Err(e) => match e.error {
             MailboxSenderError::ActorStopped(reason) => {
-                assert_eq!(
+                assert_that!(
                     reason,
-                    v_core::mailbox::ActorStoppedReasons::ActorContextDropped
+                    eq(&v_core::mailbox::ActorStoppedReasons::ActorContextDropped)
                 );
             }
             _ => panic!("Expected `ActorContextDropped` error. Got: {:?}", e.error),
@@ -167,9 +167,9 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     match res {
         Err(e) => match e.error {
             MailboxSenderError::ActorStopped(reason) => {
-                assert_eq!(
+                assert_that!(
                     reason,
-                    v_core::mailbox::ActorStoppedReasons::GracefulCancellationRequested
+                    eq(&v_core::mailbox::ActorStoppedReasons::GracefulCancellationRequested)
                 );
             }
             _ => panic!("Expected `ActorStopped` error. Got: {:?}", e.error),

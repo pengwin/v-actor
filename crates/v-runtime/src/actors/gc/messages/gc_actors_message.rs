@@ -1,7 +1,10 @@
 use v_core::message::Message;
 
 /// Message to garbage collect actors.
-pub struct GcActorsMessage;
+pub struct GcActorsMessage {
+    /// Start next garbage collection.
+    pub start_gc: bool,
+}
 
 impl Message for GcActorsMessage {
     type Result = ();

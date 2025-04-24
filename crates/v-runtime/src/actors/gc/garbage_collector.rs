@@ -4,7 +4,6 @@ use std::{
 };
 
 use chrono::Utc;
-use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::ActorContext,
@@ -23,6 +22,7 @@ use super::{
 
 type BoxedFuture<'a> = v_core::utils::BoxedFuture<'a, Result<(), MessageProcessingError>>;
 
+/// Trait for garbage collector for actors
 pub trait GarbageCollector<R: AsyncRuntime>: Send {
     /// Add actor to garbage collector.
     fn add_actor<'async_trait>(
@@ -45,6 +45,9 @@ pub trait GarbageCollector<R: AsyncRuntime>: Send {
         Self: 'async_trait;
 
     /// Collect stats of actors.
+    ///
+    /// # Errors
+    /// Returns message processing error
     fn collect_stats(
         &self,
         boxed_msg: Box<dyn GetAnyStatsMessage<R>>,
@@ -80,6 +83,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
 
             if gc_actor_id != A::name() {
                 let mgs = format!("Invalid actor id: {gc_actor_id}, expected: {}", A::name());
+                eprintln!("{mgs}");
                 return Err(MessageProcessingError::InvalidMessage(mgs));
             }
 
@@ -103,7 +107,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
         Self: 'async_trait,
     {
         Box::pin(async move {
-            self.gc_actors(msg, ctx).await;
+            self.gc_actors(&msg, ctx);
 
             if let Some(responder) = responder {
                 responder.respond(Ok(()))?;
@@ -129,6 +133,8 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
+    /// Creates a new garbage collector for actor.
+    #[must_use]
     pub fn new(actor_registry: &VirtualActorRegistry<R>) -> Self {
         Self {
             collection_started: false,
@@ -141,6 +147,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
 
     async fn add_actor_inner(&mut self, msg: AddActorMessage<R, A>, self_ctx: &ActorContext<R>) {
         let Some(ctx) = msg.weak_ctx.upgrade() else {
+            // actor stopped
             return;
         };
 
@@ -171,12 +178,16 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         self.gc_period = Some(gc_period);
         self.idle_timeout = Some(idle_timeout);
 
+        // if garbage collection is not started, start it
         if self.collection_started {
             return;
         }
 
-        self.collection_started = true;
+        if !msg.start_gc {
+            return;
+        }
 
+        // get self address
         let self_addr = self_ctx.gc_addr::<A>();
         let self_addr = match self_addr {
             Ok(addr) => addr,
@@ -186,41 +197,49 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             }
         };
 
+        // start collection
         if let Err(e) = self_addr.gc_actors().await {
             eprintln!("Failed to dispatch GcActorsMessage: {e:?}");
         }
+
+        self.collection_started = true;
     }
 
-    async fn gc_actors(&mut self, _: GcActorsMessage, self_ctx: &ActorContext<R>) {
+    fn gc_actors(&mut self, msg: &GcActorsMessage, self_ctx: &ActorContext<R>) {
         let Some(gc_period) = self.gc_period else {
             // No gc period, skip
             return;
         };
 
+        // all actors collected, stop collection
         if self.actors.is_empty() {
             self.collection_started = false;
             return;
         }
-        let self_addr = self_ctx.gc_addr::<A>();
-        let self_addr = match self_addr {
-            Ok(addr) => addr,
-            Err(err) => {
-                eprintln!("Failed to get GcActor address: {err:?}");
-                return;
-            }
-        };
 
-        R::schedule_local_task(move || async move {
-            R::sleep(gc_period).await;
-            if let Err(e) = self_addr.gc_actors().await {
-                eprintln!("Failed to dispatch GcActorsMessage: {e:?}");
-            }
-        });
+        if msg.start_gc {
+            let self_addr = self_ctx.gc_addr::<A>();
+            let self_addr = match self_addr {
+                Ok(addr) => addr,
+                Err(err) => {
+                    eprintln!("Failed to get GcActor address: {err:?}");
+                    return;
+                }
+            };
+
+            // schedule next collection
+            R::schedule_local_task(move || async move {
+                R::sleep(gc_period).await;
+                if let Err(e) = self_addr.gc_actors().await {
+                    eprintln!("Failed to dispatch GcActorsMessage: {e:?}");
+                }
+            });
+        }
 
         let ids = self.actors.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let Some(state) = self.actors.get_mut(&id) else {
-                if let Err(err) = self.actor_registry.remove::<A>(&id) {
+                if let Err(err) = self.actor_registry.remove_if_stopped::<A>(&id) {
                     eprintln!("Failed to remove actor {id:?}: {err}");
                 }
                 continue;
@@ -229,7 +248,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             let Some(ctx) = state.weak_ctx.upgrade() else {
                 // Actor is dead, remove it from the list
                 self.actors.remove(&id);
-                if let Err(err) = self.actor_registry.remove::<A>(&id) {
+                if let Err(err) = self.actor_registry.remove_if_stopped::<A>(&id) {
                     eprintln!("Failed to remove actor {id:?}: {err}");
                 }
                 continue;
@@ -238,7 +257,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             if ctx.is_finished() {
                 // Actor is finished, remove it from the list
                 self.actors.remove(&id);
-                if let Err(err) = self.actor_registry.remove::<A>(&id) {
+                if let Err(err) = self.actor_registry.remove_if_stopped::<A>(&id) {
                     eprintln!("Failed to remove actor {id:?}: {err}");
                 }
                 continue;
@@ -271,48 +290,6 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             }
 
             ctx.graceful_shutdown();
-
-            let graceful_shutdown_timeout = ctx.parameters().graceful_shutdown_timeout;
-
-            let timeout = async {
-                R::sleep(graceful_shutdown_timeout).await;
-                Option::<()>::None
-            };
-
-            let wait = async {
-                ctx.wait_for_finish().await;
-                Some(())
-            };
-
-            if (timeout.or(wait).await).is_none() {
-                eprintln!(
-                    "Failed to graceful shutdown actor {id:?} after {graceful_shutdown_timeout:?}"
-                );
-                // Graceful shutdown timed out, force shutdown
-                ctx.stop();
-
-                let shutdown_timeout = ctx.parameters().shutdown_timeout;
-
-                let timeout = async {
-                    R::sleep(shutdown_timeout).await;
-                    Option::<()>::None
-                };
-
-                let wait = async {
-                    ctx.wait_for_finish().await;
-                    Some(())
-                };
-
-                if (timeout.or(wait).await).is_none() {
-                    eprintln!("Failed to shutdown actor {id:?} after {shutdown_timeout:?}");
-                }
-            }
-
-            // Actor is finished, remove it from the list
-            self.actors.remove(&id);
-            if let Err(err) = self.actor_registry.remove::<A>(&id) {
-                eprintln!("Failed to remove actor {id:?}: {err}");
-            }
         }
     }
 
