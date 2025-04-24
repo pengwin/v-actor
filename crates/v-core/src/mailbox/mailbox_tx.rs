@@ -18,6 +18,18 @@ where
     sender: RuntimeMpscSender<R, A::Envelope<R>>,
 }
 
+impl<R, A> Clone for MailboxTx<R, A>
+where
+    R: AsyncRuntime,
+    A: VirtualActor,
+{
+    fn clone(&self) -> Self {
+        Self {
+            sender: self.sender.clone(),
+        }
+    }
+}
+
 impl<R, A> MailboxTx<R, A>
 where
     R: AsyncRuntime,

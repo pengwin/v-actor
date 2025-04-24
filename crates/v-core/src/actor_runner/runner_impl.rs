@@ -9,7 +9,7 @@ use crate::{
         ActorVirtualRef,
     },
     actor_runner::runner_trait::VirtualActorRunner,
-    context::Context,
+    context::{ActorContext, Context},
     mailbox::new_mailbox,
     message::HandleBy,
     utils::{BoxedFuture, Promise, PromiseResolver},
@@ -28,7 +28,7 @@ where
     id: ActorId<R, LA>,
     parameters: ActorRunnerParameters<R, LA>,
     mbox_promise_resolver: OptionResolver<R, LA>,
-    ctx: Context<R>,
+    ctx: Option<Context<R>>,
 }
 
 impl<R, LA> ActorRunner<R, LA>
@@ -50,14 +50,22 @@ where
                 id: id.clone(),
                 parameters,
                 mbox_promise_resolver,
-                ctx,
+                ctx: Some(ctx),
             },
         )
     }
 
     async fn run_inner_with_catch(&mut self) -> Result<(), ActorRunnerError> {
-        let weak_ctx = self.ctx.downgrade();
-        let fut = AssertUnwindSafe(self.run_inner());
+        let Some(ctx) = self.ctx.take() else {
+            return Err(ActorRunnerError::AlreadyStarted(format!(
+                "Actor[{}] with id {:?} already started",
+                LA::name(),
+                &self.id
+            )));
+        };
+
+        let weak_ctx = ctx.downgrade();
+        let fut = AssertUnwindSafe(self.run_inner(ctx));
         let res = fut.catch_unwind().await?;
 
         if let Some(ctx) = weak_ctx.upgrade() {
@@ -67,7 +75,7 @@ where
         res
     }
 
-    async fn run_inner(&mut self) -> Result<(), ActorRunnerError> {
+    async fn run_inner(&mut self, ctx: Context<R>) -> Result<(), ActorRunnerError> {
         let Some(mbox_resolver) = self.mbox_promise_resolver.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
@@ -79,22 +87,24 @@ where
         let mut local_actor = self
             .parameters
             .factory
-            .create(self.id.clone(), &self.ctx)
+            .create(self.id.clone(), &ctx)
             .await?;
 
         let (mbox_tx, mut mbox_rx) =
             new_mailbox::<R, ActorVirtualRef<R, LA>>(self.parameters.mailbox_size());
 
+        let actor_ctx = ActorContext::new(&self.id, ctx, &mbox_tx);
+
         mbox_resolver
             .resolve(mbox_tx)
             .map_err(ActorRunnerError::MailboxPromiseResolve)?;
 
-        while let Some(envelope) = mbox_rx.recv(&self.ctx).await {
-            let handle_res = envelope.handle_by(&mut local_actor, &self.ctx).await;
+        while let Some(envelope) = mbox_rx.recv(&actor_ctx).await {
+            let handle_res = envelope.handle_by(&mut local_actor, &actor_ctx).await;
             if let Err(err) = handle_res {
                 return Err(ActorRunnerError::MessageProcessingError(err));
             }
-            self.ctx.increment_processed_count();
+            actor_ctx.increment_processed_count();
         }
 
         Ok(())

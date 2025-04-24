@@ -3,11 +3,17 @@ use std::collections::HashMap;
 use googletest::prelude::{assert_that, contains_each, eq};
 
 use v_core::{
-    actor::ActorParameters, context::RuntimeContext, executor::registry::ExecutorRegistryBuilder,
-    registry::RegistryBuilder, utils::Promise, virtual_actor::VirtualActor,
+    actor::ActorParameters,
+    context::{ActorContext, RuntimeContext},
+    executor::registry::ExecutorRegistryBuilder,
+    mailbox::new_mailbox,
+    registry::RegistryBuilder,
+    utils::Promise,
+    virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
-    ActorStatsView, AddActorMessage, GarbageCollector, GcActorsMessage, GetStatsMessage,
+    ActorStatsView, AddActorMessage, GarbageCollector, GcActorsMessage, GcVirtualActor,
+    GetStatsMessage,
 };
 use v_tokio_runtime::TokioRuntime;
 
@@ -21,6 +27,13 @@ async fn should_add_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
 
     let gc_actor_ctx = ctx.new_ctx(&ActorParameters::default());
+    let (gc_actor_tx, _) = new_mailbox::<TokioRuntime, GcVirtualActor>(10);
+    let gc_actor_ctx = ActorContext::<TokioRuntime, GcVirtualActor>::new(
+        &TestVirtualActor::name().to_string(),
+        gc_actor_ctx,
+        &gc_actor_tx,
+    );
+
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
@@ -59,6 +72,13 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
 
     let gc_actor_ctx = ctx.new_ctx(&ActorParameters::default());
+    let (gc_actor_tx, _) = new_mailbox::<TokioRuntime, GcVirtualActor>(10);
+    let gc_actor_ctx = ActorContext::<TokioRuntime, GcVirtualActor>::new(
+        &TestVirtualActor::name().to_string(),
+        gc_actor_ctx,
+        &gc_actor_tx,
+    );
+
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {

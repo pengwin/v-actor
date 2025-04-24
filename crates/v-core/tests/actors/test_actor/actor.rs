@@ -5,7 +5,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
-    context::Context,
+    context::ActorContext,
     message::{Message, MessageHandler},
     virtual_actor::{ActorName, VirtualActorAddress},
 };
@@ -43,26 +43,30 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
-    async fn handle(&mut self, message: TestMessage, _: &Context<R>) -> u8 {
+    async fn handle(
+        &mut self,
+        message: TestMessage,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) -> u8 {
         message.value * 2
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, PanicMessage> for TestActor {
-    async fn handle(&mut self, message: PanicMessage, _: &Context<R>) {
+    async fn handle(&mut self, message: PanicMessage, _: &ActorContext<R, Self::VirtualActor>) {
         panic!("PanicMessage: {}", message.value);
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
-    async fn handle(&mut self, _: IncrementMessage, _: &Context<R>) -> u8 {
+    async fn handle(&mut self, _: IncrementMessage, _: &ActorContext<R, Self::VirtualActor>) -> u8 {
         self.state += 1;
         self.state
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, StopMessage> for TestActor {
-    async fn handle(&mut self, _: StopMessage, ctx: &Context<R>) {
+    async fn handle(&mut self, _: StopMessage, ctx: &ActorContext<R, Self::VirtualActor>) {
         ctx.graceful_shutdown();
     }
 }
@@ -71,7 +75,7 @@ impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
     async fn handle(
         &mut self,
         msg: CommunicateMessage,
-        ctx: &Context<R>,
+        ctx: &ActorContext<R, Self::VirtualActor>,
     ) -> <CommunicateMessage as Message>::Result {
         let addr = ctx.addr::<Self::VirtualActor>(self.id + 10)?;
 
@@ -86,7 +90,7 @@ impl<R: AsyncRuntime> MessageHandler<R, ExternalCounterMessage> for TestActor {
     async fn handle(
         &mut self,
         msg: ExternalCounterMessage,
-        _: &Context<R>,
+        _: &ActorContext<R, Self::VirtualActor>,
     ) -> <ExternalCounterMessage as Message>::Result {
         msg.counter.fetch_add(1, Ordering::AcqRel);
     }
@@ -96,7 +100,7 @@ impl<R: AsyncRuntime> MessageHandler<R, WaitMessage> for TestActor {
     async fn handle(
         &mut self,
         msg: WaitMessage,
-        _: &Context<R>,
+        _: &ActorContext<R, Self::VirtualActor>,
     ) -> <WaitMessage as Message>::Result {
         let duration = msg.timeout;
         let timeout_fut = async {
@@ -112,7 +116,7 @@ impl<R: AsyncRuntime> MessageHandler<R, SignalMessage> for TestActor {
     async fn handle(
         &mut self,
         msg: SignalMessage,
-        _: &Context<R>,
+        _: &ActorContext<R, Self::VirtualActor>,
     ) -> <SignalMessage as Message>::Result {
         msg.notify.notify_one();
     }

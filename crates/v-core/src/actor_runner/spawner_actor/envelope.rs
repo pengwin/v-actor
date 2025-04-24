@@ -3,7 +3,8 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::Context,
+    actor::Actor,
+    context::ActorContext,
     message::{Envelope, FromMessage, HandleBy, MessageHandler, MessageProcessingError, Responder},
 };
 
@@ -63,7 +64,7 @@ where
     async fn handle_by(
         self,
         actor: &mut ActorSpawner<R>,
-        ctx: &Context<R>,
+        ctx: &ActorContext<R, <ActorSpawner<R> as Actor<R>>::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor
             .handle_with_response(self.message, self.responder, ctx)

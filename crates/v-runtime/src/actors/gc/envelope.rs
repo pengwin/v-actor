@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
+    context::ActorContext,
     message::{Envelope, FromMessage, HandleBy, Message, MessageProcessingError, Responder},
     virtual_actor::VirtualActor,
 };
@@ -46,7 +47,7 @@ where
     async fn handle_by(
         self,
         actor: &mut GcActor<R>,
-        ctx: &v_core::context::Context<R>,
+        ctx: &ActorContext<R, GcVirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::AddActor(boxed_msg) => actor.add_actor(boxed_msg, ctx).await,

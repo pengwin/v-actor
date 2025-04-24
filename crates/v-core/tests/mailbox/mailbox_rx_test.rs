@@ -4,6 +4,7 @@ use futures_lite::FutureExt;
 use tokio::time::sleep;
 
 use v_core::actor::ActorParameters;
+use v_core::context::ActorContext;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::mailbox::new_mailbox;
 use v_tokio_runtime::TokioRuntime;
@@ -27,6 +28,8 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
 
+    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+
     // act
     tx.send(TestMessage { value: 1 }, None, &weak_ctx)
         .await
@@ -37,12 +40,13 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     tx.send(TestMessage { value: 3 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    ctx.graceful_shutdown();
+
+    actor_ctx.graceful_shutdown();
 
     let mut res_vec = Vec::new();
 
     while let Some(envelope) = rx
-        .recv(&ctx)
+        .recv(&actor_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -80,6 +84,8 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
 
+    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+
     // act
     tx.send(TestMessage { value: 1 }, None, &weak_ctx)
         .await
@@ -90,10 +96,10 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     tx.send(TestMessage { value: 3 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    ctx.stop();
+    actor_ctx.stop();
 
     let envelope = rx
-        .recv(&ctx)
+        .recv(&actor_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")

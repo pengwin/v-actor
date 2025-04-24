@@ -1,7 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, DefaultActorFactory},
-    context::Context,
+    context::ActorContext,
     message::MessageHandler,
     virtual_actor::ActorName,
 };
@@ -22,5 +22,5 @@ impl<R: AsyncRuntime> Actor<R> for DefaultActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, ()> for DefaultActor {
-    async fn handle(&mut self, (): (), _: &Context<R>) {}
+    async fn handle(&mut self, (): (), _: &ActorContext<R, DefaultVirtualActor>) {}
 }

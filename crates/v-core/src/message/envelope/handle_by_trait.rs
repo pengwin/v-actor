@@ -3,7 +3,7 @@ use std::future::Future;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor::Actor;
-use crate::context::Context;
+use crate::context::ActorContext;
 use crate::message::{MessageHandler, MessageProcessingError};
 use crate::virtual_actor::VirtualActor;
 
@@ -21,7 +21,7 @@ where
     fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &Context<R>,
+        ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>>;
 }
 
@@ -34,7 +34,7 @@ where
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &Context<R>,
+        ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor.handle_with_response((), self.1, ctx).await
     }
