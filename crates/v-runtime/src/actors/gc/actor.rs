@@ -1,7 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
-    context::ActorContext,
+    context::Context,
     message::{MessageProcessingError, Responder},
 };
 
@@ -48,7 +48,7 @@ impl<R: AsyncRuntime> GcActor<R> {
     pub(super) async fn add_actor(
         &mut self,
         boxed_msg: Box<dyn AddAnyActorMessage<R>>,
-        ctx: &ActorContext<R>,
+        ctx: &Context<R>,
     ) -> Result<(), MessageProcessingError> {
         if let Some(collector) = &mut self.collector {
             return collector.add_actor(&self.id, boxed_msg, ctx).await;
@@ -70,7 +70,7 @@ impl<R: AsyncRuntime> GcActor<R> {
         &mut self,
         msg: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
-        ctx: &ActorContext<R>,
+        ctx: &Context<R>,
     ) -> Result<(), MessageProcessingError> {
         let Some(collector) = &mut self.collector else {
             eprintln!("No garbage collector found");

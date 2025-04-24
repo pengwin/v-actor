@@ -104,7 +104,12 @@ where
             .await?
             .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
-        Ok(ActorHandle::new(mailbox, actor_task, weak_ctx))
+        Ok(ActorHandle::new(
+            bundle_factory.name(),
+            mailbox,
+            actor_task,
+            weak_ctx,
+        ))
     }
 
     /// Waits for the executor to finish.

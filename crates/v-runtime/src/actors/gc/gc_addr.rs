@@ -2,7 +2,7 @@ use std::{collections::HashMap, marker::PhantomData};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::WeakActorContext,
+    context::WeakContext,
     local_address::LocalActorAddress,
     registry::VirtualActorRegistry,
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -38,7 +38,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     pub async fn add_actor(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakActorContext<R>,
+        weak_ctx: &WeakContext<R>,
         actor_registry: &VirtualActorRegistry<R>,
     ) -> Result<(), ActorAddressError> {
         self.inner

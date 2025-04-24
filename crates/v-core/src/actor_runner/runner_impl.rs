@@ -9,7 +9,7 @@ use crate::{
         ActorVirtualRef,
     },
     actor_runner::runner_trait::VirtualActorRunner,
-    context::ActorContext,
+    context::Context,
     mailbox::new_mailbox,
     message::HandleBy,
     utils::{BoxedFuture, Promise, PromiseResolver},
@@ -28,7 +28,7 @@ where
     id: ActorId<R, LA>,
     parameters: ActorRunnerParameters<R, LA>,
     mbox_promise_resolver: OptionResolver<R, LA>,
-    ctx: ActorContext<R>,
+    ctx: Context<R>,
 }
 
 impl<R, LA> ActorRunner<R, LA>
@@ -40,7 +40,7 @@ where
     pub fn new(
         id: &ActorId<R, LA>,
         parameters: ActorRunnerParameters<R, LA>,
-        ctx: ActorContext<R>,
+        ctx: Context<R>,
     ) -> (Promise<R, ActorMailboxTx<R, LA>>, Self) {
         let (mbox_promise_resolver, mbox_promise) = Promise::<R, ActorMailboxTx<R, LA>>::new();
         let mbox_promise_resolver = Some(mbox_promise_resolver);

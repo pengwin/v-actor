@@ -15,7 +15,6 @@ use v_core::context::RuntimeContext;
 
 use v_core::registry::RegistryBuilder;
 
-use crate::actors::test_actor::TestActor;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 
@@ -26,7 +25,7 @@ async fn should_not_send_messages_if_actor_context_canceled()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -65,7 +64,7 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -103,7 +102,7 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -147,7 +146,7 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);

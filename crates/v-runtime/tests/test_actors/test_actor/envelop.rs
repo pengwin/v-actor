@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::Actor,
-    context::ActorContext,
+    context::Context,
     message::{
         Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageName,
         MessageProcessingError, Responder,
@@ -44,7 +44,7 @@ where
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext<R>,
+        ctx: &Context<R>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::Test(message, responder) => {

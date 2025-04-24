@@ -46,7 +46,7 @@ where
     async fn handle_by(
         self,
         actor: &mut GcActor<R>,
-        ctx: &v_core::context::ActorContext<R>,
+        ctx: &v_core::context::Context<R>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::AddActor(boxed_msg) => actor.add_actor(boxed_msg, ctx).await,

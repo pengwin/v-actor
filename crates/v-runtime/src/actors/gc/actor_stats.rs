@@ -2,12 +2,12 @@ use std::time::Instant;
 
 use chrono::DateTime;
 use v_async_runtime::AsyncRuntime;
-use v_core::context::WeakActorContext;
+use v_core::context::WeakContext;
 
 /// Struct that holds the stats of the actor.
 pub struct ActorStats<R: AsyncRuntime> {
-    ///Weak actor context.
-    pub weak_ctx: WeakActorContext<R>,
+    ///Weak execution context
+    pub weak_ctx: WeakContext<R>,
     /// Number of messages sent to the actor.
     pub sent_counter: usize,
     /// Number of messages processed by the actor.

@@ -2,7 +2,7 @@ use std::{marker::PhantomData, time::Duration};
 
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
-use crate::{actor_runner::ActorRunnerError, context::WeakActorContext};
+use crate::{actor_runner::ActorRunnerError, context::WeakContext};
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 
@@ -58,7 +58,7 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
     ///
     /// * true - finished
     /// * false - not finished
-    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakActorContext<R>) -> bool {
+    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakContext<R>) -> bool {
         let Some(ctx) = ctx.upgrade() else {
             return true;
         };

@@ -1,6 +1,6 @@
 use std::panic::AssertUnwindSafe;
 
-use crate::context::ActorContext;
+use crate::context::Context;
 use crate::message::FromMessage;
 use crate::message::HandleBy;
 use crate::message::Message;
@@ -20,14 +20,14 @@ where
         FromMessage<R, M> + HandleBy<R, Self>,
 {
     /// Handles the message.
-    fn handle(&mut self, message: M, ctx: &ActorContext<R>) -> impl Future<Output = M::Result>;
+    fn handle(&mut self, message: M, ctx: &Context<R>) -> impl Future<Output = M::Result>;
 
     /// Handles the message and sends the response back to the sender.
     fn handle_with_response(
         &mut self,
         message: M,
         responder: Option<Responder<R, M>>,
-        ctx: &ActorContext<R>,
+        ctx: &Context<R>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         self.handle_with_response_catch_panic(message, responder, ctx)
     }
@@ -38,7 +38,7 @@ where
         &mut self,
         message: M,
         responder: Option<Responder<R, M>>,
-        ctx: &ActorContext<R>,
+        ctx: &Context<R>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         async {
             let fut = AssertUnwindSafe(self.handle(message, ctx));

@@ -11,17 +11,17 @@ use crate::{
     local_address::LocalActorAddress,
     registry::ActorActivationError,
     utils::{CancellationToken, Notifier},
-    virtual_actor::{ActorName, VirtualActor},
+    virtual_actor::VirtualActor,
 };
 
 use super::RuntimeContext;
 
-/// Weak actor context
-pub struct WeakActorContext<R: AsyncRuntime> {
+/// Weak execution context
+pub struct WeakContext<R: AsyncRuntime> {
     inner: Weak<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> Clone for WeakActorContext<R> {
+impl<R: AsyncRuntime> Clone for WeakContext<R> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -29,35 +29,24 @@ impl<R: AsyncRuntime> Clone for WeakActorContext<R> {
     }
 }
 
-impl<R: AsyncRuntime> WeakActorContext<R> {
-    /// Upgrades the weak actor context to a strong actor context
+impl<R: AsyncRuntime> WeakContext<R> {
+    /// Upgrades the weak execution context to a strong execution context
     #[must_use]
-    pub fn upgrade(&self) -> Option<ActorContext<R>> {
-        self.inner.upgrade().map(|inner| ActorContext { inner })
-    }
-
-    /// Returns the actor name for which this context was created
-    #[must_use]
-    pub fn name(&self) -> Option<ActorName> {
-        self.inner.upgrade().map(|inner| inner.actor_name)
+    pub fn upgrade(&self) -> Option<Context<R>> {
+        self.inner.upgrade().map(|inner| Context { inner })
     }
 }
 
-/// Actor context
-pub struct ActorContext<R: AsyncRuntime> {
+/// Execution context
+pub struct Context<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> ActorContext<R> {
-    /// Creates a new actor context
+impl<R: AsyncRuntime> Context<R> {
+    /// Creates a new execution context
     #[must_use]
-    pub(super) fn new(
-        actor_name: ActorName,
-        parameters: ActorParameters,
-        runtime_context: &RuntimeContext<R>,
-    ) -> Self {
+    pub(super) fn new(parameters: ActorParameters, runtime_context: &RuntimeContext<R>) -> Self {
         let inner = Inner {
-            actor_name,
             parameters,
             runtime_context: runtime_context.clone(),
             ct: CancellationToken::<R>::default(),
@@ -134,10 +123,10 @@ impl<R: AsyncRuntime> ActorContext<R> {
         self.runtime_context().addr(id)
     }
 
-    /// Returns weak actor context
+    /// Returns weak execution context
     #[must_use]
-    pub fn downgrade(&self) -> WeakActorContext<R> {
-        WeakActorContext {
+    pub fn downgrade(&self) -> WeakContext<R> {
+        WeakContext {
             inner: Arc::downgrade(&self.inner),
         }
     }
@@ -177,7 +166,6 @@ impl<R: AsyncRuntime> ActorContext<R> {
 }
 
 struct Inner<R: AsyncRuntime> {
-    actor_name: ActorName,
     parameters: ActorParameters,
     runtime_context: RuntimeContext<R>,
     ct: CancellationToken<R>,

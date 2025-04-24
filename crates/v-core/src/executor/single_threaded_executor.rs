@@ -4,10 +4,10 @@ use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
-    actor::ActorParameters,
+    actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
     actor_runner::{ActorSpawner, new_actor_spawner_bundle},
-    context::{ActorContext, RuntimeContext},
+    context::{Context, RuntimeContext},
     utils::{Promise, PromiseResolver},
 };
 
@@ -78,7 +78,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
         let (promise_resolver, promise) = Promise::<R, SpawnerMailboxPromise<R>>::new();
 
         let spawner_parameters = self.create_spawner_params();
-        let spawner_context = runtime_context.new_actor_ctx::<ActorSpawner<R>>(&spawner_parameters);
+        let spawner_context = runtime_context.new_ctx(&spawner_parameters);
         let weak_ctx = spawner_context.downgrade();
 
         let thread_executor = R::new_thread_executor(self.params.name, self.params.stack_size);
@@ -124,7 +124,8 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
             .await?
             .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
 
-        let spawner_handle = ActorHandle::without_task(spawner_mailbox, weak_ctx);
+        let spawner_handle =
+            ActorHandle::without_task(ActorSpawner::<R>::name(), spawner_mailbox, weak_ctx);
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
@@ -145,7 +146,7 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
 
 struct SpawnerLoop<R: AsyncRuntime> {
     executor_name: ExecutorName,
-    spawner_context: ActorContext<R>,
+    spawner_context: Context<R>,
     spawner_parameters: ActorParameters,
     promise_resolver: PromiseResolver<R, SpawnerMailboxPromise<R>>,
 }

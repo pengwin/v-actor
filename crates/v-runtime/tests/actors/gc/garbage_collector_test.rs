@@ -7,11 +7,11 @@ use v_core::{
     registry::RegistryBuilder, utils::Promise, virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
-    ActorStatsView, AddActorMessage, GarbageCollector, GcActor, GcActorsMessage, GetStatsMessage,
+    ActorStatsView, AddActorMessage, GarbageCollector, GcActorsMessage, GetStatsMessage,
 };
 use v_tokio_runtime::TokioRuntime;
 
-use crate::test_actors::test_actor::{TestActor, TestVirtualActor};
+use crate::test_actors::test_actor::TestVirtualActor;
 
 #[tokio::test]
 async fn should_add_message() -> Result<(), Box<dyn std::error::Error>> {
@@ -20,8 +20,8 @@ async fn should_add_message() -> Result<(), Box<dyn std::error::Error>> {
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
 
-    let gc_actor_ctx = ctx.new_actor_ctx::<GcActor<TokioRuntime>>(&ActorParameters::default());
-    let actor_ctx = ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let gc_actor_ctx = ctx.new_ctx(&ActorParameters::default());
+    let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
@@ -58,8 +58,8 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
 
-    let gc_actor_ctx = ctx.new_actor_ctx::<GcActor<TokioRuntime>>(&ActorParameters::default());
-    let actor_ctx = ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let gc_actor_ctx = ctx.new_ctx(&ActorParameters::default());
+    let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
@@ -79,7 +79,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let stats = gc_stats(gc.as_ref()).await?;
     let keys_before = stats.keys().copied().collect::<Vec<_>>();
 
-    // drop actor context
+    // drop execution context
     drop(actor_ctx);
 
     gc.gc_actors(GcActorsMessage { start_gc: false }, None, &gc_actor_ctx)

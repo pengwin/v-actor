@@ -1,6 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::{ActorContext, RuntimeContext},
+    context::{Context, RuntimeContext},
     registry::ActorActivationError,
     virtual_actor::VirtualActor,
 };
@@ -26,7 +26,7 @@ impl<R: AsyncRuntime> GcAddrProvider<R> for VRuntime<R> {
     }
 }
 
-impl<R: AsyncRuntime> GcAddrProvider<R> for ActorContext<R> {
+impl<R: AsyncRuntime> GcAddrProvider<R> for Context<R> {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
         let local_addr = self.addr::<GcVirtualActor>(A::name().to_string())?;
         Ok(GcAddr::<R, A>::new(local_addr))

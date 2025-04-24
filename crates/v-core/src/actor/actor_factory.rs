@@ -2,7 +2,7 @@ use std::marker::PhantomData;
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{context::ActorContext, message::HandleBy, virtual_actor::VirtualActor};
+use crate::{context::Context, message::HandleBy, virtual_actor::VirtualActor};
 
 use super::{Actor, ActorId, actor_factory_error::ActorFactoryError};
 
@@ -19,7 +19,7 @@ where
     fn create(
         &self,
         id: ActorId<R, Self::Actor>,
-        ctx: &ActorContext<R>,
+        ctx: &Context<R>,
     ) -> impl Future<Output = Result<Self::Actor, ActorFactoryError>>;
 }
 
@@ -70,7 +70,7 @@ where
     async fn create(
         &self,
         _: ActorId<R, Self::Actor>,
-        _: &ActorContext<R>,
+        _: &Context<R>,
     ) -> Result<LA, ActorFactoryError> {
         Ok(LA::default())
     }

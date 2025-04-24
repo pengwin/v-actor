@@ -17,7 +17,7 @@ pub use virtual_actor::VirtualActorSpawner;
 
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
-    context::ActorContext,
+    context::Context,
     executor::ExecutorName,
 };
 
@@ -28,7 +28,7 @@ pub fn new_actor_spawner_bundle<R: AsyncRuntime>(
     executor_name: ExecutorName,
     spawner: &Spawner<R>,
     spawner_parameters: ActorParameters,
-    spawner_context: ActorContext<R>,
+    spawner_context: Context<R>,
 ) -> VirtualActorBundle<R, VirtualActorSpawner> {
     let factory = ActorSpawnerFactory::<R>::new(spawner);
     let params = ActorRunnerParameters {

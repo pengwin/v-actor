@@ -10,7 +10,7 @@ use std::time::Duration;
 use crate::utils::ErrWithData;
 use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
 use crate::{
-    context::WeakActorContext,
+    context::WeakContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
 };
@@ -39,19 +39,24 @@ where
 {
     /// Creates a new actor handle from the mailbox sender.
     pub(crate) fn new(
+        actor_name: ActorName,
         mailbox_tx: MailboxTx<R, A>,
         task: ActorTaskJoinHandle<R>,
-        weak_ctx: WeakActorContext<R>,
+        weak_ctx: WeakContext<R>,
     ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(mailbox_tx, weak_ctx, Some(task))),
+            inner: Arc::new(Inner::new(actor_name, mailbox_tx, weak_ctx, Some(task))),
         }
     }
 
     /// Creates a new actor handle from the mailbox sender.
-    pub(crate) fn without_task(mailbox_tx: MailboxTx<R, A>, weak_ctx: WeakActorContext<R>) -> Self {
+    pub(crate) fn without_task(
+        actor_name: ActorName,
+        mailbox_tx: MailboxTx<R, A>,
+        weak_ctx: WeakContext<R>,
+    ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(mailbox_tx, weak_ctx, None)),
+            inner: Arc::new(Inner::new(actor_name, mailbox_tx, weak_ctx, None)),
         }
     }
 
@@ -91,10 +96,10 @@ where
         WeakActorHandle::new(inner)
     }
 
-    /// Returns reference to weak actor context
+    /// Returns reference to weak execution context
     #[must_use]
     #[allow(clippy::missing_const_for_fn)]
-    pub fn weak_ctx(&self) -> &WeakActorContext<R> {
+    pub fn weak_ctx(&self) -> &WeakContext<R> {
         self.inner.weak_ctx()
     }
 
@@ -111,9 +116,10 @@ where
     }
 
     /// Returns actor name for which this handle was created
+    #[allow(clippy::missing_const_for_fn)]
     #[must_use]
-    pub fn name(&self) -> Option<ActorName> {
-        self.inner.weak_ctx().name()
+    pub fn name(&self) -> ActorName {
+        self.inner.name()
     }
 
     pub(crate) async fn wait_for_finish(&self) {

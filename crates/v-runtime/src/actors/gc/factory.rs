@@ -3,7 +3,7 @@ use std::marker::PhantomData;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{ActorFactory, ActorFactoryError},
-    context::ActorContext,
+    context::Context,
 };
 
 use super::actor::GcActor;
@@ -28,11 +28,7 @@ impl<R: AsyncRuntime> Default for GcActorFactory<R> {
 impl<R: AsyncRuntime> ActorFactory<R> for GcActorFactory<R> {
     type Actor = GcActor<R>;
 
-    async fn create(
-        &self,
-        id: String,
-        _: &ActorContext<R>,
-    ) -> Result<GcActor<R>, ActorFactoryError> {
+    async fn create(&self, id: String, _: &Context<R>) -> Result<GcActor<R>, ActorFactoryError> {
         Ok(GcActor::new(id))
     }
 }

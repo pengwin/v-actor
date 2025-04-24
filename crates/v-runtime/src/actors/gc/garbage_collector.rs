@@ -6,7 +6,7 @@ use std::{
 use chrono::Utc;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::ActorContext,
+    context::Context,
     message::{MessageProcessingError, Responder},
     registry::VirtualActorRegistry,
     virtual_actor::VirtualActor,
@@ -29,7 +29,7 @@ pub trait GarbageCollector<R: AsyncRuntime>: Send {
         &'async_trait mut self,
         gc_actor_id: &'async_trait str,
         boxed_msg: Box<dyn AddAnyActorMessage<R>>,
-        ctx: &'async_trait ActorContext<R>,
+        ctx: &'async_trait Context<R>,
     ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait;
@@ -39,7 +39,7 @@ pub trait GarbageCollector<R: AsyncRuntime>: Send {
         &'async_trait mut self,
         msg: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
-        ctx: &'async_trait ActorContext<R>,
+        ctx: &'async_trait Context<R>,
     ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait;
@@ -68,7 +68,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
         &'async_trait mut self,
         gc_actor_id: &'async_trait str,
         boxed_msg: Box<dyn AddAnyActorMessage<R>>,
-        ctx: &'async_trait ActorContext<R>,
+        ctx: &'async_trait Context<R>,
     ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait,
@@ -101,7 +101,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollector<R> for GarbageCollectorF
         &'async_trait mut self,
         msg: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
-        ctx: &'async_trait ActorContext<R>,
+        ctx: &'async_trait Context<R>,
     ) -> BoxedFuture<'async_trait>
     where
         Self: 'async_trait,
@@ -145,7 +145,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         }
     }
 
-    async fn add_actor_inner(&mut self, msg: AddActorMessage<R, A>, self_ctx: &ActorContext<R>) {
+    async fn add_actor_inner(&mut self, msg: AddActorMessage<R, A>, self_ctx: &Context<R>) {
         let Some(ctx) = msg.weak_ctx.upgrade() else {
             // actor stopped
             return;
@@ -205,7 +205,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         self.collection_started = true;
     }
 
-    fn gc_actors(&mut self, msg: &GcActorsMessage, self_ctx: &ActorContext<R>) {
+    fn gc_actors(&mut self, msg: &GcActorsMessage, self_ctx: &Context<R>) {
         let Some(gc_period) = self.gc_period else {
             // No gc period, skip
             return;

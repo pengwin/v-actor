@@ -5,7 +5,7 @@ use tokio::sync::Notify;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
-    context::ActorContext,
+    context::Context,
 };
 
 use super::TestActor;
@@ -31,7 +31,7 @@ impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
     async fn create(
         &self,
         id: ActorId<R, Self::Actor>,
-        _: &ActorContext<R>,
+        _: &Context<R>,
     ) -> Result<Self::Actor, ActorFactoryError> {
         let drop_counter = self.drop_counters.entry(id).or_default().clone();
         let drop_notify = self

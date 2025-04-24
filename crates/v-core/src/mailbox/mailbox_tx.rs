@@ -1,7 +1,7 @@
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
-use crate::context::WeakActorContext;
+use crate::context::WeakContext;
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
@@ -40,7 +40,7 @@ where
     pub async fn send_envelope(
         &self,
         envelope: A::Envelope<R>,
-        weak_ctx: &WeakActorContext<R>,
+        weak_ctx: &WeakContext<R>,
     ) -> Result<(), ErrWithData<A::Envelope<R>, MailboxSenderError>> {
         let Some(ctx) = weak_ctx.upgrade() else {
             return Err((
@@ -94,7 +94,7 @@ where
         &self,
         msg: M,
         responder: Option<Responder<R, M>>,
-        weak_ctx: &WeakActorContext<R>,
+        weak_ctx: &WeakContext<R>,
     ) -> Result<(), ErrWithData<M, MailboxSenderError>>
     where
         A::Envelope<R>: FromMessage<R, M>,

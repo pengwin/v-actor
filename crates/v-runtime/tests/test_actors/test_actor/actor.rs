@@ -7,7 +7,7 @@ use tokio::sync::Notify;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
-    context::ActorContext,
+    context::Context,
     message::MessageHandler,
     virtual_actor::ActorName,
 };
@@ -49,13 +49,13 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
-    async fn handle(&mut self, message: TestMessage, _: &ActorContext<R>) -> u8 {
+    async fn handle(&mut self, message: TestMessage, _: &Context<R>) -> u8 {
         message.value * 2
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
-    async fn handle(&mut self, _: IncrementMessage, _: &ActorContext<R>) -> u8 {
+    async fn handle(&mut self, _: IncrementMessage, _: &Context<R>) -> u8 {
         self.state += 1;
         self.state
     }

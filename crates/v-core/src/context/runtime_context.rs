@@ -3,7 +3,7 @@ use std::sync::Arc;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::{Actor, ActorParameters},
+    actor::ActorParameters,
     executor::{
         ExecutorName, WeakExecutorHandle,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
@@ -14,7 +14,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::{ActorContext, config::RuntimeConfig};
+use super::{Context, config::RuntimeConfig};
 
 /// Runtime context
 pub struct RuntimeContext<R: AsyncRuntime> {
@@ -52,10 +52,10 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
         &self.inner.ct
     }
 
-    /// Creates a new actor context
+    /// Creates a new execution context
     #[must_use]
-    pub fn new_actor_ctx<A: Actor<R>>(&self, parameters: &ActorParameters) -> ActorContext<R> {
-        ActorContext::new(A::name(), parameters.clone(), self)
+    pub fn new_ctx(&self, parameters: &ActorParameters) -> Context<R> {
+        Context::new(parameters.clone(), self)
     }
 
     /// Returns an actor address for the given actor id.

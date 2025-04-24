@@ -3,11 +3,11 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::WeakActorContext,
+    context::WeakContext,
     mailbox::MailboxTx,
     message::{FromMessage, Message},
     utils::{ErrWithData, Promise},
-    virtual_actor::{MessageSendError, VirtualActor},
+    virtual_actor::{ActorName, MessageSendError, VirtualActor},
 };
 
 use super::{ActorTaskJoinHandle, Envelope};
@@ -17,8 +17,10 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
+    // Underlying local actor name for which handle was created
+    actor_name: ActorName,
     mailbox_tx: MailboxTx<R, A>,
-    weak_ctx: WeakActorContext<R>,
+    weak_ctx: WeakContext<R>,
     task: Option<ActorTaskJoinHandle<R>>,
 }
 
@@ -29,11 +31,13 @@ where
 {
     /// Creates a new actor handle from the mailbox sender.
     pub const fn new(
+        actor_name: ActorName,
         mailbox_tx: MailboxTx<R, A>,
-        ctx: WeakActorContext<R>,
+        ctx: WeakContext<R>,
         task: Option<ActorTaskJoinHandle<R>>,
     ) -> Self {
         Self {
+            actor_name,
             mailbox_tx,
             weak_ctx: ctx,
             task,
@@ -92,7 +96,7 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
-    pub const fn weak_ctx(&self) -> &WeakActorContext<R> {
+    pub const fn weak_ctx(&self) -> &WeakContext<R> {
         &self.weak_ctx
     }
 
@@ -116,6 +120,10 @@ where
             ctx.graceful_shutdown();
             ctx.wait_for_finish().await;
         }
+    }
+
+    pub(crate) const fn name(&self) -> ActorName {
+        self.actor_name
     }
 }
 

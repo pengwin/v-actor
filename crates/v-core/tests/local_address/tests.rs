@@ -4,6 +4,8 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
+use googletest::assert_that;
+use googletest::prelude::eq;
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
@@ -104,8 +106,8 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     let res = addr.send(TestMessage { value: 5 }).await?;
 
     // assert
-    assert_eq!(addr.name(), <TestActor as Actor<TokioRuntime>>::name());
-    assert_eq!(res, 10);
+    assert_that!(addr.name(), eq(<TestActor as Actor<TokioRuntime>>::name()));
+    assert_that!(res, eq(10));
 
     // cleanup
     cleanup(&registry, &executor_registry, &ctx).await;

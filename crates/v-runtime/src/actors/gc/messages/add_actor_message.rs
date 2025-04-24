@@ -2,7 +2,7 @@ use std::any::Any;
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::WeakActorContext,
+    context::WeakContext,
     message::{Message, Responder},
     registry::VirtualActorRegistry,
     virtual_actor::VirtualActor,
@@ -27,7 +27,7 @@ pub struct AddActorMessage<R: AsyncRuntime, A: VirtualActor> {
     /// Actor id.
     pub id: A::Id,
     /// Actor context
-    pub weak_ctx: WeakActorContext<R>,
+    pub weak_ctx: WeakContext<R>,
     /// Actor registry
     pub actor_registry: VirtualActorRegistry<R>,
     /// Start gc flag. Message will start garbage collection

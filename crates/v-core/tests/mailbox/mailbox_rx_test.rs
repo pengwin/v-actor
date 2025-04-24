@@ -10,12 +10,10 @@ use v_tokio_runtime::TokioRuntime;
 
 use v_core::context::RuntimeContext;
 
-use v_core::registry::RegistryBuilder;
-
-use crate::actors::test_actor::TestActor;
 use crate::actors::test_actor::TestEnvelope;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
+use v_core::registry::RegistryBuilder;
 
 #[tokio::test]
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
@@ -24,7 +22,7 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = ctx.downgrade();
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -77,7 +75,7 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
-    let ctx = runtime_ctx.new_actor_ctx::<TestActor>(&ActorParameters::default());
+    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = ctx.downgrade();
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
