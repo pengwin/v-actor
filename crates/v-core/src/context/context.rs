@@ -37,7 +37,7 @@ impl<R: AsyncRuntime> WeakContext<R> {
     }
 }
 
-/// Execution context
+/// Actor execution context
 pub struct Context<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }

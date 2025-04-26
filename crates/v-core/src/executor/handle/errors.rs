@@ -10,8 +10,8 @@ pub enum ActorSpawnError {
     #[error("Unable to get spawner mailbox: {0}")]
     ResolveSpawnerMailbox(String),
     /// Unable to get actor mailbox
-    #[error("Unable to get receive actor mailbox: {0}")]
-    ReceiveActorMailbox(#[from] PromiseError),
+    #[error("Unable to get receive actor context: {0}")]
+    ReceiveActorContext(#[from] PromiseError),
     /// unable to send spawner envelope
     #[error("Unable to send spawner envelope: {0}")]
     SendSpawnerMessage(#[from] MessageSendError),

@@ -6,6 +6,7 @@ use tokio::time::sleep;
 use googletest::prelude::{assert_that, eq};
 
 use v_core::actor::ActorParameters;
+use v_core::context::ActorContext;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::mailbox::MailboxSenderError;
 use v_core::mailbox::new_mailbox;
@@ -26,12 +27,13 @@ async fn should_not_send_messages_if_actor_context_canceled()
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
-    let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
+    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+    let weak_ctx = actor_ctx.downgrade();
 
     // act
-    ctx.stop();
+    actor_ctx.stop();
 
     let res = tx
         .send(TestMessage { value: 1 }, None, &weak_ctx)
@@ -65,9 +67,10 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
-    let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
+    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+    let weak_ctx = actor_ctx.downgrade();
 
     // act
     runtime_ctx.ct().cancel();
@@ -103,12 +106,13 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
-    let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
+    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+    let weak_ctx = actor_ctx.downgrade();
 
     // act
-    drop(ctx);
+    drop(actor_ctx);
 
     let res = tx
         .send(TestMessage { value: 1 }, None, &weak_ctx)
@@ -147,12 +151,13 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
-    let weak_ctx = ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
+    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+    let weak_ctx = actor_ctx.downgrade();
 
     // act
-    ctx.graceful_shutdown();
+    actor_ctx.graceful_shutdown();
 
     let res = tx
         .send(TestMessage { value: 1 }, None, &weak_ctx)

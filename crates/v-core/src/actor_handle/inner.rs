@@ -3,8 +3,8 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::WeakContext,
-    mailbox::MailboxTx,
+    context::WeakActorContext,
+    mailbox::{ActorStoppedReasons, MailboxSenderError},
     message::{FromMessage, Message},
     utils::{ErrWithData, Promise},
     virtual_actor::{ActorName, MessageSendError, VirtualActor},
@@ -19,8 +19,7 @@ where
 {
     // Underlying local actor name for which handle was created
     actor_name: ActorName,
-    mailbox_tx: MailboxTx<R, A>,
-    weak_ctx: WeakContext<R>,
+    weak_ctx: WeakActorContext<R, A>,
     task: Option<ActorTaskJoinHandle<R>>,
 }
 
@@ -32,13 +31,11 @@ where
     /// Creates a new actor handle from the mailbox sender.
     pub const fn new(
         actor_name: ActorName,
-        mailbox_tx: MailboxTx<R, A>,
-        ctx: WeakContext<R>,
+        ctx: WeakActorContext<R, A>,
         task: Option<ActorTaskJoinHandle<R>>,
     ) -> Self {
         Self {
             actor_name,
-            mailbox_tx,
             weak_ctx: ctx,
             task,
         }
@@ -48,7 +45,10 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.mailbox_tx
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            return Err(Self::actor_stopped_err(msg));
+        };
+        ctx.mailbox()
             .send(msg, None, &self.weak_ctx)
             .await
             .map_err(ErrWithData::into_self)?;
@@ -62,8 +62,11 @@ where
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            return Err(Self::actor_stopped_err(msg));
+        };
         let (tx, rx) = Promise::new();
-        self.mailbox_tx
+        ctx.mailbox()
             .send(msg, Some(tx.into()), &self.weak_ctx)
             .await
             .map_err(ErrWithData::into_self)?;
@@ -79,7 +82,7 @@ where
         let Some(ctx) = self.weak_ctx.upgrade() else {
             return true;
         };
-        ctx.is_graceful_stopped()
+        ctx.ctx().is_graceful_stopped()
     }
 
     pub fn is_finished(&self) -> bool {
@@ -87,7 +90,7 @@ where
             return true;
         };
 
-        if ctx.is_finished() {
+        if ctx.ctx().is_finished() {
             return true;
         }
 
@@ -96,7 +99,8 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
-    pub const fn weak_ctx(&self) -> &WeakContext<R> {
+    #[allow(clippy::missing_const_for_fn)]
+    pub fn weak_ctx(&self) -> &WeakActorContext<R, A> {
         &self.weak_ctx
     }
 
@@ -124,6 +128,13 @@ where
 
     pub(crate) const fn name(&self) -> ActorName {
         self.actor_name
+    }
+
+    fn actor_stopped_err<M: Message>(msg: M) -> ErrWithData<M, MessageSendError> {
+        let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
+            ActorStoppedReasons::ActorContextDropped,
+        ));
+        (Some(msg), err).into()
     }
 }
 

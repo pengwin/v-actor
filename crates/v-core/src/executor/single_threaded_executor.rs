@@ -13,7 +13,7 @@ use crate::{
 
 use super::{
     Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
-    types::SpawnerMailboxPromise,
+    types::SpawnerContextPromise,
 };
 
 /// Parameters for the [`SingleThreadedExecutor`].
@@ -75,11 +75,10 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
         runtime_context: &RuntimeContext<R>,
     ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         // promise of promise, because we need to wait for thread to start and then actor task to start
-        let (promise_resolver, promise) = Promise::<R, SpawnerMailboxPromise<R>>::new();
+        let (promise_resolver, promise) = Promise::<R, SpawnerContextPromise<R>>::new();
 
         let spawner_parameters = self.create_spawner_params();
         let spawner_context = runtime_context.new_ctx(&spawner_parameters);
-        let weak_ctx = spawner_context.downgrade();
 
         let thread_executor = R::new_thread_executor(self.params.name, self.params.stack_size);
 
@@ -93,11 +92,11 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 
         let mut join_handle = ExecutorJoinHandle::new(join_handle);
 
-        let mailbox_promise = async {
+        let weak_ctx_promise = async {
             // wait for both executor thread and task to start
-            let spawner_mailbox = promise.wait().await?.wait().await?;
+            let spawner_weak_ctx = promise.wait().await?.wait().await?;
 
-            Result::<_, ExecutorError>::Ok(Some(spawner_mailbox))
+            Result::<_, ExecutorError>::Ok(Some(spawner_weak_ctx))
         };
 
         let poll_interval = Duration::from_millis(5);
@@ -119,13 +118,12 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
             Ok(None)
         };
 
-        let spawner_mailbox = mailbox_promise
+        let weak_ctx = weak_ctx_promise
             .or(wait_thread)
             .await?
             .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
 
-        let spawner_handle =
-            ActorHandle::without_task(ActorSpawner::<R>::name(), spawner_mailbox, weak_ctx);
+        let spawner_handle = ActorHandle::without_task(ActorSpawner::<R>::name(), weak_ctx);
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
@@ -148,7 +146,7 @@ struct SpawnerLoop<R: AsyncRuntime> {
     executor_name: ExecutorName,
     spawner_context: Context<R>,
     spawner_parameters: ActorParameters,
-    promise_resolver: PromiseResolver<R, SpawnerMailboxPromise<R>>,
+    promise_resolver: PromiseResolver<R, SpawnerContextPromise<R>>,
 }
 
 impl<R: AsyncRuntime> SpawnerLoop<R> {
@@ -165,8 +163,7 @@ impl<R: AsyncRuntime> SpawnerLoop<R> {
                 );
 
                 // return mailbox callback to the caller
-                self.promise_resolver
-                    .resolve(spawner_bundle.mailbox_promise)?;
+                self.promise_resolver.resolve(spawner_bundle.ctx_promise)?;
 
                 // start the [`ActorSpawner`] actor, this will block thread on the actor loop
                 spawner_bundle.runner.run().await?;

@@ -1,7 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_runner::runner_trait::VirtualActorRunner, mailbox::MailboxTx, utils::Promise,
+    actor_runner::runner_trait::VirtualActorRunner, context::WeakActorContext, utils::Promise,
     virtual_actor::VirtualActor,
 };
 
@@ -13,8 +13,8 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    /// The mailbox promise which can be resolved to get mailbox sender.
-    pub mailbox_promise: Promise<R, MailboxTx<R, A>>,
+    /// The promise which can be resolved to get [`WeakActorContext`].
+    pub ctx_promise: Promise<R, WeakActorContext<R, A>>,
     /// The run package to run the actual actor on the executor.
     pub runner: Box<dyn VirtualActorRunner<R>>,
 }
@@ -28,14 +28,14 @@ where
     ///
     /// # Arguments
     ///
-    /// * `mailbox_promise` - The mailbox promise which can be awaited to get mailbox sender.
+    /// * `ctx_promise` - The promise which can be resolved to get [`WeakActorContext`].
     /// * `runner` - The run package to run the actual actor on the executor.
     pub fn new(
-        mailbox_promise: Promise<R, MailboxTx<R, A>>,
+        ctx_promise: Promise<R, WeakActorContext<R, A>>,
         runner: Box<dyn VirtualActorRunner<R>>,
     ) -> Self {
         Self {
-            mailbox_promise,
+            ctx_promise,
             runner,
         }
     }

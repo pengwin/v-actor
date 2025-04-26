@@ -1,8 +1,12 @@
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{Arc, Weak},
+    time::Duration,
+};
 
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    actor::ActorParameters,
     local_address::LocalActorAddress,
     mailbox::{MailboxSenderError, MailboxTx},
     message::{FromMessage, Message},
@@ -11,6 +15,32 @@ use crate::{
 };
 
 use super::Context;
+
+/// A weak reference to an `ActorContext`
+pub struct WeakActorContext<R: AsyncRuntime, A: VirtualActor> {
+    inner: Weak<Inner<R, A>>,
+}
+
+impl<R: AsyncRuntime, A: VirtualActor> WeakActorContext<R, A> {
+    /// Attempts to upgrade the `WeakActorContext` to a strong `ActorContext`.
+    ///
+    /// # Returns
+    ///
+    /// `Some(ActorContext)` if the upgrade is successful, or `None` if the
+    /// inner value has been dropped.
+    #[must_use]
+    pub fn upgrade(&self) -> Option<ActorContext<R, A>> {
+        self.inner.upgrade().map(|inner| ActorContext { inner })
+    }
+}
+
+impl<R: AsyncRuntime, A: VirtualActor> Clone for WeakActorContext<R, A> {
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+        }
+    }
+}
 
 /// Creates
 pub struct ActorContext<R: AsyncRuntime, A: VirtualActor> {
@@ -29,6 +59,19 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         }
     }
 
+    /// Downgrades the `ActorContext` to a `WeakActorContext`.
+    #[must_use]
+    pub fn downgrade(&self) -> WeakActorContext<R, A> {
+        WeakActorContext {
+            inner: Arc::downgrade(&self.inner),
+        }
+    }
+
+    #[allow(clippy::missing_const_for_fn)]
+    pub(crate) fn ctx(&self) -> &Context<R> {
+        &self.inner.ctx
+    }
+
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
         self.inner.ctx.cancellation().await;
@@ -44,13 +87,25 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         self.inner.ctx.graceful_shutdown();
     }
 
-    /// Stops the actor, without waiting for pending messages
+    /// stops the actor without waiting for the messages to be processed
     pub fn stop(&self) {
         self.inner.ctx.stop();
     }
 
-    pub(crate) fn increment_processed_count(&self) {
-        self.inner.ctx.increment_processed_count();
+    /// Waits for the actor to finish
+    pub async fn wait_for_finish(&self) {
+        self.inner.ctx.wait_for_finish().await;
+    }
+
+    /// Returns the actor parameters
+    #[must_use]
+    pub fn parameters(&self) -> &ActorParameters {
+        self.inner.ctx.parameters()
+    }
+
+    #[allow(clippy::missing_const_for_fn)]
+    pub(crate) fn mailbox(&self) -> &MailboxTx<R, A> {
+        &self.inner.mailbox_tx
     }
 
     /// Returns the actor id
@@ -88,7 +143,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     {
         self.inner
             .mailbox_tx
-            .send(msg, None, &self.inner.ctx.downgrade())
+            .send(msg, None, &self.downgrade())
             .await
             .map_err(|e| e.error)
     }
@@ -108,7 +163,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         A::Envelope<R>: FromMessage<R, M>,
     {
         let tx = self.inner.mailbox_tx.clone();
-        let weak_ctx = self.inner.ctx.downgrade();
+        let weak_ctx = self.downgrade();
         R::schedule_local_task(move || async move {
             R::sleep(delay).await;
             let res = tx.send(msg, None, &weak_ctx).await.map_err(|e| e.error);

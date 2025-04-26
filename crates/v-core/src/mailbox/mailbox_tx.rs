@@ -1,7 +1,7 @@
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
-use crate::context::WeakContext;
+use crate::context::WeakActorContext;
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
@@ -52,7 +52,7 @@ where
     pub async fn send_envelope(
         &self,
         envelope: A::Envelope<R>,
-        weak_ctx: &WeakContext<R>,
+        weak_ctx: &WeakActorContext<R, A>,
     ) -> Result<(), ErrWithData<A::Envelope<R>, MailboxSenderError>> {
         let Some(ctx) = weak_ctx.upgrade() else {
             return Err((
@@ -62,7 +62,7 @@ where
                 .into());
         };
 
-        if ctx.is_graceful_stopped() {
+        if ctx.ctx().is_graceful_stopped() {
             return Err((
                 Some(envelope),
                 MailboxSenderError::ActorStopped(
@@ -71,7 +71,7 @@ where
             )
                 .into());
         }
-        if ctx.is_finished() {
+        if ctx.ctx().is_finished() {
             return Err((
                 Some(envelope),
                 MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished),
@@ -86,7 +86,7 @@ where
         };
         let data = async {
             self.sender.send(envelope).await?;
-            ctx.increment_sent_count();
+            ctx.ctx().increment_sent_count();
             Result::<(), ErrWithData<_, _>>::Ok(())
         };
         cancel.or(data).await
@@ -106,7 +106,7 @@ where
         &self,
         msg: M,
         responder: Option<Responder<R, M>>,
-        weak_ctx: &WeakContext<R>,
+        weak_ctx: &WeakActorContext<R, A>,
     ) -> Result<(), ErrWithData<M, MailboxSenderError>>
     where
         A::Envelope<R>: FromMessage<R, M>,

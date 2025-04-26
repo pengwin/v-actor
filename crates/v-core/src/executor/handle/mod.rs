@@ -59,7 +59,7 @@ where
 
         let (weak_ctx, bundle) = bundle_factory.create(id, context);
         let runner = bundle.runner;
-        let mailbox_promise = bundle.mailbox_promise;
+        let weak_ctx_promise = bundle.ctx_promise;
 
         let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
         let mut actor_task = self
@@ -68,13 +68,13 @@ where
             .await
             .map_err(|e| ActorSpawnError::from(e.error))?;
 
-        let mailbox_promise = async {
-            let mailbox = mailbox_promise
+        let weak_ctx_future = async {
+            let weak_ctx = weak_ctx_promise
                 .wait()
                 .await
-                .map_err(ActorSpawnError::ReceiveActorMailbox)?;
+                .map_err(ActorSpawnError::ReceiveActorContext)?;
 
-            Ok(Some(mailbox))
+            Ok(Some(weak_ctx))
         };
 
         let wait_task = async {
@@ -98,15 +98,14 @@ where
             Err(ActorSpawnError::Cancelled)
         };
 
-        let mailbox = wait_ct
-            .or(mailbox_promise)
+        let weak_ctx = wait_ct
+            .or(weak_ctx_future)
             .or(wait_task)
             .await?
             .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
         Ok(ActorHandle::new(
             bundle_factory.name(),
-            mailbox,
             actor_task,
             weak_ctx,
         ))
