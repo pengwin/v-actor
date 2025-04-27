@@ -26,7 +26,8 @@ where
     type Factory = ActorSpawnerFactory<R>;
 
     fn name() -> ActorName {
-        stringify!(ActorSpawner)
+        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(ActorSpawner)));
+        ACTOR_NAME.clone()
     }
 }
 

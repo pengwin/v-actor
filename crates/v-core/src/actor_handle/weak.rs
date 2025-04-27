@@ -74,7 +74,6 @@ where
     /// Returns the actor name for which this handle was created.
     #[must_use]
     pub fn name(&self) -> Option<ActorName> {
-        let inner = self.upgrade()?;
-        Some(inner.name())
+        self.upgrade().map(|f| f.name().clone())
     }
 }

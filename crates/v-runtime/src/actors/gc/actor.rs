@@ -1,94 +1,88 @@
+use std::time::Duration;
+
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::{Actor, ActorWithId},
+    actor::Actor,
     context::ActorContext,
-    message::{MessageProcessingError, Responder},
+    message::{Message, MessageHandler},
+    virtual_actor::{ActorName, VirtualActor},
 };
 
 use super::{
-    factory::GcActorFactory,
-    garbage_collector::GarbageCollector,
-    messages::{AddAnyActorMessage, GcActorsMessage, GetAnyStatsMessage},
+    AddActorMessage, GetStatsMessage, factory::GcActorFactory,
+    garbage_collector::GarbageCollectorForActor, messages::GcActorsMessage,
     virtual_actor::GcVirtualActor,
 };
 
 /// Actor that handles garbage collection of virtual actors.
-pub struct GcActor<R: AsyncRuntime> {
-    id: String,
-    collector: Option<Box<dyn GarbageCollector<R>>>,
+pub struct GcActor<R: AsyncRuntime, A: VirtualActor> {
+    /// Idle timeout
+    /// period of time the actor will wait for a message before shutting down.
+    idle_timeout: Duration,
+    /// Garbage collection check period
+    /// period of time garbage collection actor will check state of this actor
+    /// if None it won't be scheduled.
+    gc_period: Duration,
+    collector: Option<GarbageCollectorForActor<R, A>>,
 }
 
-impl<R: AsyncRuntime> GcActor<R> {
-    pub(crate) fn new(id: String) -> Self {
+impl<R: AsyncRuntime, A: VirtualActor> GcActor<R, A> {
+    pub(crate) fn new(idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
-            id,
+            idle_timeout,
+            gc_period,
             collector: None,
         }
     }
 }
 
-impl<R: AsyncRuntime> ActorWithId<R, String> for GcActor<R> {
-    fn id(&self) -> &String {
-        &self.id
+impl<R: AsyncRuntime, A: VirtualActor> Actor<R> for GcActor<R, A> {
+    type VirtualActor = GcVirtualActor<A>;
+
+    type Factory = GcActorFactory<R, A>;
+
+    fn name() -> ActorName {
+        ActorName::from(format!("{}<{}>", stringify!(GcActor), A::name()))
     }
 }
 
-impl<R: AsyncRuntime> Actor<R> for GcActor<R> {
-    type VirtualActor = GcVirtualActor;
-
-    type Factory = GcActorFactory<R>;
-
-    fn name() -> v_core::virtual_actor::ActorName {
-        stringify!(GcActor)
-    }
-}
-
-impl<R: AsyncRuntime> GcActor<R> {
-    #[allow(clippy::future_not_send)]
-    pub(super) async fn add_actor(
+impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, AddActorMessage<R, A>> for GcActor<R, A> {
+    async fn handle(
         &mut self,
-        boxed_msg: Box<dyn AddAnyActorMessage<R>>,
-        ctx: &ActorContext<R, GcVirtualActor>,
-    ) -> Result<(), MessageProcessingError> {
+        msg: AddActorMessage<R, A>,
+        ctx: &ActorContext<R, Self::VirtualActor>,
+    ) {
+        if self.collector.is_none() {
+            self.collector = Some(GarbageCollectorForActor::new(
+                self.idle_timeout,
+                self.gc_period,
+                &msg.actor_registry,
+            ));
+        }
+
         if let Some(collector) = &mut self.collector {
-            return collector.add_actor(&self.id, boxed_msg, ctx).await;
+            collector.add_actor(msg, ctx).await;
         }
-
-        // setup collector if received message the first time
-        let mut collector = boxed_msg.create_collector();
-        let res = collector.add_actor(&self.id, boxed_msg, ctx).await;
-        if let Err(MessageProcessingError::InvalidMessage(msg)) = &res {
-            eprintln!("Failed to add actor: {msg}");
-            return res;
-        }
-        self.collector = Some(collector);
-        res
     }
+}
 
-    #[allow(clippy::future_not_send)]
-    pub(super) async fn gc_actors(
+impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GcActorsMessage> for GcActor<R, A> {
+    async fn handle(&mut self, msg: GcActorsMessage, ctx: &ActorContext<R, Self::VirtualActor>) {
+        if let Some(collector) = &mut self.collector {
+            collector.gc_actors(&msg, ctx);
+        }
+    }
+}
+
+impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GetStatsMessage<R, A>> for GcActor<R, A> {
+    async fn handle(
         &mut self,
-        msg: GcActorsMessage,
-        responder: Option<Responder<R, GcActorsMessage>>,
-        ctx: &ActorContext<R, GcVirtualActor>,
-    ) -> Result<(), MessageProcessingError> {
-        let Some(collector) = &mut self.collector else {
-            eprintln!("No garbage collector found");
-            return Ok(());
-        };
-
-        collector.gc_actors(msg, responder, ctx).await
-    }
-
-    /// Collect stats of actors.
-    pub(super) fn collect_stats(
-        &self,
-        mut boxed_msg: Box<dyn GetAnyStatsMessage<R>>,
-    ) -> Result<(), MessageProcessingError> {
-        let Some(collector) = &self.collector else {
-            return boxed_msg.send_empty_response();
-        };
-
-        collector.collect_stats(boxed_msg)
+        _: GetStatsMessage<R, A>,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) -> <GetStatsMessage<R, A> as Message>::Result {
+        if let Some(collector) = &self.collector {
+            return collector.collect_stats();
+        }
+        <GetStatsMessage<R, A> as Message>::Result::default()
     }
 }

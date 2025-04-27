@@ -1,6 +1,6 @@
 mod actor_registry_builder;
 
-use crate::{actors::gc::register_gc_actor, v_runtime::VRuntime};
+use crate::v_runtime::VRuntime;
 use actor_registry_builder::ActorRegistryBuilder;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
@@ -26,13 +26,11 @@ impl<R: AsyncRuntime> Default for VRuntimeBuilder<R> {
             ..Default::default()
         };
 
-        let actor_registry = register_gc_actor(runtime_executor_name, RegistryBuilder::default());
-
         Self {
             runtime_executor_name,
             executor_registry: ExecutorRegistryBuilder::default()
                 .register_single_threaded(runtime_executor_params),
-            actor_registry,
+            actor_registry: RegistryBuilder::default(),
         }
     }
 }
@@ -52,7 +50,11 @@ where
         F: FnOnce(ActorRegistryBuilder<R>) -> ActorRegistryBuilder<R>,
     {
         let executor_name = params.name;
-        let builder = ActorRegistryBuilder::new(executor_name, self.actor_registry);
+        let builder = ActorRegistryBuilder::new(
+            executor_name,
+            self.runtime_executor_name,
+            self.actor_registry,
+        );
         Self {
             runtime_executor_name: self.runtime_executor_name,
             executor_registry: self.executor_registry.register_single_threaded(params),

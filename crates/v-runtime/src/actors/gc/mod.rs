@@ -13,35 +13,60 @@ mod virtual_actor;
 // Exports
 pub use actor::GcActor;
 pub use actor_stats::ActorStatsView;
-pub use garbage_collector::GarbageCollector;
+pub use garbage_collector::GarbageCollectorForActor;
 pub use gc_addr::GcAddr;
 pub use gc_addr_provider::GcAddrProvider;
-pub use messages::{
-    AddActorMessage, AddAnyActorMessage, GcActorsMessage, GetAnyStatsMessage, GetStatsMessage,
-};
+pub use messages::{AddActorMessage, GcActorsMessage, GetStatsMessage};
 pub use virtual_actor::GcVirtualActor;
 
 use factory::GcActorFactory;
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters},
+    actor::{Actor, ActorParameters, ActorRunnerParameters},
     executor::ExecutorName,
     registry::RegistryBuilder,
+    virtual_actor::VirtualActor,
 };
 
+/// Extension trait for [`RegistryBuilder`] to register the GC actor.
+pub trait ActorRegistryBuilderExt<R: AsyncRuntime> {
+    /// Registers the GC actor with the given executor name and parameters.
+    #[must_use]
+    fn register_gc<LA: Actor<R>>(
+        self,
+        executor_name: ExecutorName,
+        actor_params: &ActorRunnerParameters<R, LA>,
+    ) -> Self;
+}
+
+impl<R: AsyncRuntime> ActorRegistryBuilderExt<R> for RegistryBuilder<R> {
+    fn register_gc<LA: Actor<R>>(
+        self,
+        executor_name: ExecutorName,
+        actor_params: &ActorRunnerParameters<R, LA>,
+    ) -> Self {
+        register_gc_actor::<R, LA::VirtualActor>(executor_name, self, &actor_params.parameters)
+    }
+}
+
 /// Registers the GC actor with the given executor name and parameters.
-#[must_use]
-pub fn register_gc_actor<R: AsyncRuntime>(
+fn register_gc_actor<R: AsyncRuntime, A: VirtualActor>(
     executor_name: ExecutorName,
     builder: RegistryBuilder<R>,
+    actor_params: &ActorParameters,
 ) -> RegistryBuilder<R> {
+    let (Some(idle_timeout), Some(gc_period)) = (actor_params.idle_timeout, actor_params.gc_period)
+    else {
+        return builder;
+    };
+
     let gc_params = ActorRunnerParameters {
-        factory: GcActorFactory::default(),
+        factory: GcActorFactory::new(idle_timeout, gc_period),
         parameters: ActorParameters {
             idle_timeout: None,
             ..Default::default()
         },
     };
-    builder.register_with_parameters::<GcActor<R>>(executor_name, gc_params, None)
+    builder.register_with_parameters::<GcActor<R, A>>(executor_name, gc_params, None)
 }

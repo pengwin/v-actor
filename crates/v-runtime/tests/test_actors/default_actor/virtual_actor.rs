@@ -10,7 +10,8 @@ impl VirtualActor for DefaultVirtualActor {
     type Id = ();
 
     fn name() -> ActorName {
-        stringify!(DefaultVirtualActor)
+        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(DefaultVirtualActor)));
+        ACTOR_NAME.clone()
     }
 
     type Envelope<R: AsyncRuntime> = DefaultEnvelope<R>;

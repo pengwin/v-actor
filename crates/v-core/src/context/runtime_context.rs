@@ -39,14 +39,12 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     }
 
     /// Returns the runtime configuration
-    #[allow(clippy::missing_const_for_fn)]
     #[must_use]
     pub fn config(&self) -> &RuntimeConfig {
         &self.inner.config
     }
 
     /// Returns the runtime cancellation token
-    #[allow(clippy::missing_const_for_fn)]
     #[must_use]
     pub fn ct(&self) -> &CancellationToken<R> {
         &self.inner.ct
@@ -72,7 +70,6 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
 
     /// Returns reference to [`VirtualActorRegistry`]
     #[must_use]
-    #[allow(clippy::missing_const_for_fn)]
     pub fn actor_registry(&self) -> &VirtualActorRegistry<R> {
         &self.inner.actor_registry
     }

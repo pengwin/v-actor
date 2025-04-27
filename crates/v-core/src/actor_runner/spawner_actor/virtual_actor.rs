@@ -11,7 +11,8 @@ impl VirtualActor for VirtualActorSpawner {
     type Id = String;
 
     fn name() -> ActorName {
-        stringify!(ActorSpawner)
+        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(VirtualActorSpawner)));
+        ACTOR_NAME.clone()
     }
 
     type Envelope<R: AsyncRuntime> = ActorSpawnerEnvelope<R>;

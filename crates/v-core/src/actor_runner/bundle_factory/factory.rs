@@ -10,6 +10,7 @@ use crate::{
     },
     context::{Context, RuntimeContext, WeakContext},
     message::HandleBy,
+    virtual_actor::ActorName,
 };
 
 pub struct ActorBundlerFactory<R, LA>
@@ -64,7 +65,7 @@ where
         &self.parameters.parameters
     }
 
-    fn name(&self) -> crate::virtual_actor::ActorName {
+    fn name(&self) -> ActorName {
         LA::name()
     }
 }

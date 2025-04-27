@@ -17,13 +17,13 @@ use super::{
 /// Address for Garbage collector actor
 pub struct GcAddr<R: AsyncRuntime, A: VirtualActor> {
     _a: PhantomData<fn(A) -> A>,
-    inner: LocalActorAddress<R, GcVirtualActor>,
+    inner: LocalActorAddress<R, GcVirtualActor<A>>,
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     /// Creates a new address for the garbage collector actor
     #[must_use]
-    pub fn new(inner: LocalActorAddress<R, GcVirtualActor>) -> Self {
+    pub fn new(inner: LocalActorAddress<R, GcVirtualActor<A>>) -> Self {
         Self {
             _a: PhantomData,
             inner,

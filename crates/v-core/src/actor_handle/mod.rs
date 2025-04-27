@@ -105,9 +105,8 @@ where
     }
 
     /// Returns actor name for which this handle was created
-    #[allow(clippy::missing_const_for_fn)]
     #[must_use]
-    pub fn name(&self) -> ActorName {
+    pub fn name(&self) -> &ActorName {
         self.inner.name()
     }
 

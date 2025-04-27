@@ -4,6 +4,7 @@ use googletest::prelude::{assert_that, contains_each, eq};
 
 use v_core::{
     actor::{ActorParameters, ActorRunnerParameters},
+    registry::ActorActivationError,
     virtual_actor::VirtualActorAddress,
 };
 use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};
@@ -29,6 +30,72 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
     let res = addr.get_stats().await?;
     assert!(res.is_empty());
+
+    // cleanup
+    runtime.shutdown().await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
+-> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_parameters(ActorRunnerParameters::<TokioRuntime, TestActor> {
+                parameters: ActorParameters {
+                    idle_timeout: None,
+                    ..ActorParameters::default()
+                },
+                factory: TestActorFactory::default(),
+            })
+        })
+        .build();
+
+    // assert
+    let res = runtime.gc_addr::<TestVirtualActor>();
+    match res {
+        Err(ActorActivationError::ActorNotFound(_)) => {}
+        _ => panic!("Expected ActorNotActivated error"),
+    }
+
+    // cleanup
+    runtime.shutdown().await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn should_not_register_gc_actor_if_gc_period_not_specified()
+-> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_parameters(ActorRunnerParameters::<TokioRuntime, TestActor> {
+                parameters: ActorParameters {
+                    gc_period: None,
+                    ..ActorParameters::default()
+                },
+                factory: TestActorFactory::default(),
+            })
+        })
+        .build();
+
+    // assert
+    let res = runtime.gc_addr::<TestVirtualActor>();
+    match res {
+        Err(ActorActivationError::ActorNotFound(_)) => {}
+        _ => panic!("Expected ActorNotActivated error"),
+    }
 
     // cleanup
     runtime.shutdown().await;
@@ -178,7 +245,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let gc_period = idle_timeout / 100;
 
     let factory = TestActorFactory::default();
-    let drop_counters = factory.drop_counters.clone();
+    let counters = factory.counters.clone();
     let drop_notifies = factory.drop_notifies.clone();
 
     let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
@@ -217,13 +284,25 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Missing notify 2")?
         .notified()
         .await; // wait for actor 2 to drop
-    let drop_count_1 = drop_counters
+    let drop_count_1 = counters
         .get(&1)
-        .ok_or("Missing drop counter 1")?
+        .ok_or("Missing counters 1")?
+        .drop_counter
         .load(Ordering::Relaxed);
-    let drop_count_2 = drop_counters
+    let create_count_1 = counters
+        .get(&1)
+        .ok_or("Missing counters 1")?
+        .created_counter
+        .load(Ordering::Relaxed);
+    let drop_count_2 = counters
         .get(&2)
         .ok_or("Missing drop counter 2")?
+        .drop_counter
+        .load(Ordering::Relaxed);
+    let create_count_2 = counters
+        .get(&2)
+        .ok_or("Missing counters 1")?
+        .created_counter
         .load(Ordering::Relaxed);
 
     let val_1_after = test_addr_1.send(IncrementMessage).await?; // actor 1 should be recreated
@@ -235,15 +314,21 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Missing notify 2")?
         .notified()
         .await; // wait for actor 2 to drop
-    let drop_count_2_after = drop_counters
+    let drop_count_2_after = counters
         .get(&2)
-        .ok_or("Missing drop counter 2")?
+        .ok_or("Missing counters 2")?
+        .drop_counter
+        .load(Ordering::Relaxed);
+    let create_count_2_after = counters
+        .get(&2)
+        .ok_or("Missing counters 2")?
+        .created_counter
         .load(Ordering::Relaxed);
 
     // assert
-    assert_that!(drop_count_1, eq(1));
-    assert_that!(drop_count_2, eq(1));
-    assert_that!(drop_count_2_after, eq(2));
+    assert_that!(drop_count_1, eq(create_count_1));
+    assert_that!(drop_count_2, eq(create_count_2));
+    assert_that!(drop_count_2_after, eq(create_count_2_after));
     assert_that!(state_1_before, eq(3));
     assert_that!(state_2_before, eq(3));
     assert_that!(val_1_after, eq(1));

@@ -75,8 +75,13 @@ impl<R: AsyncRuntime> Context<R> {
         self.inner.graceful_ct.wait().await;
     }
 
+    /// Return true if graceful cancellation is requested
+    #[must_use]
+    pub fn is_graceful_canceled(&self) -> bool {
+        self.inner.graceful_ct.is_cancelled()
+    }
+
     /// Returns the runtime context
-    #[allow(clippy::missing_const_for_fn)]
     #[must_use]
     pub(crate) fn runtime_context(&self) -> &RuntimeContext<R> {
         &self.inner.runtime_context
@@ -90,7 +95,6 @@ impl<R: AsyncRuntime> Context<R> {
 
     /// Actor parameters
     #[must_use]
-    #[allow(clippy::missing_const_for_fn)]
     pub fn parameters(&self) -> &ActorParameters {
         &self.inner.parameters
     }

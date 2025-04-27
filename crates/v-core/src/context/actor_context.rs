@@ -67,7 +67,6 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         }
     }
 
-    #[allow(clippy::missing_const_for_fn)]
     pub(crate) fn ctx(&self) -> &Context<R> {
         &self.inner.ctx
     }
@@ -103,13 +102,11 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         self.inner.ctx.parameters()
     }
 
-    #[allow(clippy::missing_const_for_fn)]
     pub(crate) fn mailbox(&self) -> &MailboxTx<R, A> {
         &self.inner.mailbox_tx
     }
 
     /// Returns the actor id
-    #[allow(clippy::missing_const_for_fn)]
     #[must_use]
     pub fn self_id(&self) -> &A::Id {
         &self.inner.id

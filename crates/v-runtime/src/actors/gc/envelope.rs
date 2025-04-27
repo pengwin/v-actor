@@ -3,68 +3,93 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::ActorContext,
-    message::{Envelope, FromMessage, HandleBy, Message, MessageProcessingError, Responder},
+    message::{
+        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder,
+    },
     virtual_actor::VirtualActor,
 };
 
 use super::{
     GcActor,
-    messages::{
-        AddActorMessage, AddAnyActorMessage, GcActorsMessage, GetAnyStatsMessage, GetStatsMessage,
-    },
+    messages::{AddActorMessage, GcActorsMessage, GetStatsMessage},
     virtual_actor::GcVirtualActor,
 };
 
-pub enum GcActorEnvelope<R: AsyncRuntime> {
-    AddActor(Box<dyn AddAnyActorMessage<R>>),
+pub enum GcActorEnvelope<R: AsyncRuntime, A: VirtualActor> {
+    AddActor(
+        AddActorMessage<R, A>,
+        Option<Responder<R, AddActorMessage<R, A>>>,
+    ),
     GcActors(GcActorsMessage, Option<Responder<R, GcActorsMessage>>),
-    GetStats(Box<dyn GetAnyStatsMessage<R>>),
+    GetStats(
+        GetStatsMessage<R, A>,
+        Option<Responder<R, GetStatsMessage<R, A>>>,
+    ),
 }
 
-impl<R: AsyncRuntime> Envelope<R> for GcActorEnvelope<R> {
+impl<R: AsyncRuntime, A: VirtualActor> Envelope<R> for GcActorEnvelope<R, A> {
     fn message_name(&self) -> v_core::message::MessageName {
         match self {
-            Self::AddActor(_) => <AddActorMessage<R, GcVirtualActor> as Message>::name(),
+            Self::AddActor(_, _) => <AddActorMessage<R, A> as Message>::name(),
             Self::GcActors(_, _) => <GcActorsMessage as Message>::name(),
-            Self::GetStats(_) => <GetStatsMessage<R, GcVirtualActor> as Message>::name(),
+            Self::GetStats(_, _) => <GetStatsMessage<R, A> as Message>::name(),
         }
     }
 
     fn supported_messages() -> HashSet<v_core::message::MessageName> {
         let mut set = HashSet::new();
-        set.insert(<AddActorMessage<R, GcVirtualActor> as Message>::name());
+        set.insert(<AddActorMessage<R, A> as Message>::name());
         set.insert(<GcActorsMessage as Message>::name());
-        set.insert(<GetStatsMessage<R, GcVirtualActor> as Message>::name());
+        set.insert(<GetStatsMessage<R, A> as Message>::name());
         set
     }
 }
 
-impl<R> HandleBy<R, GcActor<R>> for GcActorEnvelope<R>
+impl<R, A> HandleBy<R, GcActor<R, A>> for GcActorEnvelope<R, A>
 where
     R: AsyncRuntime,
+    A: VirtualActor,
 {
     #[allow(clippy::future_not_send)]
     async fn handle_by(
         self,
-        actor: &mut GcActor<R>,
-        ctx: &ActorContext<R, GcVirtualActor>,
+        actor: &mut GcActor<R, A>,
+        ctx: &ActorContext<R, GcVirtualActor<A>>,
     ) -> Result<(), MessageProcessingError> {
         match self {
-            Self::AddActor(boxed_msg) => actor.add_actor(boxed_msg, ctx).await,
-            Self::GcActors(msg, responder) => actor.gc_actors(msg, responder, ctx).await,
-            Self::GetStats(boxed_msg) => actor.collect_stats(boxed_msg),
+            Self::AddActor(msg, responder) => {
+                actor.handle(msg, ctx).await;
+                if let Some(sender) = responder {
+                    sender.respond(Ok(()))?;
+                }
+                Ok(())
+            }
+            Self::GcActors(msg, responder) => {
+                actor.handle(msg, ctx).await;
+                if let Some(sender) = responder {
+                    sender.respond(Ok(()))?;
+                }
+                Ok(())
+            }
+            Self::GetStats(msg, responder) => {
+                let res = actor.handle(msg, ctx).await;
+                if let Some(sender) = responder {
+                    sender.respond(Ok(res))?;
+                }
+                Ok(())
+            }
         }
     }
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, AddActorMessage<R, A>>
-    for GcActorEnvelope<R>
+    for GcActorEnvelope<R, A>
 {
     fn from_message(
         message: AddActorMessage<R, A>,
         responder: Option<Responder<R, AddActorMessage<R, A>>>,
     ) -> Self {
-        Self::AddActor(message.box_any(responder))
+        Self::AddActor(message, responder)
     }
 
     fn try_into_message(
@@ -76,12 +101,15 @@ impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, AddActorMessage<R, A>>
         ),
         Self,
     > {
-        // Doesn't support casting to message
-        Err(self)
+        if let Self::AddActor(msg, responder) = self {
+            Ok((msg, responder))
+        } else {
+            Err(self)
+        }
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, GcActorsMessage> for GcActorEnvelope<R> {
+impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GcActorsMessage> for GcActorEnvelope<R, A> {
     fn from_message(
         message: GcActorsMessage,
         responder: Option<Responder<R, GcActorsMessage>>,
@@ -92,19 +120,22 @@ impl<R: AsyncRuntime> FromMessage<R, GcActorsMessage> for GcActorEnvelope<R> {
     fn try_into_message(
         self,
     ) -> Result<(GcActorsMessage, Option<Responder<R, GcActorsMessage>>), Self> {
-        // Doesn't support casting to message
-        Err(self)
+        if let Self::GcActors(msg, responder) = self {
+            Ok((msg, responder))
+        } else {
+            Err(self)
+        }
     }
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GetStatsMessage<R, A>>
-    for GcActorEnvelope<R>
+    for GcActorEnvelope<R, A>
 {
     fn from_message(
         message: GetStatsMessage<R, A>,
         responder: Option<Responder<R, GetStatsMessage<R, A>>>,
     ) -> Self {
-        Self::GetStats(message.box_any(responder))
+        Self::GetStats(message, responder)
     }
 
     fn try_into_message(
@@ -116,7 +147,10 @@ impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GetStatsMessage<R, A>>
         ),
         Self,
     > {
-        // Doesn't support casting to message
-        Err(self)
+        if let Self::GetStats(msg, responder) = self {
+            Ok((msg, responder))
+        } else {
+            Err(self)
+        }
     }
 }

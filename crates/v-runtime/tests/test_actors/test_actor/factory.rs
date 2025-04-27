@@ -1,4 +1,7 @@
-use std::sync::{Arc, atomic::AtomicU8};
+use std::sync::{
+    Arc,
+    atomic::{AtomicU8, Ordering},
+};
 
 use scc::HashMap;
 use tokio::sync::Notify;
@@ -10,16 +13,22 @@ use v_core::{
 
 use super::TestActor;
 
+#[derive(Default)]
+pub struct ActorCounters {
+    pub created_counter: Arc<AtomicU8>,
+    pub drop_counter: Arc<AtomicU8>,
+}
+
 #[derive(Clone)]
 pub struct TestActorFactory {
-    pub drop_counters: Arc<HashMap<u8, Arc<AtomicU8>>>,
+    pub counters: Arc<HashMap<u8, Arc<ActorCounters>>>,
     pub drop_notifies: Arc<HashMap<u8, Arc<Notify>>>,
 }
 
 impl Default for TestActorFactory {
     fn default() -> Self {
         Self {
-            drop_counters: Arc::new(HashMap::new()),
+            counters: Arc::new(HashMap::new()),
             drop_notifies: Arc::new(HashMap::new()),
         }
     }
@@ -33,7 +42,7 @@ impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
         id: ActorId<R, Self::Actor>,
         _: &Context<R>,
     ) -> Result<Self::Actor, ActorFactoryError> {
-        let drop_counter = self.drop_counters.entry(id).or_default().clone();
+        let counters = self.counters.entry(id).or_default();
         let drop_notify = self
             .drop_notifies
             .entry(id)
@@ -43,6 +52,12 @@ impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
             .or_default()
             .clone();
 
-        Ok(TestActor::new(id, drop_counter, drop_notify))
+        counters.created_counter.fetch_add(1, Ordering::Relaxed);
+
+        Ok(TestActor::new(
+            id,
+            counters.drop_counter.clone(),
+            drop_notify,
+        ))
     }
 }

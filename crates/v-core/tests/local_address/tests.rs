@@ -64,7 +64,10 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     addr.send(TestMessage { value: 5 }).await?;
 
     // assert
-    assert_eq!(addr.name(), <TestActor as Actor<TokioRuntime>>::name());
+    assert_eq!(
+        addr.name(),
+        Some(<TestActor as Actor<TokioRuntime>>::name())
+    );
 
     // cleanup
     cleanup(&registry, &executor_registry, &ctx).await;
@@ -106,7 +109,10 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     let res = addr.send(TestMessage { value: 5 }).await?;
 
     // assert
-    assert_that!(addr.name(), eq(<TestActor as Actor<TokioRuntime>>::name()));
+    assert_that!(
+        addr.name().as_ref(),
+        eq(Some(&<TestActor as Actor<TokioRuntime>>::name()))
+    );
     assert_that!(res, eq(10));
 
     // cleanup

@@ -1,8 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::{Context, RuntimeContext},
-    registry::ActorActivationError,
-    virtual_actor::VirtualActor,
+    context::RuntimeContext, registry::ActorActivationError, virtual_actor::VirtualActor,
 };
 
 use crate::VRuntime;
@@ -21,21 +19,14 @@ pub trait GcAddrProvider<R: AsyncRuntime> {
 
 impl<R: AsyncRuntime> GcAddrProvider<R> for VRuntime<R> {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
-        let local_addr = self.addr::<GcVirtualActor>(A::name().to_string())?;
-        Ok(GcAddr::<R, A>::new(local_addr))
-    }
-}
-
-impl<R: AsyncRuntime> GcAddrProvider<R> for Context<R> {
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
-        let local_addr = self.addr::<GcVirtualActor>(A::name().to_string())?;
+        let local_addr = self.addr::<GcVirtualActor<A>>(())?;
         Ok(GcAddr::<R, A>::new(local_addr))
     }
 }
 
 impl<R: AsyncRuntime> GcAddrProvider<R> for RuntimeContext<R> {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
-        let local_addr = self.addr::<GcVirtualActor>(A::name().to_string())?;
+        let local_addr = self.addr::<GcVirtualActor<A>>(())?;
         Ok(GcAddr::<R, A>::new(local_addr))
     }
 }

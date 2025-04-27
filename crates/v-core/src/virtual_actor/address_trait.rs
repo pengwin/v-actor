@@ -10,7 +10,7 @@ use super::{ActorName, VirtualActor};
 /// Trait for [`VirtualActor`] address
 pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     /// Returns the actor name.
-    fn name(&self) -> ActorName;
+    fn name(&self) -> Option<ActorName>;
 
     /// Dispatches a message to the actor.
     ///

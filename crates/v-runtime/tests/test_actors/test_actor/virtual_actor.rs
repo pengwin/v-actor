@@ -9,7 +9,8 @@ impl VirtualActor for TestVirtualActor {
     type Id = u8;
 
     fn name() -> ActorName {
-        stringify!(TestVirtualActor)
+        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(TestVirtualActor)));
+        ACTOR_NAME.clone()
     }
 
     type Envelope<R: AsyncRuntime> = TestEnvelope<R>;

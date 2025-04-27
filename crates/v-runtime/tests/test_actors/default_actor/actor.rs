@@ -17,7 +17,8 @@ impl<R: AsyncRuntime> Actor<R> for DefaultActor {
     type Factory = DefaultActorFactory<R, Self>;
 
     fn name() -> ActorName {
-        stringify!(DefaultActor)
+        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("DefaultActor"));
+        ACTOR_NAME.clone()
     }
 }
 

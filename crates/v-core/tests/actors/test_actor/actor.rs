@@ -38,7 +38,8 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
     type Factory = TestActorFactory;
 
     fn name() -> ActorName {
-        stringify!(TestActor)
+        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("TestActor"));
+        ACTOR_NAME.clone()
     }
 }
 

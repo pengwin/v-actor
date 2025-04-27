@@ -80,8 +80,8 @@ where
         self.send_inner(msg).await
     }
 
-    fn name(&self) -> ActorName {
-        self.weak_handle.name().unwrap_or("Actor Dropped")
+    fn name(&self) -> Option<ActorName> {
+        self.weak_handle.name()
     }
 }
 

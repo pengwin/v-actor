@@ -20,6 +20,7 @@ serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 futures-lite = { workspace = true }
 chrono = { workspace = true }
+arcstr = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }

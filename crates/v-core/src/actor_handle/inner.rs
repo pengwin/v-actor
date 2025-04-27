@@ -99,7 +99,6 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
-    #[allow(clippy::missing_const_for_fn)]
     pub fn weak_ctx(&self) -> &WeakActorContext<R, A> {
         &self.weak_ctx
     }
@@ -126,8 +125,8 @@ where
         }
     }
 
-    pub(crate) const fn name(&self) -> ActorName {
-        self.actor_name
+    pub(crate) const fn name(&self) -> &ActorName {
+        &self.actor_name
     }
 
     fn actor_stopped_err<M: Message>(msg: M) -> ErrWithData<M, MessageSendError> {
