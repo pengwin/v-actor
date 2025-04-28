@@ -5,19 +5,24 @@
 
 // Allow lints
 #![allow(clippy::module_name_repetitions)]
+#![allow(clippy::missing_const_for_fn)]
 
-// Modules
+// Re-exported modules
 pub mod actor;
+pub mod actor_handle;
+pub mod context;
+pub mod executor;
+pub mod local_address;
+pub mod mailbox;
+pub mod message;
+pub mod registry;
+pub mod utils;
+pub mod virtual_actor;
+
+// Internal modules
+mod actor_runner;
 
 // Re-export modules
 
 /// Version of the crate
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn it_works() {
-        assert_eq!(2 + 2, 4);
-    }
-}

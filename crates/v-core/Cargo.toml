@@ -1,6 +1,6 @@
 [package]
 name = "v-core"
-version = "0.1.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
@@ -13,7 +13,23 @@ description = "V Core is a Rust library for building actor-based systems."
 readme = "../../README.md"
 
 [dependencies]
-serde = { workspace = true, features = ["rc"] }
+serde = { workspace = true, features = ["derive", "rc"] }
+thiserror = { workspace = true }
+futures-lite = { workspace = true }
+scc = { workspace = true }
+arcstr = { workspace = true }
+
+parking_lot = { version = "0.12.3" }
+
+
+v-async-runtime = { path = "../v-async-runtime" }
+
+[dev-dependencies]
+tokio = { workspace = true, default-features = false, features = ["macros", "rt"]}
+googletest = { workspace = true }
+
+v-tokio-runtime = { path = "../v-tokio-runtime" }
+
 
 [lints]
 workspace = true

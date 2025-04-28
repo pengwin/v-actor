@@ -32,6 +32,10 @@ fmt:
 fmt-check:
     cargo fmt --all -- --check
 
+# Run tests with valgrind
+valgrind:
+    cargo valgrind test
+
 # Run lint
 lint:
     cargo clippy --all-targets --all-features -- -D warnings
@@ -54,3 +58,12 @@ watch:
 # Clean build artifacts
 clean:
     cargo clean
+
+# Valgrind by test
+valgrind-test:
+    #!/bin/bash
+    set -e
+    tests=$(cargo test -- --list --format=terse | grep ': test' | awk '{print $1}' | sed 's/:$//')
+    for test in $tests; do
+        cargo valgrind test $test -- --show-output
+    done

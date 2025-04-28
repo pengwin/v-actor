@@ -22,11 +22,12 @@ pedantic = "deny"
 nursery = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
+print_stdout = "deny"
 
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.85.0"
+rust-version = "1.86.0"
 authors = ["Ivan Kruchkov <820839+pengwin@users.noreply.github.com>"]
 license = "MIT"
 keywords = ["rust", "actors"]
@@ -37,10 +38,14 @@ repository = "https://github.com/pengwin/v-actor"
 [workspace.dependencies]
 serde = { version = "1.0" }
 thiserror = "2.0"
-futures = { version = "0.3" }
+futures-lite = "2.6.0"
+chrono = { version = "0.4", features = ["serde"] }
+scc = "2.3.4"
 
 tokio = { version = "1.44", default-features = false, features = ["rt", "time", "sync"] }
+arcstr = { version = "1.2.0", features = ["serde"] }
 
 # dev-dependencies
 criterion = "0.5"
 mockall = "0.13"
+googletest = "0.14.0"

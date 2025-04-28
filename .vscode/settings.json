@@ -1,9 +1,15 @@
 {
     "cSpell.words": [
+        "arcstr",
+        "chrono",
         "clippy",
+        "dashmap",
         "mockall",
+        "Mpmc",
         "nextest",
+        "Oneshot",
         "serde",
         "thiserror"
-    ]
+    ],
+    "rust-analyzer.check.command": "clippy"
 }

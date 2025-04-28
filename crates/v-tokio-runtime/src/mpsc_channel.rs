@@ -1,5 +1,5 @@
-use tokio::sync::mpsc::{Receiver, Sender};
-use v_core_runtime::{MpscChannel, MpscReceiver, MpscSender, MpscSenderError};
+use tokio::sync::mpsc::{Receiver, Sender, error::TryRecvError};
+use v_async_runtime::{MpscChannel, MpscReceiver, MpscSender, MpscSenderError};
 
 pub struct TokioMpscSender<T> {
     tx: Sender<T>,
@@ -14,8 +14,11 @@ impl<T: Send> Clone for TokioMpscSender<T> {
 }
 
 impl<T: Send> MpscSender<T> for TokioMpscSender<T> {
-    async fn send(&self, value: T) -> Result<(), MpscSenderError> {
-        self.tx.send(value).await.map_err(|e| MpscSenderError::ChannelError(format!("{e}")))
+    async fn send(&self, value: T) -> Result<(), (T, MpscSenderError)> {
+        self.tx.send(value).await.map_err(|e| {
+            let err = MpscSenderError::ChannelError(format!("{e}"));
+            (e.0, err)
+        })
     }
 }
 
@@ -26,6 +29,13 @@ pub struct TokioMpscReceiver<T> {
 impl<T: Send> MpscReceiver<T> for TokioMpscReceiver<T> {
     async fn recv(&mut self) -> Option<T> {
         self.rx.recv().await
+    }
+
+    fn try_recv(&mut self) -> Result<T, v_async_runtime::MpscTryReceiverError> {
+        self.rx.try_recv().map_err(|e| match e {
+            TryRecvError::Empty => v_async_runtime::MpscTryReceiverError::Empty,
+            TryRecvError::Disconnected => v_async_runtime::MpscTryReceiverError::Closed,
+        })
     }
 }
 

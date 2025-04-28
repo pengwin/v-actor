@@ -1,6 +1,6 @@
 use std::thread::JoinHandle;
 
-use v_core_runtime::{ThreadExecutor, ThreadExecutorError};
+use v_async_runtime::{ThreadExecutor, ThreadExecutorError};
 
 pub struct TokioThreadExecutor {
     name: String,
@@ -17,13 +17,14 @@ impl TokioThreadExecutor {
 }
 
 impl ThreadExecutor for TokioThreadExecutor {
-    fn start<T, S>(
+    fn start<T, F, Fut>(
         self,
-        f: S,
+        f: F,
     ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
     where
-        T: Send + 'static,
-        S: AsyncFnOnce() -> T + 'static + Send,
+        T: Send + Sync + 'static,
+        F: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = T> + 'static,
     {
         let mut builder = std::thread::Builder::new().name(self.name);
 
@@ -31,17 +32,22 @@ impl ThreadExecutor for TokioThreadExecutor {
             builder = builder.stack_size(stack_size);
         }
 
-        builder
+        let res = builder
             .spawn(move || {
+                // create tokio runtime on the current thread
                 let rt = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
-                    .map_err(map_tokio_runtime_error)?;
+                    .map_err(map_tokio_runtime_error)
+                    .map_err(ThreadExecutorError::underlying_error)?;
 
                 let fut = f();
+                // run blocking call with future
                 Ok(rt.block_on(fut))
             })
-            .map_err(|io_error| ThreadExecutorError::thread_start_error(&io_error))
+            .map_err(|io_error| ThreadExecutorError::thread_start_error(&io_error))?;
+
+        Ok(res)
     }
 }
 

@@ -1,0 +1,108 @@
+use v_core::virtual_actor::VirtualActorAddress;
+use v_runtime::VRuntimeBuilder;
+use v_tokio_runtime::TokioRuntime;
+
+use crate::test_actors::{
+    default_actor::{DefaultActor, DefaultVirtualActor},
+    test_actor::{TestActorFactory, TestMessage, TestVirtualActor},
+};
+
+#[tokio::test]
+async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+
+    // act
+    let runtime = runtime_builder.build();
+
+    // assert
+
+    // cleanup
+    runtime.shutdown().await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register::<DefaultActor>()
+        })
+        .build();
+
+    // assert
+    let addr = runtime.addr::<DefaultVirtualActor>(())?;
+    addr.send(()).await?;
+
+    // cleanup
+    runtime.shutdown().await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_with_factory(TestActorFactory::default())
+        })
+        .build();
+
+    // assert
+    let addr = runtime.addr::<TestVirtualActor>(42)?;
+    let res = addr.send(TestMessage { value: 10 }).await?;
+    assert_eq!(res, 20);
+
+    // cleanup
+    runtime.shutdown().await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[test]
+fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    // arrange
+    let tokio_rt = tokio::runtime::Builder::new_multi_thread()
+        .worker_threads(4)
+        .enable_all()
+        .build()?;
+
+    // act
+
+    // assert
+    tokio_rt.block_on(async {
+        let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+        let runtime = runtime_builder
+            .with_executor("test_executor", |builder| {
+                builder.register_with_factory(TestActorFactory::default())
+            })
+            .build();
+
+        let addr = runtime.addr::<TestVirtualActor>(42)?;
+
+        let task = tokio::spawn(async move {
+            let res = addr.send(TestMessage { value: 10 }).await?;
+
+            Result::<u8, Box<dyn std::error::Error + Send + Sync>>::Ok(res)
+        });
+
+        let res = task.await??;
+
+        assert_eq!(res, 20);
+
+        Result::<(), Box<dyn std::error::Error + Send + Sync>>::Ok(())
+    })?;
+
+    Ok(())
+}

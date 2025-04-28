@@ -1,7 +1,18 @@
-//! Actor module
+//! This module contains actor abstractions
 //!
-//! This module contains the core abstractions and primitives for Actor
+//! See [`LocalActor`] for more details.
 
-mod actor_id;
+mod actor_factory;
+mod actor_factory_error;
+mod actor_trait;
+mod actor_with_id_trait;
+mod parameters;
+mod types;
 
-pub use actor_id::ActorId;
+pub use actor_factory::*;
+pub use actor_factory_error::ActorFactoryError;
+pub use actor_with_id_trait::ActorWithId;
+pub use parameters::{ActorParameters, ActorRunnerParameters};
+
+pub use actor_trait::Actor;
+pub use types::*;

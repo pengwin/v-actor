@@ -1,5 +1,7 @@
 use tokio::sync::oneshot::{Receiver, Sender};
-use v_core_runtime::{OneshotChannel, OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError};
+use v_async_runtime::{
+    OneshotChannel, OneshotReceiver, OneshotReceiverError, OneshotSender, OneshotSenderError,
+};
 
 pub struct TokioOneshotSender<T> {
     tx: Sender<T>,
@@ -19,8 +21,19 @@ pub struct TokioOneshotReceiver<T> {
 
 impl<T: Send> OneshotReceiver<T> for TokioOneshotReceiver<T> {
     async fn recv(self) -> Result<T, OneshotReceiverError> {
-        self.rx.await
-        .map_err(|e| OneshotReceiverError::ChannelError(format!("{e}")))
+        self.rx
+            .await
+            .map_err(|e| OneshotReceiverError::ChannelError(format!("{e}")))
+    }
+
+    fn try_recv(mut self) -> Result<Option<T>, OneshotReceiverError> {
+        match self.rx.try_recv() {
+            Ok(value) => Ok(Some(value)),
+            Err(tokio::sync::oneshot::error::TryRecvError::Empty) => Ok(None),
+            Err(tokio::sync::oneshot::error::TryRecvError::Closed) => Err(
+                OneshotReceiverError::ChannelError("Channel closed".to_string()),
+            ),
+        }
     }
 }
 
