@@ -15,7 +15,8 @@ use super::{
 
 /// Garbage collector for actor.
 pub struct GarbageCollectorForActor<R: AsyncRuntime, A: VirtualActor> {
-    collection_started: bool,
+    /// Flag indicating if garbage collection is started.
+    pub collection_started: bool,
     actor_registry: VirtualActorRegistry<R>,
     actors: HashMap<A::Id, ActorStats<R>>,
     /// Idle timeout
@@ -108,7 +109,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         let ids = self.actors.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let Some(state) = self.actors.get_mut(&id) else {
-                self.remove_actor(&id);
+                // already removed
                 continue;
             };
 

@@ -15,12 +15,16 @@ use super::{
     virtual_actor::GcVirtualActor,
 };
 
+/// Envelope for garbage collector actor messages.
 pub enum GcActorEnvelope<R: AsyncRuntime, A: VirtualActor> {
+    /// Message to add an actor to the garbage collector.
     AddActor(
         AddActorMessage<R, A>,
         Option<Responder<R, AddActorMessage<R, A>>>,
     ),
+    /// Message to trigger garbage collection.
     GcActors(GcActorsMessage, Option<Responder<R, GcActorsMessage>>),
+    /// Message to get statistics about the garbage collector.
     GetStats(
         GetStatsMessage<R, A>,
         Option<Responder<R, GetStatsMessage<R, A>>>,

@@ -18,6 +18,7 @@ pub use gc_addr::GcAddr;
 pub use gc_addr_provider::GcAddrProvider;
 pub use messages::{AddActorMessage, GcActorsMessage, GetStatsMessage};
 pub use virtual_actor::GcVirtualActor;
+pub use envelope::GcActorEnvelope;
 
 use factory::GcActorFactory;
 
