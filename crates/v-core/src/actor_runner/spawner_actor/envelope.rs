@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor::Actor,
     context::ActorContext,
-    message::{Envelope, FromMessage, HandleBy, MessageHandler, MessageProcessingError, Responder},
+    message::{Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder},
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};
@@ -23,12 +23,12 @@ where
     R: AsyncRuntime,
 {
     fn message_name(&self) -> crate::message::MessageName {
-        stringify!(ActorSpawnerEnvelope)
+        <SpawnActorMessage<R> as Message>::name()
     }
 
     fn supported_messages() -> HashSet<crate::message::MessageName> {
         let mut messages = HashSet::new();
-        messages.insert(stringify!(ActorSpawnerEnvelope));
+        messages.insert(<SpawnActorMessage<R> as Message>::name());
         messages
     }
 }

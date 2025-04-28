@@ -26,6 +26,7 @@ pub trait Message: Send {
 impl Message for () {
     type Result = ();
     fn name() -> MessageName {
-        ""
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(""));
+        MESSAGE_NAME.clone()
     }
 }

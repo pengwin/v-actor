@@ -1,4 +1,4 @@
-use v_core::message::Message;
+use v_core::message::{Message, MessageName};
 
 /// Message to garbage collect actors.
 pub struct GcActorsMessage {
@@ -9,7 +9,8 @@ pub struct GcActorsMessage {
 impl Message for GcActorsMessage {
     type Result = ();
 
-    fn name() -> v_core::message::MessageName {
-        stringify!(GcActorsMessage)
+    fn name() -> MessageName {
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(GcActorsMessage)));
+        MESSAGE_NAME.clone()
     }
 }

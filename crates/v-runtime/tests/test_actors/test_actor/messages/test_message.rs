@@ -9,6 +9,7 @@ impl Message for TestMessage {
     type Result = u8;
 
     fn name() -> MessageName {
-        stringify!(TestMessage)
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(TestMessage)));
+        MESSAGE_NAME.clone()
     }
 }

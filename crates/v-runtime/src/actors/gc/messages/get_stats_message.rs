@@ -28,6 +28,6 @@ impl<R: AsyncRuntime, A: VirtualActor> Message for GetStatsMessage<R, A> {
     type Result = HashMap<A::Id, ActorStatsView>;
 
     fn name() -> MessageName {
-        stringify!(GetStatsMessage)
+        format!("{}<{}>", stringify!(GetStatsMessage), A::name()).into()
     }
 }

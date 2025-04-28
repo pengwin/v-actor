@@ -21,6 +21,7 @@ impl Message for CommunicateMessage {
     type Result = Result<u8, CommunicateError>;
 
     fn name() -> MessageName {
-        stringify!(CommunicateMessage)
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(CommunicateMessage)));
+        MESSAGE_NAME.clone()
     }
 }

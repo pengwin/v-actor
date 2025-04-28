@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use v_async_runtime::AsyncRuntime;
 
-use super::{MessageName, Responder};
+use super::{Message, MessageName, Responder};
 
 pub use from_message_trait::FromMessage;
 pub use handle_by_trait::HandleBy;
@@ -24,10 +24,12 @@ pub type DefaultEnvelope<R> = ((), Option<Responder<R, ()>>);
 
 impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
     fn message_name(&self) -> MessageName {
-        ""
+        <() as Message>::name()
     }
 
     fn supported_messages() -> HashSet<MessageName> {
-        HashSet::new()
+        let mut res = HashSet::new();
+        res.insert(<() as Message>::name());
+        res
     }
 }
