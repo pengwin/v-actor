@@ -2,11 +2,7 @@ use std::{marker::PhantomData, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{
-    actor::{ActorEnvelope, ActorId},
-    context::Context,
-    message::HandleBy,
-};
+use crate::{actor::ActorEnvelope, message::HandleBy};
 
 use super::ActorFactory;
 
@@ -101,19 +97,13 @@ where
     }
 }
 
-impl<R, F> ActorFactory<R> for ActorRunnerParameters<R, F>
+impl<R, F> From<F> for ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
     F: ActorFactory<R>,
     ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    type Actor = F::Actor;
-
-    async fn create(
-        &self,
-        id: ActorId<R, Self::Actor>,
-        ctx: &Context<R>,
-    ) -> Result<Self::Actor, super::ActorFactoryError> {
-        self.factory.create(id, ctx).await
+    fn from(value: F) -> Self {
+        Self::new(value.parameters(), value)
     }
 }
