@@ -202,7 +202,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
         .with_executor("test_executor", |builder| {
             builder
                 .register(parameters)
-                .register_actor::<DefaultActorFactory<TokioRuntime, DefaultActor>>()
+                .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
         .build();
 

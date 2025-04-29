@@ -32,7 +32,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_actor::<DefaultActorFactory<TokioRuntime, DefaultActor>>()
+            builder.register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
         .build();
 

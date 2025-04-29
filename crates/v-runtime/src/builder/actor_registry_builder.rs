@@ -52,16 +52,6 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
         }
     }
 
-    /// Registers with [`ActorFactory`] which implements [`Default`].
-    #[must_use]
-    pub fn register_actor<F>(self) -> Self
-    where
-        F: ActorFactory<R> + Default,
-        ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
-    {
-        self.register(F::default())
-    }
-
     /// Registers an actor with a custom factory.
     ///
     /// # Panics
