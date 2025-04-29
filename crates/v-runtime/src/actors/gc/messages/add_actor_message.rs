@@ -1,6 +1,8 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::WeakContext, message::{Message, MessageName}, registry::VirtualActorRegistry,
+    context::WeakContext,
+    message::{Message, MessageName},
+    registry::VirtualActorRegistry,
     virtual_actor::VirtualActor,
 };
 

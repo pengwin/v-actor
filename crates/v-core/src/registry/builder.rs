@@ -3,7 +3,9 @@ use std::{collections::HashMap, marker::PhantomData};
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::{Actor, ActorEnvelope, ActorRunnerParameters, ActorVirtualRef},
+    actor::{
+        ActorEnvelope, ActorFactory, ActorRunnerParameters, ActorVirtualRef, FactoryVirtualActor,
+    },
     actor_runner::ActorBundlerFactory,
     executor::ExecutorName,
     message::HandleBy,
@@ -37,25 +39,28 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
     ///
     /// Panics if the actor is already registered.
     #[must_use]
-    pub fn register_with_parameters<LA>(
+    pub fn register_with_parameters<F>(
         mut self,
         executor_name: ExecutorName,
-        params: ActorRunnerParameters<R, LA>,
-        on_activation: OnActorActivation<R, LA::VirtualActor>,
+        params: ActorRunnerParameters<R, F>,
+        on_activation: OnActorActivation<R, FactoryVirtualActor<R, F>>,
     ) -> Self
     where
-        LA: Actor<R>,
-        ActorEnvelope<R, LA>: HandleBy<R, LA>,
+        F: ActorFactory<R>,
+        ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
     {
-        let actor_name = ActorVirtualRef::<R, LA>::name();
+        let actor_name = ActorVirtualRef::<R, F::Actor>::name();
         assert!(
             !self.actors.contains_key(&actor_name),
             "Actor {actor_name} already registered"
         );
 
-        let bundler = ActorBundlerFactory::<R, LA>::new(params);
-        let activator =
-            ActorActivator::<R, ActorVirtualRef<R, LA>>::new(executor_name, bundler, on_activation);
+        let bundler = ActorBundlerFactory::<R, F>::new(params);
+        let activator = ActorActivator::<R, ActorVirtualRef<R, F::Actor>>::new(
+            executor_name,
+            bundler,
+            on_activation,
+        );
         self.actors.insert(actor_name, AnyActivator::new(activator));
         self
     }

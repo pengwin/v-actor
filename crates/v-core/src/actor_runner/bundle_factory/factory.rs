@@ -2,7 +2,8 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{
-        Actor, ActorEnvelope, ActorId, ActorParameters, ActorRunnerParameters, ActorVirtualRef,
+        Actor, ActorEnvelope, ActorFactory, ActorId, ActorParameters, ActorRunnerParameters,
+        ActorVirtualRef,
     },
     actor_runner::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
@@ -13,48 +14,48 @@ use crate::{
     virtual_actor::ActorName,
 };
 
-pub struct ActorBundlerFactory<R, LA>
+pub struct ActorBundlerFactory<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    parameters: ActorRunnerParameters<R, LA>,
+    parameters: ActorRunnerParameters<R, F>,
 }
 
-impl<R, LA> ActorBundlerFactory<R, LA>
+impl<R, F> ActorBundlerFactory<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    pub const fn new(parameters: ActorRunnerParameters<R, LA>) -> Self {
+    pub const fn new(parameters: ActorRunnerParameters<R, F>) -> Self {
         Self { parameters }
     }
 
     pub fn package_with_context(
         &self,
-        id: &ActorId<R, LA>,
+        id: &ActorId<R, F::Actor>,
         ctx: Context<R>,
-    ) -> VirtualActorBundle<R, ActorVirtualRef<R, LA>> {
-        let (rx, runner) = ActorRunner::<R, LA>::new(id, self.parameters.clone(), ctx);
+    ) -> VirtualActorBundle<R, ActorVirtualRef<R, F::Actor>> {
+        let (rx, runner) = ActorRunner::<R, F>::new(id, self.parameters.clone(), ctx);
         VirtualActorBundle::new(rx, Box::new(runner))
     }
 }
 
-impl<R, LA> VirtualActorBundleFactory<R, ActorVirtualRef<R, LA>> for ActorBundlerFactory<R, LA>
+impl<R, F> VirtualActorBundleFactory<R, ActorVirtualRef<R, F::Actor>> for ActorBundlerFactory<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
     fn create(
         &self,
-        id: &ActorId<R, LA>,
+        id: &ActorId<R, F::Actor>,
         ctx: &RuntimeContext<R>,
     ) -> (
         WeakContext<R>,
-        VirtualActorBundle<R, ActorVirtualRef<R, LA>>,
+        VirtualActorBundle<R, ActorVirtualRef<R, F::Actor>>,
     ) {
         let ctx = ctx.new_ctx(&self.parameters.parameters);
         let weak_ctx = ctx.downgrade();
@@ -66,6 +67,6 @@ where
     }
 
     fn name(&self) -> ActorName {
-        LA::name()
+        F::Actor::name()
     }
 }

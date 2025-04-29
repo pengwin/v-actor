@@ -44,14 +44,14 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -88,14 +88,14 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -134,14 +134,14 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -178,14 +178,14 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -240,14 +240,14 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -295,14 +295,14 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -346,14 +346,14 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -390,14 +390,14 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
         .register_single_threaded(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)

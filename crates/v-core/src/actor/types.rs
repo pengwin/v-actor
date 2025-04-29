@@ -1,6 +1,6 @@
 use crate::{context::WeakActorContext, mailbox::MailboxRx, virtual_actor::VirtualActor};
 
-use super::Actor;
+use super::{Actor, ActorFactory};
 
 /// Type alias to get [`VirtualActor`] type from the [`Actor`] type
 pub type ActorVirtualRef<R, LA> = <LA as Actor<R>>::VirtualActor;
@@ -17,5 +17,8 @@ pub type ActorEnvelope<R, LA> = <<LA as Actor<R>>::VirtualActor as VirtualActor>
 /// Type alias to get [`ActorId`] type for the [`VirtualActor`] type from the [`Actor`] type
 pub type ActorId<R, LA> = <<LA as Actor<R>>::VirtualActor as VirtualActor>::Id;
 
-/// Type alias to get [`ActorFactory`] type for the [`Actor`] type
-pub type ActorFactoryType<R, LA> = <LA as Actor<R>>::Factory;
+/// Type alias to get [`Actor`] type from the [`ActorFactory`] type
+pub type FactoryActor<R, F> = <F as ActorFactory<R>>::Actor;
+
+/// Type alias to get [`VirtualActor`] from the [`ActorFactory`] type
+pub type FactoryVirtualActor<R, F> = <FactoryActor<R, F> as Actor<R>>::VirtualActor;

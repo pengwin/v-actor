@@ -1,4 +1,4 @@
-use v_core::virtual_actor::VirtualActorAddress;
+use v_core::{actor::DefaultActorFactory, virtual_actor::VirtualActorAddress};
 use v_runtime::VRuntimeBuilder;
 use v_tokio_runtime::TokioRuntime;
 
@@ -32,7 +32,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register::<DefaultActor>()
+            builder.register_actor::<DefaultActorFactory<TokioRuntime, DefaultActor>>()
         })
         .build();
 
@@ -54,7 +54,7 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_with_factory(TestActorFactory::default())
+            builder.register(TestActorFactory::default())
         })
         .build();
 
@@ -85,7 +85,7 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
         let runtime = runtime_builder
             .with_executor("test_executor", |builder| {
-                builder.register_with_factory(TestActorFactory::default())
+                builder.register(TestActorFactory::default())
             })
             .build();
 

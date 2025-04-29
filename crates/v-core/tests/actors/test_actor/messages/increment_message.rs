@@ -7,7 +7,8 @@ impl Message for IncrementMessage {
     type Result = u8;
 
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(IncrementMessage)));
+        static MESSAGE_NAME: MessageName =
+            MessageName(arcstr::literal!(stringify!(IncrementMessage)));
         MESSAGE_NAME.clone()
     }
 }

@@ -3,7 +3,7 @@ use std::{sync::atomic::Ordering, time::Duration};
 use googletest::prelude::{assert_that, contains_each, eq};
 
 use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters},
+    actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory},
     registry::ActorActivationError,
     virtual_actor::VirtualActorAddress,
 };
@@ -12,7 +12,7 @@ use v_tokio_runtime::TokioRuntime;
 
 use crate::test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
-    test_actor::{IncrementMessage, TestActor, TestActorFactory, TestMessage, TestVirtualActor},
+    test_actor::{IncrementMessage, TestActorFactory, TestMessage, TestVirtualActor},
 };
 
 #[tokio::test]
@@ -22,7 +22,7 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_with_factory(TestActorFactory::default())
+            builder.register(TestActorFactory::default())
         })
         .build();
 
@@ -47,13 +47,15 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_with_parameters(ActorRunnerParameters::<TokioRuntime, TestActor> {
-                parameters: ActorParameters {
-                    idle_timeout: None,
-                    ..ActorParameters::default()
-                },
-                factory: TestActorFactory::default(),
-            })
+            builder.register(
+                ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+                    ActorParameters {
+                        idle_timeout: None,
+                        ..ActorParameters::default()
+                    },
+                    TestActorFactory::default(),
+                ),
+            )
         })
         .build();
 
@@ -80,13 +82,15 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_with_parameters(ActorRunnerParameters::<TokioRuntime, TestActor> {
-                parameters: ActorParameters {
-                    gc_period: None,
-                    ..ActorParameters::default()
-                },
-                factory: TestActorFactory::default(),
-            })
+            builder.register(
+                ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+                    ActorParameters {
+                        gc_period: None,
+                        ..ActorParameters::default()
+                    },
+                    TestActorFactory::default(),
+                ),
+            )
         })
         .build();
 
@@ -110,7 +114,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_with_factory(TestActorFactory::default())
+            builder.register(TestActorFactory::default())
         })
         .build();
 
@@ -137,18 +141,16 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
     let gc_period = Duration::from_millis(1);
-    let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        factory: TestActorFactory::default(),
-        parameters: ActorParameters {
+    let parameters = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             idle_timeout: Some(Duration::from_millis(100)),
             gc_period: Some(gc_period),
             ..Default::default()
         },
-    };
+        TestActorFactory::default(),
+    );
     let runtime = runtime_builder
-        .with_executor("test_executor", |builder| {
-            builder.register_with_parameters(parameters)
-        })
+        .with_executor("test_executor", |builder| builder.register(parameters))
         .build();
 
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
@@ -188,19 +190,19 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
     let gc_period = Duration::from_millis(1);
-    let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        factory: TestActorFactory::default(),
-        parameters: ActorParameters {
+    let parameters = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             idle_timeout: Some(Duration::from_millis(100)),
             gc_period: Some(gc_period),
             ..Default::default()
         },
-    };
+        TestActorFactory::default(),
+    );
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
             builder
-                .register_with_parameters(parameters)
-                .register::<DefaultActor>()
+                .register(parameters)
+                .register_actor::<DefaultActorFactory<TokioRuntime, DefaultActor>>()
         })
         .build();
 
@@ -248,18 +250,16 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let counters = factory.counters.clone();
     let drop_notifies = factory.drop_notifies.clone();
 
-    let parameters = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        factory,
-        parameters: ActorParameters {
+    let parameters = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             idle_timeout: Some(idle_timeout),
             gc_period: Some(gc_period),
             ..Default::default()
         },
-    };
+        factory,
+    );
     let runtime = runtime_builder
-        .with_executor("test_executor", |builder| {
-            builder.register_with_parameters(parameters)
-        })
+        .with_executor("test_executor", |builder| builder.register(parameters))
         .build();
 
     let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;

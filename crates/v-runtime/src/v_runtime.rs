@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
@@ -12,9 +12,15 @@ use v_core::{
 
 /// V-Actor Runtime
 pub struct VRuntime<R: AsyncRuntime> {
-    ctx: RuntimeContext<R>,
-    actor_registry: VirtualActorRegistry<R>,
-    executor_registry: ExecutorRegistry<R>,
+    inner: Arc<InnerRuntime<R>>,
+}
+
+impl<R: AsyncRuntime> Clone for VRuntime<R> {
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+        }
+    }
 }
 
 impl<R: AsyncRuntime> VRuntime<R> {
@@ -28,9 +34,11 @@ impl<R: AsyncRuntime> VRuntime<R> {
         let actor_registry = actor_registry.build();
         let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
         Self {
-            ctx,
-            actor_registry,
-            executor_registry,
+            inner: Arc::new(InnerRuntime {
+                ctx,
+                actor_registry,
+                executor_registry,
+            }),
         }
     }
 
@@ -43,11 +51,11 @@ impl<R: AsyncRuntime> VRuntime<R> {
     where
         A: VirtualActor,
     {
-        if !self.actor_registry.contains::<A>() {
+        if !self.inner.actor_registry.contains::<A>() {
             return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
         }
 
-        self.actor_registry.addr(id, &self.ctx)
+        self.inner.actor_registry.addr(id, &self.inner.ctx)
     }
 
     /// Shutdown the runtime
@@ -55,7 +63,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
         let timeout = Duration::from_secs(1);
         self.graceful_shutdown(timeout).await;
 
-        self.ctx.ct().cancel();
+        self.inner.ctx.ct().cancel();
         self.wait_shutdown(timeout).await;
         self.wait_executor_shutdown(timeout).await;
     }
@@ -63,7 +71,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
     /// Gracefully shuts down all actors
     async fn graceful_shutdown(&self, timeout: Duration) -> bool {
         let mut local_set = TasksLocalSet::new(timeout);
-        self.actor_registry.graceful_shutdown(&mut local_set);
+        self.inner.actor_registry.graceful_shutdown(&mut local_set);
         let result = local_set.wait().await;
         if result.timed_out > 0 {
             eprintln!(
@@ -78,7 +86,9 @@ impl<R: AsyncRuntime> VRuntime<R> {
     /// Wait actors for shutdown
     async fn wait_shutdown(&self, timeout: Duration) -> bool {
         let mut local_set = TasksLocalSet::new(timeout);
-        self.actor_registry.wait_shutdown(&mut local_set, timeout);
+        self.inner
+            .actor_registry
+            .wait_shutdown(&mut local_set, timeout);
         let result = local_set.wait().await;
         if result.timed_out > 0 {
             eprintln!(
@@ -92,7 +102,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
 
     /// Wait actors for shutdown
     async fn wait_executor_shutdown(&self, timeout: Duration) -> bool {
-        let result = self.executor_registry.wait_shutdown(timeout).await;
+        let result = self.inner.executor_registry.wait_shutdown(timeout).await;
         if result.timed_out > 0 {
             eprintln!(
                 "Unable to gracefully shutdown all executors. {}/{} tasks are timed out",
@@ -102,4 +112,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
         }
         true
     }
+}
+
+struct InnerRuntime<R: AsyncRuntime> {
+    ctx: RuntimeContext<R>,
+    actor_registry: VirtualActorRegistry<R>,
+    executor_registry: ExecutorRegistry<R>,
 }

@@ -1,9 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::{Actor, DefaultActorFactory},
-    context::ActorContext,
-    message::MessageHandler,
-    virtual_actor::ActorName,
+    actor::Actor, context::ActorContext, message::MessageHandler, virtual_actor::ActorName,
 };
 
 use super::virtual_actor::DefaultVirtualActor;
@@ -13,8 +10,6 @@ pub struct DefaultActor;
 
 impl<R: AsyncRuntime> Actor<R> for DefaultActor {
     type VirtualActor = DefaultVirtualActor;
-
-    type Factory = DefaultActorFactory<R, Self>;
 
     fn name() -> ActorName {
         static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("DefaultActor"));

@@ -5,7 +5,7 @@ use crate::{
     virtual_actor::{ActorName, VirtualActor},
 };
 
-use super::{ActorFactory, ActorWithId};
+use super::ActorWithId;
 
 type ActorId<A> = <A as VirtualActor>::Id;
 
@@ -17,8 +17,6 @@ where
 {
     /// The implemented [`VirtualActor`] type
     type VirtualActor: VirtualActor;
-    /// The factory type used to create the actor
-    type Factory: ActorFactory<R, Actor = Self>;
 
     /// The name of the actor
     fn name() -> ActorName;

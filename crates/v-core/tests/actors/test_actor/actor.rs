@@ -12,7 +12,7 @@ use v_core::{
 
 use super::{
     CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
-    StopMessage, TestActorFactory, TestMessage, TestVirtualActor, WaitMessage,
+    StopMessage, TestMessage, TestVirtualActor, WaitMessage,
 };
 
 pub struct TestActor {
@@ -34,8 +34,6 @@ impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
 
 impl<R: AsyncRuntime> Actor<R> for TestActor {
     type VirtualActor = TestVirtualActor;
-
-    type Factory = TestActorFactory;
 
     fn name() -> ActorName {
         static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("TestActor"));

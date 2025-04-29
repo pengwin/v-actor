@@ -1,11 +1,14 @@
-use std::time::Duration;
+use std::{marker::PhantomData, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, DefaultActorFactory},
+    actor::{ActorEnvelope, ActorId},
+    context::Context,
     message::HandleBy,
 };
+
+use super::ActorFactory;
 
 /// Parameters for an actor.
 pub struct ActorParameters {
@@ -51,54 +54,66 @@ impl Default for ActorParameters {
 }
 
 /// Parameters for an actor runner.
-pub struct ActorRunnerParameters<R, LA>
+pub struct ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
+    _r: PhantomData<fn(R) -> R>,
     /// The parameters for the actor.
     pub parameters: ActorParameters,
     /// The factory used to create the actor.
-    pub factory: ActorFactoryType<R, LA>,
+    pub factory: F,
 }
 
-impl<R, LA> Default for ActorRunnerParameters<R, LA>
+impl<R, F> ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
-    ActorId<R, LA>: Default,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    fn default() -> Self {
+    /// Create a new [`ActorRunnerParameters`]
+    pub fn new(parameters: ActorParameters, factory: F) -> Self {
         Self {
-            parameters: ActorParameters::default(),
-            factory: DefaultActorFactory::default(),
+            _r: PhantomData,
+            parameters,
+            factory,
         }
     }
-}
-
-impl<R, LA> ActorRunnerParameters<R, LA>
-where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
-{
     pub(crate) const fn mailbox_size(&self) -> usize {
         self.parameters.mailbox_size
     }
 }
 
-impl<R, LA> Clone for ActorRunnerParameters<R, LA>
+impl<R, F> Clone for ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
     fn clone(&self) -> Self {
         Self {
+            _r: PhantomData,
             parameters: self.parameters.clone(),
             factory: self.factory.clone(),
         }
+    }
+}
+
+impl<R, F> ActorFactory<R> for ActorRunnerParameters<R, F>
+where
+    R: AsyncRuntime,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+{
+    type Actor = F::Actor;
+
+    async fn create(
+        &self,
+        id: ActorId<R, Self::Actor>,
+        ctx: &Context<R>,
+    ) -> Result<Self::Actor, super::ActorFactoryError> {
+        self.factory.create(id, ctx).await
     }
 }

@@ -5,7 +5,9 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor::Actor,
     context::ActorContext,
-    message::{Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder},
+    message::{
+        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder,
+    },
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};

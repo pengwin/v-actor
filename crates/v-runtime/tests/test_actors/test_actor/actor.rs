@@ -12,7 +12,7 @@ use v_core::{
     virtual_actor::ActorName,
 };
 
-use super::{IncrementMessage, TestActorFactory, TestMessage, TestVirtualActor};
+use super::{IncrementMessage, TestMessage, TestVirtualActor};
 
 pub struct TestActor {
     id: u8,
@@ -40,8 +40,6 @@ impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
 
 impl<R: AsyncRuntime> Actor<R> for TestActor {
     type VirtualActor = TestVirtualActor;
-
-    type Factory = TestActorFactory;
 
     fn name() -> ActorName {
         static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("TestActor"));

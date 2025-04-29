@@ -36,7 +36,8 @@ where
     type Result = ActorTaskJoinHandle<R>;
 
     fn name() -> crate::message::MessageName {
-        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(SpawnActorMessage)));
+        static MESSAGE_NAME: MessageName =
+            MessageName(arcstr::literal!(stringify!(SpawnActorMessage)));
         MESSAGE_NAME.clone()
     }
 }

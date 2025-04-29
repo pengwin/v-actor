@@ -31,10 +31,7 @@ pub fn new_actor_spawner_bundle<R: AsyncRuntime>(
     spawner_context: Context<R>,
 ) -> VirtualActorBundle<R, VirtualActorSpawner> {
     let factory = ActorSpawnerFactory::<R>::new(spawner);
-    let params = ActorRunnerParameters {
-        parameters: spawner_parameters,
-        factory,
-    };
-    let packager = ActorBundlerFactory::<R, ActorSpawner<R>>::new(params);
+    let params = ActorRunnerParameters::new(spawner_parameters, factory);
+    let packager = ActorBundlerFactory::<R, ActorSpawnerFactory<R>>::new(params);
     packager.package_with_context(&executor_name.to_string(), spawner_context)
 }
