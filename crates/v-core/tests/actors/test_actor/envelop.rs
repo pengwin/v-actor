@@ -6,7 +6,7 @@ use v_core::{
     context::ActorContext,
     message::{
         Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageName,
-        MessageProcessingError, Responder,
+        MessageProcessingError, Responder, TransportRegistry,
     },
     virtual_actor::VirtualActor,
 };
@@ -55,6 +55,10 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(WaitMessage::name());
         res.insert(SignalMessage::name());
         res
+    }
+    
+    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor>(t: T) -> T {
+        t
     }
 }
 

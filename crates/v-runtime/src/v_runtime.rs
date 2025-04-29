@@ -47,7 +47,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {

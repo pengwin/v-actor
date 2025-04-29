@@ -37,7 +37,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
         .build();
 
     // assert
-    let addr = runtime.addr::<DefaultVirtualActor>(())?;
+    let addr = runtime.addr::<DefaultVirtualActor>(&())?;
     addr.send(()).await?;
 
     // cleanup
@@ -59,7 +59,7 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
         .build();
 
     // assert
-    let addr = runtime.addr::<TestVirtualActor>(42)?;
+    let addr = runtime.addr::<TestVirtualActor>(&42)?;
     let res = addr.send(TestMessage { value: 10 }).await?;
     assert_eq!(res, 20);
 
@@ -89,7 +89,7 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             })
             .build();
 
-        let addr = runtime.addr::<TestVirtualActor>(42)?;
+        let addr = runtime.addr::<TestVirtualActor>(&42)?;
 
         let task = tokio::spawn(async move {
             let res = addr.send(TestMessage { value: 10 }).await?;

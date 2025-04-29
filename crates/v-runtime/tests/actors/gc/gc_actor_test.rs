@@ -118,7 +118,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build();
 
-    let tets_addr = runtime.addr::<TestVirtualActor>(42)?;
+    let tets_addr = runtime.addr::<TestVirtualActor>(&42)?;
     tets_addr.send(TestMessage { value: 10 }).await?;
 
     // act
@@ -155,7 +155,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
 
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
 
-    let test_addr = runtime.addr::<TestVirtualActor>(42)?;
+    let test_addr = runtime.addr::<TestVirtualActor>(&42)?;
     test_addr.send(TestMessage { value: 10 }).await?;
     tokio::time::sleep(gc_period * 2).await;
     let res_before = addr.get_stats().await?;
@@ -209,17 +209,17 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     let gc_test = runtime.gc_addr::<TestVirtualActor>()?;
     let gc_default = runtime.gc_addr::<DefaultVirtualActor>()?;
 
-    let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;
+    let test_addr_1 = runtime.addr::<TestVirtualActor>(&1)?;
     test_addr_1.send(TestMessage { value: 10 }).await?;
     test_addr_1.send(TestMessage { value: 10 }).await?;
     test_addr_1.send(TestMessage { value: 10 }).await?;
     test_addr_1.send(TestMessage { value: 10 }).await?;
-    let test_addr_2 = runtime.addr::<TestVirtualActor>(2)?;
+    let test_addr_2 = runtime.addr::<TestVirtualActor>(&2)?;
     test_addr_2.send(TestMessage { value: 10 }).await?;
     test_addr_2.send(TestMessage { value: 10 }).await?;
     test_addr_2.send(TestMessage { value: 10 }).await?;
 
-    let def_addr = runtime.addr::<DefaultVirtualActor>(())?;
+    let def_addr = runtime.addr::<DefaultVirtualActor>(&())?;
     def_addr.send(()).await?;
     def_addr.send(()).await?;
     tokio::time::sleep(gc_period * 2).await;
@@ -262,8 +262,8 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .with_executor("test_executor", |builder| builder.register(parameters))
         .build();
 
-    let test_addr_1 = runtime.addr::<TestVirtualActor>(1)?;
-    let test_addr_2 = runtime.addr::<TestVirtualActor>(2)?;
+    let test_addr_1 = runtime.addr::<TestVirtualActor>(&1)?;
+    let test_addr_2 = runtime.addr::<TestVirtualActor>(&2)?;
 
     // act
     test_addr_1.send(IncrementMessage).await?;

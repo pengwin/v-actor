@@ -1,5 +1,5 @@
 use super::{ActorId, ActorName};
-use crate::message::Envelope;
+use crate::message::{Envelope, TransportRegistry};
 use v_async_runtime::AsyncRuntime;
 
 /// Virtual actor represents an interface or contract of an actor.
@@ -12,4 +12,9 @@ pub trait VirtualActor: Sized + 'static {
     /// The type of the envelope
     /// which can be used to send messages to the actor.
     type Envelope<R: AsyncRuntime>: Envelope<R>;
+
+    /// Register remote available messages in the transport
+    fn register_remotes<R: AsyncRuntime, T: TransportRegistry<R, Self>>(t: T) -> T {
+        Self::Envelope::<R>::register_remotes::<T, Self>(t)
+    }
 }

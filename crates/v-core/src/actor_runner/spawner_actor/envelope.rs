@@ -6,8 +6,8 @@ use crate::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder,
-    },
+        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder, TransportRegistry,
+    }, virtual_actor::VirtualActor,
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};
@@ -32,6 +32,10 @@ where
         let mut messages = HashSet::new();
         messages.insert(<SpawnActorMessage<R> as Message>::name());
         messages
+    }
+    
+    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor>(t: T) -> T {
+        t
     }
 }
 

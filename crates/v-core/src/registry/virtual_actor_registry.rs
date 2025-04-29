@@ -50,7 +50,7 @@ where
     /// Returns an error if the actor was not activated
     pub fn addr<A>(
         &self,
-        id: A::Id,
+        id: &A::Id,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where

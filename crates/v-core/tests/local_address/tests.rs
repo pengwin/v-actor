@@ -60,7 +60,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
     // act
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
     addr.send(TestMessage { value: 5 }).await?;
 
     // assert
@@ -104,7 +104,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
     // act
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
 
     let res = addr.send(TestMessage { value: 5 }).await?;
 
@@ -150,7 +150,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
     // act
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
 
     addr.dispatch(IncrementMessage).await?;
     addr.dispatch(IncrementMessage).await?;
@@ -193,7 +193,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
     let _ = addr.send(TestMessage { value: 5 }).await?;
 
@@ -255,7 +255,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
     let _ = addr.send(TestMessage { value: 5 }).await?;
 
@@ -310,7 +310,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
 
     // send messages to increment the state
     addr.send(IncrementMessage).await?;
@@ -361,7 +361,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
     let msg = CommunicateMessage { value: 5 };
 
     // act
@@ -405,7 +405,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.addr::<TestVirtualActor>(&42, &ctx)?;
 
     let counter = Arc::new(AtomicU8::new(0));
 

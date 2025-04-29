@@ -33,12 +33,12 @@ where
 {
     /// Creates a new actor address.
     pub fn new(
-        id: A::Id,
+        id: &A::Id,
         registry: &VirtualActorRegistry<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Self {
         Self {
-            id,
+            id: id.clone(),
             registry: registry.clone(),
             weak_handle: WeakActorHandle::default(),
             runtime_ctx: runtime_ctx.clone(),
