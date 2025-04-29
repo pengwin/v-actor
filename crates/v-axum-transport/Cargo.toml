@@ -26,15 +26,15 @@ v-core = { path = "../v-core" }
 v-runtime = { path = "../v-runtime" }
 
 serde_json = "1.0.140"
+#reqwest = {version = "0.12.15", features = ["json"] }
+tower = "0.5.2"
+mime = "0.3"
+http-body-util = "0.1.0"
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = ["macros", "rt-multi-thread"]}
 arcstr = { workspace = true }
 googletest = { workspace = true }
-
-tower = "0.5.2"
-mime = "0.3"
-http-body-util = "0.1.0"
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 

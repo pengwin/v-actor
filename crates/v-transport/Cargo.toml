@@ -1,0 +1,21 @@
+[package]
+name = "v-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "V Transport is a Rust library for actor runtime"
+readme = "../../README.md"
+
+[dependencies]
+
+v-async-runtime = { path = "../v-async-runtime" }
+v-core = { path = "../v-core" }
+
+[lints]
+workspace = true
