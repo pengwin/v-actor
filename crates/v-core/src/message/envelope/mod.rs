@@ -32,7 +32,8 @@ pub trait Envelope<R: AsyncRuntime>: Send {
     fn supported_messages() -> HashSet<MessageName>;
 
     /// Register remote available messages in the transport
-    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor<Envelope<R> = Self>>(t: T) -> T;
+    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor<Envelope<R> = Self>>(t: T)
+    -> T;
 }
 
 /// Default envelope implementation as placeholder for envelope.
@@ -49,7 +50,11 @@ impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
         res
     }
 
-    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor<Envelope<R> = Self>>(t: T) -> T {
+    fn register_remotes<T, A>(t: T) -> T
+    where
+        T: TransportRegistry<R, A>,
+        A: VirtualActor<Envelope<R> = Self>,
+    {
         t.register::<()>()
     }
 }

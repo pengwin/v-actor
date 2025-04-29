@@ -31,8 +31,9 @@ tower = "0.5.2"
 mime = "0.3"
 http-body-util = "0.1.0"
 
+tokio = { workspace = true, default-features = false, features = ["macros"]}
+
 [dev-dependencies]
-tokio = { workspace = true, default-features = false, features = ["macros", "rt-multi-thread"]}
 arcstr = { workspace = true }
 googletest = { workspace = true }
 

@@ -7,7 +7,7 @@ mod state;
 
 // re-export
 pub use errors::ActorRuntimeError;
-pub use models::{ActorMessageDto, SendMessageResponse, DispatchMessageResponse};
+pub use models::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse};
 
 use axum::routing::post;
 use handler::{dispatch_message_handler, send_message_handler};

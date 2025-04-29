@@ -24,7 +24,6 @@ where
     A: VirtualActor,
     A::Envelope<R>: FromMessage<R, M>,
     M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-    M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     <A as VirtualActor>::Envelope<R>: FromMessage<R, M>,
 {
     format!("/actor/{}/dispatch/{}", A::name(), M::name())

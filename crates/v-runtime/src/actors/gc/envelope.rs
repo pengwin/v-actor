@@ -4,7 +4,8 @@ use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder, TransportRegistry,
+        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError,
+        Responder, TransportRegistry,
     },
     virtual_actor::VirtualActor,
 };
@@ -48,7 +49,13 @@ impl<R: AsyncRuntime, A: VirtualActor> Envelope<R> for GcActorEnvelope<R, A> {
         set
     }
 
-    fn register_remotes<T: TransportRegistry<R, A2>, A2: VirtualActor>(t: T) -> T { t }
+    fn register_remotes<T, A2>(t: T) -> T
+    where
+        T: TransportRegistry<R, A2>,
+        A2: VirtualActor<Envelope<R> = Self>,
+    {
+        t
+    }
 }
 
 impl<R, A> HandleBy<R, GcActor<R, A>> for GcActorEnvelope<R, A>

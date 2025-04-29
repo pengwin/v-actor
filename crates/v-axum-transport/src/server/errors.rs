@@ -1,4 +1,3 @@
-
 use v_core::{registry::ActorActivationError, virtual_actor::ActorAddressError};
 
 /// The error type for the actor runtime.

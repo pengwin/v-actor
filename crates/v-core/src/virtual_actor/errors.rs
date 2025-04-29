@@ -63,6 +63,20 @@ pub enum ActorAddressError {
         /// Error
         error: ActorActivationError,
     },
+    /// Send error message
+    #[error(
+        "Unable to send message to remote server [{message}] Actor[{actor}] id:`{actor_id}` error: {error}"
+    )]
+    RemoteSendError {
+        /// Actor name
+        actor: String,
+        /// Message name
+        message: String,
+        /// Actor id
+        actor_id: String,
+        /// Error
+        error: String,
+    },
 }
 
 impl ActorAddressError {

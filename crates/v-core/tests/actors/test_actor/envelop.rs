@@ -56,7 +56,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(SignalMessage::name());
         res
     }
-    
+
     fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor>(t: T) -> T {
         t
     }

@@ -21,7 +21,9 @@ impl<R: AsyncRuntime> Clone for TransportState<R> {
 impl<R: AsyncRuntime> TransportState<R> {
     /// Creates a new [`TransportState`] with the given runtime.
     pub fn new(runtime: &VRuntime<R>) -> Self {
-        Self { runtime: runtime.clone() }
+        Self {
+            runtime: runtime.clone(),
+        }
     }
 
     /// Returns an actor address for the given actor id.

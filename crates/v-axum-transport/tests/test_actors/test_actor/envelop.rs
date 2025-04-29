@@ -34,7 +34,11 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res
     }
 
-    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor<Envelope<R> = Self>>(t: T) -> T {
+    fn register_remotes<T, A>(t: T) -> T
+    where
+        T: TransportRegistry<R, A>,
+        A: VirtualActor<Envelope<R> = Self>,
+    {
         t.register::<TestMessage>().register::<IncrementMessage>()
     }
 }

@@ -12,9 +12,13 @@ use test_actors::{
     test_actor::{IncrementMessage, TestActorFactory, TestVirtualActor},
 };
 
-use v_axum_transport::server::{VTransportRouterExt, VTransportRouterStateExt};
+use v_axum_transport::{
+    client::AxumClientTransport,
+    server::{VTransportRouterExt, VTransportRouterStateExt},
+};
 
 use v_core::actor::DefaultActorFactory;
+use v_core::virtual_actor::VirtualActorAddress;
 use v_tokio_runtime::TokioRuntime;
 
 #[tokio::test]
@@ -39,17 +43,17 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
         .expose_actor::<DefaultVirtualActor>()
         .with_runtime(&runtime);
 
-    let mut client = v_axum_transport::client::ClientTransport::<TokioRuntime>::new(router);
-    client
-        .dispatch::<TestVirtualActor, _>(&42, IncrementMessage)
-        .await?;
-    let test_actor_response = client
-        .send::<TestVirtualActor, _>(&42, IncrementMessage)
-        .await?;
-    client.send::<DefaultVirtualActor, _>(&(), ()).await?;
+    let transport = AxumClientTransport::<TokioRuntime>::new(router);
+    let addr = transport.addr::<TestVirtualActor>(&42);
+    addr.dispatch(IncrementMessage).await?;
+    let response = addr.send(IncrementMessage).await?;
+
+    // send message to default actor
+    let addr = transport.addr::<DefaultVirtualActor>(&());
+    addr.send(()).await?;
 
     // assert
-    assert_that!(test_actor_response, eq(4));
+    assert_that!(response, eq(4));
 
     // cleanup
     runtime.shutdown().await;

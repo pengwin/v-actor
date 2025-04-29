@@ -6,8 +6,10 @@ use crate::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder, TransportRegistry,
-    }, virtual_actor::VirtualActor,
+        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError,
+        Responder, TransportRegistry,
+    },
+    virtual_actor::VirtualActor,
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};
@@ -33,8 +35,12 @@ where
         messages.insert(<SpawnActorMessage<R> as Message>::name());
         messages
     }
-    
-    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor>(t: T) -> T {
+
+    fn register_remotes<T, A>(t: T) -> T
+    where
+        T: TransportRegistry<R, A>,
+        A: VirtualActor<Envelope<R> = Self>,
+    {
         t
     }
 }

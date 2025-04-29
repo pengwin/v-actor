@@ -21,7 +21,7 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     fn dispatch<M>(&self, msg: M) -> impl Future<Output = Result<(), ActorAddressError>> + Send
     where
         A::Envelope<R>: FromMessage<R, M>,
-        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned;
+        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static;
 
     /// Sends a message to the actor.
     ///
@@ -32,6 +32,6 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     fn send<M>(&self, msg: M) -> impl Future<Output = Result<M::Result, ActorAddressError>> + Send
     where
         A::Envelope<R>: FromMessage<R, M>,
-        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
+        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned;
 }

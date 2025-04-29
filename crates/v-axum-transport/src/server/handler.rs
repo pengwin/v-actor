@@ -18,12 +18,15 @@ pub async fn send_message_handler<R, A, M>(
 where
     R: AsyncRuntime,
     A: VirtualActor,
-    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
+    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
     let result = send::<R, A, M>(&state, actor_message).await;
-    (StatusCode::OK, Json(SendMessageResponse { payload: result }))
+    (
+        StatusCode::OK,
+        Json(SendMessageResponse { payload: result }),
+    )
 }
 
 pub async fn dispatch_message_handler<R, A, M>(
@@ -33,7 +36,7 @@ pub async fn dispatch_message_handler<R, A, M>(
 where
     R: AsyncRuntime,
     A: VirtualActor,
-    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
+    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
@@ -48,7 +51,7 @@ async fn send<R, A, M>(
 where
     R: AsyncRuntime,
     A: VirtualActor,
-    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
+    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
@@ -67,7 +70,7 @@ async fn dispatch<R, A, M>(
 where
     R: AsyncRuntime,
     A: VirtualActor,
-    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
+    M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
