@@ -4,7 +4,10 @@ use v_async_runtime::AsyncRuntime;
 
 use super::VirtualActorBundle;
 use crate::{
-    actor::ActorParameters, context::{RuntimeContext, WeakContext}, placement::ActorPlacementStrategy, virtual_actor::{ActorName, VirtualActor}
+    actor::ActorParameters,
+    context::{RuntimeContext, WeakContext},
+    placement::ActorPlacementStrategy,
+    virtual_actor::{ActorName, VirtualActor},
 };
 
 /// Creates [`VirtualActorBundle`] for [`VirtualActor`]s.

@@ -3,7 +3,13 @@ use std::{sync::Arc, time::Duration};
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_handle::{ActorHandle, WeakActorHandle}, actor_runner::VirtualActorBundleFactory, context::RuntimeContext, executor::ExecutorName, placement::ActorPlacementStrategy, utils::TasksLocalSet, virtual_actor::VirtualActor
+    actor_handle::{ActorHandle, WeakActorHandle},
+    actor_runner::VirtualActorBundleFactory,
+    context::RuntimeContext,
+    executor::ExecutorName,
+    placement::ActorPlacementStrategy,
+    utils::TasksLocalSet,
+    virtual_actor::VirtualActor,
 };
 
 use super::{
@@ -71,7 +77,7 @@ where
         self.registry.remove_if_stopped(id)
     }
 
-    pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<R, A>>>{ 
+    pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<R, A>>> {
         self.bundle_factory.placement_strategy()
     }
 }

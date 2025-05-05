@@ -1,7 +1,7 @@
 //! Abstractions and structures for actor placement strategy.
 
-mod strategy_trait;
 mod local_only_strategy;
+mod strategy_trait;
 
-pub use strategy_trait::ActorPlacementStrategy;
 pub use local_only_strategy::LocalOnlyPlacementStrategy;
+pub use strategy_trait::ActorPlacementStrategy;

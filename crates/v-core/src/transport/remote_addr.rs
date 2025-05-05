@@ -2,7 +2,10 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     message::{EnvelopeTuple, FromMessage, Message, MessageProcessingError},
-    virtual_actor::{ActorAddressError, ActorAddressInnerError, MessageSendError, VirtualActor, VirtualActorAddress},
+    virtual_actor::{
+        ActorAddressError, ActorAddressInnerError, MessageSendError, VirtualActor,
+        VirtualActorAddress,
+    },
 };
 
 /// Trait for sending messages to remote actors

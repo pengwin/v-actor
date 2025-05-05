@@ -79,8 +79,7 @@ impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
     fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
         self,
         _: &T,
-    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>>
-    {
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
         future::ready(None)
     }
 }
