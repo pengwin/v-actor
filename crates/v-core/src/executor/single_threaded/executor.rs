@@ -5,11 +5,18 @@ use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
-    actor::{Actor, ActorParameters}, actor_handle::ActorHandle, actor_runner::{new_actor_spawner_bundle, ActorSpawner}, context::{Context, RuntimeContext}, executor::{types::SpawnerContextPromise, Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture}, utils::{Promise, PromiseResolver}
+    actor::{Actor, ActorParameters},
+    actor_handle::ActorHandle,
+    actor_runner::{ActorSpawner, new_actor_spawner_bundle},
+    context::{Context, RuntimeContext},
+    executor::{
+        Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
+        types::SpawnerContextPromise,
+    },
+    utils::{Promise, PromiseResolver},
 };
 
 use super::params::SingleThreadedExecutorParams;
-
 
 /// A single-threaded executor for running virtual actors.
 pub struct SingleThreadedExecutor<R: AsyncRuntime> {

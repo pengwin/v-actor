@@ -36,6 +36,6 @@ where
         actor: &mut LA,
         ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
-        actor.handle_with_response((), self.1, ctx).await
+        actor.handle_with_response((), self.0.1, ctx).await
     }
 }

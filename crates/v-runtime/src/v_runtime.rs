@@ -42,20 +42,16 @@ impl<R: AsyncRuntime> VRuntime<R> {
         }
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        if !self.inner.actor_registry.contains::<A>() {
-            return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
-        }
-
-        self.inner.actor_registry.addr(id, &self.inner.ctx)
+        self.inner.ctx.local_addr::<A>(id)
     }
 
     /// Shutdown the runtime

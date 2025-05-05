@@ -36,7 +36,7 @@ async fn should_not_send_messages_if_actor_context_canceled()
     actor_ctx.stop();
 
     let res = tx
-        .send(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -76,7 +76,7 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     runtime_ctx.ct().cancel();
 
     let res = tx
-        .send(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -115,7 +115,7 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     drop(actor_ctx);
 
     let res = tx
-        .send(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -160,7 +160,7 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     actor_ctx.graceful_shutdown();
 
     let res = tx
-        .send(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")

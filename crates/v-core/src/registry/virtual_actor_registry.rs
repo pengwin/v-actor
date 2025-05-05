@@ -43,12 +43,12 @@ where
         }
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns  a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(
+    pub fn local_addr<A>(
         &self,
         id: &A::Id,
         runtime_ctx: &RuntimeContext<R>,

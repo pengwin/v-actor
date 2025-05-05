@@ -49,17 +49,17 @@ impl<T, E: Error> ErrWithData<T, E> {
             data: None,
         }
     }
-}
 
-impl<T, E, E2: Error> From<(T, E2)> for ErrWithData<T, E>
-where
-    E: Error + From<E2>,
-{
-    fn from(value: (T, E2)) -> Self {
-        Self {
-            error: value.1.into(),
-            data: Some(value.0),
-        }
+    /// Converts error with data
+    pub fn try_from_data<T2>(e: ErrWithData<T2, E>) -> Self
+    where
+        T: TryFrom<T2, Error = T>,
+    {
+        let data = e
+            .data
+            .map(|data| data.try_into().ok())
+            .and_then(|data| data);
+        Self::new(e.error, data)
     }
 }
 
@@ -72,5 +72,14 @@ where
             error: value.1.into(),
             data: value.0,
         }
+    }
+}
+
+impl<T, E, E2: Error> From<(T, E2)> for ErrWithData<T, E>
+where
+    E: Error + From<E2>,
+{
+    fn from(value: (T, E2)) -> Self {
+        (Some(value.0), value.1).into()
     }
 }

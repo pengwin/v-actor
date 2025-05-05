@@ -2,7 +2,7 @@ use axum::{Json, extract::State, http::StatusCode};
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     message::{FromMessage, Message},
-    virtual_actor::{VirtualActor, VirtualActorAddress},
+    virtual_actor::VirtualActor,
 };
 
 use super::{
@@ -57,7 +57,7 @@ where
 {
     let addr = state.addr::<A>(&actor_message.id)?;
     let response = addr
-        .send(actor_message.message)
+        .send_local(actor_message.message)
         .await
         .map_err(ActorRuntimeError::ActorAddressError)?;
     Ok(response)
@@ -75,7 +75,7 @@ where
     A::Envelope<R>: FromMessage<R, M>,
 {
     let addr = state.addr::<A>(&actor_message.id)?;
-    addr.dispatch(actor_message.message)
+    addr.dispatch_local(actor_message.message)
         .await
         .map_err(ActorRuntimeError::ActorAddressError)?;
     Ok(())

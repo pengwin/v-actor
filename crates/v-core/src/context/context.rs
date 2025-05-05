@@ -115,16 +115,16 @@ impl<R: AsyncRuntime> Context<R> {
         self.inner.ct.cancel();
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.runtime_context().addr(id)
+        self.runtime_context().local_addr(id)
     }
 
     /// Returns weak execution context

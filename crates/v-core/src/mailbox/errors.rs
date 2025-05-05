@@ -1,6 +1,10 @@
-use v_async_runtime::MpscSenderError;
+use v_async_runtime::{AsyncRuntime, MpscSenderError};
 
-use crate::utils::PromiseError;
+use crate::{
+    message::{FromMessage, Message},
+    utils::{ErrWithData, PromiseError},
+    virtual_actor::VirtualActor,
+};
 
 /// Reasons for actor stopping
 #[derive(Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -36,4 +40,22 @@ pub enum MailboxReceiverError {
     /// Underlying receiver error
     #[error("Channel error: {0}")]
     ReceiverError(#[from] MpscSenderError),
+}
+
+impl MailboxSenderError {
+    pub(crate) fn map_with_data<R, A, M>(
+        e: ErrWithData<A::Envelope<R>, Self>,
+    ) -> ErrWithData<M, Self>
+    where
+        R: AsyncRuntime,
+        A: VirtualActor,
+        M: Message,
+        A::Envelope<R>: FromMessage<R, M>,
+    {
+        let msg = e
+            .data
+            .map(|e| e.try_into().ok())
+            .and_then(|e| e.map(|(msg, _)| msg));
+        ErrWithData::new(e.error, msg)
+    }
 }

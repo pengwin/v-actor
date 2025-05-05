@@ -6,10 +6,12 @@ use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     context::RuntimeContext,
     mailbox::{ActorStoppedReasons, MailboxSenderError},
-    message::{FromMessage, Message},
+    message::{Envelope, FromMessage, Message, MessageName},
     registry::VirtualActorRegistry,
     utils::ErrWithData,
-    virtual_actor::{ActorName, MessageSendError, VirtualActor, VirtualActorAddress},
+    virtual_actor::{
+        ActorName, EnvelopeFuture, MessageSendError, VirtualActor, VirtualActorAddress,
+    },
 };
 
 use crate::virtual_actor::ActorAddressError;
@@ -20,10 +22,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    id: A::Id,
-    registry: VirtualActorRegistry<R>,
-    weak_handle: WeakActorHandle<R, A>,
-    runtime_ctx: RuntimeContext<R>,
+    inner: Inner<R, A>,
 }
 
 impl<R, A> LocalActorAddress<R, A>
@@ -37,12 +36,13 @@ where
         registry: &VirtualActorRegistry<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Self {
-        Self {
+        let inner = Inner {
             id: id.clone(),
             registry: registry.clone(),
             weak_handle: WeakActorHandle::default(),
             runtime_ctx: runtime_ctx.clone(),
-        }
+        };
+        Self { inner }
     }
 }
 
@@ -51,37 +51,28 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    /// Dispatches a message to the actor.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    async fn dispatch<M>(&self, msg: M) -> Result<(), ActorAddressError>
-    where
-        A::Envelope<R>: FromMessage<R, M>,
-        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
-    {
-        self.dispatch_inner(msg).await
-    }
-
-    /// Sends a message to the actor.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    async fn send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
-    where
-        A::Envelope<R>: FromMessage<R, M>,
-        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned,
-        M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-    {
-        self.send_inner(msg).await
-    }
-
     fn name(&self) -> Option<ActorName> {
-        self.weak_handle.name()
+        self.inner.weak_handle.name()
+    }
+
+    fn send_envelope<'a>(
+        &'a self,
+        envelope: <A as VirtualActor>::Envelope<R>,
+    ) -> EnvelopeFuture<'a, R, A>
+    where
+        <A as VirtualActor>::Envelope<R>: 'a,
+        Self: 'a,
+    {
+        let fut = async {
+            let message_name = envelope.message_name();
+            let handle = self.handle(&message_name).await?;
+
+            handle.send(envelope).await.map_err(|err| {
+                ActorAddressError::from_send_err::<A>(&self.inner.id, &message_name, err.error)
+            })?;
+            Ok(())
+        };
+        EnvelopeFuture::new(fut)
     }
 }
 
@@ -102,7 +93,11 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        self.dispatch_inner(msg).await
+        let handle = self.handle(&M::name()).await?;
+        handle.dispatch_message(msg).await.map_err(|err| {
+            ActorAddressError::from_send_err::<A>(&self.inner.id, &M::name(), err.error)
+        })?;
+        Ok(())
     }
 
     /// Sends a message to the local actor.
@@ -117,29 +112,8 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        self.send_inner(msg).await
-    }
-
-    async fn dispatch_inner<M>(&self, msg: M) -> Result<(), ActorAddressError>
-    where
-        A::Envelope<R>: FromMessage<R, M>,
-        M: Message,
-    {
-        let handle = self.handle::<M>().await?;
-        handle
-            .dispatch(msg)
-            .await
-            .map_err(|err| ActorAddressError::from_send_err::<A, M>(&self.id, err.error))?;
-        Ok(())
-    }
-
-    async fn send_inner<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
-    where
-        A::Envelope<R>: FromMessage<R, M>,
-        M: Message,
-    {
-        let handle = self.handle::<M>().await?;
-        let res = handle.send(msg).await;
+        let handle = self.handle(&M::name()).await?;
+        let res = handle.send_message(msg).await;
 
         match res {
             Ok(res) => Ok(res),
@@ -170,43 +144,58 @@ where
             return self.retry_send(msg).await;
         }
 
-        Err(ActorAddressError::from_send_err::<A, M>(
-            &self.id, err.error,
+        Err(ActorAddressError::from_send_err::<A>(
+            &self.inner.id,
+            &M::name(),
+            err.error,
         ))
     }
 
     /// Returns the actor handle or gets the new from registry if the old one is dropped.
-    async fn handle<M: Message>(&self) -> Result<ActorHandle<R, A>, ActorAddressError> {
-        if let Some(handle) = self.weak_handle.upgrade() {
+    async fn handle(
+        &self,
+        message_name: &MessageName,
+    ) -> Result<ActorHandle<R, A>, ActorAddressError> {
+        if let Some(handle) = self.inner.weak_handle.upgrade() {
             return Ok(handle);
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = self.weak_from_reg::<M>().await?;
-        let (new_weak, handle) = self.upgrade_weak_with_retry::<M>(new_weak).await?;
+        let new_weak = self.weak_from_reg(message_name).await?;
+        let (new_weak, handle) = self.upgrade_weak_with_retry(message_name, new_weak).await?;
 
-        self.weak_handle.swap(new_weak);
+        self.inner.weak_handle.swap(new_weak);
 
         Ok(handle)
     }
 
-    async fn weak_from_reg<M: Message>(&self) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
-        self.registry
-            .get::<A>(self.id.clone(), &self.runtime_ctx)
+    async fn weak_from_reg(
+        &self,
+        message_name: &MessageName,
+    ) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
+        self.inner
+            .registry
+            .get::<A>(self.inner.id.clone(), &self.inner.runtime_ctx)
             .await
-            .map_err(|err| ActorAddressError::from_activation_err::<A, M>(&self.id, err))
+            .map_err(|err| {
+                ActorAddressError::from_activation_err::<A>(&self.inner.id, message_name, err)
+            })
     }
 
-    async fn upgrade_weak_with_retry<M: Message>(
+    async fn upgrade_weak_with_retry(
         &self,
+        message_name: &MessageName,
         weak_handle: WeakActorHandle<R, A>,
     ) -> Result<(WeakActorHandle<R, A>, ActorHandle<R, A>), ActorAddressError> {
         if let Some(handle) = weak_handle.upgrade() {
             return Ok((weak_handle, handle));
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = self.weak_from_reg::<M>().await?;
+        let new_weak = self.weak_from_reg(message_name).await?;
         let Some(handle) = new_weak.upgrade() else {
-            return Err(ActorAddressError::handle_dropped::<A, M>(&self.id));
+            return Err(ActorAddressError::handle_dropped::<A>(
+                &self.inner.id,
+                message_name,
+            ));
         };
 
         Ok((new_weak, handle))
@@ -218,10 +207,21 @@ where
         M: Message,
     {
         // get new handle
-        let handle = self.handle::<M>().await?;
+        let handle = self.handle(&M::name()).await?;
         handle
-            .send(msg)
+            .send_message(msg)
             .await
-            .map_err(|e| ActorAddressError::from_send_err::<A, M>(&self.id, e.error))
+            .map_err(|e| ActorAddressError::from_send_err::<A>(&self.inner.id, &M::name(), e.error))
     }
+}
+
+struct Inner<R, A>
+where
+    R: AsyncRuntime,
+    A: VirtualActor,
+{
+    id: A::Id,
+    registry: VirtualActorRegistry<R>,
+    weak_handle: WeakActorHandle<R, A>,
+    runtime_ctx: RuntimeContext<R>,
 }

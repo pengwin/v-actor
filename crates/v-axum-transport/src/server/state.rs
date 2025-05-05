@@ -36,7 +36,7 @@ impl<R: AsyncRuntime> TransportState<R> {
     where
         A: VirtualActor,
     {
-        let res = self.runtime.addr::<A>(id)?;
+        let res = self.runtime.local_addr::<A>(id)?;
         Ok(res)
     }
 }

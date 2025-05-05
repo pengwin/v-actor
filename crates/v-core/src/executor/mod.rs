@@ -1,10 +1,10 @@
 //! This module contains the executor for the actor.
 
 mod error;
+mod factory;
 mod handle;
 mod join_handle;
 mod types;
-mod factory;
 
 /// exported mods
 pub mod registry;
@@ -14,10 +14,10 @@ use v_async_runtime::AsyncRuntime;
 
 pub use error::ExecutorError;
 
+pub use factory::{BoxedExecutorFactory, ExecutorFactory};
 pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
 pub use types::ExecutorName;
-pub use factory::{ExecutorFactory, BoxedExecutorFactory};
 
 use crate::{context::RuntimeContext, utils::BoxedSendFuture};
 

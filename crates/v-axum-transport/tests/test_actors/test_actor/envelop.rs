@@ -5,9 +5,9 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageName,
-        MessageProcessingError, Responder, TransportRegistry,
+        Envelope, HandleBy, Message, MessageHandler, MessageName, MessageProcessingError, Responder,
     },
+    transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
 
@@ -65,12 +65,18 @@ where
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
-    fn from_message(message: TestMessage, result: Option<Responder<R, TestMessage>>) -> Self {
-        Self::Test(message, result)
+impl<R: AsyncRuntime> From<(TestMessage, Option<Responder<R, TestMessage>>)> for TestEnvelope<R> {
+    fn from(value: (TestMessage, Option<Responder<R, TestMessage>>)) -> Self {
+        Self::Test(value.0, value.1)
     }
+}
 
-    fn try_into_message(self) -> Result<(TestMessage, Option<Responder<R, TestMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<(TestMessage, Option<Responder<R, TestMessage>>)>
+    for TestEnvelope<R>
+{
+    type Error = Self;
+
+    fn try_into(self) -> Result<(TestMessage, Option<Responder<R, TestMessage>>), Self::Error> {
         match self {
             Self::Test(message, result) => Ok((message, result)),
             Self::Increment(_, _) => Err(self),
@@ -78,17 +84,22 @@ impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
-    fn from_message(
-        message: IncrementMessage,
-        result: Option<Responder<R, IncrementMessage>>,
-    ) -> Self {
-        Self::Increment(message, result)
+impl<R: AsyncRuntime> From<(IncrementMessage, Option<Responder<R, IncrementMessage>>)>
+    for TestEnvelope<R>
+{
+    fn from(value: (IncrementMessage, Option<Responder<R, IncrementMessage>>)) -> Self {
+        Self::Increment(value.0, value.1)
     }
+}
 
-    fn try_into_message(
+impl<R: AsyncRuntime> TryInto<(IncrementMessage, Option<Responder<R, IncrementMessage>>)>
+    for TestEnvelope<R>
+{
+    type Error = Self;
+
+    fn try_into(
         self,
-    ) -> Result<(IncrementMessage, Option<Responder<R, IncrementMessage>>), Self> {
+    ) -> Result<(IncrementMessage, Option<Responder<R, IncrementMessage>>), Self::Error> {
         match self {
             Self::Increment(message, result) => Ok((message, result)),
             Self::Test(_, _) => Err(self),

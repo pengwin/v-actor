@@ -6,9 +6,10 @@ use crate::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError,
-        Responder, TransportRegistry,
+        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageProcessingError,
+        Responder,
     },
+    transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
 
@@ -45,26 +46,19 @@ where
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, SpawnActorMessage<R>> for ActorSpawnerEnvelope<R> {
-    fn from_message(
-        message: SpawnActorMessage<R>,
-        result_promise: Option<Responder<R, SpawnActorMessage<R>>>,
-    ) -> Self {
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorSpawnerEnvelope<R> {
+    fn from(value: EnvelopeTuple<R, SpawnActorMessage<R>>) -> Self {
         Self {
-            message,
-            responder: result_promise,
+            message: value.0,
+            responder: value.1,
         }
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<
-        (
-            SpawnActorMessage<R>,
-            Option<Responder<R, SpawnActorMessage<R>>>,
-        ),
-        Self,
-    > {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorSpawnerEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, SpawnActorMessage<R>>, Self::Error> {
         Ok((self.message, self.responder))
     }
 }

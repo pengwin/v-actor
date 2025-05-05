@@ -7,7 +7,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::ActorContext,
     message::{Message, MessageHandler},
-    virtual_actor::{ActorName, VirtualActorAddress},
+    virtual_actor::ActorName,
 };
 
 use super::{
@@ -76,10 +76,10 @@ impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
         msg: CommunicateMessage,
         ctx: &ActorContext<R, Self::VirtualActor>,
     ) -> <CommunicateMessage as Message>::Result {
-        let addr = ctx.addr::<Self::VirtualActor>(&(self.id + 10))?;
+        let addr = ctx.local_addr::<Self::VirtualActor>(&(self.id + 10))?;
 
         let new_msg = TestMessage { value: msg.value };
-        let response = addr.send(new_msg).await?;
+        let response = addr.send_local(new_msg).await?;
 
         Ok(msg.value + response)
     }

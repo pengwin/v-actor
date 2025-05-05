@@ -5,23 +5,12 @@ use std::collections::HashSet;
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::virtual_actor::VirtualActor;
+use crate::{transport::TransportRegistry, virtual_actor::VirtualActor};
 
 use super::{Message, MessageName, Responder};
 
 pub use from_message_trait::FromMessage;
 pub use handle_by_trait::HandleBy;
-
-/// Trait for transport registry
-pub trait TransportRegistry<R: AsyncRuntime, A: VirtualActor> {
-    /// Register a message in the transport
-    #[must_use]
-    fn register<M>(self) -> Self
-    where
-        M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope<R>: FromMessage<R, M>;
-}
 
 /// Envelope for messages for an actor.
 pub trait Envelope<R: AsyncRuntime>: Send {
@@ -32,12 +21,17 @@ pub trait Envelope<R: AsyncRuntime>: Send {
     fn supported_messages() -> HashSet<MessageName>;
 
     /// Register remote available messages in the transport
-    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor<Envelope<R> = Self>>(t: T)
-    -> T;
+    fn register_remotes<T, A>(t: T) -> T
+    where
+        T: TransportRegistry<R, A>,
+        A: VirtualActor<Envelope<R> = Self>;
 }
 
+/// Envelope tuple for messages and responder.
+pub type EnvelopeTuple<R, M> = (M, Option<Responder<R, M>>);
+
 /// Default envelope implementation as placeholder for envelope.
-pub type DefaultEnvelope<R> = ((), Option<Responder<R, ()>>);
+pub struct DefaultEnvelope<R: AsyncRuntime>(EnvelopeTuple<R, ()>);
 
 impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
     fn message_name(&self) -> MessageName {
@@ -56,5 +50,19 @@ impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
         A: VirtualActor<Envelope<R> = Self>,
     {
         t.register::<()>()
+    }
+}
+
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, ()>> for DefaultEnvelope<R> {
+    fn from(value: EnvelopeTuple<R, ()>) -> Self {
+        Self((value.0, value.1))
+    }
+}
+
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, ()>> for DefaultEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, ()>, Self::Error> {
+        Ok((self.0.0, self.0.1))
     }
 }

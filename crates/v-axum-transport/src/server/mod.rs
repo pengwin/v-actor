@@ -14,7 +14,8 @@ use handler::{dispatch_message_handler, send_message_handler};
 use state::TransportState;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    message::{FromMessage, Message, TransportRegistry},
+    message::{FromMessage, Message},
+    transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
 use v_runtime::VRuntime;

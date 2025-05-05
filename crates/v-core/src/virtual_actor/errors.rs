@@ -1,4 +1,7 @@
-use crate::message::Message;
+use v_async_runtime::AsyncRuntime;
+
+use crate::message::{FromMessage, Message, MessageName};
+use crate::utils::ErrWithData;
 use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils::PromiseError};
 
 use crate::registry::ActorActivationError;
@@ -20,6 +23,24 @@ pub enum MessageSendError {
     /// Message receiver error
     #[error("Actor was not able to process message: {0}")]
     MessageProcessingError(#[from] MessageProcessingError),
+}
+
+impl MessageSendError {
+    pub(crate) fn map_with_data<R, A, M>(
+        e: ErrWithData<A::Envelope<R>, Self>,
+    ) -> ErrWithData<M, Self>
+    where
+        R: AsyncRuntime,
+        A: VirtualActor,
+        M: Message,
+        A::Envelope<R>: FromMessage<R, M>,
+    {
+        let msg = e
+            .data
+            .map(|e| e.try_into().ok())
+            .and_then(|e| e.map(|(msg, _)| msg));
+        ErrWithData::new(e.error, msg)
+    }
 }
 
 /// Message Send error
@@ -81,36 +102,52 @@ pub enum ActorAddressError {
 
 impl ActorAddressError {
     /// Creates a new actor address error from a message send error
-    pub fn from_send_err<A: VirtualActor, M: Message>(
+    pub fn from_send_err<A: VirtualActor>(
         actor_id: &A::Id,
+        message_name: &MessageName,
         error: MessageSendError,
     ) -> Self {
         Self::SendError {
             actor: A::name().to_string(),
-            message: M::name().to_string(),
+            message: message_name.to_string(),
+            actor_id: format!("{actor_id:?}"),
+            error,
+        }
+    }
+
+    /// Creates a new actor address error from a remote send error
+    pub fn from_remote_send_err<A: VirtualActor>(
+        actor_id: &A::Id,
+        message_name: &MessageName,
+        error: String,
+    ) -> Self {
+        Self::RemoteSendError {
+            actor: A::name().to_string(),
+            message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
             error,
         }
     }
 
     /// Creates a new actor address error from an activation error
-    pub fn from_activation_err<A: VirtualActor, M: Message>(
+    pub fn from_activation_err<A: VirtualActor>(
         actor_id: &A::Id,
+        message_name: &MessageName,
         error: ActorActivationError,
     ) -> Self {
         Self::ActorActivationError {
             actor: A::name().to_string(),
-            message: M::name().to_string(),
+            message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
             error,
         }
     }
 
     /// Converts a message send error for a dropped actor handle
-    pub fn handle_dropped<A: VirtualActor, M: Message>(actor_id: &A::Id) -> Self {
+    pub fn handle_dropped<A: VirtualActor>(actor_id: &A::Id, message_name: &MessageName) -> Self {
         Self::ActorHandleDropped {
             actor: A::name().to_string(),
-            message: M::name().to_string(),
+            message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
         }
     }

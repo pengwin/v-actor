@@ -18,7 +18,6 @@ use v_axum_transport::{
 };
 
 use v_core::actor::DefaultActorFactory;
-use v_core::virtual_actor::VirtualActorAddress;
 use v_runtime::VRuntime;
 use v_tokio_runtime::TokioRuntime;
 
@@ -27,14 +26,14 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let (runtime, transport) = create_axum_node();
 
-    let local_addr = runtime.addr::<TestVirtualActor>(&42)?;
+    let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
 
     local_addr.dispatch_local(IncrementMessage).await?;
     local_addr.dispatch_local(IncrementMessage).await?;
 
     // act
     let addr = transport.addr::<TestVirtualActor>(&42);
-    addr.dispatch(IncrementMessage).await?;
+    addr.send(IncrementMessage).await?;
     let response = addr.send(IncrementMessage).await?;
 
     // send message to default actor

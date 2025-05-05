@@ -56,16 +56,16 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
         Context::new(parameters.clone(), self)
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.inner.actor_registry.addr::<A>(id, self)
+        self.inner.actor_registry.local_addr::<A>(id, self)
     }
 
     /// Returns reference to [`VirtualActorRegistry`]

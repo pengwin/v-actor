@@ -30,14 +30,8 @@ impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
             client: client.clone(),
         }
     }
-}
 
-impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for AxumActorAddr<R, A> {
-    fn name(&self) -> Option<v_core::virtual_actor::ActorName> {
-        Some(A::name())
-    }
-
-    async fn dispatch<M>(&self, msg: M) -> Result<(), ActorAddressError>
+    pub async fn dispatch<M>(&self, msg: M) -> Result<(), ActorAddressError>
     where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -59,7 +53,7 @@ impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for AxumActorAd
         }
     }
 
-    async fn send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
+    pub async fn send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
         A::Envelope<R>: v_core::message::FromMessage<R, M>,
         M: v_core::message::Message
@@ -79,5 +73,21 @@ impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for AxumActorAd
                 error: e.to_string(),
             }),
         }
+    }
+}
+
+impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for AxumActorAddr<R, A> {
+    fn name(&self) -> Option<v_core::virtual_actor::ActorName> {
+        Some(A::name())
+    }
+
+    fn send_envelope<'a>(
+        &'a self,
+        _envelope: A::Envelope<R>,
+    ) -> v_core::virtual_actor::EnvelopeFuture<'a, R, A>
+    where
+        A::Envelope<R>: 'a,
+    {
+        todo!()
     }
 }

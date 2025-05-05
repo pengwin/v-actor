@@ -16,6 +16,7 @@ pub mod local_address;
 pub mod mailbox;
 pub mod message;
 pub mod registry;
+pub mod transport;
 pub mod utils;
 pub mod virtual_actor;
 

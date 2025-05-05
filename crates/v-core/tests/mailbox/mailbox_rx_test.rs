@@ -31,13 +31,13 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    tx.send(TestMessage { value: 1 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 1 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send(TestMessage { value: 2 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 2 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send(TestMessage { value: 3 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 3 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
 
@@ -86,13 +86,13 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    tx.send(TestMessage { value: 1 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 1 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send(TestMessage { value: 2 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 2 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send(TestMessage { value: 3 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 3 }, None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
     actor_ctx.stop();

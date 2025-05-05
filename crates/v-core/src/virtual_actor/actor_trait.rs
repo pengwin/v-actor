@@ -1,5 +1,5 @@
 use super::{ActorId, ActorName};
-use crate::message::{Envelope, TransportRegistry};
+use crate::{message::Envelope, transport::TransportRegistry};
 use v_async_runtime::AsyncRuntime;
 
 /// Virtual actor represents an interface or contract of an actor.
