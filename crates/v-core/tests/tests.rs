@@ -8,8 +8,11 @@ mod single_threaded_executor;
 #[path = "registry/virtual_actor_registry.rs"]
 mod virtual_actor_registry;
 
-#[path = "local_address/tests.rs"]
+#[path = "address/local_address.rs"]
 mod local_address;
+
+#[path = "address/addr.rs"]
+mod addr;
 
 #[path = "mailbox/mod.rs"]
 mod mailbox;

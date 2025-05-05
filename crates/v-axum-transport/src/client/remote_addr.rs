@@ -3,8 +3,11 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    message::{FromMessage, Message},
-    virtual_actor::{ActorAddressError, VirtualActor, VirtualActorAddress},
+    message::{Envelope, FromMessage, Message},
+    transport::RemoteActorAddr,
+    virtual_actor::{
+        ActorAddressError, ActorName, EnvelopeFuture, VirtualActor, VirtualActorAddress,
+    },
 };
 
 use super::internal_client::AxumServiceClient;
@@ -31,7 +34,7 @@ impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
         }
     }
 
-    pub async fn dispatch<M>(&self, msg: M) -> Result<(), ActorAddressError>
+    async fn dispatch_inner<M>(&self, msg: M) -> Result<(), ActorAddressError>
     where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -53,7 +56,7 @@ impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
         }
     }
 
-    pub async fn send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
+    async fn send_inner<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
     where
         A::Envelope<R>: v_core::message::FromMessage<R, M>,
         M: v_core::message::Message
@@ -76,18 +79,38 @@ impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
     }
 }
 
+impl<R: AsyncRuntime, A: VirtualActor> RemoteActorAddr<R, A> for AxumActorAddr<R, A> {
+    async fn dispatch<M>(&self, msg: M) -> Result<(), ActorAddressError>
+    where
+        A::Envelope<R>: FromMessage<R, M>,
+        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
+    {
+        self.dispatch_inner(msg).await
+    }
+
+    async fn send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
+    where
+        A::Envelope<R>: FromMessage<R, M>,
+        M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
+        M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
+    {
+        self.send_inner(msg).await
+    }
+}
+
 impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for AxumActorAddr<R, A> {
-    fn name(&self) -> Option<v_core::virtual_actor::ActorName> {
+    fn name(&self) -> Option<ActorName> {
         Some(A::name())
     }
 
-    fn send_envelope<'a>(
-        &'a self,
-        _envelope: A::Envelope<R>,
-    ) -> v_core::virtual_actor::EnvelopeFuture<'a, R, A>
+    fn id(&self) -> &A::Id {
+        &self.id
+    }
+
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeFuture<'a, R, A>
     where
         A::Envelope<R>: 'a,
     {
-        todo!()
+        EnvelopeFuture::new(envelope.try_handle_by_remote(self))
     }
 }

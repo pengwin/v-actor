@@ -4,8 +4,8 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::WeakActorHandle,
+    address::LocalActorAddress,
     context::RuntimeContext,
-    local_address::LocalActorAddress,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
 };

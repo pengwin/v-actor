@@ -2,9 +2,9 @@ use std::{sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
+    address::LocalActorAddress,
     context::RuntimeContext,
     executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder},
-    local_address::LocalActorAddress,
     registry::{ActorActivationError, RegistryBuilder, VirtualActorRegistry},
     utils::TasksLocalSet,
     virtual_actor::VirtualActor,

@@ -8,7 +8,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
-    local_address::LocalActorAddress,
+    address::LocalActorAddress,
     registry::ActorActivationError,
     utils::{CancellationToken, Notifier},
     virtual_actor::VirtualActor,

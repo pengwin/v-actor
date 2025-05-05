@@ -1,5 +1,5 @@
 use v_async_runtime::AsyncRuntime;
-use v_core::{local_address::LocalActorAddress, virtual_actor::VirtualActor};
+use v_core::{address::LocalActorAddress, virtual_actor::VirtualActor};
 use v_runtime::VRuntime;
 
 use super::errors::ActorRuntimeError;

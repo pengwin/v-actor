@@ -15,6 +15,9 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     /// Returns the actor name.
     fn name(&self) -> Option<ActorName>;
 
+    /// Returns the actor ID.
+    fn id(&self) -> &A::Id;
+
     /// Sends an envelope to the actor.
     fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeFuture<'a, R, A>
     where
@@ -29,8 +32,7 @@ where
     A: VirtualActor,
 {
     _r: PhantomData<fn(R) -> R>,
-    _a: PhantomData<fn(A) -> A>,
-    inner_fut: BoxedSendFuture<'a, Result<(), ActorAddressError>>,
+    inner_fut: BoxedSendFuture<'a, Result<Result<(), ActorAddressError>, A::Envelope<R>>>,
 }
 
 impl<'a, R, A> EnvelopeFuture<'a, R, A>
@@ -41,12 +43,11 @@ where
     /// Creates a new [`EnvelopeFuture`].
     pub fn new<F>(fut: F) -> Self
     where
-        F: Future<Output = Result<(), ActorAddressError>> + Send + 'a,
+        F: Future<Output = Result<Result<(), ActorAddressError>, A::Envelope<R>>> + Send + 'a,
     {
         let inner_fut = Box::pin(fut);
         EnvelopeFuture::<R, A> {
             _r: PhantomData,
-            _a: PhantomData,
             inner_fut,
         }
     }
@@ -57,7 +58,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    type Output = Result<(), ActorAddressError>;
+    type Output = Result<Result<(), ActorAddressError>, A::Envelope<R>>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         pin!(&mut self.inner_fut).poll(cx)

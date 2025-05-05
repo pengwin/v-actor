@@ -1,5 +1,3 @@
-//! [`VirtualActorAddress`] trait implementation for local actor.
-
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -55,6 +53,10 @@ where
         self.inner.weak_handle.name()
     }
 
+    fn id(&self) -> &<A as VirtualActor>::Id {
+        &self.inner.id
+    }
+
     fn send_envelope<'a>(
         &'a self,
         envelope: <A as VirtualActor>::Envelope<R>,
@@ -72,6 +74,8 @@ where
             })?;
             Ok(())
         };
+
+        let fut = async { Ok(fut.await) };
         EnvelopeFuture::new(fut)
     }
 }

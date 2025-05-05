@@ -4,11 +4,11 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
+    address::LocalActorAddress,
     executor::{
         ExecutorName, WeakExecutorHandle,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
     },
-    local_address::LocalActorAddress,
     registry::{ActorActivationError, VirtualActorRegistry},
     utils::CancellationToken,
     virtual_actor::VirtualActor,

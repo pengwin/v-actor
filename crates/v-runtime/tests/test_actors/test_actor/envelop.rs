@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, future};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
@@ -7,8 +7,8 @@ use v_core::{
     message::{
         Envelope, HandleBy, Message, MessageHandler, MessageName, MessageProcessingError, Responder,
     },
-    transport::TransportRegistry,
-    virtual_actor::VirtualActor,
+    transport::{RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{IncrementMessage, TestMessage};
@@ -40,6 +40,16 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         A: VirtualActor<Envelope<R> = Self>,
     {
         t
+    }
+
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
+        self,
+        _: &T,
+    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
+    where
+        Self: Sized,
+    {
+        future::ready(Err(self))
     }
 }
 

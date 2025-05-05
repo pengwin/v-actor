@@ -1,6 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 
-use crate::message::{FromMessage, Message, MessageName};
+use crate::message::{FromMessage, Message, MessageName, ResponderError};
 use crate::utils::ErrWithData;
 use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils::PromiseError};
 
@@ -98,6 +98,16 @@ pub enum ActorAddressError {
         /// Error
         error: String,
     },
+    /// Message is not supported by actor
+    #[error("Message is not supported by actor [{message}] Actor[{actor}] id:`{actor_id}`")]
+    MessageNotSupported {
+        /// Actor name
+        actor: String,
+        /// Message name
+        message: String,
+        /// Actor id
+        actor_id: String,
+    },
 }
 
 impl ActorAddressError {
@@ -141,6 +151,48 @@ impl ActorAddressError {
             actor_id: format!("{actor_id:?}"),
             error,
         }
+    }
+
+    /// Creates [`MessageNotSupported`] error
+    pub fn from_not_supported<A: VirtualActor>(
+        actor_id: &A::Id,
+        message_name: &MessageName,
+    ) -> Self {
+        Self::MessageNotSupported {
+            actor: A::name().to_string(),
+            message: message_name.to_string(),
+            actor_id: format!("{actor_id:?}"),
+        }
+    }
+
+    /// Creates a new actor address error from a responder error
+    pub fn from_responder_error<A: VirtualActor, M: Message>(
+        id: &A::Id,
+        err: ResponderError,
+    ) -> Self {
+        let processing_err = MessageProcessingError::from(err);
+        let send_err = MessageSendError::from(processing_err);
+        Self::SendError {
+            actor: A::name().to_string(),
+            message: M::name().to_string(),
+            actor_id: format!("{id:?}"),
+            error: send_err,
+        }
+    }
+
+    /// Creates a new actor address error from a promise error
+    pub fn from_promise_error<A: VirtualActor, M: Message>(id: &A::Id, err: PromiseError) -> Self {
+        let responder_err = ResponderError::from(err);
+        Self::from_responder_error::<A, M>(id, responder_err)
+    }
+
+    /// Creates a new actor address error from a message processing error
+    pub fn from_message_processing_error<A: VirtualActor, M: Message>(
+        id: &A::Id,
+        err: MessageProcessingError,
+    ) -> Self {
+        let send_error = MessageSendError::from(err);
+        Self::from_send_err::<A>(id, &M::name(), send_error)
     }
 
     /// Converts a message send error for a dropped actor handle

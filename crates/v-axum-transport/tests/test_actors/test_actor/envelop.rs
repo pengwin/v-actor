@@ -7,8 +7,8 @@ use v_core::{
     message::{
         Envelope, HandleBy, Message, MessageHandler, MessageName, MessageProcessingError, Responder,
     },
-    transport::TransportRegistry,
-    virtual_actor::VirtualActor,
+    transport::{RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{IncrementMessage, TestMessage};
@@ -40,6 +40,23 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         A: VirtualActor<Envelope<R> = Self>,
     {
         t.register::<TestMessage>().register::<IncrementMessage>()
+    }
+
+    #[allow(clippy::match_wildcard_for_single_variants)]
+    async fn try_handle_by_remote<A, T>(
+        self,
+        remote: &T,
+    ) -> Result<Result<(), ActorAddressError>, Self>
+    where
+        A: VirtualActor<Envelope<R> = Self>,
+        T: RemoteActorAddr<R, A>,
+    {
+        match self {
+            Self::Test(message, responder) => {
+                Ok(remote.send_tuple::<TestMessage>((message, responder)).await)
+            }
+            _ => Err(self),
+        }
     }
 }
 

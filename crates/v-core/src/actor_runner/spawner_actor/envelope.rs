@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, future};
 
 use v_async_runtime::AsyncRuntime;
 
@@ -9,8 +9,8 @@ use crate::{
         Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageProcessingError,
         Responder,
     },
-    transport::TransportRegistry,
-    virtual_actor::VirtualActor,
+    transport::{RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{ActorSpawner, messages::SpawnActorMessage};
@@ -43,6 +43,16 @@ where
         A: VirtualActor<Envelope<R> = Self>,
     {
         t
+    }
+
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
+        self,
+        _: &T,
+    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
+    where
+        Self: Sized,
+    {
+        future::ready(Err(self))
     }
 }
 

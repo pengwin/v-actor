@@ -1,11 +1,14 @@
 mod from_message_trait;
 mod handle_by_trait;
 
-use std::collections::HashSet;
+use std::{collections::HashSet, future};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{transport::TransportRegistry, virtual_actor::VirtualActor};
+use crate::{
+    transport::{RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
+};
 
 use super::{Message, MessageName, Responder};
 
@@ -13,7 +16,7 @@ pub use from_message_trait::FromMessage;
 pub use handle_by_trait::HandleBy;
 
 /// Envelope for messages for an actor.
-pub trait Envelope<R: AsyncRuntime>: Send {
+pub trait Envelope<R: AsyncRuntime>: Send + Sized {
     /// The name of the message
     fn message_name(&self) -> MessageName;
 
@@ -25,6 +28,19 @@ pub trait Envelope<R: AsyncRuntime>: Send {
     where
         T: TransportRegistry<R, A>,
         A: VirtualActor<Envelope<R> = Self>;
+
+    /// Try to handle the envelope by the transport.
+    ///
+    /// # Errors
+    ///
+    /// Returns self if envelope doesn't contain a message which can be send to transport.
+    fn try_handle_by_remote<A, T>(
+        self,
+        remote: &T,
+    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>> + Send
+    where
+        A: VirtualActor<Envelope<R> = Self>,
+        T: RemoteActorAddr<R, A>;
 }
 
 /// Envelope tuple for messages and responder.
@@ -50,6 +66,16 @@ impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
         A: VirtualActor<Envelope<R> = Self>,
     {
         t.register::<()>()
+    }
+
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
+        self,
+        _: &T,
+    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
+    where
+        Self: Sized,
+    {
+        future::ready(Err(self))
     }
 }
 

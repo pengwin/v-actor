@@ -18,6 +18,7 @@ use v_axum_transport::{
 };
 
 use v_core::actor::DefaultActorFactory;
+use v_core::transport::RemoteActorAddr;
 use v_runtime::VRuntime;
 use v_tokio_runtime::TokioRuntime;
 

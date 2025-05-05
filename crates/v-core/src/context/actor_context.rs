@@ -7,7 +7,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
-    local_address::LocalActorAddress,
+    address::LocalActorAddress,
     mailbox::{MailboxSenderError, MailboxTx},
     message::{FromMessage, Message},
     registry::ActorActivationError,
