@@ -3,11 +3,12 @@
 mod error;
 mod handle;
 mod join_handle;
-mod single_threaded_executor;
 mod types;
+mod factory;
 
 /// exported mods
 pub mod registry;
+pub mod single_threaded;
 
 use v_async_runtime::AsyncRuntime;
 
@@ -15,8 +16,8 @@ pub use error::ExecutorError;
 
 pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
-pub use single_threaded_executor::{SingleThreadedExecutor, SingleThreadedExecutorParams};
 pub use types::ExecutorName;
+pub use factory::{ExecutorFactory, BoxedExecutorFactory};
 
 use crate::{context::RuntimeContext, utils::BoxedSendFuture};
 

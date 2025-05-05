@@ -2,8 +2,7 @@ use std::time::Duration;
 
 use v_core::context::RuntimeContext;
 use v_core::executor::Executor;
-use v_core::executor::SingleThreadedExecutor;
-use v_core::executor::SingleThreadedExecutorParams;
+use v_core::executor::single_threaded::{SingleThreadedExecutorParams, SingleThreadedExecutor};
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::registry::RegistryBuilder;
 

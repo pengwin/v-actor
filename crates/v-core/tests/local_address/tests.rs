@@ -9,9 +9,9 @@ use googletest::prelude::eq;
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
-use v_core::executor::SingleThreadedExecutorParams;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
+use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::registry::VirtualActorRegistry;
 use v_core::utils::TasksLocalSet;
 use v_core::virtual_actor::ActorAddressError;
@@ -41,7 +41,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -85,7 +85,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -131,7 +131,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -175,7 +175,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -237,7 +237,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -292,7 +292,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -343,7 +343,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
@@ -387,7 +387,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
     let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
