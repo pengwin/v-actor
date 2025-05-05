@@ -8,10 +8,10 @@ mod state;
 // re-export
 pub use errors::ActorRuntimeError;
 pub use models::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse};
+pub use state::TransportState;
 
 use axum::routing::post;
 use handler::{dispatch_message_handler, send_message_handler};
-use state::TransportState;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     message::{Envelope, FromMessage, Message},

@@ -7,7 +7,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
-    address::LocalActorAddress,
+    address::{ActorAddress, LocalActorAddress},
     mailbox::{MailboxSenderError, MailboxTx},
     message::{FromMessage, Message},
     registry::ActorActivationError,
@@ -126,6 +126,23 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     {
         self.inner.ctx.local_addr::<A2>(id)
     }
+
+    /// Returns a locally activated actor address for the given actor id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not activated
+    #[allow(clippy::future_not_send)]
+    pub async fn addr<A2>(
+        &self,
+        id: &A2::Id,
+    ) -> Result<ActorAddress<R, A2>, ActorActivationError>
+    where
+        A2: VirtualActor,
+    {
+        self.inner.ctx.addr::<A2>(id).await
+    }
+
 
     /// Dispatches a message to the current actor
     ///

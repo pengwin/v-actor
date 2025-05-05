@@ -9,7 +9,7 @@ use crate::{
 };
 
 /// Trait for sending messages to remote actors
-pub trait RemoteActorAddr<R: AsyncRuntime, A: VirtualActor>: VirtualActorAddress<R, A> {
+pub trait RemoteActorAddr<R: AsyncRuntime, A: VirtualActor>: VirtualActorAddress<R, A> + 'static {
     /// Send a message to the transport
     ///
     /// # Errors

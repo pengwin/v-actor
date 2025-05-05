@@ -20,6 +20,7 @@ impl<R: AsyncRuntime> Clone for TransportState<R> {
 
 impl<R: AsyncRuntime> TransportState<R> {
     /// Creates a new [`TransportState`] with the given runtime.
+    #[must_use]
     pub fn new(runtime: &VRuntime<R>) -> Self {
         Self {
             runtime: runtime.clone(),

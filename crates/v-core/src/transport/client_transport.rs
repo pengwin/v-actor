@@ -5,7 +5,7 @@ use crate::{registry::ActorActivationError, utils::BoxedFuture, virtual_actor::V
 use super::RemoteActorAddr;
 
 /// Client transport
-pub trait ClientTransport<R>
+pub trait ClientTransport<R>: Send + Sync
 where
     R: AsyncRuntime,
 {

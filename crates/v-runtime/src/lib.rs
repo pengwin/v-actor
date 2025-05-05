@@ -8,5 +8,5 @@ mod builder;
 mod on_activation;
 mod v_runtime;
 
-pub use builder::VRuntimeBuilder;
+pub use builder::{VRuntimeBuilder, ActorRegistryBuilder};
 pub use v_runtime::VRuntime;

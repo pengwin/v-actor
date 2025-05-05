@@ -1,7 +1,7 @@
 mod actor_registry_builder;
 
 use crate::v_runtime::VRuntime;
-use actor_registry_builder::ActorRegistryBuilder;
+pub use actor_registry_builder::ActorRegistryBuilder;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     executor::{BoxedExecutorFactory, ExecutorName, registry::ExecutorRegistryBuilder},
