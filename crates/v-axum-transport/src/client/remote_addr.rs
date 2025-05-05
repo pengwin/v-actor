@@ -17,15 +17,6 @@ pub struct AxumActorAddr<R: AsyncRuntime, A: VirtualActor> {
     client: Arc<Mutex<AxumServiceClient<R>>>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> Clone for AxumActorAddr<R, A> {
-    fn clone(&self) -> Self {
-        Self {
-            id: self.id.clone(),
-            client: Arc::clone(&self.client),
-        }
-    }
-}
-
 impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
     pub(super) fn new(id: &A::Id, client: &Arc<Mutex<AxumServiceClient<R>>>) -> Self {
         Self {

@@ -34,7 +34,7 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
 
     // act
     let addr = transport.addr::<TestVirtualActor>(&42);
-    addr.send(IncrementMessage).await?;
+    addr.dispatch(IncrementMessage).await?;
     let response = addr.send(IncrementMessage).await?;
 
     // send message to default actor

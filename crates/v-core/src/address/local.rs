@@ -20,7 +20,10 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    inner: Inner<R, A>,
+    id: A::Id,
+    registry: VirtualActorRegistry<R>,
+    weak_handle: WeakActorHandle<R, A>,
+    runtime_ctx: RuntimeContext<R>,
 }
 
 impl<R, A> LocalActorAddress<R, A>
@@ -34,13 +37,12 @@ where
         registry: &VirtualActorRegistry<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Self {
-        let inner = Inner {
+        Self {
             id: id.clone(),
             registry: registry.clone(),
             weak_handle: WeakActorHandle::default(),
             runtime_ctx: runtime_ctx.clone(),
-        };
-        Self { inner }
+        }
     }
 }
 
@@ -50,11 +52,11 @@ where
     A: VirtualActor,
 {
     fn name(&self) -> Option<ActorName> {
-        self.inner.weak_handle.name()
+        self.weak_handle.name()
     }
 
     fn id(&self) -> &<A as VirtualActor>::Id {
-        &self.inner.id
+        &self.id
     }
 
     fn send_envelope<'a>(
@@ -70,7 +72,7 @@ where
             let handle = self.handle(&message_name).await?;
 
             handle.send(envelope).await.map_err(|err| {
-                ActorAddressError::from_send_err::<A>(&self.inner.id, &message_name, err.error)
+                ActorAddressError::from_send_err::<A>(&self.id, &message_name, err.error)
             })?;
             Ok(())
         };
@@ -99,7 +101,7 @@ where
     {
         let handle = self.handle(&M::name()).await?;
         handle.dispatch_message(msg).await.map_err(|err| {
-            ActorAddressError::from_send_err::<A>(&self.inner.id, &M::name(), err.error)
+            ActorAddressError::from_send_err::<A>(&self.id, &M::name(), err.error)
         })?;
         Ok(())
     }
@@ -149,7 +151,7 @@ where
         }
 
         Err(ActorAddressError::from_send_err::<A>(
-            &self.inner.id,
+            &self.id,
             &M::name(),
             err.error,
         ))
@@ -160,14 +162,14 @@ where
         &self,
         message_name: &MessageName,
     ) -> Result<ActorHandle<R, A>, ActorAddressError> {
-        if let Some(handle) = self.inner.weak_handle.upgrade() {
+        if let Some(handle) = self.weak_handle.upgrade() {
             return Ok(handle);
         }
         // actor handle is dropped, need to re-create it
         let new_weak = self.weak_from_reg(message_name).await?;
         let (new_weak, handle) = self.upgrade_weak_with_retry(message_name, new_weak).await?;
 
-        self.inner.weak_handle.swap(new_weak);
+        self.weak_handle.swap(new_weak);
 
         Ok(handle)
     }
@@ -176,13 +178,10 @@ where
         &self,
         message_name: &MessageName,
     ) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
-        self.inner
-            .registry
-            .get::<A>(self.inner.id.clone(), &self.inner.runtime_ctx)
+        self.registry
+            .get::<A>(self.id.clone(), &self.runtime_ctx)
             .await
-            .map_err(|err| {
-                ActorAddressError::from_activation_err::<A>(&self.inner.id, message_name, err)
-            })
+            .map_err(|err| ActorAddressError::from_activation_err::<A>(&self.id, message_name, err))
     }
 
     async fn upgrade_weak_with_retry(
@@ -197,7 +196,7 @@ where
         let new_weak = self.weak_from_reg(message_name).await?;
         let Some(handle) = new_weak.upgrade() else {
             return Err(ActorAddressError::handle_dropped::<A>(
-                &self.inner.id,
+                &self.id,
                 message_name,
             ));
         };
@@ -215,17 +214,6 @@ where
         handle
             .send_message(msg)
             .await
-            .map_err(|e| ActorAddressError::from_send_err::<A>(&self.inner.id, &M::name(), e.error))
+            .map_err(|e| ActorAddressError::from_send_err::<A>(&self.id, &M::name(), e.error))
     }
-}
-
-struct Inner<R, A>
-where
-    R: AsyncRuntime,
-    A: VirtualActor,
-{
-    id: A::Id,
-    registry: VirtualActorRegistry<R>,
-    weak_handle: WeakActorHandle<R, A>,
-    runtime_ctx: RuntimeContext<R>,
 }
