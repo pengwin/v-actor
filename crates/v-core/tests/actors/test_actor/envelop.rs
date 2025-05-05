@@ -58,18 +58,15 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res
     }
 
-    fn register_remotes<T: TransportRegistry<R, A>, A: VirtualActor>(t: T) -> T {
+    fn register_remotes<T: TransportRegistry<R>, A: VirtualActor>(t: T) -> T {
         t
     }
 
     fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
         self,
         _: &T,
-    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
-    where
-        Self: Sized,
-    {
-        future::ready(Err(self))
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
+        future::ready(None)
     }
 }
 

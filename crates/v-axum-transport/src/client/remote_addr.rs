@@ -38,12 +38,11 @@ impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
             .await;
         match result {
             Ok(()) => Ok(()),
-            Err(e) => Err(ActorAddressError::RemoteSendError {
-                actor: A::name().to_string(),
-                message: M::name().to_string(),
-                actor_id: format!("{:?}", &self.id),
-                error: e.to_string(),
-            }),
+            Err(e) => Err(ActorAddressError::from_remote_send_err::<A>(
+                &self.id,
+                &M::name(),
+                e.to_string(),
+            )),
         }
     }
 
@@ -60,12 +59,11 @@ impl<R: AsyncRuntime, A: VirtualActor> AxumActorAddr<R, A> {
         let result = self.client.lock().await.send::<A, M>(&self.id, msg).await;
         match result {
             Ok(res) => Ok(res),
-            Err(e) => Err(ActorAddressError::RemoteSendError {
-                actor: A::name().to_string(),
-                message: M::name().to_string(),
-                actor_id: format!("{:?}", &self.id),
-                error: e.to_string(),
-            }),
+            Err(e) => Err(ActorAddressError::from_remote_send_err::<A>(
+                &self.id,
+                &M::name(),
+                e.to_string(),
+            )),
         }
     }
 }

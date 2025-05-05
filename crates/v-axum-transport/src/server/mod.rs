@@ -14,7 +14,7 @@ use handler::{dispatch_message_handler, send_message_handler};
 use state::TransportState;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    message::{FromMessage, Message},
+    message::{FromMessage, Message, Envelope},
     transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
@@ -40,7 +40,7 @@ pub trait VTransportRouterStateExt<R: AsyncRuntime, S>: VTransportRouterExt<R> {
 impl<R: AsyncRuntime> VTransportRouterExt<R> for axum::Router<TransportState<R>> {
     fn expose_actor<A: VirtualActor>(self) -> Self {
         let registry = RouterTransportRegistry { router: self };
-        A::register_remotes(registry).router
+        A::Envelope::<R>::register_remotes::<_, A>(registry).router
     }
 }
 
@@ -48,9 +48,10 @@ struct RouterTransportRegistry<R: AsyncRuntime> {
     router: axum::Router<TransportState<R>>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> TransportRegistry<R, A> for RouterTransportRegistry<R> {
-    fn register<M>(self) -> Self
+impl<R: AsyncRuntime> TransportRegistry<R> for RouterTransportRegistry<R> {
+    fn register<A, M>(self) -> Self
     where
+        A: VirtualActor,
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
         <A as VirtualActor>::Envelope<R>: FromMessage<R, M>,

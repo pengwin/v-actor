@@ -43,71 +43,38 @@ impl MessageSendError {
     }
 }
 
-/// Message Send error
+/// Inner error for actor address
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
-pub enum ActorAddressError {
+pub enum ActorAddressInnerError {
     /// Message send error
-    #[error("Unable to send message [{message}] Actor[{actor}] id:`{actor_id}` error: {error}")]
-    SendError {
-        /// Actor name
-        actor: String,
-        /// Message name
-        message: String,
-        /// Actor id
-        actor_id: String,
-        /// Error
-        error: MessageSendError,
-    },
+    #[error("Unable to send message. Error: {0}")]
+    SendError(#[from] MessageSendError),
     /// Actor handle was dropped
-    #[error(
-        "Unable to send message [{message}] Actor[{actor}] id:`{actor_id}` handle was unexpectedly dropped"
-    )]
-    ActorHandleDropped {
-        /// Actor name
-        actor: String,
-        /// Message name
-        message: String,
-        /// Actor id
-        actor_id: String,
-    },
+    #[error("Actor handle was unexpectedly dropped")]
+    ActorHandleDropped,
     /// Actor activation error
-    #[error(
-        "Unable to send message [{message}] Actor[{actor}] id:`{actor_id}` activation error: {error}"
-    )]
-    ActorActivationError {
-        /// Actor name
-        actor: String,
-        /// Message name
-        message: String,
-        /// Actor id
-        actor_id: String,
-        /// Error
-        error: ActorActivationError,
-    },
+    #[error("Actor activation error: {0}")]
+    ActorActivationError(#[from] ActorActivationError),
     /// Send error message
-    #[error(
-        "Unable to send message to remote server [{message}] Actor[{actor}] id:`{actor_id}` error: {error}"
-    )]
-    RemoteSendError {
-        /// Actor name
-        actor: String,
-        /// Message name
-        message: String,
-        /// Actor id
-        actor_id: String,
-        /// Error
-        error: String,
-    },
+    #[error("Unable to send message to remote server. Error: {0}")]
+    RemoteSendError(String),
     /// Message is not supported by actor
-    #[error("Message is not supported by actor [{message}] Actor[{actor}] id:`{actor_id}`")]
-    MessageNotSupported {
-        /// Actor name
-        actor: String,
-        /// Message name
-        message: String,
-        /// Actor id
-        actor_id: String,
-    },
+    #[error("Message is not supported by actor")]
+    MessageNotSupported,
+}
+
+/// Actor communication error
+#[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
+#[error("Actor address error: {error} [{message}] Actor[{actor}] id:`{actor_id}` error: {error}")]
+pub struct ActorAddressError {
+    /// Actor name
+    pub actor: String,
+    /// Message name
+    pub message: String,
+    /// Actor id
+    pub actor_id: String,
+    /// Error
+    pub error: ActorAddressInnerError,
 }
 
 impl ActorAddressError {
@@ -117,11 +84,11 @@ impl ActorAddressError {
         message_name: &MessageName,
         error: MessageSendError,
     ) -> Self {
-        Self::SendError {
+        Self {
             actor: A::name().to_string(),
             message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
-            error,
+            error: ActorAddressInnerError::SendError(error),
         }
     }
 
@@ -131,11 +98,11 @@ impl ActorAddressError {
         message_name: &MessageName,
         error: String,
     ) -> Self {
-        Self::RemoteSendError {
+        Self {
             actor: A::name().to_string(),
             message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
-            error,
+            error: ActorAddressInnerError::RemoteSendError(error),
         }
     }
 
@@ -145,11 +112,11 @@ impl ActorAddressError {
         message_name: &MessageName,
         error: ActorActivationError,
     ) -> Self {
-        Self::ActorActivationError {
+        Self {
             actor: A::name().to_string(),
             message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
-            error,
+            error: ActorAddressInnerError::ActorActivationError(error),
         }
     }
 
@@ -158,10 +125,11 @@ impl ActorAddressError {
         actor_id: &A::Id,
         message_name: &MessageName,
     ) -> Self {
-        Self::MessageNotSupported {
+        Self {
             actor: A::name().to_string(),
             message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
+            error: ActorAddressInnerError::MessageNotSupported,
         }
     }
 
@@ -172,12 +140,7 @@ impl ActorAddressError {
     ) -> Self {
         let processing_err = MessageProcessingError::from(err);
         let send_err = MessageSendError::from(processing_err);
-        Self::SendError {
-            actor: A::name().to_string(),
-            message: M::name().to_string(),
-            actor_id: format!("{id:?}"),
-            error: send_err,
-        }
+        Self::from_send_err::<A>(id, &M::name(), send_err)
     }
 
     /// Creates a new actor address error from a promise error
@@ -197,10 +160,11 @@ impl ActorAddressError {
 
     /// Converts a message send error for a dropped actor handle
     pub fn handle_dropped<A: VirtualActor>(actor_id: &A::Id, message_name: &MessageName) -> Self {
-        Self::ActorHandleDropped {
+        Self {
             actor: A::name().to_string(),
             message: message_name.to_string(),
             actor_id: format!("{actor_id:?}"),
+            error: ActorAddressInnerError::ActorHandleDropped,
         }
     }
 }

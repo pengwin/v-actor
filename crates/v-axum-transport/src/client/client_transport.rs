@@ -1,9 +1,12 @@
-use std::sync::Arc;
+use std::{future, sync::Arc};
 
 use axum::Router;
 use tokio::sync::Mutex;
 use v_async_runtime::AsyncRuntime;
-use v_core::virtual_actor::VirtualActor;
+use v_core::{
+    registry::ActorActivationError, transport::ClientTransport, utils::BoxedFuture,
+    virtual_actor::VirtualActor,
+};
 
 use super::{internal_client::AxumServiceClient, remote_addr::AxumActorAddr};
 
@@ -26,9 +29,19 @@ impl<R: AsyncRuntime> AxumClientTransport<R> {
             inner_client: Arc::new(Mutex::new(AxumServiceClient::new(router))),
         }
     }
+}
 
-    /// Returns the [`VirtualActorAddress`] for the given actor id.
-    pub fn addr<A: VirtualActor>(&self, id: &A::Id) -> AxumActorAddr<R, A> {
-        AxumActorAddr::new(id, &self.inner_client)
+impl<R: AsyncRuntime> ClientTransport<R> for AxumClientTransport<R> {
+    type Addr<A: VirtualActor> = AxumActorAddr<R, A>;
+
+    fn addr<'a, A: VirtualActor>(
+        &'a self,
+        id: &'a A::Id,
+    ) -> BoxedFuture<'a, Result<Self::Addr<A>, ActorActivationError>>
+    where
+        Self: 'a,
+    {
+        let addr = AxumActorAddr::new(id, &self.inner_client);
+        Box::pin(future::ready(Ok(addr)))
     }
 }

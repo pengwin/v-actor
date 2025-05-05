@@ -2,7 +2,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     message::{EnvelopeTuple, FromMessage, Message, MessageProcessingError},
-    virtual_actor::{ActorAddressError, MessageSendError, VirtualActor, VirtualActorAddress},
+    virtual_actor::{ActorAddressError, ActorAddressInnerError, MessageSendError, VirtualActor, VirtualActorAddress},
 };
 
 /// Trait for sending messages to remote actors
@@ -12,7 +12,6 @@ pub trait RemoteActorAddr<R: AsyncRuntime, A: VirtualActor>: VirtualActorAddress
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    #[allow(clippy::result_large_err)]
     fn send<M>(
         &self,
         message: M,
@@ -27,7 +26,6 @@ pub trait RemoteActorAddr<R: AsyncRuntime, A: VirtualActor>: VirtualActorAddress
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    #[allow(clippy::result_large_err)]
     fn dispatch<M>(&self, message: M) -> impl Future<Output = Result<(), ActorAddressError>> + Send
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -66,15 +64,14 @@ type Response<M> = Result<<M as Message>::Result, MessageProcessingError>;
 
 type ResultResponse<M> = Result<Response<M>, ActorAddressError>;
 
-#[allow(clippy::result_large_err)]
 fn map_response<M: Message>(res: Result<M::Result, ActorAddressError>) -> ResultResponse<M> {
     match res {
         Ok(res) => Ok(Ok(res)),
-        Err(ActorAddressError::SendError {
+        Err(ActorAddressError {
             actor: _,
             message: _,
             actor_id: _,
-            error: MessageSendError::MessageProcessingError(e),
+            error: ActorAddressInnerError::SendError(MessageSendError::MessageProcessingError(e)),
         }) => Ok(Err(e)),
         Err(e) => Err(e),
     }

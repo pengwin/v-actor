@@ -36,26 +36,24 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
 
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R, A>,
+        T: TransportRegistry<R>,
         A: VirtualActor<Envelope<R> = Self>,
     {
-        t.register::<TestMessage>().register::<IncrementMessage>()
+        t.register::<A, TestMessage>()
+            .register::<A, IncrementMessage>()
     }
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    async fn try_handle_by_remote<A, T>(
-        self,
-        remote: &T,
-    ) -> Result<Result<(), ActorAddressError>, Self>
+    async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ActorAddressError>>
     where
         A: VirtualActor<Envelope<R> = Self>,
         T: RemoteActorAddr<R, A>,
     {
         match self {
             Self::Test(message, responder) => {
-                Ok(remote.send_tuple::<TestMessage>((message, responder)).await)
+                Some(remote.send_tuple::<TestMessage>((message, responder)).await)
             }
-            _ => Err(self),
+            _ => None,
         }
     }
 }

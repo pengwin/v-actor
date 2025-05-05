@@ -38,7 +38,6 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    #[allow(clippy::result_large_err)]
     pub async fn send<M>(&self, message: M) -> Result<M::Result, ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -50,7 +49,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
         self.inner
             .send_envelope(tuple.into())
             .await
-            .map_err(|_| ActorAddressError::from_not_supported::<A>(self.id(), &M::name()))??;
+            .ok_or_else(|| ActorAddressError::from_not_supported::<A>(self.id(), &M::name()))??;
 
         let result = rx
             .wait()
@@ -67,7 +66,6 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    #[allow(clippy::result_large_err)]
     pub async fn dispatch<M>(&self, message: M) -> Result<(), ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -77,7 +75,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
         self.inner
             .send_envelope(tuple.into())
             .await
-            .map_err(|_| ActorAddressError::from_not_supported::<A>(self.id(), &M::name()))??;
+            .ok_or_else(|| ActorAddressError::from_not_supported::<A>(self.id(), &M::name()))??;
 
         Ok(())
     }

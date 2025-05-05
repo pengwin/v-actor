@@ -6,6 +6,7 @@ use crate::{
     actor_handle::WeakActorHandle,
     address::LocalActorAddress,
     context::RuntimeContext,
+    placement::ActorPlacementStrategy,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -60,6 +61,18 @@ where
             return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
         }
         Ok(LocalActorAddress::new(id, self, runtime_ctx))
+    }
+
+    /// Returns [`ActorPlacementStrategy`] for specified actor
+    ///
+    /// # Errors
+    ///
+    /// Returns error if actor is known
+    pub fn placement_strategy<A: VirtualActor>(
+        &self,
+    ) -> Result<Option<Arc<dyn ActorPlacementStrategy<R, A>>>, ActorActivationError> {
+        let activator = self.inner.activator::<A>()?;
+        Ok(activator.placement_strategy())
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].

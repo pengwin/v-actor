@@ -32,7 +32,8 @@ where
     A: VirtualActor,
 {
     _r: PhantomData<fn(R) -> R>,
-    inner_fut: BoxedSendFuture<'a, Result<Result<(), ActorAddressError>, A::Envelope<R>>>,
+    _a: PhantomData<fn(A) -> A>,
+    inner_fut: BoxedSendFuture<'a, Option<Result<(), ActorAddressError>>>,
 }
 
 impl<'a, R, A> EnvelopeFuture<'a, R, A>
@@ -43,11 +44,12 @@ where
     /// Creates a new [`EnvelopeFuture`].
     pub fn new<F>(fut: F) -> Self
     where
-        F: Future<Output = Result<Result<(), ActorAddressError>, A::Envelope<R>>> + Send + 'a,
+        F: Future<Output = Option<Result<(), ActorAddressError>>> + Send + 'a,
     {
         let inner_fut = Box::pin(fut);
         EnvelopeFuture::<R, A> {
             _r: PhantomData,
+            _a: PhantomData,
             inner_fut,
         }
     }
@@ -58,7 +60,7 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
-    type Output = Result<Result<(), ActorAddressError>, A::Envelope<R>>;
+    type Output = Option<Result<(), ActorAddressError>>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
         pin!(&mut self.inner_fut).poll(cx)

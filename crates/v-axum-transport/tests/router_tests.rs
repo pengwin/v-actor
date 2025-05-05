@@ -18,7 +18,7 @@ use v_axum_transport::{
 };
 
 use v_core::actor::DefaultActorFactory;
-use v_core::transport::RemoteActorAddr;
+use v_core::transport::{ClientTransport, RemoteActorAddr};
 use v_runtime::VRuntime;
 use v_tokio_runtime::TokioRuntime;
 
@@ -33,12 +33,12 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     local_addr.dispatch_local(IncrementMessage).await?;
 
     // act
-    let addr = transport.addr::<TestVirtualActor>(&42);
+    let addr = transport.addr::<TestVirtualActor>(&42).await?;
     addr.dispatch(IncrementMessage).await?;
     let response = addr.send(IncrementMessage).await?;
 
     // send message to default actor
-    let addr = transport.addr::<DefaultVirtualActor>(&());
+    let addr = transport.addr::<DefaultVirtualActor>(&()).await?;
     addr.send(()).await?;
 
     // assert

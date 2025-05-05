@@ -1,10 +1,10 @@
-use std::{marker::PhantomData, time::Duration};
+use std::{marker::PhantomData, sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{actor::ActorEnvelope, message::HandleBy};
+use crate::{actor::ActorEnvelope, message::HandleBy, placement::ActorPlacementStrategy};
 
-use super::ActorFactory;
+use super::{ActorFactory, FactoryVirtualActor};
 
 /// Parameters for an actor.
 pub struct ActorParameters {
@@ -59,6 +59,8 @@ where
     _r: PhantomData<fn(R) -> R>,
     /// The parameters for the actor.
     pub parameters: ActorParameters,
+    /// Placement strategy
+    pub placement_strategy: Option<Arc<dyn ActorPlacementStrategy<R, FactoryVirtualActor<R, F>>>>,
     /// The factory used to create the actor.
     pub factory: F,
 }
@@ -74,9 +76,21 @@ where
         Self {
             _r: PhantomData,
             parameters,
+            placement_strategy: None,
             factory,
         }
     }
+
+    /// Create a new [`ActorRunnerParameters`] with provided placement strategy
+    #[must_use]
+    pub fn with_placement_strategy<S>(mut self, placement_strategy: S) -> Self
+    where
+        S: ActorPlacementStrategy<R, FactoryVirtualActor<R, F>> + 'static,
+    {
+        self.placement_strategy = Some(Arc::new(placement_strategy));
+        self
+    }
+
     pub(crate) const fn mailbox_size(&self) -> usize {
         self.parameters.mailbox_size
     }
@@ -91,6 +105,7 @@ where
     fn clone(&self) -> Self {
         Self {
             _r: PhantomData,
+            placement_strategy: self.placement_strategy.clone(),
             parameters: self.parameters.clone(),
             factory: self.factory.clone(),
         }

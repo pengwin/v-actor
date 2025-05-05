@@ -23,4 +23,7 @@ pub enum ActorActivationError {
         /// Target actor type
         target_type: String,
     },
+    /// Remote activator error
+    #[error("Remote actor activation error: {0}")]
+    RemoteActorActivationError(String),
 }

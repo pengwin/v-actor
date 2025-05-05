@@ -77,7 +77,7 @@ where
             Ok(())
         };
 
-        let fut = async { Ok(fut.await) };
+        let fut = async { Some(fut.await) };
         EnvelopeFuture::new(fut)
     }
 }

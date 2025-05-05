@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -11,6 +13,7 @@ use crate::{
     },
     context::{Context, RuntimeContext, WeakContext},
     message::HandleBy,
+    placement::ActorPlacementStrategy,
     virtual_actor::ActorName,
 };
 
@@ -64,6 +67,12 @@ where
 
     fn parameters(&self) -> &ActorParameters {
         &self.parameters.parameters
+    }
+
+    fn placement_strategy(
+        &self,
+    ) -> Option<Arc<dyn ActorPlacementStrategy<R, ActorVirtualRef<R, F::Actor>>>> {
+        self.parameters.placement_strategy.clone()
     }
 
     fn name(&self) -> ActorName {

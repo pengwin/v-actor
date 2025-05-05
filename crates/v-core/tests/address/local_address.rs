@@ -4,8 +4,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
-use googletest::assert_that;
-use googletest::prelude::eq;
+use googletest::prelude::{assert_that, eq, le};
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
@@ -15,6 +14,7 @@ use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::registry::VirtualActorRegistry;
 use v_core::utils::TasksLocalSet;
 use v_core::virtual_actor::ActorAddressError;
+use v_core::virtual_actor::ActorAddressInnerError;
 use v_core::virtual_actor::MessageSendError;
 use v_core::virtual_actor::VirtualActorAddress;
 use v_tokio_runtime::TokioRuntime;
@@ -30,6 +30,12 @@ use crate::actors::test_actor::{
     StopMessage, TestMessage, WaitMessage,
 };
 use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
+
+#[test]
+fn assert_actor_send_error_size() {
+    // Check that the size of the ActorAddressError enum is 128 bytes
+    assert_that!(std::mem::size_of::<ActorAddressError>(), le(128));
+}
 
 #[tokio::test]
 async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::Error>> {
@@ -207,13 +213,13 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
 
     // asserts
     match res {
-        Err(ActorAddressError::SendError {
+        Err(ActorAddressError {
             actor: _,
             message: _,
             actor_id: _,
             error:
-                MessageSendError::MessageProcessingError(MessageProcessingError::HandlerPanic(
-                    panic_msg,
+                ActorAddressInnerError::SendError(MessageSendError::MessageProcessingError(
+                    MessageProcessingError::HandlerPanic(panic_msg),
                 )),
         }) => {
             assert_eq!(panic_msg, format!("PanicMessage: {msg}"));

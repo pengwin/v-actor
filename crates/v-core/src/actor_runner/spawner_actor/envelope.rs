@@ -39,7 +39,7 @@ where
 
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R, A>,
+        T: TransportRegistry<R>,
         A: VirtualActor<Envelope<R> = Self>,
     {
         t
@@ -48,11 +48,11 @@ where
     fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
         self,
         _: &T,
-    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>>
     where
         Self: Sized,
     {
-        future::ready(Err(self))
+        future::ready(None)
     }
 }
 

@@ -52,7 +52,7 @@ impl<R: AsyncRuntime, A: VirtualActor> Envelope<R> for GcActorEnvelope<R, A> {
 
     fn register_remotes<T, A2>(t: T) -> T
     where
-        T: TransportRegistry<R, A2>,
+        T: TransportRegistry<R>,
         A2: VirtualActor<Envelope<R> = Self>,
     {
         t
@@ -61,11 +61,8 @@ impl<R: AsyncRuntime, A: VirtualActor> Envelope<R> for GcActorEnvelope<R, A> {
     fn try_handle_by_remote<A2: VirtualActor, T: RemoteActorAddr<R, A2>>(
         self,
         _: &T,
-    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
-    where
-        Self: Sized,
-    {
-        future::ready(Err(self))
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
+        future::ready(None)
     }
 }
 

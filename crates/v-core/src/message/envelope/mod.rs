@@ -6,7 +6,7 @@ use std::{collections::HashSet, future};
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    transport::{RemoteActorAddr, TransportRegistry},
+    transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
@@ -16,7 +16,7 @@ pub use from_message_trait::FromMessage;
 pub use handle_by_trait::HandleBy;
 
 /// Envelope for messages for an actor.
-pub trait Envelope<R: AsyncRuntime>: Send + Sized {
+pub trait Envelope<R: AsyncRuntime>: Send {
     /// The name of the message
     fn message_name(&self) -> MessageName;
 
@@ -26,7 +26,7 @@ pub trait Envelope<R: AsyncRuntime>: Send + Sized {
     /// Register remote available messages in the transport
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R, A>,
+        T: TransportRegistry<R>,
         A: VirtualActor<Envelope<R> = Self>;
 
     /// Try to handle the envelope by the transport.
@@ -37,10 +37,18 @@ pub trait Envelope<R: AsyncRuntime>: Send + Sized {
     fn try_handle_by_remote<A, T>(
         self,
         remote: &T,
-    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>> + Send
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> + Send
     where
         A: VirtualActor<Envelope<R> = Self>,
         T: RemoteActorAddr<R, A>;
+
+    /// Check if envelope has any remote messages.
+    #[must_use]
+    fn has_remote_messages<A: VirtualActor<Envelope<R> = Self>>() -> bool {
+        let mut marker = MarkerTransportRegistry::<R>::default();
+        marker = Self::register_remotes::<_, A>(marker);
+        marker.registrations_count > 0
+    }
 }
 
 /// Envelope tuple for messages and responder.
@@ -62,20 +70,18 @@ impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
 
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R, A>,
+        T: TransportRegistry<R>,
         A: VirtualActor<Envelope<R> = Self>,
     {
-        t.register::<()>()
+        t.register::<A, ()>()
     }
 
     fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
         self,
         _: &T,
-    ) -> impl Future<Output = Result<Result<(), ActorAddressError>, Self>>
-    where
-        Self: Sized,
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>>
     {
-        future::ready(Err(self))
+        future::ready(None)
     }
 }
 

@@ -22,6 +22,51 @@ use crate::actors::test_actor::{IncrementMessage, TestMessage};
 use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
 
 #[tokio::test]
+async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let executor_name = "test_executor";
+    let params = SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    };
+    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+        .register(params)
+        .build();
+
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
+            mailbox_size: 10,
+            idle_timeout: None,
+            ..Default::default()
+        },
+        TestActorFactory,
+    );
+
+    let registry = RegistryBuilder::<TokioRuntime>::default()
+        .register_with_parameters(executor_name, params, None)
+        .build();
+
+    let ctx = RuntimeContext::new(&registry, &executor_registry);
+
+    // setup instance
+    let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
+    addr.dispatch(IncrementMessage).await?;
+
+    // act
+    let addr = ctx.addr::<TestVirtualActor>(&42).await?;
+    let res = addr.send(IncrementMessage).await?;
+
+    // assert
+    assert_that!(res, eq(2));
+
+    // cleanup
+    cleanup(&registry, &executor_registry, &ctx).await;
+    drop(ctx);
+    Ok(())
+}
+
+#[tokio::test]
 async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";

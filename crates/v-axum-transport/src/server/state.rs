@@ -31,7 +31,6 @@ impl<R: AsyncRuntime> TransportState<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::result_large_err)]
     pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorRuntimeError>
     where
         A: VirtualActor,
