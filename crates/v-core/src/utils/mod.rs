@@ -15,3 +15,5 @@ pub use notifier::Notifier;
 pub use panic_utils::unwrap_panic_message;
 pub use promise::*;
 pub use tasks_set::{TasksLocalSet, TasksLocalSetWaitResult};
+
+pub use arcstr::literal as acr_str_literal;

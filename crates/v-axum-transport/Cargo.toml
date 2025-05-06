@@ -33,7 +33,6 @@ http-body-util = "0.1.0"
 tokio = { workspace = true, default-features = false, features = ["macros", "net"]}
 
 [dev-dependencies]
-arcstr = { workspace = true }
 googletest = { workspace = true }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }

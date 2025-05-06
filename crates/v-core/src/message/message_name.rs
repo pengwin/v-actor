@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 #[macro_export]
 macro_rules! message_name_literal {
     ($text:expr $(,)?) => {{
-        $crate::message::MessageName(arcstr::literal!($text))
+        $crate::message::MessageName($crate::utils::acr_str_literal!($text))
     }};
 }
 

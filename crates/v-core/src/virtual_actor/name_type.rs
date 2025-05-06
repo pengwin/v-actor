@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 #[macro_export]
 macro_rules! actor_name_literal {
     ($text:expr $(,)?) => {{
-        $crate::virtual_actor::ActorName(arcstr::literal!($text))
+        $crate::virtual_actor::ActorName($crate::utils::acr_str_literal!($text))
     }};
 }
 
