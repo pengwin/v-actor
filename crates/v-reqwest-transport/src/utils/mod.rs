@@ -5,6 +5,9 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
+use v_axum_transport::utils::actor_dispatch_uri as axum_actor_dispatch_uri;
+use v_axum_transport::utils::actor_send_uri as axum_actor_send_uri;
+
 /// Url for the send message endpoint
 pub fn actor_send_uri<R, A, M>(base_url: &Url) -> Url
 where
@@ -16,7 +19,7 @@ where
     <A as VirtualActor>::Envelope<R>: FromMessage<R, M>,
 {
     let mut url = base_url.clone();
-    url.set_path(&format!("/actor/{}/send/{}", A::name(), M::name()));
+    url.set_path(&axum_actor_send_uri::<R, A, M>());
     url
 }
 
@@ -30,6 +33,6 @@ where
     <A as VirtualActor>::Envelope<R>: FromMessage<R, M>,
 {
     let mut url = base_url.clone();
-    url.set_path(&format!("/actor/{}/dispatch/{}", A::name(), M::name()));
+    url.set_path(&axum_actor_dispatch_uri::<R, A, M>());
     url
 }

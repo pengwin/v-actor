@@ -18,8 +18,7 @@ workspace = true
 [dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
-
-axum = "0.8.3"
+axum = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }

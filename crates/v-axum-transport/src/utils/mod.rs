@@ -1,3 +1,5 @@
+//! This module contains utility functions for generating URLs for sending and dispatching messages
+
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     message::{FromMessage, Message},
@@ -5,6 +7,7 @@ use v_core::{
 };
 
 /// Url for the send message endpoint
+#[must_use]
 pub fn actor_send_uri<R, A, M>() -> String
 where
     R: AsyncRuntime,
@@ -18,6 +21,7 @@ where
 }
 
 /// Url for the dispatch message endpoint
+#[must_use]
 pub fn actor_dispatch_uri<R, A, M>() -> String
 where
     R: AsyncRuntime,

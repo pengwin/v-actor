@@ -22,3 +22,4 @@ v-runtime = { path = "../v-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }
 v-axum-transport = { path = "../v-axum-transport" }
+v-actor-derive = { path = "../v-actor-derive" }

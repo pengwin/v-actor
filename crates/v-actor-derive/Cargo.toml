@@ -28,9 +28,8 @@ quote = "1.0"
 uuid = { version = "1.16", features = ["v4", "fast-rng"] }
 proc-macro2 = "1.0"
 
-v-actor = { path = "../v-actor" }
-
 [dev-dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
 trybuild = { version = "1.0.49", features = ["diff"] }
 futures-lite = { workspace = true }
+v-actor = { path = "../v-actor" }

@@ -33,6 +33,11 @@ pub mod prelude {
     // async runtime
     pub use v_async_runtime::AsyncRuntime;
 
+    // derive marco
+    pub use v_actor_derive::VirtualActor;
+    pub use v_actor_derive::Actor;
+    pub use v_actor_derive::Message;
+
     // virtual actor
     pub use v_core::virtual_actor::ActorName;
     pub use v_core::virtual_actor::VirtualActor;
@@ -62,6 +67,9 @@ pub mod prelude {
     // transport
     pub use v_core::transport::RemoteActorAddr;
     pub use v_core::transport::TransportRegistry;
+
+    // runtime
+    pub use v_runtime::VRuntimeBuilder;
 
     /// Actor errors
     pub mod errors {
