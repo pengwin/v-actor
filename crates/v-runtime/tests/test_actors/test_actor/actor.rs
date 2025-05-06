@@ -9,7 +9,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::ActorContext,
     message::MessageHandler,
-    virtual_actor::ActorName,
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{IncrementMessage, TestMessage, TestVirtualActor};
@@ -42,7 +42,7 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
     type VirtualActor = TestVirtualActor;
 
     fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("TestActor"));
+        static ACTOR_NAME: ActorName = name_literal!(stringify!(TestActor));
         ACTOR_NAME.clone()
     }
 }

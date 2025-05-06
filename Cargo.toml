@@ -1,11 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/*",
+    "crates/*", "examples/*"
 ]
 exclude = [
-    "docs",
-    "examples",
+    "docs"
 ]
 
 [workspace.lints.rust]
@@ -43,7 +42,8 @@ chrono = { version = "0.4", features = ["serde"] }
 scc = "2.3.4"
 
 tokio = { version = "1.44", default-features = false, features = ["rt", "time", "sync"] }
-arcstr = { version = "1.2.0", features = ["serde"] }
+
+axum = "0.8"
 
 # dev-dependencies
 criterion = "0.5"

@@ -1,6 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 
-use crate::virtual_actor::{ActorName, VirtualActor};
+use crate::virtual_actor::{ActorName, VirtualActor, name_literal};
 
 use super::envelope::ActorSpawnerEnvelope;
 
@@ -11,7 +11,7 @@ impl VirtualActor for VirtualActorSpawner {
     type Id = String;
 
     fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(VirtualActorSpawner)));
+        static ACTOR_NAME: ActorName = name_literal!(stringify!(VirtualActorSpawner));
         ACTOR_NAME.clone()
     }
 

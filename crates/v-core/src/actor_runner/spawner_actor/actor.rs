@@ -5,7 +5,7 @@ use crate::{
     actor_handle::ActorTaskJoinHandle,
     context::ActorContext,
     message::MessageHandler,
-    virtual_actor::ActorName,
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{messages::SpawnActorMessage, types::Spawner, virtual_actor::VirtualActorSpawner};
@@ -22,7 +22,7 @@ where
     type VirtualActor = VirtualActorSpawner;
 
     fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(ActorSpawner)));
+        static ACTOR_NAME: ActorName = name_literal!(stringify!(ActorSpawner));
         ACTOR_NAME.clone()
     }
 }

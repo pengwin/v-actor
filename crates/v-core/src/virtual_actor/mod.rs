@@ -13,3 +13,4 @@ pub use address_trait::{EnvelopeFuture, VirtualActorAddress};
 pub use errors::{ActorAddressError, ActorAddressInnerError, MessageSendError};
 pub use id_trait::ActorId;
 pub use name_type::ActorName;
+pub use name_type::name_literal;

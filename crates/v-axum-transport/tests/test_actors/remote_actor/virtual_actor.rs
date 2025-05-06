@@ -1,5 +1,5 @@
 use v_async_runtime::AsyncRuntime;
-use v_core::virtual_actor::{ActorName, VirtualActor};
+use v_core::virtual_actor::{ActorName, VirtualActor, name_literal};
 
 use super::envelop::TestEnvelope;
 
@@ -9,7 +9,7 @@ impl VirtualActor for RemoteVirtualActor {
     type Id = u8;
 
     fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(RemoteVirtualActor)));
+        static ACTOR_NAME: ActorName = name_literal!(stringify!(RemoteVirtualActor));
         ACTOR_NAME.clone()
     }
 

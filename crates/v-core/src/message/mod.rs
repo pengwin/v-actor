@@ -12,6 +12,7 @@ pub use message_name::MessageName;
 
 pub use errors::MessageProcessingError;
 pub use handler_trait::MessageHandler;
+pub use message_name::name_literal;
 pub use responder::{Responder, ResponderError};
 
 /// Trait for actor message
@@ -26,7 +27,7 @@ pub trait Message: Send {
 impl Message for () {
     type Result = ();
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(""));
+        static MESSAGE_NAME: MessageName = name_literal!("");
         MESSAGE_NAME.clone()
     }
 }

@@ -1,0 +1,24 @@
+[package]
+name = "reqwest-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+description = "Example of usage of axum server transport for v-actor."
+readme = "../../README.md"
+
+[dependencies]
+axum = { workspace = true }
+tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread"] }
+serde = { workspace = true, features = ["derive", "rc"] }
+
+v-actor = { path = "../../crates/v-actor" }
+
+shared-actors = { path = "../shared-actors" }
+
+[lints]
+workspace = true

@@ -1,0 +1,25 @@
+[package]
+name = "v-actor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "Virtual actor runtime"
+readme = "../../README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+v-async-runtime = { path = "../v-async-runtime" }
+v-core = { path = "../v-core" }
+v-runtime = { path = "../v-runtime" }
+v-tokio-runtime = { path = "../v-tokio-runtime" }
+v-reqwest-transport = { path = "../v-reqwest-transport" }
+v-axum-transport = { path = "../v-axum-transport" }
+v-actor-derive = { path = "../v-actor-derive" }

@@ -3,7 +3,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::ActorContext,
     message::MessageHandler,
-    virtual_actor::ActorName,
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{CalculateMessage, RemoteVirtualActor, SetStateMessage};
@@ -29,7 +29,7 @@ impl<R: AsyncRuntime> Actor<R> for RemoteActor {
     type VirtualActor = RemoteVirtualActor;
 
     fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("RemoteActor"));
+        static ACTOR_NAME: ActorName = name_literal!(stringify!(RemoteActor));
         ACTOR_NAME.clone()
     }
 }

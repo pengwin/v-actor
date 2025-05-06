@@ -2,6 +2,14 @@
 use arcstr::ArcStr;
 use serde::{Deserialize, Serialize};
 
+/// Creates a `const` [`ActorName`] from a string literal.
+#[macro_export]
+macro_rules! message_name_literal {
+    ($text:expr $(,)?) => {{ $crate::message::MessageName($crate::utils::acr_str_literal!($text)) }};
+}
+
+pub use message_name_literal as name_literal;
+
 /// Type for `MessageName`.
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct MessageName(pub ArcStr);
