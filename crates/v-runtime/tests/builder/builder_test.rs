@@ -1,4 +1,4 @@
-use v_core::virtual_actor::VirtualActorAddress;
+use v_core::actor::DefaultActorFactory;
 use v_runtime::VRuntimeBuilder;
 use v_tokio_runtime::TokioRuntime;
 
@@ -32,13 +32,13 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register::<DefaultActor>()
+            builder.register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
         .build();
 
     // assert
-    let addr = runtime.addr::<DefaultVirtualActor>(())?;
-    addr.send(()).await?;
+    let addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
+    addr.send_local(()).await?;
 
     // cleanup
     runtime.shutdown().await;
@@ -54,13 +54,13 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register_with_factory(TestActorFactory::default())
+            builder.register(TestActorFactory::default())
         })
         .build();
 
     // assert
-    let addr = runtime.addr::<TestVirtualActor>(42)?;
-    let res = addr.send(TestMessage { value: 10 }).await?;
+    let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let res = addr.send_local(TestMessage { value: 10 }).await?;
     assert_eq!(res, 20);
 
     // cleanup
@@ -85,14 +85,14 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
         let runtime = runtime_builder
             .with_executor("test_executor", |builder| {
-                builder.register_with_factory(TestActorFactory::default())
+                builder.register(TestActorFactory::default())
             })
             .build();
 
-        let addr = runtime.addr::<TestVirtualActor>(42)?;
+        let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
 
         let task = tokio::spawn(async move {
-            let res = addr.send(TestMessage { value: 10 }).await?;
+            let res = addr.send_local(TestMessage { value: 10 }).await?;
 
             Result::<u8, Box<dyn std::error::Error + Send + Sync>>::Ok(res)
         });

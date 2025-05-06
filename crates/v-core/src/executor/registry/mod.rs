@@ -5,7 +5,7 @@ mod types;
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use scc::HashMap as SccHashMap;
-use types::{ArcCellTuple, BoxExecutorFactory, ExecutorTuple};
+use types::{ArcCellTuple, ExecutorTuple};
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 
 use crate::{
@@ -16,7 +16,7 @@ use crate::{
 
 pub use builder::ExecutorRegistryBuilder;
 
-use super::ExecutorName;
+use super::{BoxedExecutorFactory, ExecutorName};
 pub use error::ExecutorsRegistryError;
 
 /// Registry for executors
@@ -35,7 +35,7 @@ impl<R: AsyncRuntime> Clone for ExecutorRegistry<R> {
 impl<R: AsyncRuntime> ExecutorRegistry<R> {
     /// Creates a new executor registry
     #[must_use]
-    pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>) -> Self {
+    pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>) -> Self {
         Self {
             inner: Arc::new(Inner::new(executor_factories)),
         }
@@ -77,7 +77,7 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
             });
         };
 
-        let executor = executor_factory();
+        let executor = executor_factory.create();
         let (handle, join_handle) = executor.start(&runtime_ctx).await?;
 
         Ok((handle, join_handle))
@@ -85,12 +85,12 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
 }
 
 struct Inner<R: AsyncRuntime> {
-    executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>,
+    executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>,
     executors: SccHashMap<ExecutorName, ArcCellTuple<R>>,
 }
 
 impl<R: AsyncRuntime> Inner<R> {
-    fn new(executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>) -> Self {
+    fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>) -> Self {
         Self {
             executor_factories,
             executors: SccHashMap::new(),

@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 
 /// Virtual actor represents an interface or contract of an actor.
 /// It defines name, id type and envelope type which actor can handle.
-pub trait VirtualActor: Sized + 'static {
+pub trait VirtualActor: 'static {
     /// The type of the actor Id
     type Id: ActorId;
     /// The name of actor kind

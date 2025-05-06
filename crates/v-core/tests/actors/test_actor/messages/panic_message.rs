@@ -9,6 +9,7 @@ impl Message for PanicMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        stringify!(PanicMessage)
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(PanicMessage)));
+        MESSAGE_NAME.clone()
     }
 }

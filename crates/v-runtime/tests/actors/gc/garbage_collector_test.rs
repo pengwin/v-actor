@@ -11,7 +11,7 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
-    AddActorMessage, GarbageCollectorForActor, GcActorEnvelope, GcActorsMessage, GcVirtualActor
+    AddActorMessage, GarbageCollectorForActor, GcActorEnvelope, GcActorsMessage, GcVirtualActor,
 };
 use v_tokio_runtime::TokioRuntime;
 
@@ -219,11 +219,8 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
 
     let gc_ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let (tx, mut rx) = new_mailbox::<TokioRuntime, GcVirtualActor<TestVirtualActor>>(10);
-    let gc_ctx = ActorContext::<TokioRuntime, GcVirtualActor<TestVirtualActor>>::new(
-        &(),
-        gc_ctx,
-        &tx,
-    );
+    let gc_ctx =
+        ActorContext::<TokioRuntime, GcVirtualActor<TestVirtualActor>>::new(&(), gc_ctx, &tx);
 
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
@@ -237,7 +234,8 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     // assert
     assert_that!(gc.collection_started, eq(true));
     let env = rx
-        .recv(&gc_ctx).await
+        .recv(&gc_ctx)
+        .await
         .ok_or("Failed to receive GcActorsMessage")?;
 
     match env {
@@ -246,7 +244,6 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
         }
         _ => panic!("Unexpected message type"),
     }
-    
 
     // cleanup
     drop(runtime_ctx);

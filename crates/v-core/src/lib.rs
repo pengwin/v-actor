@@ -10,12 +10,14 @@
 // Re-exported modules
 pub mod actor;
 pub mod actor_handle;
+pub mod address;
 pub mod context;
 pub mod executor;
-pub mod local_address;
 pub mod mailbox;
 pub mod message;
+pub mod placement;
 pub mod registry;
+pub mod transport;
 pub mod utils;
 pub mod virtual_actor;
 

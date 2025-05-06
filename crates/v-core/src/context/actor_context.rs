@@ -7,7 +7,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
-    local_address::LocalActorAddress,
+    address::{ActorAddress, LocalActorAddress},
     mailbox::{MailboxSenderError, MailboxTx},
     message::{FromMessage, Message},
     registry::ActorActivationError,
@@ -112,16 +112,32 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         &self.inner.id
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A2>(&self, id: A2::Id) -> Result<LocalActorAddress<R, A2>, ActorActivationError>
+    pub fn local_addr<A2>(
+        &self,
+        id: &A2::Id,
+    ) -> Result<LocalActorAddress<R, A2>, ActorActivationError>
     where
         A2: VirtualActor,
     {
-        self.inner.ctx.addr::<A2>(id)
+        self.inner.ctx.local_addr::<A2>(id)
+    }
+
+    /// Returns a locally activated actor address for the given actor id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not activated
+    #[allow(clippy::future_not_send)]
+    pub async fn addr<A2>(&self, id: &A2::Id) -> Result<ActorAddress<R, A2>, ActorActivationError>
+    where
+        A2: VirtualActor,
+    {
+        self.inner.ctx.addr::<A2>(id).await
     }
 
     /// Dispatches a message to the current actor
@@ -140,7 +156,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     {
         self.inner
             .mailbox_tx
-            .send(msg, None, &self.downgrade())
+            .send((msg, None), &self.downgrade())
             .await
             .map_err(|e| e.error)
     }
@@ -163,7 +179,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
         let weak_ctx = self.downgrade();
         R::schedule_local_task(move || async move {
             R::sleep(delay).await;
-            let res = tx.send(msg, None, &weak_ctx).await.map_err(|e| e.error);
+            let res = tx.send((msg, None), &weak_ctx).await.map_err(|e| e.error);
             if let Err(e) = res {
                 eprintln!("Failed to dispatch message: {e:?}");
             }

@@ -7,6 +7,7 @@ impl Message for StopMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        stringify!(StopMessage)
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(StopMessage)));
+        MESSAGE_NAME.clone()
     }
 }

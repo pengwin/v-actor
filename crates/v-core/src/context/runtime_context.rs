@@ -4,11 +4,12 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
+    address::{ActorAddress, LocalActorAddress},
     executor::{
         ExecutorName, WeakExecutorHandle,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
     },
-    local_address::LocalActorAddress,
+    placement::LocalOnlyPlacementStrategy,
     registry::{ActorActivationError, VirtualActorRegistry},
     utils::CancellationToken,
     virtual_actor::VirtualActor,
@@ -56,16 +57,32 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
         Context::new(parameters.clone(), self)
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        self.inner.actor_registry.addr::<A>(id, self)
+        self.inner.actor_registry.local_addr::<A>(id, self)
+    }
+
+    /// Returns a locally activated actor address for the given actor id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not activated
+    #[allow(clippy::future_not_send)]
+    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        let placement = self.inner.actor_registry.placement_strategy::<A>()?;
+        let placement =
+            placement.unwrap_or_else(|| Arc::new(LocalOnlyPlacementStrategy::new(self.clone())));
+        placement.activate_actor(id).await
     }
 
     /// Returns reference to [`VirtualActorRegistry`]

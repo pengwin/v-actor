@@ -19,6 +19,7 @@ impl Message for SignalMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        stringify!(SignalMessage)
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(SignalMessage)));
+        MESSAGE_NAME.clone()
     }
 }

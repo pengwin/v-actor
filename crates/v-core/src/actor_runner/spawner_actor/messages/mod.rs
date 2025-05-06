@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor_handle::ActorTaskJoinHandle,
     actor_runner::runner_trait::VirtualActorRunner,
-    message::Message,
+    message::{Message, MessageName},
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -36,7 +36,9 @@ where
     type Result = ActorTaskJoinHandle<R>;
 
     fn name() -> crate::message::MessageName {
-        stringify!(SpawnActorMessage)
+        static MESSAGE_NAME: MessageName =
+            MessageName(arcstr::literal!(stringify!(SpawnActorMessage)));
+        MESSAGE_NAME.clone()
     }
 }
 

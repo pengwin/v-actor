@@ -10,6 +10,8 @@ impl Message for ExternalCounterMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        stringify!(ExternalCounterMessage)
+        static MESSAGE_NAME: MessageName =
+            MessageName(arcstr::literal!(stringify!(ExternalCounterMessage)));
+        MESSAGE_NAME.clone()
     }
 }

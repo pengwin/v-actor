@@ -49,45 +49,39 @@ where
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn send_envelope(
+    pub async fn send<E>(
         &self,
-        envelope: A::Envelope<R>,
+        envelope: E,
         weak_ctx: &WeakActorContext<R, A>,
-    ) -> Result<(), ErrWithData<A::Envelope<R>, MailboxSenderError>> {
+    ) -> Result<(), ErrWithData<A::Envelope<R>, MailboxSenderError>>
+    where
+        E: Into<A::Envelope<R>>,
+    {
+        let envelope = envelope.into();
         let Some(ctx) = weak_ctx.upgrade() else {
-            return Err((
-                Some(envelope),
-                MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped),
-            )
-                .into());
+            let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped);
+            return Err((Some(envelope), err).into());
         };
 
         if ctx.ctx().is_graceful_stopped() {
-            return Err((
-                Some(envelope),
-                MailboxSenderError::ActorStopped(
-                    ActorStoppedReasons::GracefulCancellationRequested,
-                ),
-            )
-                .into());
+            let err = MailboxSenderError::ActorStopped(
+                ActorStoppedReasons::GracefulCancellationRequested,
+            );
+            return Err((Some(envelope), err).into());
         }
         if ctx.ctx().is_finished() {
-            return Err((
-                Some(envelope),
-                MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished),
-            )
-                .into());
+            let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
+            return Err((Some(envelope), err).into());
         }
         let cancel = async {
             ctx.cancellation().or(ctx.graceful_cancellation()).await;
-            Result::<(), ErrWithData<_, _>>::Err(
-                (None, MailboxSenderError::SendingCancelled).into(),
-            )
+            let err = MailboxSenderError::SendingCancelled;
+            Err((None, err).into())
         };
         let data = async {
             self.sender.send(envelope).await?;
             ctx.ctx().increment_sent_count();
-            Result::<(), ErrWithData<_, _>>::Ok(())
+            Ok(())
         };
         cancel.or(data).await
     }
@@ -102,7 +96,7 @@ where
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn send<M: Message>(
+    pub async fn send_message<M: Message>(
         &self,
         msg: M,
         responder: Option<Responder<R, M>>,
@@ -111,14 +105,9 @@ where
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
-        let envelope = A::Envelope::from_message(msg, responder);
-        self.send_envelope(envelope, weak_ctx).await.map_err(|e| {
-            let msg = e
-                .data
-                .map(|e| e.try_into_message().ok())
-                .and_then(|e| e.map(|(msg, _)| msg));
-            ErrWithData::new(e.error, msg)
-        })?;
+        self.send((msg, responder), weak_ctx)
+            .await
+            .map_err(MailboxSenderError::map_with_data::<R, A, M>)?;
         Ok(())
     }
 }

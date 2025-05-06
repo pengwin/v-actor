@@ -19,31 +19,31 @@ use super::error::ActorRunnerError;
 
 type OptionResolver<R, LA> = Option<PromiseResolver<R, LocalWeakActorContext<R, LA>>>;
 
-pub struct ActorRunner<R, LA>
+pub struct ActorRunner<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    id: ActorId<R, LA>,
-    parameters: ActorRunnerParameters<R, LA>,
-    ctx_promise_resolver: OptionResolver<R, LA>,
+    id: ActorId<R, F::Actor>,
+    parameters: ActorRunnerParameters<R, F>,
+    ctx_promise_resolver: OptionResolver<R, F::Actor>,
     ctx: Option<Context<R>>,
 }
 
-impl<R, LA> ActorRunner<R, LA>
+impl<R, F> ActorRunner<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
     pub fn new(
-        id: &ActorId<R, LA>,
-        parameters: ActorRunnerParameters<R, LA>,
+        id: &ActorId<R, F::Actor>,
+        parameters: ActorRunnerParameters<R, F>,
         ctx: Context<R>,
-    ) -> (Promise<R, LocalWeakActorContext<R, LA>>, Self) {
+    ) -> (Promise<R, LocalWeakActorContext<R, F::Actor>>, Self) {
         let (ctx_promise_resolver, mbox_promise) =
-            Promise::<R, LocalWeakActorContext<R, LA>>::new();
+            Promise::<R, LocalWeakActorContext<R, F::Actor>>::new();
         let ctx_promise_resolver = Some(ctx_promise_resolver);
         (
             mbox_promise,
@@ -60,7 +60,7 @@ where
         let Some(ctx) = self.ctx.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
-                LA::name(),
+                F::Actor::name(),
                 &self.id
             )));
         };
@@ -80,7 +80,7 @@ where
         let Some(ctx_resolver) = self.ctx_promise_resolver.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
-                LA::name(),
+                F::Actor::name(),
                 &self.id
             )));
         };
@@ -92,7 +92,7 @@ where
             .await?;
 
         let (mbox_tx, mut mbox_rx) =
-            new_mailbox::<R, ActorVirtualRef<R, LA>>(self.parameters.mailbox_size());
+            new_mailbox::<R, ActorVirtualRef<R, F::Actor>>(self.parameters.mailbox_size());
 
         let actor_ctx = ActorContext::new(&self.id, ctx, &mbox_tx);
         let weak_ctx = actor_ctx.downgrade();
@@ -113,11 +113,11 @@ where
     }
 }
 
-impl<R, LA> VirtualActorRunner<R> for ActorRunner<R, LA>
+impl<R, F> VirtualActorRunner<R> for ActorRunner<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
     fn run<'async_trait>(
         &'async_trait mut self,

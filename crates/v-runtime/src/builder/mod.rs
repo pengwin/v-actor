@@ -1,10 +1,10 @@
 mod actor_registry_builder;
 
 use crate::v_runtime::VRuntime;
-use actor_registry_builder::ActorRegistryBuilder;
+pub use actor_registry_builder::ActorRegistryBuilder;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    executor::{ExecutorName, SingleThreadedExecutorParams, registry::ExecutorRegistryBuilder},
+    executor::{BoxedExecutorFactory, ExecutorName, registry::ExecutorRegistryBuilder},
     registry::RegistryBuilder,
 };
 
@@ -21,15 +21,9 @@ where
 impl<R: AsyncRuntime> Default for VRuntimeBuilder<R> {
     fn default() -> Self {
         let runtime_executor_name = "V-Runtime::Executor";
-        let runtime_executor_params = SingleThreadedExecutorParams {
-            name: runtime_executor_name,
-            ..Default::default()
-        };
-
         Self {
             runtime_executor_name,
-            executor_registry: ExecutorRegistryBuilder::default()
-                .register_single_threaded(runtime_executor_params),
+            executor_registry: ExecutorRegistryBuilder::default().register(runtime_executor_name),
             actor_registry: RegistryBuilder::default(),
         }
     }
@@ -39,17 +33,15 @@ impl<R> VRuntimeBuilder<R>
 where
     R: AsyncRuntime,
 {
-    /// Registers actors for the given executor params
+    /// Registers actors for the given executor factory
     #[must_use]
-    pub fn with_executor_params<F>(
-        self,
-        params: SingleThreadedExecutorParams,
-        configurator: F,
-    ) -> Self
+    pub fn with_executor<F, C>(self, executor_factory: F, configurator: C) -> Self
     where
-        F: FnOnce(ActorRegistryBuilder<R>) -> ActorRegistryBuilder<R>,
+        F: Into<BoxedExecutorFactory<R>>,
+        C: FnOnce(ActorRegistryBuilder<R>) -> ActorRegistryBuilder<R>,
     {
-        let executor_name = params.name;
+        let factory = executor_factory.into();
+        let executor_name = factory.name();
         let builder = ActorRegistryBuilder::new(
             executor_name,
             self.runtime_executor_name,
@@ -57,22 +49,9 @@ where
         );
         Self {
             runtime_executor_name: self.runtime_executor_name,
-            executor_registry: self.executor_registry.register_single_threaded(params),
+            executor_registry: self.executor_registry.register(factory),
             actor_registry: configurator(builder).into(),
         }
-    }
-
-    /// Registers actors for the given executor params
-    #[must_use]
-    pub fn with_executor<F>(self, executor_name: ExecutorName, configurator: F) -> Self
-    where
-        F: FnOnce(ActorRegistryBuilder<R>) -> ActorRegistryBuilder<R>,
-    {
-        let params = SingleThreadedExecutorParams {
-            name: executor_name,
-            ..Default::default()
-        };
-        self.with_executor_params(params, configurator)
     }
 
     /// Build the [`VRuntime`]

@@ -4,17 +4,17 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
-use googletest::assert_that;
-use googletest::prelude::eq;
+use googletest::prelude::{assert_that, eq, le};
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
-use v_core::executor::SingleThreadedExecutorParams;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
+use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::registry::VirtualActorRegistry;
 use v_core::utils::TasksLocalSet;
 use v_core::virtual_actor::ActorAddressError;
+use v_core::virtual_actor::ActorAddressInnerError;
 use v_core::virtual_actor::MessageSendError;
 use v_core::virtual_actor::VirtualActorAddress;
 use v_tokio_runtime::TokioRuntime;
@@ -31,6 +31,12 @@ use crate::actors::test_actor::{
 };
 use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
 
+#[test]
+fn assert_actor_send_error_size() {
+    // Check that the size of the ActorAddressError enum is 128 bytes
+    assert_that!(std::mem::size_of::<ActorAddressError>(), le(128));
+}
+
 #[tokio::test]
 async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -41,17 +47,17 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -60,8 +66,8 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
     // act
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
-    addr.send(TestMessage { value: 5 }).await?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    addr.send_local(TestMessage { value: 5 }).await?;
 
     // assert
     assert_eq!(
@@ -85,17 +91,17 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -104,9 +110,9 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
     // act
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
-    let res = addr.send(TestMessage { value: 5 }).await?;
+    let res = addr.send_local(TestMessage { value: 5 }).await?;
 
     // assert
     assert_that!(
@@ -131,17 +137,17 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -150,11 +156,11 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
     // act
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
-    addr.dispatch(IncrementMessage).await?;
-    addr.dispatch(IncrementMessage).await?;
-    let state = addr.send(IncrementMessage).await?;
+    addr.dispatch_local(IncrementMessage).await?;
+    addr.dispatch_local(IncrementMessage).await?;
+    let state = addr.send_local(IncrementMessage).await?;
 
     // assert
     assert_eq!(state, 3);
@@ -175,17 +181,17 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -193,27 +199,27 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
-    let _ = addr.send(TestMessage { value: 5 }).await?;
+    let _ = addr.send_local(TestMessage { value: 5 }).await?;
 
     // act
     let msg = "SomeText";
     let res = addr
-        .send(PanicMessage {
+        .send_local(PanicMessage {
             value: msg.to_string(),
         })
         .await;
 
     // asserts
     match res {
-        Err(ActorAddressError::SendError {
+        Err(ActorAddressError {
             actor: _,
             message: _,
             actor_id: _,
             error:
-                MessageSendError::MessageProcessingError(MessageProcessingError::HandlerPanic(
-                    panic_msg,
+                ActorAddressInnerError::SendError(MessageSendError::MessageProcessingError(
+                    MessageProcessingError::HandlerPanic(panic_msg),
                 )),
         }) => {
             assert_eq!(panic_msg, format!("PanicMessage: {msg}"));
@@ -237,17 +243,17 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -255,23 +261,23 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
-    let _ = addr.send(TestMessage { value: 5 }).await?;
+    let _ = addr.send_local(TestMessage { value: 5 }).await?;
 
     // send messages to increment the state
-    addr.send(IncrementMessage).await?;
-    addr.send(IncrementMessage).await?;
-    let old_state = addr.send(IncrementMessage).await?;
+    addr.send_local(IncrementMessage).await?;
+    addr.send_local(IncrementMessage).await?;
+    let old_state = addr.send_local(IncrementMessage).await?;
     assert_eq!(old_state, 3);
 
     // act
     // stop the actor to reset state
-    addr.send(StopMessage).await?;
+    addr.send_local(StopMessage).await?;
     for _ in 0..10 {
-        addr.send(IncrementMessage).await?;
+        addr.send_local(IncrementMessage).await?;
     }
-    let res = addr.send(IncrementMessage).await?;
+    let res = addr.send_local(IncrementMessage).await?;
 
     // asserts
     assert_eq!(res, 11);
@@ -292,17 +298,17 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -310,19 +316,19 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
     // send messages to increment the state
-    addr.send(IncrementMessage).await?;
-    addr.send(IncrementMessage).await?;
-    let old_state = addr.send(IncrementMessage).await?;
+    addr.send_local(IncrementMessage).await?;
+    addr.send_local(IncrementMessage).await?;
+    let old_state = addr.send_local(IncrementMessage).await?;
     assert_eq!(old_state, 3);
 
     // act
     // stop the actor to reset state
-    addr.send(StopMessage).await?;
+    addr.send_local(StopMessage).await?;
     registry.remove_if_stopped::<TestVirtualActor>(&42)?;
-    let res = addr.send(IncrementMessage).await?;
+    let res = addr.send_local(IncrementMessage).await?;
 
     // asserts
     assert_eq!(res, 1);
@@ -343,17 +349,17 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -361,11 +367,11 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     let msg = CommunicateMessage { value: 5 };
 
     // act
-    let res = addr.send(msg).await??;
+    let res = addr.send_local(msg).await??;
 
     // asserts
     assert_eq!(res, 15);
@@ -387,17 +393,17 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
         start_queue_limit: 10,
     };
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register_single_threaded(params)
+        .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActor> {
-        parameters: ActorParameters {
+    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+        ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
             ..Default::default()
         },
-        factory: TestActorFactory,
-    };
+        TestActorFactory,
+    );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
         .register_with_parameters(executor_name, params, None)
@@ -405,7 +411,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
 
-    let addr = registry.addr::<TestVirtualActor>(42, &ctx)?;
+    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
     let counter = Arc::new(AtomicU8::new(0));
 
@@ -417,7 +423,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
 
     // act
     addr.dispatch_local(wait_mgs).await?;
-    addr.dispatch(StopMessage).await?;
+    addr.dispatch_local(StopMessage).await?;
     addr.dispatch_local(ExternalCounterMessage {
         counter: counter.clone(),
     })

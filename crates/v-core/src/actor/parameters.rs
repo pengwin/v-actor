@@ -1,11 +1,10 @@
-use std::time::Duration;
+use std::{marker::PhantomData, sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{
-    actor::{Actor, ActorEnvelope, ActorFactoryType, ActorId, DefaultActorFactory},
-    message::HandleBy,
-};
+use crate::{actor::ActorEnvelope, message::HandleBy, placement::ActorPlacementStrategy};
+
+use super::{ActorFactory, FactoryVirtualActor};
 
 /// Parameters for an actor.
 pub struct ActorParameters {
@@ -51,54 +50,82 @@ impl Default for ActorParameters {
 }
 
 /// Parameters for an actor runner.
-pub struct ActorRunnerParameters<R, LA>
+pub struct ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
+    _r: PhantomData<fn(R) -> R>,
     /// The parameters for the actor.
     pub parameters: ActorParameters,
+    /// Placement strategy
+    pub placement_strategy: Option<Arc<dyn ActorPlacementStrategy<R, FactoryVirtualActor<R, F>>>>,
     /// The factory used to create the actor.
-    pub factory: ActorFactoryType<R, LA>,
+    pub factory: F,
 }
 
-impl<R, LA> Default for ActorRunnerParameters<R, LA>
+impl<R, F> ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R, Factory = DefaultActorFactory<R, LA>> + Default,
-    ActorId<R, LA>: Default,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    fn default() -> Self {
+    /// Create a new [`ActorRunnerParameters`]
+    pub fn new(parameters: ActorParameters, factory: F) -> Self {
         Self {
-            parameters: ActorParameters::default(),
-            factory: DefaultActorFactory::default(),
+            _r: PhantomData,
+            parameters,
+            placement_strategy: None,
+            factory,
         }
     }
-}
 
-impl<R, LA> ActorRunnerParameters<R, LA>
-where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
-{
+    /// Constructs a new [`ActorRunnerParameters`] with provided placement strategy
+    #[must_use]
+    pub fn with_placement_strategy<S>(mut self, placement_strategy: S) -> Self
+    where
+        S: ActorPlacementStrategy<R, FactoryVirtualActor<R, F>> + 'static,
+    {
+        self.placement_strategy = Some(Arc::new(placement_strategy));
+        self
+    }
+
+    /// constructs a new [`ActorRunnerParameters`] without any specified placement strategy
+    #[must_use]
+    pub fn without_placement_strategy(mut self) -> Self {
+        self.placement_strategy = None;
+        self
+    }
+
     pub(crate) const fn mailbox_size(&self) -> usize {
         self.parameters.mailbox_size
     }
 }
 
-impl<R, LA> Clone for ActorRunnerParameters<R, LA>
+impl<R, F> Clone for ActorRunnerParameters<R, F>
 where
     R: AsyncRuntime,
-    LA: Actor<R>,
-    ActorEnvelope<R, LA>: HandleBy<R, LA>,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
     fn clone(&self) -> Self {
         Self {
+            _r: PhantomData,
+            placement_strategy: self.placement_strategy.clone(),
             parameters: self.parameters.clone(),
             factory: self.factory.clone(),
         }
+    }
+}
+
+impl<R, F> From<F> for ActorRunnerParameters<R, F>
+where
+    R: AsyncRuntime,
+    F: ActorFactory<R>,
+    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+{
+    fn from(value: F) -> Self {
+        Self::new(value.parameters(), value)
     }
 }

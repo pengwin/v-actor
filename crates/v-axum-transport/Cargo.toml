@@ -1,0 +1,41 @@
+[package]
+name = "v-axum-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "V Axum Transport is a Rust library for actor runtime"
+readme = "../../README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive", "rc"] }
+thiserror = { workspace = true }
+
+axum = "0.8.3"
+
+v-async-runtime = { path = "../v-async-runtime" }
+v-core = { path = "../v-core" }
+v-runtime = { path = "../v-runtime" }
+
+serde_json = "1.0.140"
+tower = "0.5.2"
+mime = "0.3"
+http-body-util = "0.1.0"
+
+tokio = { workspace = true, default-features = false, features = ["macros", "net"]}
+
+[dev-dependencies]
+arcstr = { workspace = true }
+googletest = { workspace = true }
+
+v-tokio-runtime = { path = "../v-tokio-runtime" }
+v-reqwest-transport = { path = "../v-reqwest-transport" }
+

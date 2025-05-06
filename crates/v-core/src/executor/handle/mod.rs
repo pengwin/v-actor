@@ -64,7 +64,7 @@ where
         let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
         let mut actor_task = self
             .spawner_handle
-            .send(spawn_message)
+            .send_message(spawn_message)
             .await
             .map_err(|e| ActorSpawnError::from(e.error))?;
 

@@ -9,9 +9,8 @@ use v_core::{
 };
 
 use super::{
-    AddActorMessage, GetStatsMessage, factory::GcActorFactory,
-    garbage_collector::GarbageCollectorForActor, messages::GcActorsMessage,
-    virtual_actor::GcVirtualActor,
+    AddActorMessage, GetStatsMessage, garbage_collector::GarbageCollectorForActor,
+    messages::GcActorsMessage, virtual_actor::GcVirtualActor,
 };
 
 /// Actor that handles garbage collection of virtual actors.
@@ -38,8 +37,6 @@ impl<R: AsyncRuntime, A: VirtualActor> GcActor<R, A> {
 
 impl<R: AsyncRuntime, A: VirtualActor> Actor<R> for GcActor<R, A> {
     type VirtualActor = GcVirtualActor<A>;
-
-    type Factory = GcActorFactory<R, A>;
 
     fn name() -> ActorName {
         ActorName::from(format!("{}<{}>", stringify!(GcActor), A::name()))

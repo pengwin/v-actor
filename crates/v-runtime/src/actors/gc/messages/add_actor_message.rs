@@ -1,6 +1,8 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::WeakContext, message::Message, registry::VirtualActorRegistry,
+    context::WeakContext,
+    message::{Message, MessageName},
+    registry::VirtualActorRegistry,
     virtual_actor::VirtualActor,
 };
 
@@ -19,7 +21,7 @@ pub struct AddActorMessage<R: AsyncRuntime, A: VirtualActor> {
 impl<R: AsyncRuntime, A: VirtualActor> Message for AddActorMessage<R, A> {
     type Result = ();
 
-    fn name() -> v_core::message::MessageName {
-        stringify!(AddActorMessage)
+    fn name() -> MessageName {
+        format!("{}<{}>", stringify!(AddActorMessage), A::name()).into()
     }
 }

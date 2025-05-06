@@ -2,15 +2,12 @@ use std::collections::HashMap;
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::executor::{
-    Executor, ExecutorName, SingleThreadedExecutor, SingleThreadedExecutorParams,
-};
-
-use super::{ExecutorRegistry, types::BoxExecutorFactory};
+use super::ExecutorRegistry;
+use crate::executor::{BoxedExecutorFactory, ExecutorName};
 
 /// Builder for the [`ExecutorsRegistry`]
 pub struct ExecutorRegistryBuilder<R: AsyncRuntime> {
-    executor_factories: HashMap<ExecutorName, BoxExecutorFactory<R>>,
+    executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>,
 }
 
 impl<R: AsyncRuntime> Default for ExecutorRegistryBuilder<R> {
@@ -28,30 +25,17 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
     ///
     /// Panics if an executor with the same name is already registered
     #[must_use]
-    pub fn register_single_threaded(self, params: SingleThreadedExecutorParams) -> Self {
-        let name: ExecutorName = params.name;
-        self.register_executor(name, move || {
-            let st = SingleThreadedExecutor::new(&params);
-            Box::new(st)
-        })
-    }
-
-    /// Registers an executor with the given name
-    ///
-    /// # Panics
-    ///
-    /// Panics if an executor with the same name is already registered
-    #[must_use]
-    pub fn register_executor<F>(mut self, name: ExecutorName, executor_factory: F) -> Self
+    pub fn register<F>(mut self, executor_factory: F) -> Self
     where
-        F: Fn() -> Box<dyn Executor<R>> + Send + Sync + 'static,
+        F: Into<BoxedExecutorFactory<R>>,
     {
+        let factory = executor_factory.into();
+        let executor_name = factory.name();
         assert!(
-            !self.executor_factories.contains_key(name),
-            "Executor with name `{name}` already registered"
+            !self.executor_factories.contains_key(executor_name),
+            "Executor with name `{executor_name}` already registered"
         );
-        self.executor_factories
-            .insert(name, Box::new(executor_factory));
+        self.executor_factories.insert(executor_name, factory);
 
         self
     }

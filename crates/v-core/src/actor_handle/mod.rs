@@ -52,17 +52,35 @@ where
         }
     }
 
+    /// Sends an envelope to the actor.
+    ///
+    /// # Errors
+    ///
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    pub async fn send<E>(
+        &self,
+        envelope: E,
+    ) -> Result<(), ErrWithData<A::Envelope<R>, MessageSendError>>
+    where
+        E: Into<A::Envelope<R>>,
+    {
+        self.inner.send(envelope).await
+    }
+
     /// Dispatches a message to the actor.
     ///
     /// # Errors
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ErrWithData<M, MessageSendError>>
+    pub async fn dispatch_message<M: Message>(
+        &self,
+        msg: M,
+    ) -> Result<(), ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.inner.dispatch(msg).await
+        self.inner.dispatch_message(msg).await
     }
 
     /// Sends a message to the actor and waits for a response.
@@ -71,14 +89,14 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
-    pub async fn send<M: Message>(
+    pub async fn send_message<M: Message>(
         &self,
         msg: M,
     ) -> Result<M::Result, ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        self.inner.send(msg).await
+        self.inner.send_message(msg).await
     }
 
     pub(crate) fn weak_ctx(&self) -> &WeakActorContext<R, A> {

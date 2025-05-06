@@ -8,10 +8,7 @@ use crate::{
     virtual_actor::ActorName,
 };
 
-use super::{
-    actor_factory::ActorSpawnerFactory, messages::SpawnActorMessage, types::Spawner,
-    virtual_actor::VirtualActorSpawner,
-};
+use super::{messages::SpawnActorMessage, types::Spawner, virtual_actor::VirtualActorSpawner};
 
 pub struct ActorSpawner<R: AsyncRuntime> {
     executor_name: String,
@@ -23,7 +20,6 @@ where
     R: AsyncRuntime,
 {
     type VirtualActor = VirtualActorSpawner;
-    type Factory = ActorSpawnerFactory<R>;
 
     fn name() -> ActorName {
         static ACTOR_NAME: ActorName = ActorName(arcstr::literal!(stringify!(ActorSpawner)));

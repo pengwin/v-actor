@@ -1,12 +1,14 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, future};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageProcessingError, Responder,
+        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageProcessingError,
+        Responder,
     },
-    virtual_actor::VirtualActor,
+    transport::{RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{
@@ -47,6 +49,21 @@ impl<R: AsyncRuntime, A: VirtualActor> Envelope<R> for GcActorEnvelope<R, A> {
         set.insert(<GetStatsMessage<R, A> as Message>::name());
         set
     }
+
+    fn register_remotes<T, A2>(t: T) -> T
+    where
+        T: TransportRegistry<R>,
+        A2: VirtualActor<Envelope<R> = Self>,
+    {
+        t
+    }
+
+    fn try_handle_by_remote<A2: VirtualActor, T: RemoteActorAddr<R, A2>>(
+        self,
+        _: &T,
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
+        future::ready(None)
+    }
 }
 
 impl<R, A> HandleBy<R, GcActor<R, A>> for GcActorEnvelope<R, A>
@@ -86,25 +103,19 @@ where
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, AddActorMessage<R, A>>
+impl<R: AsyncRuntime, A: VirtualActor> From<EnvelopeTuple<R, AddActorMessage<R, A>>>
     for GcActorEnvelope<R, A>
 {
-    fn from_message(
-        message: AddActorMessage<R, A>,
-        responder: Option<Responder<R, AddActorMessage<R, A>>>,
-    ) -> Self {
-        Self::AddActor(message, responder)
+    fn from(t: EnvelopeTuple<R, AddActorMessage<R, A>>) -> Self {
+        Self::AddActor(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<
-        (
-            AddActorMessage<R, A>,
-            Option<Responder<R, AddActorMessage<R, A>>>,
-        ),
-        Self,
-    > {
+impl<R: AsyncRuntime, A: VirtualActor> TryInto<EnvelopeTuple<R, AddActorMessage<R, A>>>
+    for GcActorEnvelope<R, A>
+{
+    type Error = Self;
+    fn try_into(self) -> Result<EnvelopeTuple<R, AddActorMessage<R, A>>, Self> {
         if let Self::AddActor(msg, responder) = self {
             Ok((msg, responder))
         } else {
@@ -113,17 +124,19 @@ impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, AddActorMessage<R, A>>
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GcActorsMessage> for GcActorEnvelope<R, A> {
-    fn from_message(
-        message: GcActorsMessage,
-        responder: Option<Responder<R, GcActorsMessage>>,
-    ) -> Self {
-        Self::GcActors(message, responder)
+impl<R: AsyncRuntime, A: VirtualActor> From<EnvelopeTuple<R, GcActorsMessage>>
+    for GcActorEnvelope<R, A>
+{
+    fn from(t: EnvelopeTuple<R, GcActorsMessage>) -> Self {
+        Self::GcActors(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<(GcActorsMessage, Option<Responder<R, GcActorsMessage>>), Self> {
+impl<R: AsyncRuntime, A: VirtualActor> TryInto<EnvelopeTuple<R, GcActorsMessage>>
+    for GcActorEnvelope<R, A>
+{
+    type Error = Self;
+    fn try_into(self) -> Result<EnvelopeTuple<R, GcActorsMessage>, Self> {
         if let Self::GcActors(msg, responder) = self {
             Ok((msg, responder))
         } else {
@@ -132,25 +145,19 @@ impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GcActorsMessage> for GcAct
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> FromMessage<R, GetStatsMessage<R, A>>
+impl<R: AsyncRuntime, A: VirtualActor> From<EnvelopeTuple<R, GetStatsMessage<R, A>>>
     for GcActorEnvelope<R, A>
 {
-    fn from_message(
-        message: GetStatsMessage<R, A>,
-        responder: Option<Responder<R, GetStatsMessage<R, A>>>,
-    ) -> Self {
-        Self::GetStats(message, responder)
+    fn from(t: EnvelopeTuple<R, GetStatsMessage<R, A>>) -> Self {
+        Self::GetStats(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<
-        (
-            GetStatsMessage<R, A>,
-            Option<Responder<R, GetStatsMessage<R, A>>>,
-        ),
-        Self,
-    > {
+impl<R: AsyncRuntime, A: VirtualActor> TryInto<EnvelopeTuple<R, GetStatsMessage<R, A>>>
+    for GcActorEnvelope<R, A>
+{
+    type Error = Self;
+    fn try_into(self) -> Result<EnvelopeTuple<R, GetStatsMessage<R, A>>, Self> {
         if let Self::GetStats(msg, responder) = self {
             Ok((msg, responder))
         } else {

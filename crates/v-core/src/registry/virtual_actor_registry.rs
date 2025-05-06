@@ -4,8 +4,9 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::WeakActorHandle,
+    address::LocalActorAddress,
     context::RuntimeContext,
-    local_address::LocalActorAddress,
+    placement::ActorPlacementStrategy,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -43,14 +44,14 @@ where
         }
     }
 
-    /// Returns an actor address for the given actor id.
+    /// Returns  a locally activated actor address for the given actor id.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(
+    pub fn local_addr<A>(
         &self,
-        id: A::Id,
+        id: &A::Id,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
     where
@@ -60,6 +61,18 @@ where
             return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
         }
         Ok(LocalActorAddress::new(id, self, runtime_ctx))
+    }
+
+    /// Returns [`ActorPlacementStrategy`] for specified actor
+    ///
+    /// # Errors
+    ///
+    /// Returns error if actor is known
+    pub fn placement_strategy<A: VirtualActor>(
+        &self,
+    ) -> Result<Option<Arc<dyn ActorPlacementStrategy<R, A>>>, ActorActivationError> {
+        let activator = self.inner.activator::<A>()?;
+        Ok(activator.placement_strategy())
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].

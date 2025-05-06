@@ -1,6 +1,7 @@
 use std::{marker::PhantomData, time::Duration};
 
 use futures_lite::FutureExt;
+
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 
 use crate::{
@@ -8,34 +9,14 @@ use crate::{
     actor_handle::ActorHandle,
     actor_runner::{ActorSpawner, new_actor_spawner_bundle},
     context::{Context, RuntimeContext},
+    executor::{
+        Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
+        types::SpawnerContextPromise,
+    },
     utils::{Promise, PromiseResolver},
 };
 
-use super::{
-    Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
-    types::SpawnerContextPromise,
-};
-
-/// Parameters for the [`SingleThreadedExecutor`].
-#[derive(Clone)]
-pub struct SingleThreadedExecutorParams {
-    /// The name of the executor's thread.
-    pub name: ExecutorName,
-    /// The stack size of the executor's thread.
-    pub stack_size: Option<usize>,
-    /// The limit of the actors to start in the queue.
-    pub start_queue_limit: usize,
-}
-
-impl Default for SingleThreadedExecutorParams {
-    fn default() -> Self {
-        Self {
-            name: "default",
-            stack_size: None,
-            start_queue_limit: 65535,
-        }
-    }
-}
+use super::params::SingleThreadedExecutorParams;
 
 /// A single-threaded executor for running virtual actors.
 pub struct SingleThreadedExecutor<R: AsyncRuntime> {

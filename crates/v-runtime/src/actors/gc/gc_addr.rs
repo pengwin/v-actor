@@ -2,8 +2,8 @@ use std::{collections::HashMap, marker::PhantomData};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
+    address::LocalActorAddress,
     context::WeakContext,
-    local_address::LocalActorAddress,
     registry::VirtualActorRegistry,
     virtual_actor::{ActorAddressError, VirtualActor},
 };

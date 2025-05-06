@@ -1,14 +1,15 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, future};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, FromMessage, HandleBy, Message, MessageHandler, MessageName,
+        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageName,
         MessageProcessingError, Responder,
     },
-    virtual_actor::VirtualActor,
+    transport::{RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{
@@ -55,6 +56,17 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(WaitMessage::name());
         res.insert(SignalMessage::name());
         res
+    }
+
+    fn register_remotes<T: TransportRegistry<R>, A: VirtualActor>(t: T) -> T {
+        t
+    }
+
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
+        self,
+        _: &T,
+    ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
+        future::ready(None)
     }
 }
 
@@ -106,12 +118,16 @@ where
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
-    fn from_message(message: TestMessage, result: Option<Responder<R, TestMessage>>) -> Self {
-        Self::Test(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, TestMessage>) -> Self {
+        Self::Test(t.0, t.1)
     }
+}
 
-    fn try_into_message(self) -> Result<(TestMessage, Option<Responder<R, TestMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, TestMessage>, Self::Error> {
         match self {
             Self::Test(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -119,12 +135,16 @@ impl<R: AsyncRuntime> FromMessage<R, TestMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, PanicMessage> for TestEnvelope<R> {
-    fn from_message(message: PanicMessage, result: Option<Responder<R, PanicMessage>>) -> Self {
-        Self::Panic(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, PanicMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, PanicMessage>) -> Self {
+        Self::Panic(t.0, t.1)
     }
+}
 
-    fn try_into_message(self) -> Result<(PanicMessage, Option<Responder<R, PanicMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, PanicMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, PanicMessage>, Self::Error> {
         match self {
             Self::Panic(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -132,17 +152,16 @@ impl<R: AsyncRuntime> FromMessage<R, PanicMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
-    fn from_message(
-        message: IncrementMessage,
-        result: Option<Responder<R, IncrementMessage>>,
-    ) -> Self {
-        Self::Increment(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, IncrementMessage>) -> Self {
+        Self::Increment(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<(IncrementMessage, Option<Responder<R, IncrementMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, IncrementMessage>, Self::Error> {
         match self {
             Self::Increment(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -150,12 +169,16 @@ impl<R: AsyncRuntime> FromMessage<R, IncrementMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, StopMessage> for TestEnvelope<R> {
-    fn from_message(message: StopMessage, result: Option<Responder<R, StopMessage>>) -> Self {
-        Self::Stop(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, StopMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, StopMessage>) -> Self {
+        Self::Stop(t.0, t.1)
     }
+}
 
-    fn try_into_message(self) -> Result<(StopMessage, Option<Responder<R, StopMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, StopMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, StopMessage>, Self::Error> {
         match self {
             Self::Stop(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -163,17 +186,16 @@ impl<R: AsyncRuntime> FromMessage<R, StopMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, CommunicateMessage> for TestEnvelope<R> {
-    fn from_message(
-        message: CommunicateMessage,
-        result: Option<Responder<R, CommunicateMessage>>,
-    ) -> Self {
-        Self::Communicate(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, CommunicateMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, CommunicateMessage>) -> Self {
+        Self::Communicate(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<(CommunicateMessage, Option<Responder<R, CommunicateMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, CommunicateMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, CommunicateMessage>, Self::Error> {
         match self {
             Self::Communicate(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -181,23 +203,16 @@ impl<R: AsyncRuntime> FromMessage<R, CommunicateMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, ExternalCounterMessage> for TestEnvelope<R> {
-    fn from_message(
-        message: ExternalCounterMessage,
-        result: Option<Responder<R, ExternalCounterMessage>>,
-    ) -> Self {
-        Self::ExternalCounterMessage(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, ExternalCounterMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, ExternalCounterMessage>) -> Self {
+        Self::ExternalCounterMessage(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<
-        (
-            ExternalCounterMessage,
-            Option<Responder<R, ExternalCounterMessage>>,
-        ),
-        Self,
-    > {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, ExternalCounterMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, ExternalCounterMessage>, Self::Error> {
         match self {
             Self::ExternalCounterMessage(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -205,12 +220,16 @@ impl<R: AsyncRuntime> FromMessage<R, ExternalCounterMessage> for TestEnvelope<R>
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, WaitMessage> for TestEnvelope<R> {
-    fn from_message(message: WaitMessage, result: Option<Responder<R, WaitMessage>>) -> Self {
-        Self::PauseMessage(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, WaitMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, WaitMessage>) -> Self {
+        Self::PauseMessage(t.0, t.1)
     }
+}
 
-    fn try_into_message(self) -> Result<(WaitMessage, Option<Responder<R, WaitMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, WaitMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, WaitMessage>, Self::Error> {
         match self {
             Self::PauseMessage(message, responder) => Ok((message, responder)),
             _ => Err(self),
@@ -218,14 +237,16 @@ impl<R: AsyncRuntime> FromMessage<R, WaitMessage> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> FromMessage<R, SignalMessage> for TestEnvelope<R> {
-    fn from_message(message: SignalMessage, result: Option<Responder<R, SignalMessage>>) -> Self {
-        Self::SignalMessage(message, result)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, SignalMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, SignalMessage>) -> Self {
+        Self::SignalMessage(t.0, t.1)
     }
+}
 
-    fn try_into_message(
-        self,
-    ) -> Result<(SignalMessage, Option<Responder<R, SignalMessage>>), Self> {
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SignalMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, SignalMessage>, Self::Error> {
         match self {
             Self::SignalMessage(message, responder) => Ok((message, responder)),
             _ => Err(self),

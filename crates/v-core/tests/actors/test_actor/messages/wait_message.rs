@@ -20,6 +20,7 @@ impl Message for WaitMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        stringify!(PauseMessage)
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(WaitMessage)));
+        MESSAGE_NAME.clone()
     }
 }

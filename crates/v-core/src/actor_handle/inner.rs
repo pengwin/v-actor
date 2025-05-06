@@ -41,35 +41,50 @@ where
         }
     }
 
-    pub async fn dispatch<M: Message>(&self, msg: M) -> Result<(), ErrWithData<M, MessageSendError>>
+    pub async fn send<E>(
+        &self,
+        envelope: E,
+    ) -> Result<(), ErrWithData<A::Envelope<R>, MessageSendError>>
+    where
+        E: Into<A::Envelope<R>>,
+    {
+        let Some(ctx) = self.weak_ctx.upgrade() else {
+            let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
+                ActorStoppedReasons::ActorContextDropped,
+            ));
+            return Err((Some(envelope.into()), err).into());
+        };
+
+        ctx.mailbox()
+            .send(envelope, &self.weak_ctx)
+            .await
+            .map_err(ErrWithData::into_self)
+    }
+
+    pub async fn dispatch_message<M: Message>(
+        &self,
+        msg: M,
+    ) -> Result<(), ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            return Err(Self::actor_stopped_err(msg));
-        };
-        ctx.mailbox()
-            .send(msg, None, &self.weak_ctx)
+        self.send((msg, None))
             .await
-            .map_err(ErrWithData::into_self)?;
+            .map_err(MessageSendError::map_with_data::<R, A, M>)?;
         Ok(())
     }
 
-    pub async fn send<M: Message>(
+    pub async fn send_message<M: Message>(
         &self,
         msg: M,
     ) -> Result<M::Result, ErrWithData<M, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            return Err(Self::actor_stopped_err(msg));
-        };
         let (tx, rx) = Promise::new();
-        ctx.mailbox()
-            .send(msg, Some(tx.into()), &self.weak_ctx)
+        self.send((msg, Some(tx.into())))
             .await
-            .map_err(ErrWithData::into_self)?;
+            .map_err(MessageSendError::map_with_data::<R, A, M>)?;
         let response = rx
             .wait()
             .await
@@ -127,13 +142,6 @@ where
 
     pub(crate) const fn name(&self) -> &ActorName {
         &self.actor_name
-    }
-
-    fn actor_stopped_err<M: Message>(msg: M) -> ErrWithData<M, MessageSendError> {
-        let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
-            ActorStoppedReasons::ActorContextDropped,
-        ));
-        (Some(msg), err).into()
     }
 }
 

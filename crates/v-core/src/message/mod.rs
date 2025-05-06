@@ -7,7 +7,7 @@ mod responder;
 
 mod handler_trait;
 
-pub use envelope::{DefaultEnvelope, Envelope, FromMessage, HandleBy};
+pub use envelope::{DefaultEnvelope, Envelope, EnvelopeTuple, FromMessage, HandleBy};
 pub use message_name::MessageName;
 
 pub use errors::MessageProcessingError;
@@ -26,6 +26,7 @@ pub trait Message: Send {
 impl Message for () {
     type Result = ();
     fn name() -> MessageName {
-        ""
+        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(""));
+        MESSAGE_NAME.clone()
     }
 }
