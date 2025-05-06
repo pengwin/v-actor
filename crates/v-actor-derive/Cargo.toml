@@ -1,0 +1,35 @@
+[package]
+name = "v-actor-derive"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "Derive macros for v-actor."
+readme = "../../README.md"
+
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true
+
+[[test]]
+name = "tests"
+path = "tests/runner.rs"
+
+[dependencies]
+syn = { version = "2.0", features = ["full", "parsing"] }
+quote = "1.0"
+uuid = { version = "1.16", features = ["v4", "fast-rng"] }
+proc-macro2 = "1.0"
+
+v-actor = { path = "../v-actor" }
+
+[dev-dependencies]
+trybuild = { version = "1.0.49", features = ["diff"] }
+futures-lite = { workspace = true }

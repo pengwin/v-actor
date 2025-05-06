@@ -1,2 +1,6 @@
 [profile.default]
 slow-timeout = { period = "2s", terminate-after = 2, grace-period = "1s" }
+
+[[profile.default.overrides]]
+filter = 'package(v-actor-derive)'
+slow-timeout = { period = "120s", terminate-after = 5 }

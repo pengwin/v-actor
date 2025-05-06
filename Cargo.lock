@@ -1674,6 +1674,7 @@ dependencies = [
 name = "v-actor-derive"
 version = "0.0.1"
 dependencies = [
+ "futures-lite",
  "proc-macro2",
  "quote",
  "syn",
