@@ -1,0 +1,27 @@
+[package]
+name = "v-reqwest-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "V Reqwest Transport is a Rust library for actor runtime"
+readme = "../../README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true, features = ["derive", "rc"] }
+thiserror = { workspace = true }
+
+v-async-runtime = { path = "../v-async-runtime" }
+v-core = { path = "../v-core" }
+v-runtime = { path = "../v-runtime" }
+v-axum-transport = { path = "../v-axum-transport" }
+
+reqwest = { version = "0.12.15", features = ["json"] }

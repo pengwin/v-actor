@@ -1,4 +1,4 @@
-//! V Transport based on Axum
+//! V Transport based on [`axum`] library
 //!
 //! This crate provides a transport layer for V using the Axum framework.
 
