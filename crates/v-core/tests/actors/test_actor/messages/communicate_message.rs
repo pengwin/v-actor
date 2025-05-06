@@ -1,5 +1,5 @@
 use v_core::{
-    message::{Message, MessageName},
+    message::{Message, MessageName, name_literal},
     registry::ActorActivationError,
     virtual_actor::ActorAddressError,
 };
@@ -21,8 +21,7 @@ impl Message for CommunicateMessage {
     type Result = Result<u8, CommunicateError>;
 
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName =
-            MessageName(arcstr::literal!(stringify!(CommunicateMessage)));
+        static MESSAGE_NAME: MessageName = name_literal!(stringify!(CommunicateMessage));
         MESSAGE_NAME.clone()
     }
 }

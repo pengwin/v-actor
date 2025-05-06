@@ -1,6 +1,9 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::Actor, context::ActorContext, message::MessageHandler, virtual_actor::ActorName,
+    actor::Actor,
+    context::ActorContext,
+    message::MessageHandler,
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::virtual_actor::DefaultVirtualActor;
@@ -12,7 +15,7 @@ impl<R: AsyncRuntime> Actor<R> for DefaultActor {
     type VirtualActor = DefaultVirtualActor;
 
     fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = ActorName(arcstr::literal!("DefaultActor"));
+        static ACTOR_NAME: ActorName = name_literal!(stringify!(DefaultActor));
         ACTOR_NAME.clone()
     }
 }

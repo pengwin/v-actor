@@ -6,7 +6,7 @@ use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils:
 
 use crate::registry::ActorActivationError;
 
-use super::VirtualActor;
+use super::{ActorName, VirtualActor};
 
 /// Message send error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
@@ -68,9 +68,9 @@ pub enum ActorAddressInnerError {
 #[error("Actor address error: {error} [{message}] Actor[{actor}] id:`{actor_id}` error: {error}")]
 pub struct ActorAddressError {
     /// Actor name
-    pub actor: String,
+    pub actor: ActorName,
     /// Message name
-    pub message: String,
+    pub message: MessageName,
     /// Actor id
     pub actor_id: String,
     /// Error
@@ -85,8 +85,8 @@ impl ActorAddressError {
         error: MessageSendError,
     ) -> Self {
         Self {
-            actor: A::name().to_string(),
-            message: message_name.to_string(),
+            actor: A::name(),
+            message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::SendError(error),
         }
@@ -99,8 +99,8 @@ impl ActorAddressError {
         error: String,
     ) -> Self {
         Self {
-            actor: A::name().to_string(),
-            message: message_name.to_string(),
+            actor: A::name(),
+            message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::RemoteSendError(error),
         }
@@ -113,8 +113,8 @@ impl ActorAddressError {
         error: ActorActivationError,
     ) -> Self {
         Self {
-            actor: A::name().to_string(),
-            message: message_name.to_string(),
+            actor: A::name(),
+            message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::ActorActivationError(error),
         }
@@ -126,8 +126,8 @@ impl ActorAddressError {
         message_name: &MessageName,
     ) -> Self {
         Self {
-            actor: A::name().to_string(),
-            message: message_name.to_string(),
+            actor: A::name(),
+            message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::MessageNotSupported,
         }
@@ -161,8 +161,8 @@ impl ActorAddressError {
     /// Converts a message send error for a dropped actor handle
     pub fn handle_dropped<A: VirtualActor>(actor_id: &A::Id, message_name: &MessageName) -> Self {
         Self {
-            actor: A::name().to_string(),
-            message: message_name.to_string(),
+            actor: A::name(),
+            message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::ActorHandleDropped,
         }

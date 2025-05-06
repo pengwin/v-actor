@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use tokio::sync::Notify;
 
-use v_core::message::{Message, MessageName};
+use v_core::message::{Message, MessageName, name_literal};
 
 pub struct WaitMessage {
     pub timeout: Duration,
@@ -20,7 +20,7 @@ impl Message for WaitMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(WaitMessage)));
+        static MESSAGE_NAME: MessageName = name_literal!(stringify!(WaitMessage));
         MESSAGE_NAME.clone()
     }
 }
