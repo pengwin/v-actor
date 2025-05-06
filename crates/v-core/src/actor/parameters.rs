@@ -93,8 +93,7 @@ where
 
     /// constructs a new [`ActorRunnerParameters`] without any specified placement strategy
     #[must_use]
-    pub fn without_placement_strategy(mut self) -> Self
-    {
+    pub fn without_placement_strategy(mut self) -> Self {
         self.placement_strategy = None;
         self
     }

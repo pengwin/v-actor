@@ -16,7 +16,10 @@ use test_actors::{
 
 use v_axum_transport::server::{VTransportRouterExt, VTransportRouterStateExt};
 
-use v_core::{actor::DefaultActorFactory, transport::{ClientTransport, RemoteActorAddr}};
+use v_core::{
+    actor::DefaultActorFactory,
+    transport::{ClientTransport, RemoteActorAddr},
+};
 use v_reqwest_transport::client::ReqwestClientTransport;
 use v_tokio_runtime::TokioRuntime;
 

@@ -9,7 +9,8 @@ impl Message for SetStateMessage {
     type Result = ();
 
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(SetStateMessage)));
+        static MESSAGE_NAME: MessageName =
+            MessageName(arcstr::literal!(stringify!(SetStateMessage)));
         MESSAGE_NAME.clone()
     }
 }

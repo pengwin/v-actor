@@ -11,7 +11,7 @@ use v_core::{
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
-use super::{IncrementMessage, TestMessage, SendRemoteMessage};
+use super::{IncrementMessage, SendRemoteMessage, TestMessage};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
     Test(TestMessage, Option<Responder<R, TestMessage>>),
@@ -57,9 +57,11 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
             Self::Test(message, responder) => {
                 Some(remote.send_tuple::<TestMessage>((message, responder)).await)
             }
-            Self::SendRemote(message, responder) => {
-                Some(remote.send_tuple::<SendRemoteMessage>((message, responder)).await)
-            }
+            Self::SendRemote(message, responder) => Some(
+                remote
+                    .send_tuple::<SendRemoteMessage>((message, responder))
+                    .await,
+            ),
             _ => None,
         }
     }

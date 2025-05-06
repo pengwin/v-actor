@@ -3,7 +3,8 @@ use std::{marker::PhantomData, sync::Arc};
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    address::ActorAddress, registry::ActorActivationError, transport::ClientTransport, utils::BoxedFuture, virtual_actor::VirtualActor
+    address::ActorAddress, registry::ActorActivationError, transport::ClientTransport,
+    utils::BoxedFuture, virtual_actor::VirtualActor,
 };
 
 use super::ActorPlacementStrategy;
@@ -18,7 +19,10 @@ impl<R: AsyncRuntime, T: ClientTransport<R>> RemoteOnlyPlacementStrategy<R, T> {
     /// Creates a new [`RemoteOnlyPlacementStrategy`]
     #[must_use]
     pub fn new(remote: Arc<T>) -> Self {
-        Self { _r: PhantomData, remote }
+        Self {
+            _r: PhantomData,
+            remote,
+        }
     }
 }
 

@@ -15,7 +15,7 @@ use super::{CalculateMessage, SetStateMessage};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
     Calculate(CalculateMessage, Option<Responder<R, CalculateMessage>>),
-    SetState(SetStateMessage, Option<Responder<R, SetStateMessage>>)
+    SetState(SetStateMessage, Option<Responder<R, SetStateMessage>>),
 }
 
 impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
@@ -78,7 +78,7 @@ where
         match self {
             Self::Calculate(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
-            },
+            }
             Self::SetState(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }

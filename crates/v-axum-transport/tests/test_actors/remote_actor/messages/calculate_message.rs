@@ -9,7 +9,8 @@ impl Message for CalculateMessage {
     type Result = u8;
 
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = MessageName(arcstr::literal!(stringify!(CalculateMessage)));
+        static MESSAGE_NAME: MessageName =
+            MessageName(arcstr::literal!(stringify!(CalculateMessage)));
         MESSAGE_NAME.clone()
     }
 }

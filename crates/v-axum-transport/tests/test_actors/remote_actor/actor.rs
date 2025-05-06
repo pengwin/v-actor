@@ -35,7 +35,11 @@ impl<R: AsyncRuntime> Actor<R> for RemoteActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, CalculateMessage> for RemoteActor {
-    async fn handle(&mut self, message: CalculateMessage, _: &ActorContext<R, RemoteVirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        message: CalculateMessage,
+        _: &ActorContext<R, RemoteVirtualActor>,
+    ) -> u8 {
         self.state *= message.value;
         self.state
     }

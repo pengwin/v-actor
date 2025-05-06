@@ -20,8 +20,11 @@ use v_axum_transport::{
     server::{TransportState, VTransportRouterExt, VTransportRouterStateExt},
 };
 
-use v_core::{placement::{ActorPlacementStrategy, RoundRobbinPlacement}, transport::{ClientTransport, RemoteActorAddr}};
 use v_core::{actor::DefaultActorFactory, placement::RemoteOnlyPlacementStrategy};
+use v_core::{
+    placement::{ActorPlacementStrategy, RoundRobbinPlacement},
+    transport::{ClientTransport, RemoteActorAddr},
+};
 use v_runtime::{ActorRegistryBuilder, VRuntime};
 use v_tokio_runtime::TokioRuntime;
 
@@ -120,7 +123,8 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     //setup remote nodes
     const NUM_NODES: usize = 10;
     let mut runtimes = Vec::new();
-    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<TokioRuntime, RemoteVirtualActor>>> = Vec::new();
+    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<TokioRuntime, RemoteVirtualActor>>> =
+        Vec::new();
 
     for _ in 0..NUM_NODES {
         let (remote_runtime, remote) = create_axum_node(
@@ -147,7 +151,9 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     for i in 0..NUM_NODES {
         let id = i as u8;
         let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
-        local_addr.dispatch_local(SetStateMessage { value: id }).await?;
+        local_addr
+            .dispatch_local(SetStateMessage { value: id })
+            .await?;
     }
 
     // act
@@ -155,11 +161,13 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     for i in 0..NUM_NODES {
         let id = i as u8;
         let local_addr = local_runtime.local_addr::<TestVirtualActor>(&id)?;
-        local_addr.send_local(SendRemoteMessage { value: id }).await??;
+        local_addr
+            .send_local(SendRemoteMessage { value: id })
+            .await??;
     }
 
     // assert
-    
+
     let mut results = Vec::new();
     // collect state of actors
     for i in 0..NUM_NODES {

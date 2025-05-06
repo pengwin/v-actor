@@ -2,7 +2,11 @@ use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{
         ActorEnvelope, ActorFactory, ActorRunnerParameters, FactoryActor, FactoryVirtualActor,
-    }, executor::ExecutorName, message::HandleBy, placement::ActorPlacementStrategy, registry::RegistryBuilder
+    },
+    executor::ExecutorName,
+    message::HandleBy,
+    placement::ActorPlacementStrategy,
+    registry::RegistryBuilder,
 };
 
 use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallback};
