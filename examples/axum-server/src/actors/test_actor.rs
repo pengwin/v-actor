@@ -1,25 +1,8 @@
 pub use v_actor::prelude::*;
 
-#[derive(Message, serde::Serialize, serde::Deserialize)]
-pub struct PanicMessage {
-    pub message: String,
-}
-
-#[derive(Message, serde::Serialize, serde::Deserialize)]
-pub struct IncrementMessage;
-
-#[derive(Message, serde::Serialize, serde::Deserialize)]
-#[result(u8)]
-pub struct AddStateMessage {
-    pub value: u8,
-}
-
-#[derive(VirtualActor)]
-#[remote_message(IncrementMessage)]
-#[remote_message(AddStateMessage)]
-#[remote_message(PanicMessage)]
-#[id(u8)]
-pub struct TestVirtualActor;
+use shared_actors::test_actor::{
+    AddStateMessage, IncrementMessage, PanicMessage, TestVirtualActor,
+};
 
 #[derive(Actor)]
 #[virtual_actor(TestVirtualActor)]

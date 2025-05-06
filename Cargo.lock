@@ -117,11 +117,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "axum-transport"
+name = "axum-server"
 version = "0.0.1"
 dependencies = [
  "axum",
  "serde",
+ "shared-actors",
  "tokio",
  "v-actor",
 ]
@@ -1100,6 +1101,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "reqwest-client"
+version = "0.0.1"
+dependencies = [
+ "axum",
+ "serde",
+ "shared-actors",
+ "tokio",
+ "v-actor",
+]
+
+[[package]]
 name = "ring"
 version = "0.17.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1297,6 +1309,14 @@ dependencies = [
  "itoa",
  "ryu",
  "serde",
+]
+
+[[package]]
+name = "shared-actors"
+version = "0.0.1"
+dependencies = [
+ "serde",
+ "v-actor",
 ]
 
 [[package]]
