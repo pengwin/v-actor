@@ -1,5 +1,5 @@
 use v_core::{
-    message::{Message, MessageName},
+    message::{Message, MessageName, name_literal},
     virtual_actor::ActorAddressError,
 };
 
@@ -12,8 +12,7 @@ impl Message for SendRemoteMessage {
     type Result = Result<u8, ActorAddressError>;
 
     fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName =
-            MessageName(arcstr::literal!(stringify!(SendRemoteMessage)));
+        static MESSAGE_NAME: MessageName = name_literal!(stringify!(SendRemoteMessage));
         MESSAGE_NAME.clone()
     }
 }
