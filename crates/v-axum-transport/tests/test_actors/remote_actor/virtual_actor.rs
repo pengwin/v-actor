@@ -1,5 +1,5 @@
 use v_async_runtime::AsyncRuntime;
-use v_core::virtual_actor::{ActorName, name_literal, VirtualActor};
+use v_core::virtual_actor::{ActorName, VirtualActor, name_literal};
 
 use super::envelop::TestEnvelope;
 

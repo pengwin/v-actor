@@ -1,12 +1,14 @@
 //! This crate provides derive macros for the `v-actor` library.
 
-mod impl_virtual_actor;
+#![allow(clippy::multiple_crate_versions)]
+
 mod impl_actor;
 mod impl_message;
+mod impl_virtual_actor;
 mod utils;
 
 use proc_macro::TokenStream;
-use syn::{parse_macro_input, DeriveInput};
+use syn::{DeriveInput, parse_macro_input};
 
 /// Derive macro for [`VirtualActor`] trait.
 #[proc_macro_derive(VirtualActor, attributes(message, remote_message, id))]

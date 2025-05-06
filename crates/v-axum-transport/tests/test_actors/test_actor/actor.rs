@@ -3,7 +3,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::ActorContext,
     message::{Message, MessageHandler},
-    virtual_actor::{ActorAddressError, name_literal, ActorName},
+    virtual_actor::{ActorAddressError, ActorName, name_literal},
 };
 
 use crate::test_actors::remote_actor::{CalculateMessage, RemoteVirtualActor};

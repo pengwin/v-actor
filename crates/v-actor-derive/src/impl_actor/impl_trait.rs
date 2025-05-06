@@ -59,34 +59,30 @@ fn get_actor_type(attributes: &[Attribute]) -> Option<Type> {
 pub fn get_actor_id_type(
     data_struct: &DataStruct,
 ) -> Option<(proc_macro2::TokenStream, proc_macro2::TokenStream)> {
-    let actor_id_field = data_struct.fields.iter().find_map(|field| {
-        if field.ident.as_ref().map_or(false, |ident| ident == "id") {
-            Some(field)
-        } else {
-            None
-        }
-    });
+    let actor_id_field = data_struct
+        .fields
+        .iter()
+        .find(|field| field.ident.as_ref().is_some_and(|ident| ident == "id"));
 
-    let actor_id_field_with_attr = data_struct.fields.iter().find_map(|field| {
-        if check_field_attributes(field) {
-            Some(field)
-        } else {
-            None
-        }
-    });
+    let actor_id_field_with_attr = data_struct
+        .fields
+        .iter()
+        .find(|field| check_field_attributes(field));
 
     let actor_id_field = actor_id_field_with_attr.or(actor_id_field);
 
-    match &actor_id_field {
-        Some(actor_id_field) => match &actor_id_field.ident {
-            Some(ident) => {
-                let ty = &actor_id_field.ty;
-                Some((quote!(#ty), quote!(#ident)))
-            },
-            None => None,
+    actor_id_field.as_ref().map_or_else(
+        || None,
+        |actor_id_field| {
+            actor_id_field.ident.as_ref().map_or_else(
+                || None,
+                |ident| {
+                    let ty = &actor_id_field.ty;
+                    Some((quote!(#ty), quote!(#ident)))
+                },
+            )
         },
-        None => None,
-    }
+    )
 }
 
 fn check_field_attributes(field: &Field) -> bool {

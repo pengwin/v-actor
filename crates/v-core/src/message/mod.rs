@@ -12,8 +12,8 @@ pub use message_name::MessageName;
 
 pub use errors::MessageProcessingError;
 pub use handler_trait::MessageHandler;
-pub use responder::{Responder, ResponderError};
 pub use message_name::name_literal;
+pub use responder::{Responder, ResponderError};
 
 /// Trait for actor message
 pub trait Message: Send {

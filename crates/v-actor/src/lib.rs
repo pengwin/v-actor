@@ -1,5 +1,7 @@
 //! Virtual actor runtime
 
+#![allow(clippy::multiple_crate_versions)]
+
 // re-export
 pub use v_core::*;
 pub use v_runtime as runtime;
@@ -32,39 +34,39 @@ pub mod prelude {
     pub use v_async_runtime::AsyncRuntime;
 
     // virtual actor
-    pub use v_core::virtual_actor::VirtualActor;
     pub use v_core::virtual_actor::ActorName;
+    pub use v_core::virtual_actor::VirtualActor;
     pub use v_core::virtual_actor::name_literal as actor_name_literal;
 
     // actor
     pub use v_core::actor::Actor;
-    pub use v_core::actor::ActorId;
     pub use v_core::actor::ActorFactory;
+    pub use v_core::actor::ActorId;
     pub use v_core::actor::ActorWithId;
 
     // actor message
-    pub use v_core::message::Envelope;
     pub use v_core::message::DefaultEnvelope;
-    pub use v_core::message::Message;
-    pub use v_core::message::MessageName;
-    pub use v_core::message::name_literal as message_name_literal;
-    pub use v_core::message::Responder;
-    pub use v_core::message::MessageHandler;
-    pub use v_core::message::HandleBy;
+    pub use v_core::message::Envelope;
     pub use v_core::message::EnvelopeTuple;
+    pub use v_core::message::HandleBy;
+    pub use v_core::message::Message;
+    pub use v_core::message::MessageHandler;
+    pub use v_core::message::MessageName;
+    pub use v_core::message::Responder;
+    pub use v_core::message::name_literal as message_name_literal;
 
     // actor context
     pub use v_core::context::ActorContext;
     pub use v_core::context::Context;
 
     // transport
-    pub use v_core::transport::TransportRegistry;
     pub use v_core::transport::RemoteActorAddr;
+    pub use v_core::transport::TransportRegistry;
 
     /// Actor errors
     pub mod errors {
-        pub use v_core::virtual_actor::ActorAddressError;
-        pub use v_core::message::MessageProcessingError;
         pub use v_core::actor::ActorFactoryError;
+        pub use v_core::message::MessageProcessingError;
+        pub use v_core::virtual_actor::ActorAddressError;
     }
 }

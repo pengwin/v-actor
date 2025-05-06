@@ -12,9 +12,10 @@ pub fn impl_trait(
     let messages_types = get_messages_types(attributes);
     let remote_messages_types = get_remote_messages_types(attributes);
 
-    let (envelope_type_path, envelope) = construct_envelope(name, &messages_types, &remote_messages_types);
+    let (envelope_type_path, envelope) =
+        construct_envelope(name, &messages_types, &remote_messages_types);
 
-    let actor_id_type = get_actor_id_type(data_struct, attributes).unwrap_or(quote!(()));
+    let actor_id_type = get_actor_id_type(data_struct, attributes).unwrap_or_else(|| quote!(()));
 
     quote!(
             impl ::v_actor::prelude::VirtualActor for #name {
@@ -41,10 +42,10 @@ fn construct_envelope(
         return (quote!(::v_actor::prelude::DefaultEnvelope<R>), quote!(()));
     }
 
-    let envelope_name = format!("{}Envelope", actor_name);
+    let envelope_name = format!("{actor_name}Envelope");
     let envelope_name_ident = syn::Ident::new(&envelope_name, actor_name.span());
 
-    let envelope_mod_name = format!("v_actor__generated_{}Envelope", actor_name);
+    let envelope_mod_name = format!("v_actor__generated_{actor_name}Envelope");
     let envelope_mod_name_ident = syn::Ident::new(&envelope_mod_name, actor_name.span());
     (
         quote!(#envelope_mod_name_ident::#envelope_name_ident<R>),
@@ -57,6 +58,7 @@ fn construct_envelope(
     )
 }
 
+#[allow(clippy::too_many_lines)]
 fn envelope_with_messages(
     envelope_name_ident: &Ident,
     envelope_mod_name_ident: &Ident,
@@ -86,11 +88,10 @@ fn envelope_with_messages(
                     Self::#variant_name(value.0, value.1)
                 }
             }
-            
-            impl<R: ::v_actor::prelude::AsyncRuntime> TryInto<::v_actor::prelude::EnvelopeTuple<R, #message_type>> for #envelope_name_ident<R>
-            {
+
+            impl<R: ::v_actor::prelude::AsyncRuntime> TryInto<::v_actor::prelude::EnvelopeTuple<R, #message_type>> for #envelope_name_ident<R> {
                 type Error = Self;
-            
+
                 fn try_into(self) -> Result<::v_actor::prelude::EnvelopeTuple<R, #message_type>, Self::Error> {
                     match self {
                         Self::#variant_name(message, result) => Ok((message, result)),
@@ -196,7 +197,7 @@ fn get_actor_id_type(
     attributes: &[Attribute],
 ) -> Option<proc_macro2::TokenStream> {
     let actor_id_from_fields = data_struct.fields.iter().find_map(|field| {
-        if field.ident.as_ref().map_or(false, |ident| ident == "id") {
+        if field.ident.as_ref().is_some_and(|ident| ident == "id") {
             Some(&field.ty)
         } else {
             None

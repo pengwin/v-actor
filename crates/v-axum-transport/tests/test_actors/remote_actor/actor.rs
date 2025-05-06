@@ -1,6 +1,9 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::{Actor, ActorWithId}, context::ActorContext, message::MessageHandler, virtual_actor::{ActorName, name_literal},
+    actor::{Actor, ActorWithId},
+    context::ActorContext,
+    message::MessageHandler,
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{CalculateMessage, RemoteVirtualActor, SetStateMessage};
