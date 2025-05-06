@@ -12,6 +12,8 @@ pub mod async_runtime {
 
 /// Actor transport
 pub mod transport {
+    pub use v_core::transport::*;
+
     /// Client transports
     pub mod clients {
         pub use v_axum_transport::client as axum_client;
@@ -38,6 +40,7 @@ pub mod prelude {
     pub use v_core::actor::Actor;
     pub use v_core::actor::ActorId;
     pub use v_core::actor::ActorFactory;
+    pub use v_core::actor::ActorWithId;
 
     // actor message
     pub use v_core::message::Envelope;

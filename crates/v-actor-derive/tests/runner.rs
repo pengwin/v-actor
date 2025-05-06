@@ -7,8 +7,14 @@ fn tests() {
     t.pass("tests/cases/virtual_actor/actor_id_default.rs");
     t.pass("tests/cases/virtual_actor/actor_id.rs");
     t.pass("tests/cases/virtual_actor/actor_messages.rs");
+    t.pass("tests/cases/virtual_actor/remote_messages.rs");
     t.pass("tests/cases/virtual_actor/actor_messages_with_generics.rs");
     t.pass("tests/cases/virtual_actor/actor_envelope_handle_by.rs");
+
+    t.pass("tests/cases/actor/actor_name.rs");
+    t.pass("tests/cases/actor/actor_id_default.rs");
+    t.pass("tests/cases/actor/actor_id.rs");
+    t.pass("tests/cases/actor/actor_id_attr.rs");
 
     t.pass("tests/cases/message/message_name.rs");
     t.pass("tests/cases/message/message_result_default.rs");

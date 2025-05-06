@@ -24,7 +24,7 @@ pub fn derive_actor(input: TokenStream) -> TokenStream {
 }
 
 /// Derive macro for [`Actor`] trait.
-#[proc_macro_derive(Actor, attributes(message, actor, factory))]
+#[proc_macro_derive(Actor, attributes(message, virtual_actor, id))]
 pub fn derive_local_actor(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);
 

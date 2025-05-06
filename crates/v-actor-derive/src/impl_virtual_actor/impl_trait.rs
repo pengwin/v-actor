@@ -1,5 +1,5 @@
 use quote::quote;
-use syn::{spanned::Spanned, Attribute, DataStruct, Ident, Type};
+use syn::{Attribute, DataStruct, Ident, Type, spanned::Spanned};
 
 use crate::utils::{get_messages_types, get_remote_messages_types, map_envelope_variant};
 
@@ -14,7 +14,7 @@ pub fn impl_trait(
 
     let (envelope_type_path, envelope) = construct_envelope(name, &messages_types, &remote_messages_types);
 
-    let actor_id_type = get_actor_id_type(data_struct, attributes);
+    let actor_id_type = get_actor_id_type(data_struct, attributes).unwrap_or(quote!(()));
 
     quote!(
             impl ::v_actor::prelude::VirtualActor for #name {
@@ -55,42 +55,6 @@ fn construct_envelope(
             remote_messages_types,
         ),
     )
-}
-
-fn get_actor_id_type(
-    data_struct: &DataStruct,
-    attributes: &[Attribute],
-) -> proc_macro2::TokenStream {
-    let actor_id_from_fields = data_struct.fields.iter().find_map(|field| {
-        if field.ident.as_ref().map_or(false, |ident| ident == "id") {
-            Some(&field.ty)
-        } else {
-            None
-        }
-    });
-
-    let actor_id_from_attrs = get_actor_id_type_from_attrs(attributes);
-
-    match (actor_id_from_fields, actor_id_from_attrs) {
-        (Some(actor_id_type), Some(_)) => syn::Error::new(
-            actor_id_type.span(),
-            "Please use either field or attribute to specify actor id type",
-        )
-        .to_compile_error(),
-        (Some(actor_id_type), None) => quote!(#actor_id_type),
-        (None, Some(actor_id_type)) => quote!(#actor_id_type),
-        (None, None) => quote!(()),
-    }
-}
-
-fn get_actor_id_type_from_attrs(attributes: &[Attribute]) -> Option<Type> {
-    attributes.iter().find_map(|attr| {
-        if attr.path().is_ident("id") {
-            attr.parse_args::<Type>().ok()
-        } else {
-            None
-        }
-    })
 }
 
 fn envelope_with_messages(
@@ -157,7 +121,7 @@ fn envelope_with_messages(
     let try_handle_by_remotes = remote_messages_types.iter().map(|message_type| {
         let (variant, message_type) = map_envelope_variant(message_type);
         quote!(Self::#variant(message, responder) => {
-            remote.send_tuple::<#message_type>((message, responder)).await
+            Some(remote.send_tuple::<#message_type>((message, responder)).await)
         })
     });
 
@@ -225,4 +189,42 @@ fn envelope_with_messages(
             }
         }
     )
+}
+
+fn get_actor_id_type(
+    data_struct: &DataStruct,
+    attributes: &[Attribute],
+) -> Option<proc_macro2::TokenStream> {
+    let actor_id_from_fields = data_struct.fields.iter().find_map(|field| {
+        if field.ident.as_ref().map_or(false, |ident| ident == "id") {
+            Some(&field.ty)
+        } else {
+            None
+        }
+    });
+
+    let actor_id_from_attrs = get_actor_id_type_from_attrs(attributes);
+
+    match (actor_id_from_fields, actor_id_from_attrs) {
+        (Some(actor_id_type), Some(_)) => Some(
+            syn::Error::new(
+                actor_id_type.span(),
+                "Please use either field or attribute to specify actor id type",
+            )
+            .to_compile_error(),
+        ),
+        (Some(actor_id_type), None) => Some(quote!(#actor_id_type)),
+        (None, Some(actor_id_type)) => Some(quote!(#actor_id_type)),
+        (None, None) => None,
+    }
+}
+
+fn get_actor_id_type_from_attrs(attributes: &[Attribute]) -> Option<Type> {
+    attributes.iter().find_map(|attr| {
+        if attr.path().is_ident("id") {
+            attr.parse_args::<Type>().ok()
+        } else {
+            None
+        }
+    })
 }

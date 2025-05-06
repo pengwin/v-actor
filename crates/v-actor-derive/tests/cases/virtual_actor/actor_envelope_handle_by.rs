@@ -34,7 +34,7 @@ impl<R: AsyncRuntime> ::v_actor::prelude::ActorFactory<R> for LocalTestFactory {
 
     async fn create(
         &self,
-        id: ::v_actor::prelude::ActorId<R, Self::Actor>,
+        _: ::v_actor::prelude::ActorId<R, Self::Actor>,
         _: &::v_actor::prelude::Context<R>,
     ) -> Result<Self::Actor, ::v_actor::prelude::errors::ActorFactoryError> {
         Ok(Self::Actor{
@@ -65,7 +65,7 @@ impl<R: AsyncRuntime> MessageHandler<R, MessageB> for LocalTest {
     }
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     use ::v_actor::message::HandleBy;
     use ::v_actor::executor::registry::ExecutorRegistryBuilder;
     use ::v_actor::context::RuntimeContext;
@@ -79,7 +79,7 @@ fn main() {
     let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
-    let (tx, mut rx) = new_mailbox::<TokioRuntime, Test>(10);
+    let (tx, _) = new_mailbox::<TokioRuntime, Test>(10);
 
     let actor_ctx = ActorContext::<TokioRuntime, Test>::new(&(), ctx, &tx);
 
@@ -93,8 +93,10 @@ fn main() {
 
     let mut local = LocalTest { state: 0 };
 
-    futures_lite::future::block_on(envelope_a.handle_by(&mut local, &actor_ctx));
-    futures_lite::future::block_on(envelope_b.handle_by(&mut local, &actor_ctx));
+    futures_lite::future::block_on(envelope_a.handle_by(&mut local, &actor_ctx))?;
+    futures_lite::future::block_on(envelope_b.handle_by(&mut local, &actor_ctx))?;
 
     assert_eq!(local.state, 42);
+
+    Ok(())
 }
