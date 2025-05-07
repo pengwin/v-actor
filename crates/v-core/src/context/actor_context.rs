@@ -132,7 +132,6 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::future_not_send)]
     pub async fn addr<A2>(&self, id: &A2::Id) -> Result<ActorAddress<R, A2>, ActorActivationError>
     where
         A2: VirtualActor,
@@ -181,7 +180,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
             R::sleep(delay).await;
             let res = tx.send((msg, None), &weak_ctx).await.map_err(|e| e.error);
             if let Err(e) = res {
-                eprintln!("Failed to dispatch message: {e:?}");
+                tracing::error!("Failed to dispatch message: {e:?}");
             }
         });
     }

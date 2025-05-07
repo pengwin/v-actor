@@ -7,6 +7,7 @@ use axum::Router;
 use tokio::net::TcpListener;
 
 use googletest::prelude::{assert_that, eq};
+use test_log::test;
 
 use test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
@@ -24,7 +25,7 @@ use v_reqwest_transport::client::ReqwestClientTransport;
 use v_tokio_runtime::TokioRuntime;
 
 #[allow(clippy::expect_used)]
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime = v_runtime::VRuntimeBuilder::<v_tokio_runtime::TokioRuntime>::default()
@@ -68,7 +69,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     let default_addr = reqwest_transport.addr::<DefaultVirtualActor>(&()).await?;
 
     // act
-    default_addr.send(()).await?;
+    default_addr.dispatch(()).await?;
     let test_result = test_addr.send(IncrementMessage).await?;
     let remote_result = remote_addr.send(CalculateMessage { value: 2 }).await?;
 

@@ -35,7 +35,8 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
             !self.executor_factories.contains_key(executor_name),
             "Executor with name `{executor_name}` already registered"
         );
-        self.executor_factories.insert(executor_name, factory);
+        self.executor_factories
+            .insert(executor_name.clone(), factory);
 
         self
     }

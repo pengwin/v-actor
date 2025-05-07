@@ -7,7 +7,7 @@ use shared_actors::test_actor::{
 #[derive(Actor)]
 #[virtual_actor(TestVirtualActor)]
 pub struct TestActor {
-    id: u8,
+    id: String,
     state: u8,
 }
 
@@ -29,11 +29,7 @@ impl<R: AsyncRuntime> MessageHandler<R, AddStateMessage> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, PanicMessage> for TestActor {
-    async fn handle(
-        &mut self,
-        msg: PanicMessage,
-        _: &ActorContext<R, Self::VirtualActor>,
-    )  {
+    async fn handle(&mut self, msg: PanicMessage, _: &ActorContext<R, Self::VirtualActor>) {
         panic!("Panic message received: {}", msg.message);
     }
 }

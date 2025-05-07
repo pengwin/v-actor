@@ -64,7 +64,6 @@ where
         envelope: <A as VirtualActor>::Envelope<R>,
     ) -> EnvelopeFuture<'a, R, A>
     where
-        <A as VirtualActor>::Envelope<R>: 'a,
         Self: 'a,
     {
         let fut = async {
@@ -74,7 +73,7 @@ where
             handle.send(envelope).await.map_err(|err| {
                 ActorAddressError::from_send_err::<A>(&self.id, &message_name, err.error)
             })?;
-            Ok(())
+            Result::<(), ActorAddressError>::Ok(())
         };
 
         let fut = async { Some(fut.await) };

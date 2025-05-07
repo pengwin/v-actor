@@ -191,8 +191,8 @@ where
         let activator =
             any.downcast::<A>()
                 .ok_or_else(|| ActorActivationError::ActivatorCastError {
-                    activator_type: any.actor_name.to_string(),
-                    target_type: A::name().to_string(),
+                    activator_type: any.actor_name.clone(),
+                    target_type: A::name(),
                 })?;
 
         Ok(activator)

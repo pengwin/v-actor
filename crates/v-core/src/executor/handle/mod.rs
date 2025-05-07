@@ -8,6 +8,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::RuntimeContext;
+use crate::message::Message;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
 use crate::actor_handle::ActorHandle;
@@ -28,7 +29,8 @@ where
     R: AsyncRuntime,
 {
     /// Creates a new [`ExecutorHandler`]
-    pub(crate) const fn new(spawner_handle: SpawnerHandle<R>) -> Self {
+    #[must_use]
+    pub const fn new(spawner_handle: SpawnerHandle<R>) -> Self {
         Self { spawner_handle }
     }
 
@@ -62,18 +64,13 @@ where
         let weak_ctx_promise = bundle.ctx_promise;
 
         let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
-        let mut actor_task = self
-            .spawner_handle
-            .send_message(spawn_message)
-            .await
-            .map_err(|e| ActorSpawnError::from(e.error))?;
+        let mut actor_task = self.send(spawn_message).await??;
 
         let weak_ctx_future = async {
             let weak_ctx = weak_ctx_promise
                 .wait()
                 .await
                 .map_err(ActorSpawnError::ReceiveActorContext)?;
-
             Ok(Some(weak_ctx))
         };
 
@@ -86,8 +83,19 @@ where
 
             if let Some(res) = actor_task.wait(timeout).await {
                 if let Err(err) = res {
+                    tracing::error!(
+                        "Actor Task [{}] with id `{:?}` finished with error: {:?}",
+                        A::name(),
+                        &id,
+                        &err
+                    );
                     return Err(ActorSpawnError::ActorFinishedWithError(err));
                 }
+                tracing::error!(
+                    "Actor Task [{}] with id `{:?}` finished without errors",
+                    A::name(),
+                    &id,
+                );
                 return Err(ActorSpawnError::ActorFinishedWithoutError);
             }
             Ok(None)
@@ -109,6 +117,24 @@ where
             actor_task,
             weak_ctx,
         ))
+    }
+
+    /// Sends a spawn message
+    ///
+    /// # Errors
+    ///
+    /// This function will return an error if actor can't be spawned
+    pub async fn send(
+        &self,
+        spawn_message: SpawnActorMessage<R>,
+    ) -> Result<<SpawnActorMessage<R> as Message>::Result, ActorSpawnError> {
+        let actor_task = self
+            .spawner_handle
+            .send_message(spawn_message)
+            .await
+            .map_err(|e| ActorSpawnError::from(e.error))?;
+
+        Ok(actor_task)
     }
 
     /// Waits for the executor to finish.

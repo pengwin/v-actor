@@ -13,7 +13,7 @@ use crate::{
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
-use super::{ActorSpawner, messages::SpawnActorMessage};
+use super::messages::SpawnActorMessage;
 
 pub struct ActorSpawnerEnvelope<R>
 where
@@ -73,14 +73,16 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorS
     }
 }
 
-impl<R> HandleBy<R, ActorSpawner<R>> for ActorSpawnerEnvelope<R>
+impl<R, LA> HandleBy<R, LA> for ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
+    LA: Actor<R> + MessageHandler<R, SpawnActorMessage<R>>,
+    <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
         self,
-        actor: &mut ActorSpawner<R>,
-        ctx: &ActorContext<R, <ActorSpawner<R> as Actor<R>>::VirtualActor>,
+        actor: &mut LA,
+        ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor
             .handle_with_response(self.message, self.responder, ctx)

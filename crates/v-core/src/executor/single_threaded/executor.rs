@@ -61,10 +61,10 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
         let spawner_parameters = self.create_spawner_params();
         let spawner_context = runtime_context.new_ctx(&spawner_parameters);
 
-        let thread_executor = R::new_thread_executor(self.params.name, self.params.stack_size);
+        let thread_executor = R::new_thread_executor(&self.params.name.0, self.params.stack_size);
 
         let spawner_loop = SpawnerLoop::<R> {
-            executor_name: self.params.name,
+            executor_name: self.params.name.clone(),
             spawner_context,
             spawner_parameters,
             promise_resolver,
@@ -137,7 +137,7 @@ impl<R: AsyncRuntime> SpawnerLoop<R> {
         lt_executor
             .run(async move |spawner| {
                 let mut spawner_bundle = new_actor_spawner_bundle::<R>(
-                    self.executor_name,
+                    &self.executor_name,
                     &spawner,
                     self.spawner_parameters,
                     self.spawner_context,

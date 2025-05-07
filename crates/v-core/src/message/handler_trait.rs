@@ -45,6 +45,11 @@ where
         ctx: &ActorContext<R, Self::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         async {
+            tracing::trace!(
+                "Handling message {} for actor {}",
+                M::name(),
+                <Self as Actor<R>>::name()
+            );
             let fut = AssertUnwindSafe(self.handle(message, ctx));
             let res = fut
                 .catch_unwind()

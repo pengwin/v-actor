@@ -132,7 +132,6 @@ impl<R: AsyncRuntime> Context<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::future_not_send)]
     pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,

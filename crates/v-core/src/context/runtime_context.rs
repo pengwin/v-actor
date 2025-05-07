@@ -74,7 +74,6 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::future_not_send)]
     pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
@@ -93,9 +92,12 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
 
     pub(crate) async fn get_executor(
         &self,
-        name: ExecutorName,
+        name: &ExecutorName,
     ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
-        self.inner.executor_registry.get_executor(name, self).await
+        self.inner
+            .executor_registry
+            .get_executor(name.clone(), self)
+            .await
     }
 }
 

@@ -73,5 +73,5 @@ fn register_gc_actor<R: AsyncRuntime, A: VirtualActor>(
         },
         GcActorFactory::new(idle_timeout, gc_period),
     );
-    builder.register_with_parameters::<GcActorFactory<R, A>>(executor_name, gc_params, None)
+    builder.register_with_parameters::<GcActorFactory<R, A>, _>(executor_name, gc_params, None)
 }

@@ -9,6 +9,8 @@ macro_rules! actor_name_literal {
 
 pub use actor_name_literal as name_literal;
 
+use super::ActorId;
+
 /// Type for `ActorName`.
 #[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct ActorName(pub ArcStr);
@@ -44,3 +46,5 @@ impl From<String> for ActorName {
         Self::new(&name)
     }
 }
+
+impl ActorId for ActorName {}

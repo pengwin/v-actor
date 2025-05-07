@@ -11,9 +11,10 @@ use v_core::{
 
 use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallback};
 
+use super::RUNTIME_EXECUTOR_NAME;
+
 /// Registry builder for an actor
 pub struct ActorRegistryBuilder<R: AsyncRuntime> {
-    runtime_executor_name: ExecutorName,
     executor_name: ExecutorName,
     registry: RegistryBuilder<R>,
 }
@@ -21,13 +22,8 @@ pub struct ActorRegistryBuilder<R: AsyncRuntime> {
 impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     /// Create a new [`ActorRegistryBuilder`]
     #[must_use]
-    pub const fn new(
-        executor_name: ExecutorName,
-        runtime_executor_name: ExecutorName,
-        registry: RegistryBuilder<R>,
-    ) -> Self {
+    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder<R>) -> Self {
         Self {
-            runtime_executor_name,
             executor_name,
             registry,
         }
@@ -97,8 +93,12 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
         let on_activation = RegisterGcCallback::<R, FactoryVirtualActor<R, F>>::default();
         self.registry = self
             .registry
-            .register_gc(self.runtime_executor_name, &params)
-            .register_with_parameters::<F>(self.executor_name, params, on_activation.into());
+            .register_gc(RUNTIME_EXECUTOR_NAME.clone(), &params)
+            .register_with_parameters::<F, _>(
+                self.executor_name.clone(),
+                params,
+                on_activation.into(),
+            );
 
         self
     }

@@ -2,6 +2,9 @@
 
 mod actors;
 
+#[path = "executor/round_robbin_executor_test.rs"]
+mod round_robbin_executor_test;
+
 #[path = "executor/single_threaded_executor_test.rs"]
 mod single_threaded_executor;
 

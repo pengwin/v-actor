@@ -8,6 +8,7 @@ use std::{sync::Arc, vec};
 use axum::Router;
 
 use googletest::prelude::{assert_that, container_eq, eq};
+use test_log::test;
 
 use test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
@@ -28,7 +29,7 @@ use v_core::{
 use v_runtime::{ActorRegistryBuilder, VRuntime};
 use v_tokio_runtime::TokioRuntime;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let (runtime, transport) = create_axum_node(
@@ -68,7 +69,7 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 #[allow(clippy::redundant_closure_for_method_calls)]
 async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -113,7 +114,7 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 #[allow(clippy::redundant_closure_for_method_calls)]
 #[allow(clippy::cast_possible_truncation)]
 #[allow(clippy::needless_range_loop)]

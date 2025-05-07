@@ -11,6 +11,7 @@ use crate::{
     actor_runner::runner_trait::VirtualActorRunner,
     context::{ActorContext, Context},
     mailbox::new_mailbox,
+    message::Envelope,
     message::HandleBy,
     utils::{BoxedFuture, Promise, PromiseResolver},
 };
@@ -66,14 +67,48 @@ where
         };
 
         let weak_ctx = ctx.downgrade();
+        tracing::info!(
+            "Starting Actor[{}] with id `{:?}`",
+            F::Actor::name(),
+            &self.id
+        );
+
         let fut = AssertUnwindSafe(self.run_inner(ctx));
-        let res = fut.catch_unwind().await?;
+        let res = fut.catch_unwind().await;
+        let res = match res {
+            Ok(res) => res,
+            Err(panic) => {
+                tracing::error!(
+                    "Actor[{}] with id `{:?}` panicked: {:?}",
+                    F::Actor::name(),
+                    &self.id,
+                    &panic
+                );
+                return Err(ActorRunnerError::from_panic(&panic));
+            }
+        };
 
         if let Some(ctx) = weak_ctx.upgrade() {
             ctx.notify_finish();
         }
 
-        res
+        if let Err(err) = res {
+            tracing::error!(
+                "Actor[{}] with id `{:?}` finished with error: {:?}",
+                F::Actor::name(),
+                &self.id,
+                &err
+            );
+            return Err(err);
+        }
+
+        tracing::info!(
+            "Actor[{}] with id `{:?}` finished ",
+            F::Actor::name(),
+            &self.id,
+        );
+
+        Ok(())
     }
 
     async fn run_inner(&mut self, ctx: Context<R>) -> Result<(), ActorRunnerError> {
@@ -101,9 +136,29 @@ where
             .resolve(weak_ctx)
             .map_err(ActorRunnerError::MailboxPromiseResolve)?;
 
+        tracing::debug!(
+            "Actor[{}] with id `{:?}` starting processing messages",
+            F::Actor::name(),
+            &self.id
+        );
+
         while let Some(envelope) = mbox_rx.recv(&actor_ctx).await {
+            let message_name = envelope.message_name();
+            tracing::trace!(
+                "Actor[{}] with id `{:?}` start processing message {}",
+                F::Actor::name(),
+                &self.id,
+                message_name,
+            );
             let handle_res = envelope.handle_by(&mut local_actor, &actor_ctx).await;
             if let Err(err) = handle_res {
+                tracing::error!(
+                    "Actor[{}] with id `{:?}` error processing message {}: {:?}",
+                    F::Actor::name(),
+                    &self.id,
+                    message_name,
+                    &err
+                );
                 return Err(ActorRunnerError::MessageProcessingError(err));
             }
             actor_ctx.ctx().increment_processed_count();

@@ -84,7 +84,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             .self_dispatch(GcActorsMessage { start_gc: true })
             .await
         {
-            eprintln!("Failed to dispatch GcActorsMessage: {e:?}");
+            tracing::error!("Failed to dispatch GcActorsMessage: {e:?}");
         }
 
         self.collection_started = true;
@@ -147,6 +147,13 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             if elapsed < self.idle_timeout {
                 continue;
             }
+
+            tracing::info!(
+                "Actor[{}] with id `{:?}` is idle for {:?}, gracefully shutting down",
+                A::name(),
+                id,
+                elapsed
+            );
             ctx.graceful_shutdown();
         }
     }
@@ -165,7 +172,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
 
     fn remove_actor(&self, id: &A::Id) {
         if let Err(err) = self.actor_registry.remove_if_stopped::<A>(id) {
-            eprintln!("Failed to remove actor {id:?}: {err}");
+            tracing::error!("Failed to remove actor {id:?}: {err}");
         }
     }
 }

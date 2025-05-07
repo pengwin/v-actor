@@ -49,7 +49,7 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
             .add_actor(id, weak_ctx, runtime_ctx.actor_registry())
             .await
         {
-            eprintln!("Failed to notify GC: {err:?}");
+            tracing::error!("Failed to notify GC: {err:?}");
         }
     }
 

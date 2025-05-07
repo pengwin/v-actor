@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use googletest::prelude::{assert_that, contains_each, eq};
+use test_log::test;
 
 use v_core::{
     actor::ActorParameters,
@@ -17,7 +18,7 @@ use v_tokio_runtime::TokioRuntime;
 
 use crate::test_actors::test_actor::TestVirtualActor;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
@@ -57,7 +58,7 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
@@ -97,7 +98,7 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
@@ -146,7 +147,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
@@ -201,7 +202,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();

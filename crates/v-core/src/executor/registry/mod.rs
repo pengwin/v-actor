@@ -51,7 +51,12 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         name: ExecutorName,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
-        let cell = self.inner.executors.entry(name).or_default().clone();
+        let cell = self
+            .inner
+            .executors
+            .entry(name.clone())
+            .or_default()
+            .clone();
         let inner = self.inner.clone();
         let runtime_ctx = runtime_ctx.clone();
         let tuple = cell
@@ -71,10 +76,8 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         name: ExecutorName,
         runtime_ctx: RuntimeContext<R>,
     ) -> Result<ExecutorTuple<R>, ExecutorsRegistryError> {
-        let Some(executor_factory) = inner.executor_factories.get(name) else {
-            return Err(ExecutorsRegistryError::ExecutorNotFound {
-                name: name.to_owned(),
-            });
+        let Some(executor_factory) = inner.executor_factories.get(&name) else {
+            return Err(ExecutorsRegistryError::ExecutorNotFound { name: name.clone() });
         };
 
         let executor = executor_factory.create();

@@ -13,8 +13,12 @@ readme = "../../README.md"
 
 [dependencies]
 axum = { workspace = true }
-tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread"] }
+tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread", "signal"] }
 serde = { workspace = true, features = ["derive", "rc"] }
+
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
 
 v-actor = { path = "../../crates/v-actor" }
 

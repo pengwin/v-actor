@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     address::ActorAddress, context::RuntimeContext, message::Envelope,
-    registry::ActorActivationError, transport::ClientTransport, utils::BoxedFuture,
+    registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
@@ -53,7 +53,7 @@ impl<R: AsyncRuntime, A: VirtualActor, T: ClientTransport<R>> ActorPlacementStra
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
     where
         Self: 'a,
     {

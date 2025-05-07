@@ -3,6 +3,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use test_log::test;
+
 use googletest::prelude::{assert_that, eq};
 
 use v_core::actor::ActorParameters;
@@ -19,7 +21,7 @@ use v_core::registry::RegistryBuilder;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_actor_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -59,7 +61,7 @@ async fn should_not_send_messages_if_actor_context_canceled()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_runtime_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -99,7 +101,7 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
@@ -143,7 +145,7 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_graceful_cancellation_requested()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange

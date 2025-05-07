@@ -21,7 +21,6 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     /// Sends an envelope to the actor.
     fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeFuture<'a, R, A>
     where
-        A::Envelope<R>: 'a,
         Self: 'a;
 }
 

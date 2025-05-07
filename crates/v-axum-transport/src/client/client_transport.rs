@@ -4,7 +4,7 @@ use axum::Router;
 use tokio::sync::Mutex;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    registry::ActorActivationError, transport::ClientTransport, utils::BoxedFuture,
+    registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
@@ -37,7 +37,7 @@ impl<R: AsyncRuntime> ClientTransport<R> for AxumClientTransport<R> {
     fn addr<'a, A: VirtualActor>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedFuture<'a, Result<Self::Addr<A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<Self::Addr<A>, ActorActivationError>>
     where
         Self: 'a,
     {

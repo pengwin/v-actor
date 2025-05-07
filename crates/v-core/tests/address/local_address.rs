@@ -4,13 +4,17 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
+
 use googletest::prelude::{assert_that, eq, le};
+use test_log::test;
+
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
+use v_core::executor::{ExecutorName, name_literal};
 use v_core::registry::VirtualActorRegistry;
 use v_core::utils::TasksLocalSet;
 use v_core::virtual_actor::ActorAddressError;
@@ -37,12 +41,13 @@ fn assert_actor_send_error_size() {
     assert_that!(std::mem::size_of::<ActorAddressError>(), le(128));
 }
 
-#[tokio::test]
+static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
+
+#[test(tokio::test)]
 async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -60,7 +65,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -81,12 +86,11 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -104,7 +108,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -127,12 +131,11 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -150,7 +153,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -171,12 +174,11 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -194,7 +196,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -233,12 +235,11 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -256,7 +257,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -288,12 +289,11 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -311,7 +311,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -339,12 +339,11 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -362,7 +361,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);
@@ -382,13 +381,12 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_process_dispatched_messages_after_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -406,7 +404,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
     let ctx = RuntimeContext::new(&registry, &executor_registry);

@@ -1,6 +1,7 @@
 use std::{sync::atomic::Ordering, time::Duration};
 
 use googletest::prelude::{assert_that, contains_each, eq};
+use test_log::test;
 
 use v_core::{
     actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory},
@@ -14,7 +15,7 @@ use crate::test_actors::{
     test_actor::{IncrementMessage, TestActorFactory, TestMessage, TestVirtualActor},
 };
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -37,7 +38,7 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -72,7 +73,7 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_register_gc_actor_if_gc_period_not_specified()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -107,7 +108,7 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -135,7 +136,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -183,7 +184,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn std::error::Error>>
 {
     // arrange
@@ -238,7 +239,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();

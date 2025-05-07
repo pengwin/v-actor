@@ -1,4 +1,4 @@
-use std::{collections::HashMap, marker::PhantomData};
+use std::{collections::HashMap, marker::PhantomData, sync::OnceLock};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
@@ -28,6 +28,9 @@ impl<R: AsyncRuntime, A: VirtualActor> Message for GetStatsMessage<R, A> {
     type Result = HashMap<A::Id, ActorStatsView>;
 
     fn name() -> MessageName {
-        format!("{}<{}>", stringify!(GetStatsMessage), A::name()).into()
+        static ACTOR_NAME: OnceLock<MessageName> = OnceLock::new();
+        ACTOR_NAME
+            .get_or_init(|| format!("{}<{}>", stringify!(GetStatsMessage), A::name()).into())
+            .clone()
     }
 }

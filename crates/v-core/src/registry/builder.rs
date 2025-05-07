@@ -39,14 +39,15 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
     ///
     /// Panics if the actor is already registered.
     #[must_use]
-    pub fn register_with_parameters<F>(
+    pub fn register_with_parameters<F, N>(
         mut self,
-        executor_name: ExecutorName,
+        executor_name: N,
         params: ActorRunnerParameters<R, F>,
         on_activation: OnActorActivation<R, FactoryVirtualActor<R, F>>,
     ) -> Self
     where
         F: ActorFactory<R>,
+        N: Into<ExecutorName>,
         ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
     {
         let actor_name = ActorVirtualRef::<R, F::Actor>::name();
@@ -57,7 +58,7 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
 
         let bundler = ActorBundlerFactory::<R, F>::new(params);
         let activator = ActorActivator::<R, ActorVirtualRef<R, F::Actor>>::new(
-            executor_name,
+            executor_name.into(),
             bundler,
             on_activation,
         );

@@ -3,6 +3,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use test_log::test;
+
 use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
 use v_core::executor::registry::ExecutorRegistryBuilder;
@@ -16,7 +18,7 @@ use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 use v_core::registry::RegistryBuilder;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -72,7 +74,7 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn test_should_not_wait_for_messages_if_ctx_cancelled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange

@@ -11,8 +11,8 @@ use v_core::{
 };
 
 use super::{
-    CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
-    StopMessage, TestMessage, TestVirtualActor, WaitMessage,
+    CommunicateMessage, ExternalCounterMessage, GetThreadNameMessage, IncrementMessage,
+    PanicMessage, SignalMessage, StopMessage, TestMessage, TestVirtualActor, WaitMessage,
 };
 
 pub struct TestActor {
@@ -118,5 +118,18 @@ impl<R: AsyncRuntime> MessageHandler<R, SignalMessage> for TestActor {
         _: &ActorContext<R, Self::VirtualActor>,
     ) -> <SignalMessage as Message>::Result {
         msg.notify.notify_one();
+    }
+}
+
+#[allow(clippy::redundant_closure_for_method_calls)]
+impl<R: AsyncRuntime> MessageHandler<R, GetThreadNameMessage> for TestActor {
+    async fn handle(
+        &mut self,
+        _: GetThreadNameMessage,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) -> <GetThreadNameMessage as Message>::Result {
+        std::thread::current()
+            .name()
+            .map_or_else(|| "Unknown".to_string(), |s| s.to_string())
     }
 }

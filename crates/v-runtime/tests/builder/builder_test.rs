@@ -1,3 +1,5 @@
+use test_log::test;
+
 use v_core::actor::DefaultActorFactory;
 use v_runtime::VRuntimeBuilder;
 use v_tokio_runtime::TokioRuntime;
@@ -7,7 +9,7 @@ use crate::test_actors::{
     test_actor::{TestActorFactory, TestMessage, TestVirtualActor},
 };
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -24,7 +26,7 @@ async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -47,7 +49,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();

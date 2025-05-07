@@ -4,10 +4,12 @@ mod error;
 mod factory;
 mod handle;
 mod join_handle;
+mod name_type;
 mod types;
 
 /// exported mods
 pub mod registry;
+pub mod round_robbin;
 pub mod single_threaded;
 
 use v_async_runtime::AsyncRuntime;
@@ -17,7 +19,7 @@ pub use error::ExecutorError;
 pub use factory::{BoxedExecutorFactory, ExecutorFactory};
 pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
-pub use types::ExecutorName;
+pub use name_type::{ExecutorName, name_literal};
 
 use crate::{context::RuntimeContext, utils::BoxedSendFuture};
 

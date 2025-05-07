@@ -70,9 +70,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
         self.inner.actor_registry.graceful_shutdown(&mut local_set);
         let result = local_set.wait().await;
         if result.timed_out > 0 {
-            eprintln!(
+            tracing::error!(
                 "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out, result.total
+                result.timed_out,
+                result.total
             );
             return false;
         }
@@ -87,9 +88,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
             .wait_shutdown(&mut local_set, timeout);
         let result = local_set.wait().await;
         if result.timed_out > 0 {
-            eprintln!(
+            tracing::error!(
                 "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out, result.total
+                result.timed_out,
+                result.total
             );
             return false;
         }
@@ -100,9 +102,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
     async fn wait_executor_shutdown(&self, timeout: Duration) -> bool {
         let result = self.inner.executor_registry.wait_shutdown(timeout).await;
         if result.timed_out > 0 {
-            eprintln!(
+            tracing::error!(
                 "Unable to gracefully shutdown all executors. {}/{} tasks are timed out",
-                result.timed_out, result.total
+                result.timed_out,
+                result.total
             );
             return false;
         }

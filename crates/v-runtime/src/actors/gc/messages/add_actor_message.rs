@@ -1,3 +1,5 @@
+use std::sync::OnceLock;
+
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::WeakContext,
@@ -22,6 +24,9 @@ impl<R: AsyncRuntime, A: VirtualActor> Message for AddActorMessage<R, A> {
     type Result = ();
 
     fn name() -> MessageName {
-        format!("{}<{}>", stringify!(AddActorMessage), A::name()).into()
+        static ACTOR_NAME: OnceLock<MessageName> = OnceLock::new();
+        ACTOR_NAME
+            .get_or_init(|| format!("{}<{}>", stringify!(AddActorMessage), A::name()).into())
+            .clone()
     }
 }

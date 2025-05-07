@@ -4,6 +4,7 @@ use crate::{
     actor::{Actor, ActorWithId},
     actor_handle::ActorTaskJoinHandle,
     context::ActorContext,
+    executor::ExecutorName,
     message::MessageHandler,
     virtual_actor::{ActorName, name_literal},
 };
@@ -11,7 +12,7 @@ use crate::{
 use super::{messages::SpawnActorMessage, types::Spawner, virtual_actor::VirtualActorSpawner};
 
 pub struct ActorSpawner<R: AsyncRuntime> {
-    executor_name: String,
+    executor_name: ExecutorName,
     spawner: Spawner<R>,
 }
 
@@ -27,11 +28,11 @@ where
     }
 }
 
-impl<R> ActorWithId<R, String> for ActorSpawner<R>
+impl<R> ActorWithId<R, ExecutorName> for ActorSpawner<R>
 where
     R: AsyncRuntime,
 {
-    fn id(&self) -> &String {
+    fn id(&self) -> &ExecutorName {
         &self.executor_name
     }
 }
@@ -40,9 +41,9 @@ impl<R> ActorSpawner<R>
 where
     R: AsyncRuntime,
 {
-    pub(super) fn new(executor_name: &str, spawner: &Spawner<R>) -> Self {
+    pub(super) fn new(executor_name: &ExecutorName, spawner: &Spawner<R>) -> Self {
         Self {
-            executor_name: executor_name.to_string(),
+            executor_name: executor_name.clone(),
             spawner: spawner.clone(),
         }
     }
@@ -62,6 +63,6 @@ where
             runner.run().await
         });
 
-        ActorTaskJoinHandle::new(task_handle)
+        Ok(ActorTaskJoinHandle::new(task_handle))
     }
 }

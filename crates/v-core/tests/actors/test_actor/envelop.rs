@@ -13,8 +13,8 @@ use v_core::{
 };
 
 use super::{
-    CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
-    StopMessage, TestMessage, WaitMessage,
+    CommunicateMessage, ExternalCounterMessage, GetThreadNameMessage, IncrementMessage,
+    PanicMessage, SignalMessage, StopMessage, TestMessage, WaitMessage,
 };
 
 pub enum TestEnvelope<R: AsyncRuntime> {
@@ -29,6 +29,10 @@ pub enum TestEnvelope<R: AsyncRuntime> {
     ),
     PauseMessage(WaitMessage, Option<Responder<R, WaitMessage>>),
     SignalMessage(SignalMessage, Option<Responder<R, SignalMessage>>),
+    GetThreadNameMessage(
+        GetThreadNameMessage,
+        Option<Responder<R, GetThreadNameMessage>>,
+    ),
 }
 
 impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
@@ -42,6 +46,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
             Self::ExternalCounterMessage(_, _) => ExternalCounterMessage::name(),
             Self::PauseMessage(_, _) => WaitMessage::name(),
             Self::SignalMessage(_, _) => SignalMessage::name(),
+            Self::GetThreadNameMessage(_, _) => GetThreadNameMessage::name(),
         }
     }
 
@@ -55,6 +60,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(ExternalCounterMessage::name());
         res.insert(WaitMessage::name());
         res.insert(SignalMessage::name());
+        res.insert(GetThreadNameMessage::name());
         res
     }
 
@@ -81,7 +87,8 @@ where
         + MessageHandler<R, CommunicateMessage>
         + MessageHandler<R, ExternalCounterMessage>
         + MessageHandler<R, WaitMessage>
-        + MessageHandler<R, SignalMessage>,
+        + MessageHandler<R, SignalMessage>
+        + MessageHandler<R, GetThreadNameMessage>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
@@ -112,6 +119,9 @@ where
                 actor.handle_with_response(message, responder, ctx).await
             }
             Self::SignalMessage(message, responder) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::GetThreadNameMessage(message, responder) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
         }
@@ -249,6 +259,23 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SignalMessage>> for TestEnvelope<
     fn try_into(self) -> Result<EnvelopeTuple<R, SignalMessage>, Self::Error> {
         match self {
             Self::SignalMessage(message, responder) => Ok((message, responder)),
+            _ => Err(self),
+        }
+    }
+}
+
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, GetThreadNameMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, GetThreadNameMessage>) -> Self {
+        Self::GetThreadNameMessage(t.0, t.1)
+    }
+}
+
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, GetThreadNameMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, GetThreadNameMessage>, Self::Error> {
+        match self {
+            Self::GetThreadNameMessage(message, responder) => Ok((message, responder)),
             _ => Err(self),
         }
     }

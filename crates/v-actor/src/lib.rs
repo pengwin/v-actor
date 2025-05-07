@@ -34,9 +34,9 @@ pub mod prelude {
     pub use v_async_runtime::AsyncRuntime;
 
     // derive marco
-    pub use v_actor_derive::VirtualActor;
     pub use v_actor_derive::Actor;
     pub use v_actor_derive::Message;
+    pub use v_actor_derive::VirtualActor;
 
     // virtual actor
     pub use v_core::virtual_actor::ActorName;

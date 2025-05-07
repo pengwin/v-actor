@@ -3,7 +3,7 @@
 response=$(curl -s -w "%{http_code}" -X POST http://localhost:5001/actor/TestVirtualActor/send/AddStateMessage \
 -H "Content-Type: application/json" \
 -d '{
-    "id": 42,
+    "id": "42",
     "message": {
         "value": 10
     }
