@@ -35,7 +35,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
                 .register(RemoteActorFactory)
                 .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
-        .build();
+        .build("test_node");
 
     let router = Router::new()
         .expose_actor::<TestVirtualActor>()

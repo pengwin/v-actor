@@ -1,6 +1,6 @@
 mod actor_registry_builder;
 
-use crate::v_runtime::VRuntime;
+use crate::{NodeName, v_runtime::VRuntime};
 pub use actor_registry_builder::ActorRegistryBuilder;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
@@ -53,7 +53,10 @@ where
 
     /// Build the [`VRuntime`]
     #[must_use]
-    pub fn build(self) -> VRuntime<R> {
-        VRuntime::new(self.executor_registry, self.actor_registry)
+    pub fn build<N>(self, name: N) -> VRuntime<R>
+    where
+        N: Into<NodeName>,
+    {
+        VRuntime::new(name.into(), self.executor_registry, self.actor_registry)
     }
 }

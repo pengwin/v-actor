@@ -24,7 +24,7 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
         .with_executor("test_executor", |builder| {
             builder.register(TestActorFactory::default())
         })
-        .build();
+        .build("test_node");
 
     // assert
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
@@ -57,7 +57,7 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
                 ),
             )
         })
-        .build();
+        .build("test_node");
 
     // assert
     let res = runtime.gc_addr::<TestVirtualActor>();
@@ -92,7 +92,7 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
                 ),
             )
         })
-        .build();
+        .build("test_node");
 
     // assert
     let res = runtime.gc_addr::<TestVirtualActor>();
@@ -116,7 +116,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
         .with_executor("test_executor", |builder| {
             builder.register(TestActorFactory::default())
         })
-        .build();
+        .build("test_node");
 
     let tets_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
     tets_addr.send_local(TestMessage { value: 10 }).await?;
@@ -151,7 +151,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     );
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| builder.register(parameters))
-        .build();
+        .build("test_node");
 
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
 
@@ -204,7 +204,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
                 .register(parameters)
                 .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
-        .build();
+        .build("test_node");
 
     let gc_test = runtime.gc_addr::<TestVirtualActor>()?;
     let gc_default = runtime.gc_addr::<DefaultVirtualActor>()?;
@@ -260,7 +260,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     );
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| builder.register(parameters))
-        .build();
+        .build("test_node");
 
     let test_addr_1 = runtime.local_addr::<TestVirtualActor>(&1)?;
     let test_addr_2 = runtime.local_addr::<TestVirtualActor>(&2)?;

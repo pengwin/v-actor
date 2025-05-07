@@ -10,6 +10,8 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
+use crate::NodeName;
+
 /// V-Actor Runtime
 pub struct VRuntime<R: AsyncRuntime> {
     inner: Arc<InnerRuntime<R>>,
@@ -27,6 +29,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
     /// Create a new [`VRuntime`]
     #[must_use]
     pub fn new(
+        node_name: NodeName,
         executor_registry: ExecutorRegistryBuilder<R>,
         actor_registry: RegistryBuilder<R>,
     ) -> Self {
@@ -35,6 +38,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
         let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
         Self {
             inner: Arc::new(InnerRuntime {
+                name: node_name,
                 ctx,
                 actor_registry,
                 executor_registry,
@@ -111,9 +115,16 @@ impl<R: AsyncRuntime> VRuntime<R> {
         }
         true
     }
+
+    /// Returns the name of the node
+    #[must_use]
+    pub fn name(&self) -> &NodeName {
+        &self.inner.name
+    }
 }
 
 struct InnerRuntime<R: AsyncRuntime> {
+    name: NodeName,
     ctx: RuntimeContext<R>,
     actor_registry: VirtualActorRegistry<R>,
     executor_registry: ExecutorRegistry<R>,

@@ -7,6 +7,7 @@ mod notifier;
 mod panic_utils;
 mod promise;
 mod tasks_set;
+mod name_type;
 
 pub use boxed_future::{BoxedFuture, BoxedSendFuture};
 pub use cancellation::CancellationToken;
@@ -17,3 +18,5 @@ pub use promise::*;
 pub use tasks_set::{TasksLocalSet, TasksLocalSetWaitResult};
 
 pub use arcstr::literal as acr_str_literal;
+pub use arcstr::ArcStr;
+pub use name_type::name_type;

@@ -21,13 +21,15 @@ use actors::test_actor::TestActorFactory;
 #[allow(clippy::print_stdout)]
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let node_name = std::env::var("NODE_NAME").unwrap_or_else(|_| "test_node".to_string());
+
     let _guard = init_tracing();
 
     let runtime = v_actor::prelude::VRuntimeBuilder::<TokioRuntime>::default()
         .with_executor("test_executor", |builder| {
             builder.register(TestActorFactory)
         })
-        .build();
+        .build(node_name);
 
     let router = Router::new()
         .expose_actor::<TestVirtualActor>()

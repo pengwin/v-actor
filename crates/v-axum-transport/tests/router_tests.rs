@@ -202,7 +202,7 @@ where
 {
     let runtime = v_runtime::VRuntimeBuilder::<v_tokio_runtime::TokioRuntime>::default()
         .with_executor("test_executor", actors_configurator)
-        .build();
+        .build("test_node");
 
     let router = Router::new();
     let router = remotes_configurator(router);
