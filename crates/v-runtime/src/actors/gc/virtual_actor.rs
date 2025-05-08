@@ -11,7 +11,7 @@ pub struct GcVirtualActor<A: VirtualActor> {
 }
 
 impl<A: VirtualActor> VirtualActor for GcVirtualActor<A> {
-    type Id = ();
+    type Id = ActorName;
 
     fn name() -> ActorName {
         ActorName::from(format!("{}<{}>", stringify!(GcVirtualActor), A::name()))

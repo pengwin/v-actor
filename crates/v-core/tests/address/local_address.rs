@@ -68,7 +68,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
@@ -111,7 +111,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
@@ -156,7 +156,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
@@ -199,7 +199,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
@@ -260,7 +260,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
@@ -314,7 +314,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
@@ -364,7 +364,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     let msg = CommunicateMessage { value: 5 };
@@ -407,7 +407,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 

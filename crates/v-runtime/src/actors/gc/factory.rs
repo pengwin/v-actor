@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{ActorFactory, ActorFactoryError},
     context::Context,
-    virtual_actor::VirtualActor,
+    virtual_actor::{ActorName, VirtualActor},
 };
 
 use super::actor::GcActor;
@@ -47,7 +47,11 @@ impl<R: AsyncRuntime, A: VirtualActor> GcActorFactory<R, A> {
 impl<R: AsyncRuntime, A: VirtualActor> ActorFactory<R> for GcActorFactory<R, A> {
     type Actor = GcActor<R, A>;
 
-    async fn create(&self, (): (), _: &Context<R>) -> Result<GcActor<R, A>, ActorFactoryError> {
-        Ok(GcActor::new(self.idle_timeout, self.gc_period))
+    async fn create(
+        &self,
+        id: ActorName,
+        _: &Context<R>,
+    ) -> Result<GcActor<R, A>, ActorFactoryError> {
+        Ok(GcActor::new(id, self.idle_timeout, self.gc_period))
     }
 }

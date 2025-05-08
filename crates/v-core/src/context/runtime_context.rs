@@ -26,11 +26,13 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// Creates a new runtime context
     #[must_use]
     pub fn new(
+        span: tracing::Span,
         actor_registry: &VirtualActorRegistry<R>,
         executor_registry: &ExecutorRegistry<R>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
+                span,
                 config: RuntimeConfig::default(),
                 ct: CancellationToken::default(),
                 actor_registry: actor_registry.clone(),
@@ -110,6 +112,8 @@ impl<R: AsyncRuntime> Clone for RuntimeContext<R> {
 }
 
 struct Inner<R: AsyncRuntime> {
+    /// Tracing span for the runtime
+    span: tracing::Span,
     /// Runtime configuration
     config: RuntimeConfig,
     /// Runtime cancellation token

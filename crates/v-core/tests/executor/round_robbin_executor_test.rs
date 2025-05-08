@@ -48,7 +48,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let mut thread_names = Vec::new();
@@ -84,7 +84,11 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
     // arrange
     let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
+    let ctx = RuntimeContext::new(
+        tracing::info_span!("test"),
+        &actor_registry,
+        &executor_registry,
+    );
     let params = RoundRobbinExecutorParams {
         name: EXECUTOR_NAME.clone(),
         count: 2,
@@ -113,7 +117,11 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
     // arrange
     let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
+    let ctx = RuntimeContext::new(
+        tracing::info_span!("test"),
+        &actor_registry,
+        &executor_registry,
+    );
     let params = RoundRobbinExecutorParams {
         name: EXECUTOR_NAME.clone(),
         count: 2,

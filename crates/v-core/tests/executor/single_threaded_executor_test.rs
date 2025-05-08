@@ -15,7 +15,11 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
     // arrange
     let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
+    let ctx = RuntimeContext::new(
+        tracing::info_span!("test"),
+        &actor_registry,
+        &executor_registry,
+    );
     let params = SingleThreadedExecutorParams {
         name: EXECUTOR_NAME.clone(),
         ..Default::default()
@@ -43,7 +47,11 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
     // arrange
     let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
+    let ctx = RuntimeContext::new(
+        tracing::info_span!("test"),
+        &actor_registry,
+        &executor_registry,
+    );
     let params = SingleThreadedExecutorParams {
         name: EXECUTOR_NAME.clone(),
         ..Default::default()

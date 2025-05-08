@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    actor::Actor,
+    actor::{Actor, ActorWithId},
     context::ActorContext,
     message::{Message, MessageHandler},
     virtual_actor::{ActorName, VirtualActor},
@@ -15,6 +15,7 @@ use super::{
 
 /// Actor that handles garbage collection of virtual actors.
 pub struct GcActor<R: AsyncRuntime, A: VirtualActor> {
+    id: ActorName,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
     idle_timeout: Duration,
@@ -25,9 +26,16 @@ pub struct GcActor<R: AsyncRuntime, A: VirtualActor> {
     collector: Option<GarbageCollectorForActor<R, A>>,
 }
 
+impl<R: AsyncRuntime, A: VirtualActor> ActorWithId<R, ActorName> for GcActor<R, A> {
+    fn id(&self) -> &ActorName {
+        &self.id
+    }
+}
+
 impl<R: AsyncRuntime, A: VirtualActor> GcActor<R, A> {
-    pub(crate) fn new(idle_timeout: Duration, gc_period: Duration) -> Self {
+    pub(crate) fn new(id: ActorName, idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
+            id,
             idle_timeout,
             gc_period,
             collector: None,

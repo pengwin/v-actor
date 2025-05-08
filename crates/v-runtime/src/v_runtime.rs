@@ -1,5 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
+use tracing::{Level, span};
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     address::LocalActorAddress,
@@ -35,7 +36,8 @@ impl<R: AsyncRuntime> VRuntime<R> {
     ) -> Self {
         let executor_registry = executor_registry.build();
         let actor_registry = actor_registry.build();
-        let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
+        let span = span!(Level::INFO, "v_runtime", node = node_name.as_str());
+        let ctx = RuntimeContext::new(span, &actor_registry, &executor_registry);
         Self {
             inner: Arc::new(InnerRuntime {
                 name: node_name,

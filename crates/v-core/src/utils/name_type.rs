@@ -12,11 +12,17 @@ macro_rules! generate_name_struct {
             pub fn new(name: &str) -> Self {
                 Self($crate::utils::ArcStr::from(name))
             }
+
+            /// Returns self as a string slice.
+            #[must_use]
+            pub fn as_str(&self) -> &str {
+                self.0.as_str()
+            }
         }
 
         impl std::fmt::Debug for $struct_name {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                write!(f, "$struct_name({})", self.0)
+                write!(f, "{}({})", stringify!($struct_name), self.0)
             }
         }
 

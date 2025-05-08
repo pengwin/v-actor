@@ -23,7 +23,7 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let ctx = RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
@@ -63,7 +63,7 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let ctx = RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = actor_ctx.downgrade();
@@ -103,7 +103,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let ctx = RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
@@ -153,7 +153,8 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
 
-    let runtime_ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
     let (weak_ctx, actor_ctx) = create_actor_ctx::<TestVirtualActor>(&42, &runtime_ctx);
 
     let actor_context = weak_ctx.upgrade().ok_or("Failed to upgrade weak context")?;
@@ -207,7 +208,8 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
@@ -220,8 +222,11 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
 
     let gc_ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let (tx, mut rx) = new_mailbox::<TokioRuntime, GcVirtualActor<TestVirtualActor>>(10);
-    let gc_ctx =
-        ActorContext::<TokioRuntime, GcVirtualActor<TestVirtualActor>>::new(&(), gc_ctx, &tx);
+    let gc_ctx = ActorContext::<TokioRuntime, GcVirtualActor<TestVirtualActor>>::new(
+        &TestVirtualActor::name(),
+        gc_ctx,
+        &tx,
+    );
 
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
@@ -256,7 +261,7 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
 fn create_gc_ctx<A: VirtualActor>(
     runtime_ctx: &RuntimeContext<TokioRuntime>,
 ) -> ActorContext<TokioRuntime, GcVirtualActor<A>> {
-    let (_, ctx) = create_actor_ctx::<GcVirtualActor<A>>(&(), runtime_ctx);
+    let (_, ctx) = create_actor_ctx::<GcVirtualActor<A>>(&A::name(), runtime_ctx);
     ctx
 }
 

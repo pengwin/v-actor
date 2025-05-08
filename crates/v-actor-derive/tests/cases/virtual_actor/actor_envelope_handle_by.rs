@@ -76,7 +76,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, _) = new_mailbox::<TokioRuntime, Test>(10);

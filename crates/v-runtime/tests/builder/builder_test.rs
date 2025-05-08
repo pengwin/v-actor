@@ -1,7 +1,7 @@
 use test_log::test;
 
 use v_core::actor::DefaultActorFactory;
-use v_runtime::{name_literal, NodeName, VRuntimeBuilder};
+use v_runtime::{NodeName, VRuntimeBuilder, name_literal};
 use v_tokio_runtime::TokioRuntime;
 
 use crate::test_actors::{

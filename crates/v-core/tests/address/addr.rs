@@ -51,7 +51,7 @@ async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::err
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // setup instance
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
@@ -96,7 +96,7 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
         .register_with_parameters(executor_name, params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
@@ -140,7 +140,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(executor_name, params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
@@ -185,7 +185,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
