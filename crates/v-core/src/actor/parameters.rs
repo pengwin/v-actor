@@ -2,9 +2,12 @@ use std::{marker::PhantomData, sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{actor::ActorEnvelope, message::HandleBy, placement::ActorPlacementStrategy};
+use crate::{
+    actor::ActorEnvelope, context::Context, message::HandleBy, placement::ActorPlacementStrategy,
+    utils::BoxedSendFuture, virtual_actor::VirtualActor,
+};
 
-use super::{ActorFactory, FactoryVirtualActor};
+use super::{Actor, ActorFactory, ActorFactoryError, ActorId, FactoryVirtualActor};
 
 /// Parameters for an actor.
 pub struct ActorParameters {
@@ -127,5 +130,42 @@ where
 {
     fn from(value: F) -> Self {
         Self::new(value.parameters(), value)
+    }
+}
+
+type ArcDynAsyncResultFactory<R, LA> = Arc<
+    dyn Fn(ActorId<R, LA>, &Context<R>) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+        + Send
+        + Sync
+        + 'static,
+>;
+
+impl<R, LA, F, FA> From<F> for ActorRunnerParameters<R, ArcDynAsyncResultFactory<R, LA>>
+where
+    R: AsyncRuntime,
+    LA: Actor<R>,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    F: Fn(ActorId<R, LA>, &Context<R>) -> FA + Send + Sync + 'static,
+    FA: Future<Output = Result<LA, ActorFactoryError>> + Send + 'static,
+{
+    fn from(value: F) -> Self {
+        let factory: ArcDynAsyncResultFactory<R, LA> =
+            Arc::new(move |id, ctx| Box::pin(value(id, ctx)));
+        Self::new(factory.parameters(), factory)
+    }
+}
+
+type ArcDynFactory<R, LA> = Arc<dyn Fn(ActorId<R, LA>) -> LA + Send + Sync>;
+
+impl<R, LA, F> From<F> for ActorRunnerParameters<R, ArcDynFactory<R, LA>>
+where
+    R: AsyncRuntime,
+    LA: Actor<R>,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    F: Fn(ActorId<R, LA>) -> LA + Send + Sync + 'static,
+{
+    fn from(value: F) -> Self {
+        let factory: ArcDynFactory<R, LA> = Arc::new(value);
+        Self::new(factory.parameters(), factory)
     }
 }

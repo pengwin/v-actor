@@ -1,12 +1,15 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{
-        ActorEnvelope, ActorFactory, ActorRunnerParameters, FactoryActor, FactoryVirtualActor,
+        Actor, ActorEnvelope, ActorFactory, ActorFactoryError, ActorId, ActorRunnerParameters,
+        FactoryActor, FactoryVirtualActor,
     },
+    context::Context,
     executor::ExecutorName,
     message::HandleBy,
     placement::ActorPlacementStrategy,
     registry::RegistryBuilder,
+    virtual_actor::VirtualActor,
 };
 
 use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallback};
@@ -42,6 +45,23 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
         ActorEnvelope<R, FactoryActor<R, F>>: HandleBy<R, FactoryActor<R, F>>,
     {
         self.register_with_parameters(registration.into())
+    }
+
+    /// Registers an actor with a custom factory fn.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the actor is already registered.
+    #[allow(clippy::type_complexity)]
+    #[must_use]
+    pub fn register_async_factory<LA, F, FA>(self, factory: F) -> Self
+    where
+        LA: Actor<R>,
+        <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+        F: Fn(ActorId<R, LA>, &Context<R>) -> FA + Send + Sync + 'static,
+        FA: Future<Output = Result<LA, ActorFactoryError>> + Send + 'static,
+    {
+        self.register_with_parameters(factory.into())
     }
 
     /// Registers an actor with a custom factory and a custom placement strategy.
