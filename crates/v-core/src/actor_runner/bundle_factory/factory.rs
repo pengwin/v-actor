@@ -11,7 +11,7 @@ use crate::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
         runner_impl::ActorRunner,
     },
-    context::{Context, RuntimeContext, WeakContext},
+    context::{RequestContext, Context, RuntimeContext, WeakContext},
     message::HandleBy,
     placement::ActorPlacementStrategy,
     virtual_actor::ActorName,
@@ -32,17 +32,22 @@ where
     F: ActorFactory<R>,
     ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    pub const fn new(parameters: ActorRunnerParameters<R, F>) -> Self {
-        Self { parameters }
+    pub fn new(
+        parameters: ActorRunnerParameters<R, F>,
+    ) -> Self {
+        Self {
+            parameters,
+        }
     }
 
     pub fn package_with_context(
         &self,
         id: &ActorId<R, F::Actor>,
+        request_ctx: &RequestContext<R>,
         ctx: Context<R>,
     ) -> VirtualActorBundle<R, ActorVirtualRef<R, F::Actor>> {
         let (rx, runner) = ActorRunner::<R, F>::new(id, self.parameters.clone(), ctx);
-        VirtualActorBundle::new(rx, Box::new(runner))
+        VirtualActorBundle::new(rx, request_ctx,  Box::new(runner))
     }
 }
 
@@ -55,6 +60,7 @@ where
     fn create(
         &self,
         id: &ActorId<R, F::Actor>,
+        request_ctx: &RequestContext<R>,
         ctx: &RuntimeContext<R>,
     ) -> (
         WeakContext<R>,
@@ -62,12 +68,13 @@ where
     ) {
         let ctx = ctx.new_ctx(&self.parameters.parameters);
         let weak_ctx = ctx.downgrade();
-        (weak_ctx, self.package_with_context(id, ctx))
+        (weak_ctx, self.package_with_context(id, request_ctx, ctx))
     }
 
     fn parameters(&self) -> &ActorParameters {
         &self.parameters.parameters
     }
+
 
     fn placement_strategy(
         &self,

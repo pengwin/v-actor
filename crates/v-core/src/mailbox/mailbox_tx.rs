@@ -1,7 +1,7 @@
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
 
-use crate::context::WeakActorContext;
+use crate::context::{MessageContext, WeakActorContext};
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
@@ -98,10 +98,10 @@ where
     /// * `MailboxSenderError` - Underlying error from the sender channel.
     pub async fn send_message<M: Message>(
         &self,
-        msg: M,
+        msg: MessageContext<R, M>,
         responder: Option<Responder<R, M>>,
         weak_ctx: &WeakActorContext<R, A>,
-    ) -> Result<(), ErrWithData<M, MailboxSenderError>>
+    ) -> Result<(), ErrWithData<MessageContext<R, M>, MailboxSenderError>>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {

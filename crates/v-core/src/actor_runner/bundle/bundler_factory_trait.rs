@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use super::VirtualActorBundle;
 use crate::{
     actor::ActorParameters,
-    context::{RuntimeContext, WeakContext},
+    context::{RequestContext, RuntimeContext, WeakContext},
     placement::ActorPlacementStrategy,
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -16,12 +16,15 @@ pub trait VirtualActorBundleFactory<R: AsyncRuntime, A: VirtualActor>:
 {
     /// Name of local actor created by bundler
     fn name(&self) -> ActorName;
+    /// Returns the parameters of the actor.
     fn parameters(&self) -> &ActorParameters;
+    /// Returns the placement strategy of the actor.
     fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<R, A>>>;
     /// Creates a bundle for the given actor id.
     fn create(
         &self,
         id: &A::Id,
+        request_ctx: &RequestContext<R>,
         ctx: &RuntimeContext<R>,
     ) -> (WeakContext<R>, VirtualActorBundle<R, A>);
 }
@@ -40,9 +43,10 @@ where
     fn create(
         &self,
         id: &A::Id,
+        request_ctx: &RequestContext<R>,
         ctx: &RuntimeContext<R>,
     ) -> (WeakContext<R>, VirtualActorBundle<R, A>) {
-        self.as_ref().create(id, ctx)
+        self.as_ref().create(id, request_ctx, ctx)
     }
 
     fn name(&self) -> ActorName {

@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor_handle::WeakActorHandle,
     address::LocalActorAddress,
-    context::RuntimeContext,
+    context::{RequestContext, RuntimeContext},
     placement::ActorPlacementStrategy,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
@@ -87,13 +87,14 @@ where
     pub(crate) async fn get<A>(
         &self,
         id: A::Id,
+        request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
         let _guard = runtime_ctx.span().enter();
-        self.inner.get::<A>(id, runtime_ctx).await
+        self.inner.get::<A>(id, request_ctx, runtime_ctx).await
     }
 
     /// Removes the actor with the given id from the registry.
@@ -141,13 +142,14 @@ where
     pub async fn get<A>(
         &self,
         id: A::Id,
+        request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
         let activator = self.activator::<A>()?;
-        activator.get(id, runtime_ctx).await
+        activator.get(id, request_ctx, runtime_ctx).await
     }
 
     pub fn contains<A>(&self) -> bool

@@ -5,7 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
     actor_runner::ActorBundlerFactory,
-    context::RuntimeContext,
+    context::{RequestContext, RuntimeContext},
     executor::{
         Executor, ExecutorError, ExecutorFactory, ExecutorHandle, ExecutorJoinHandle, ExecutorName,
         ResultFuture, WeakExecutorHandle,
@@ -58,20 +58,23 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
     fn create_bundler_factory(
         &self,
         executors: Vec<ExecutorHandle<R>>,
+        request_context: &RequestContext<R>,
         runtime_context: &RuntimeContext<R>,
     ) -> ActorBundlerFactory<R, RoundRobbinOrchestratorFactory<R>> {
         let spawner_parameters = self.spawner_params.clone();
         let spawner_context = runtime_context.new_ctx(&spawner_parameters);
         let factory = RoundRobbinOrchestratorFactory::<R>::new(executors);
         let params = ActorRunnerParameters::new(spawner_parameters, factory);
-        let bundle_factory =
-            ActorBundlerFactory::<R, RoundRobbinOrchestratorFactory<R>>::new(params);
-        bundle_factory.package_with_context(&self.name, spawner_context);
+        let bundle_factory = ActorBundlerFactory::<R, RoundRobbinOrchestratorFactory<R>>::new(
+            params,
+        );
+        bundle_factory.package_with_context(&self.name, request_context, spawner_context);
         bundle_factory
     }
 
     async fn start_inner(
         &self,
+        request_context: &RequestContext<R>,
         runtime_context: &RuntimeContext<R>,
     ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         // start executors
@@ -80,7 +83,7 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
         let mut tuple: Option<(WeakExecutorHandle<R>, ExecutorJoinHandle<R>)> = None;
 
         for factory in &self.factories {
-            let (executor, join_handle) = self.start_executor(factory, runtime_context).await?;
+            let (executor, join_handle) = self.start_executor(factory, request_context, runtime_context).await?;
             if tuple.is_none() && executor.name() == &self.name {
                 tuple = Some((executor.downgrade(), join_handle));
             }
@@ -98,11 +101,11 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
             ExecutorError::OtherError("Executor handle was dropped unexpectedly".to_string())
         })?;
 
-        let bundle_factory = self.create_bundler_factory(executors, runtime_context);
+        let bundle_factory = self.create_bundler_factory(executors, request_context, runtime_context);
 
         // Start orchestrator on first executor
         let actor = first_executor
-            .spawn(&self.name, &bundle_factory, runtime_context)
+            .spawn(&self.name, &bundle_factory, request_context, runtime_context)
             .await
             .map_err(|e| {
                 ExecutorError::OtherError(format!("Failed to spawn orchestrator actor: {e}"))
@@ -114,10 +117,11 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
     async fn start_executor(
         &self,
         factory: &SingleThreadedExecutorFactory,
+        request_context: &RequestContext<R>,
         runtime_context: &RuntimeContext<R>,
     ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         let executor = factory.create();
-        let tuple = executor.start(runtime_context).await?;
+        let tuple = executor.start(request_context, runtime_context).await?;
 
         Ok(tuple)
     }
@@ -157,11 +161,12 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
 impl<R: AsyncRuntime> Executor<R> for RoundRobbinExecutor<R> {
     fn start<'async_trait>(
         &'async_trait self,
+        request_context: &'async_trait RequestContext<R>,
         context: &'async_trait RuntimeContext<R>,
     ) -> ResultFuture<'async_trait, R>
     where
         Self: 'async_trait,
     {
-        Box::pin(self.start_inner(context))
+        Box::pin(self.start_inner(request_context, context))
     }
 }

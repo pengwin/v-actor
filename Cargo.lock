@@ -2297,6 +2297,7 @@ dependencies = [
  "thiserror 2.0.12",
  "tokio",
  "tower 0.5.2",
+ "tracing",
  "v-async-runtime",
  "v-core",
  "v-reqwest-transport",

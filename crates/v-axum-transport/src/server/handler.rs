@@ -1,6 +1,7 @@
 use axum::{Json, extract::State, http::StatusCode};
 use v_async_runtime::AsyncRuntime;
 use v_core::{
+    context::{MessageContext, RequestContext},
     message::{FromMessage, Message},
     virtual_actor::VirtualActor,
 };
@@ -22,7 +23,11 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
-    let result = send::<R, A, M>(&state, actor_message).await;
+    let request_ctx = RequestContext {
+        request_span: tracing::info_span!("request"),
+        request_cancellation_token: None,
+    };
+    let result = send::<R, A, M>(&state, actor_message, &request_ctx).await;
     (
         StatusCode::OK,
         Json(SendMessageResponse { payload: result }),
@@ -40,13 +45,20 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
-    let error = dispatch::<R, A, M>(&state, actor_message).await.err();
+    let request_ctx = RequestContext {
+        request_span: tracing::info_span!("request"),
+        request_cancellation_token: None,
+    };
+    let error = dispatch::<R, A, M>(&state, actor_message, &request_ctx)
+        .await
+        .err();
     (StatusCode::OK, Json(DispatchMessageResponse { error }))
 }
 
 async fn send<R, A, M>(
     state: &TransportState<R>,
     actor_message: ActorMessageDto<A::Id, M>,
+    request_ctx: &RequestContext<R>,
 ) -> Result<M::Result, ActorRuntimeError>
 where
     R: AsyncRuntime,
@@ -56,8 +68,12 @@ where
     A::Envelope<R>: FromMessage<R, M>,
 {
     let addr = state.addr::<A>(&actor_message.id)?;
+    let msg = MessageContext {
+        message: actor_message.message,
+        request_context: request_ctx.clone(),
+    };
     let response = addr
-        .send_local(actor_message.message)
+        .send_local(msg)
         .await
         .map_err(ActorRuntimeError::ActorAddressError)?;
     Ok(response)
@@ -66,6 +82,7 @@ where
 async fn dispatch<R, A, M>(
     state: &TransportState<R>,
     actor_message: ActorMessageDto<A::Id, M>,
+    request_ctx: &RequestContext<R>,
 ) -> Result<(), ActorRuntimeError>
 where
     R: AsyncRuntime,
@@ -75,7 +92,11 @@ where
     A::Envelope<R>: FromMessage<R, M>,
 {
     let addr = state.addr::<A>(&actor_message.id)?;
-    addr.dispatch_local(actor_message.message)
+    let msg = MessageContext {
+        message: actor_message.message,
+        request_context: request_ctx.clone(),
+    };
+    addr.dispatch_local(msg)
         .await
         .map_err(ActorRuntimeError::ActorAddressError)?;
     Ok(())

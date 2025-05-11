@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 use v_core::{
-    context::{RuntimeContext, WeakContext},
+    context::{RequestContext, RuntimeContext, WeakContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
@@ -35,6 +35,7 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
         id: &A::Id,
         weak_ctx: &WeakContext<R>,
         runtime_ctx: &RuntimeContext<R>,
+        request_ctx: &RequestContext<R>,
     ) {
         let ctx = runtime_ctx.clone();
         let addr = self
@@ -46,7 +47,7 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
         };
 
         if let Err(err) = addr
-            .add_actor(id, weak_ctx, runtime_ctx.actor_registry())
+            .add_actor(id, weak_ctx, runtime_ctx.actor_registry(), request_ctx)
             .await
         {
             tracing::error!("Failed to notify GC: {err:?}");
@@ -70,11 +71,12 @@ impl<R: AsyncRuntime, A: VirtualActor> OnActorActivationCallback<R, A>
         id: &'async_trait A::Id,
         weak_ctx: &'async_trait WeakContext<R>,
         runtime_ctx: &'async_trait RuntimeContext<R>,
+        request_ctx: &'async_trait RequestContext<R>,
     ) -> BoxedSendFuture<'async_trait, ()>
     where
         Self: 'async_trait,
     {
-        let fut = self.call_inner(id, weak_ctx, runtime_ctx);
+        let fut = self.call_inner(id, weak_ctx, runtime_ctx, request_ctx);
         Box::pin(fut)
     }
 }

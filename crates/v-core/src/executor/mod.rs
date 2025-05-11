@@ -21,7 +21,7 @@ pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
 pub use name_type::{ExecutorName, name_literal};
 
-use crate::{context::RuntimeContext, utils::BoxedSendFuture};
+use crate::{context::{RequestContext, RuntimeContext}, utils::BoxedSendFuture};
 
 /// Type alias for the result of starting an executor.
 pub type ResultFuture<'a, R> =
@@ -32,6 +32,7 @@ pub trait Executor<R: AsyncRuntime>: Send {
     /// Starts the executor.
     fn start<'async_trait>(
         &'async_trait self,
+        request_context: &'async_trait RequestContext<R>,
         context: &'async_trait RuntimeContext<R>,
     ) -> ResultFuture<'async_trait, R>
     where

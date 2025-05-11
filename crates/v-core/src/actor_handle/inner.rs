@@ -3,7 +3,7 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::WeakActorContext,
+    context::{MessageContext, WeakActorContext},
     mailbox::{ActorStoppedReasons, MailboxSenderError},
     message::{FromMessage, Message},
     utils::{ErrWithData, Promise},
@@ -66,8 +66,8 @@ where
 
     pub async fn dispatch_message<M: Message>(
         &self,
-        msg: M,
-    ) -> Result<(), ErrWithData<M, MessageSendError>>
+        msg: MessageContext<R, M>,
+    ) -> Result<(), ErrWithData<MessageContext<R, M>, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
@@ -79,8 +79,8 @@ where
 
     pub async fn send_message<M: Message>(
         &self,
-        msg: M,
-    ) -> Result<M::Result, ErrWithData<M, MessageSendError>>
+        msg: MessageContext<R, M>,
+    ) -> Result<M::Result, ErrWithData<MessageContext<R, M>, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {

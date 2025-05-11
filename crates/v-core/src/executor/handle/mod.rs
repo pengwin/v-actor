@@ -7,7 +7,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
-use crate::context::RuntimeContext;
+use crate::context::{MessageContext, RequestContext, RuntimeContext};
 use crate::message::Message;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
@@ -57,6 +57,7 @@ where
         &self,
         id: &A::Id,
         bundle_factory: &P,
+        request_ctx: &RequestContext<R>,
         context: &RuntimeContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorSpawnError>
     where
@@ -67,12 +68,16 @@ where
 
         let timeout = context.config().task_start_timeout;
 
-        let (weak_ctx, bundle) = bundle_factory.create(id, context);
+        let (weak_ctx, bundle) = bundle_factory.create(id, request_ctx, context);
         let runner = bundle.runner;
         let weak_ctx_promise = bundle.ctx_promise;
 
         let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
-        let mut actor_task = self.send(spawn_message).await??;
+        let message_context = MessageContext {
+            message: spawn_message,
+            request_context: request_ctx.clone()
+        };
+        let mut actor_task = self.send(message_context).await??;
 
         let weak_ctx_future = async {
             let weak_ctx = weak_ctx_promise
@@ -135,7 +140,7 @@ where
     /// This function will return an error if actor can't be spawned
     pub async fn send(
         &self,
-        spawn_message: SpawnActorMessage<R>,
+        spawn_message: MessageContext<R, SpawnActorMessage<R>>,
     ) -> Result<<SpawnActorMessage<R> as Message>::Result, ActorSpawnError> {
         let actor_task = self
             .spawner_handle

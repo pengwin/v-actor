@@ -5,7 +5,11 @@ use std::{
 
 use chrono::Utc;
 use v_async_runtime::AsyncRuntime;
-use v_core::{context::ActorContext, registry::VirtualActorRegistry, virtual_actor::VirtualActor};
+use v_core::{
+    context::{ActorContext, MessageContext},
+    registry::VirtualActorRegistry,
+    virtual_actor::VirtualActor,
+};
 
 use super::{
     GcVirtualActor,
@@ -48,10 +52,10 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
     /// Adds actor to garbage collector.
     pub async fn add_actor(
         &mut self,
-        msg: AddActorMessage<R, A>,
+        msg: MessageContext<R, AddActorMessage<R, A>>,
         self_ctx: &ActorContext<R, GcVirtualActor<A>>,
     ) {
-        let Some(ctx) = msg.weak_ctx.upgrade() else {
+        let Some(ctx) = msg.message.weak_ctx.upgrade() else {
             // actor stopped
             return;
         };
@@ -60,9 +64,9 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         let processed_counter = ctx.processed_count();
 
         self.actors.insert(
-            msg.id,
+            msg.message.id,
             ActorStats {
-                weak_ctx: msg.weak_ctx,
+                weak_ctx: msg.message.weak_ctx,
                 sent_counter,
                 processed_counter,
                 last_activity_timestamp: Instant::now(),
@@ -75,13 +79,17 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             return;
         }
 
-        if !msg.start_gc {
+        if !msg.message.start_gc {
             return;
         }
 
         // get self address
+
         if let Err(e) = self_ctx
-            .self_dispatch(GcActorsMessage { start_gc: true })
+            .self_dispatch(MessageContext {
+                message: GcActorsMessage { start_gc: true },
+                request_context: msg.request_context.clone(),
+            })
             .await
         {
             tracing::error!("Failed to dispatch GcActorsMessage: {e:?}");
@@ -93,7 +101,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
     /// Garbage collect actors.
     pub fn gc_actors(
         &mut self,
-        msg: &GcActorsMessage,
+        msg: &MessageContext<R, GcActorsMessage>,
         self_ctx: &ActorContext<R, GcVirtualActor<A>>,
     ) {
         // all actors collected, stop collection
@@ -102,8 +110,12 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
             return;
         }
 
-        if msg.start_gc {
-            self_ctx.schedule_dispatch(GcActorsMessage { start_gc: true }, self.gc_period);
+        if msg.message.start_gc {
+            let msg = MessageContext {
+                message: GcActorsMessage { start_gc: true },
+                request_context: msg.request_context.clone(),
+            };
+            self_ctx.schedule_dispatch(msg, self.gc_period);
         }
 
         let ids = self.actors.keys().cloned().collect::<Vec<_>>();

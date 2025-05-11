@@ -5,11 +5,11 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor::{Actor, ActorWithId},
     actor_runner::{SpawnActorMessage, VirtualActorSpawner},
-    context::ActorContext,
+    context::{ActorContext, MessageContext},
     executor::{ExecutorHandle, ExecutorName},
     message::{Message, MessageHandler},
     utils::TasksLocalSet,
-    virtual_actor::{ActorName, name_literal},
+    virtual_actor::{name_literal, ActorName},
 };
 
 pub struct RoundRobbinOrchestrator<R: AsyncRuntime> {
@@ -85,7 +85,7 @@ where
 {
     async fn handle(
         &mut self,
-        message: SpawnActorMessage<R>,
+        message: MessageContext<R, SpawnActorMessage<R>>,
         _: &ActorContext<R, Self::VirtualActor>,
     ) -> <SpawnActorMessage<R> as Message>::Result {
         let executor = &self.executors[self.next_index];

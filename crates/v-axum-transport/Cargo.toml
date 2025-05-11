@@ -19,6 +19,7 @@ workspace = true
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 axum = { workspace = true }
+tracing = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }

@@ -15,7 +15,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::{Context, config::RuntimeConfig};
+use super::{config::RuntimeConfig, Context, RequestContext};
 
 /// Runtime context
 pub struct RuntimeContext<R: AsyncRuntime> {
@@ -101,10 +101,11 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     pub(crate) async fn get_executor(
         &self,
         name: &ExecutorName,
+        request_ctx: &RequestContext<R>,
     ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
         self.inner
             .executor_registry
-            .get_executor(name.clone(), self)
+            .get_executor(name.clone(), request_ctx, self)
             .await
     }
 }

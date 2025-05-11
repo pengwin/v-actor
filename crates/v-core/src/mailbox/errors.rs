@@ -1,9 +1,7 @@
 use v_async_runtime::{AsyncRuntime, MpscSenderError};
 
 use crate::{
-    message::{FromMessage, Message},
-    utils::{ErrWithData, PromiseError},
-    virtual_actor::VirtualActor,
+    context::MessageContext, message::{FromMessage, Message}, utils::{ErrWithData, PromiseError}, virtual_actor::VirtualActor
 };
 
 /// Reasons for actor stopping
@@ -45,7 +43,7 @@ pub enum MailboxReceiverError {
 impl MailboxSenderError {
     pub(crate) fn map_with_data<R, A, M>(
         e: ErrWithData<A::Envelope<R>, Self>,
-    ) -> ErrWithData<M, Self>
+    ) -> ErrWithData<MessageContext<R, M>, Self>
     where
         R: AsyncRuntime,
         A: VirtualActor,

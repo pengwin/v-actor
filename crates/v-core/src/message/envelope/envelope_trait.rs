@@ -3,8 +3,7 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry},
-    virtual_actor::{ActorAddressError, VirtualActor},
+    context::{MessageContext, RequestContext}, transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry}, virtual_actor::{ActorAddressError, VirtualActor}
 };
 
 use super::super::{MessageName, Responder};
@@ -16,6 +15,9 @@ pub trait MessageEnvelope<R: AsyncRuntime>: Send {
 
     /// The set of supported messages which can be wrapped in this envelope.
     fn supported_messages() -> HashSet<MessageName>;
+
+    /// Request context
+    fn request_context(&self) -> &RequestContext<R>;
 
     /// Register remote available messages in the transport
     fn register_remotes<T, A>(t: T) -> T
@@ -46,4 +48,4 @@ pub trait MessageEnvelope<R: AsyncRuntime>: Send {
 }
 
 /// Envelope tuple for messages and responder.
-pub type EnvelopeTuple<R, M> = (M, Option<Responder<R, M>>);
+pub type EnvelopeTuple<R, M> = (MessageContext<R, M>, Option<Responder<R, M>>);

@@ -14,7 +14,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::Context;
+use super::{Context, MessageContext};
 
 /// A weak reference to an `ActorContext`
 pub struct WeakActorContext<R: AsyncRuntime, A: VirtualActor> {
@@ -149,7 +149,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn self_dispatch<M: Message>(&self, msg: M) -> Result<(), MailboxSenderError>
+    pub async fn self_dispatch<M: Message>(&self, msg: MessageContext<R, M>) -> Result<(), MailboxSenderError>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
@@ -170,7 +170,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub fn schedule_dispatch<M: Message + 'static>(&self, msg: M, delay: Duration)
+    pub fn schedule_dispatch<M: Message + 'static>(&self, msg: MessageContext<R, M>, delay: Duration)
     where
         A::Envelope<R>: FromMessage<R, M>,
     {

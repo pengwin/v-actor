@@ -1,5 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 
+use crate::context::MessageContext;
 use crate::message::{FromMessage, Message, MessageName, ResponderError};
 use crate::utils::ErrWithData;
 use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils::PromiseError};
@@ -28,7 +29,7 @@ pub enum MessageSendError {
 impl MessageSendError {
     pub(crate) fn map_with_data<R, A, M>(
         e: ErrWithData<A::Envelope<R>, Self>,
-    ) -> ErrWithData<M, Self>
+    ) -> ErrWithData<MessageContext<R, M>, Self>
     where
         R: AsyncRuntime,
         A: VirtualActor,

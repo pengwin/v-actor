@@ -67,7 +67,7 @@ fn envelope_with_messages(
 ) -> proc_macro2::TokenStream {
     let variants = messages_types.iter().map(|message_type| {
         let (variant_name, message_type) = map_envelope_variant(message_type);
-        quote!(#variant_name(#message_type, Option<::v_actor::prelude::Responder<R, #message_type>>))
+        quote!(#variant_name(::v_actor::prelude::MessageContext<R, #message_type>, Option<::v_actor::prelude::Responder<R, #message_type>>))
     });
 
     let message_name_match = messages_types.iter().map(|message_type| {
@@ -78,6 +78,11 @@ fn envelope_with_messages(
     let supported_message = messages_types.iter().map(|message_type| {
         let (_, message_type) = map_envelope_variant(message_type);
         quote!(result.insert(<#message_type as ::v_actor::message::Message>::name()))
+    });
+
+    let request_contexts = messages_types.iter().map(|message_type| {
+        let (variant_name, _) = map_envelope_variant(message_type);
+        quote!(Self::#variant_name(msg, _) => &msg.request_context)
     });
 
     let from_message = messages_types.iter().map(|message_type| {
@@ -145,6 +150,12 @@ fn envelope_with_messages(
                     let mut result = ::std::collections::HashSet::new();
                     #(#supported_message;)*
                     result
+                }
+
+                fn request_context(&self) -> &::v_actor::prelude::RequestContext<R> {
+                    match (self) {
+                        #(#request_contexts,)*
+                    }
                 }
 
                 fn register_remotes<T, A>(t: T) -> T

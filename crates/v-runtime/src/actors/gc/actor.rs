@@ -3,7 +3,7 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
-    context::ActorContext,
+    context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -54,14 +54,14 @@ impl<R: AsyncRuntime, A: VirtualActor> Actor<R> for GcActor<R, A> {
 impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, AddActorMessage<R, A>> for GcActor<R, A> {
     async fn handle(
         &mut self,
-        msg: AddActorMessage<R, A>,
+        msg: MessageContext<R, AddActorMessage<R, A>>,
         ctx: &ActorContext<R, Self::VirtualActor>,
     ) {
         if self.collector.is_none() {
             self.collector = Some(GarbageCollectorForActor::new(
                 self.idle_timeout,
                 self.gc_period,
-                &msg.actor_registry,
+                &msg.message.actor_registry,
             ));
         }
 
@@ -72,7 +72,7 @@ impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, AddActorMessage<R, A>> 
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GcActorsMessage> for GcActor<R, A> {
-    async fn handle(&mut self, msg: GcActorsMessage, ctx: &ActorContext<R, Self::VirtualActor>) {
+    async fn handle(&mut self, msg: MessageContext<R, GcActorsMessage>, ctx: &ActorContext<R, Self::VirtualActor>) {
         if let Some(collector) = &mut self.collector {
             collector.gc_actors(&msg, ctx);
         }
@@ -82,7 +82,7 @@ impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GcActorsMessage> for Gc
 impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GetStatsMessage<R, A>> for GcActor<R, A> {
     async fn handle(
         &mut self,
-        _: GetStatsMessage<R, A>,
+        _: MessageContext<R, GetStatsMessage<R, A>>,
         _: &ActorContext<R, Self::VirtualActor>,
     ) -> <GetStatsMessage<R, A> as Message>::Result {
         if let Some(collector) = &self.collector {

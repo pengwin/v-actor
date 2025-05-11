@@ -7,11 +7,10 @@ use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 use crate::{
     actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
-    actor_runner::{ActorSpawner, new_actor_spawner_bundle},
-    context::{Context, RuntimeContext},
+    actor_runner::{new_actor_spawner_bundle, ActorSpawner},
+    context::{Context, RequestContext, RuntimeContext},
     executor::{
-        Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
-        types::SpawnerContextPromise,
+        types::SpawnerContextPromise, Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture
     },
     utils::{Promise, PromiseResolver},
 };
@@ -53,6 +52,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 
     async fn start_inner(
         &self,
+        request_context: &RequestContext<R>,
         runtime_context: &RuntimeContext<R>,
     ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
         // promise of promise, because we need to wait for thread to start and then actor task to start
@@ -68,6 +68,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
             spawner_context,
             spawner_parameters,
             promise_resolver,
+            request_context: request_context.clone(),
         };
         let join_handle = thread_executor.start(move || spawner_loop.run())?;
 
@@ -118,12 +119,13 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
     fn start<'async_trait>(
         &'async_trait self,
+        request_context: &'async_trait RequestContext<R>,
         context: &'async_trait RuntimeContext<R>,
     ) -> ResultFuture<'async_trait, R>
     where
         Self: 'async_trait,
     {
-        Box::pin(self.start_inner(context))
+        Box::pin(self.start_inner(request_context, context))
     }
 }
 
@@ -131,6 +133,7 @@ struct SpawnerLoop<R: AsyncRuntime> {
     executor_name: ExecutorName,
     spawner_context: Context<R>,
     spawner_parameters: ActorParameters,
+    request_context: RequestContext<R>,
     promise_resolver: PromiseResolver<R, SpawnerContextPromise<R>>,
 }
 
@@ -144,6 +147,7 @@ impl<R: AsyncRuntime> SpawnerLoop<R> {
                     &self.executor_name,
                     &spawner,
                     self.spawner_parameters,
+                    &self.request_context,
                     self.spawner_context,
                 );
 

@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use crate::{
     actor::Actor,
-    context::ActorContext,
+    context::{ActorContext, RequestContext},
     message::{
         EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
         MessageProcessingError,
@@ -24,6 +24,10 @@ impl<R: AsyncRuntime> MessageEnvelope<R> for DefaultEnvelope<R> {
         let mut messages = std::collections::HashSet::new();
         messages.insert(<() as Message>::name());
         messages
+    }
+
+    fn request_context(&self) -> &RequestContext<R> {
+        &self.0.0.request_context
     }
 
     fn register_remotes<T, A>(t: T) -> T
@@ -69,6 +73,6 @@ where
         actor: &mut LA,
         ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
-        actor.handle_with_response((), self.0.1, ctx).await
+        actor.handle_with_response(self.0.0, self.0.1, ctx).await
     }
 }

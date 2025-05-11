@@ -4,10 +4,9 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::Actor,
-    context::ActorContext,
+    context::{ActorContext, MessageContext, RequestContext},
     message::{
-        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageProcessingError,
-        Responder,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName, MessageProcessingError, Responder
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -19,7 +18,7 @@ pub struct ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
 {
-    message: SpawnActorMessage<R>,
+    message: MessageContext<R, SpawnActorMessage<R>>,
     responder: Option<Responder<R, SpawnActorMessage<R>>>,
 }
 
@@ -27,14 +26,18 @@ impl<R> MessageEnvelope<R> for ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
 {
-    fn message_name(&self) -> crate::message::MessageName {
+    fn message_name(&self) -> MessageName {
         <SpawnActorMessage<R> as Message>::name()
     }
 
-    fn supported_messages() -> HashSet<crate::message::MessageName> {
+    fn supported_messages() -> HashSet<MessageName> {
         let mut messages = HashSet::new();
         messages.insert(<SpawnActorMessage<R> as Message>::name());
         messages
+    }
+
+    fn request_context(&self) -> &RequestContext<R> {
+        &self.message.request_context 
     }
 
     fn register_remotes<T, A>(t: T) -> T

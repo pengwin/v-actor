@@ -7,7 +7,7 @@ mod weak;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::context::WeakActorContext;
+use crate::context::{MessageContext, WeakActorContext};
 use crate::message::{FromMessage, Message};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
@@ -80,8 +80,8 @@ where
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
     pub async fn dispatch_message<M: Message>(
         &self,
-        msg: M,
-    ) -> Result<(), ErrWithData<M, MessageSendError>>
+        msg: MessageContext<R, M>,
+    ) -> Result<(), ErrWithData<MessageContext<R, M>, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
@@ -96,8 +96,8 @@ where
     /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
     pub async fn send_message<M: Message>(
         &self,
-        msg: M,
-    ) -> Result<M::Result, ErrWithData<M, MessageSendError>>
+        msg: MessageContext<R, M>,
+    ) -> Result<M::Result, ErrWithData<MessageContext<R, M>, MessageSendError>>
     where
         Envelope<R, A>: FromMessage<R, M>,
     {
