@@ -72,7 +72,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
 
     // act
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
-    addr.send_local(TestMessage { value: 5 }).await?;
+    addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_eq!(
@@ -116,7 +116,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
-    let res = addr.send_local(TestMessage { value: 5 }).await?;
+    let res = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_that!(
@@ -161,9 +161,9 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
-    addr.dispatch_local(IncrementMessage).await?;
-    addr.dispatch_local(IncrementMessage).await?;
-    let state = addr.send_local(IncrementMessage).await?;
+    addr.dispatch_local(IncrementMessage.into()).await?;
+    addr.dispatch_local(IncrementMessage.into()).await?;
+    let state = addr.send_local(IncrementMessage.into()).await?;
 
     // assert
     assert_eq!(state, 3);
@@ -203,14 +203,14 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
-    let _ = addr.send_local(TestMessage { value: 5 }).await?;
+    let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // act
     let msg = "SomeText";
     let res = addr
         .send_local(PanicMessage {
             value: msg.to_string(),
-        })
+        }.into())
         .await;
 
     // asserts
@@ -264,21 +264,21 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
 
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
     // send message to activate actor
-    let _ = addr.send_local(TestMessage { value: 5 }).await?;
+    let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // send messages to increment the state
-    addr.send_local(IncrementMessage).await?;
-    addr.send_local(IncrementMessage).await?;
-    let old_state = addr.send_local(IncrementMessage).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    let old_state = addr.send_local(IncrementMessage.into()).await?;
     assert_eq!(old_state, 3);
 
     // act
     // stop the actor to reset state
-    addr.send_local(StopMessage).await?;
+    addr.send_local(StopMessage.into()).await?;
     for _ in 0..10 {
-        addr.send_local(IncrementMessage).await?;
+        addr.send_local(IncrementMessage.into()).await?;
     }
-    let res = addr.send_local(IncrementMessage).await?;
+    let res = addr.send_local(IncrementMessage.into()).await?;
 
     // asserts
     assert_eq!(res, 11);
@@ -319,16 +319,16 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
 
     // send messages to increment the state
-    addr.send_local(IncrementMessage).await?;
-    addr.send_local(IncrementMessage).await?;
-    let old_state = addr.send_local(IncrementMessage).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    let old_state = addr.send_local(IncrementMessage.into()).await?;
     assert_eq!(old_state, 3);
 
     // act
     // stop the actor to reset state
-    addr.send_local(StopMessage).await?;
+    addr.send_local(StopMessage.into()).await?;
     registry.remove_if_stopped::<TestVirtualActor>(&42)?;
-    let res = addr.send_local(IncrementMessage).await?;
+    let res = addr.send_local(IncrementMessage.into()).await?;
 
     // asserts
     assert_eq!(res, 1);
@@ -370,7 +370,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
     let msg = CommunicateMessage { value: 5 };
 
     // act
-    let res = addr.send_local(msg).await??;
+    let res = addr.send_local(msg.into()).await??;
 
     // asserts
     assert_eq!(res, 15);
@@ -420,21 +420,21 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     let ct = wait_mgs.notify.clone();
 
     // act
-    addr.dispatch_local(wait_mgs).await?;
-    addr.dispatch_local(StopMessage).await?;
+    addr.dispatch_local(wait_mgs.into()).await?;
+    addr.dispatch_local(StopMessage.into()).await?;
     addr.dispatch_local(ExternalCounterMessage {
         counter: counter.clone(),
-    })
+    }.into())
     .await?;
     addr.dispatch_local(ExternalCounterMessage {
         counter: counter.clone(),
-    })
+    }.into())
     .await?;
     addr.dispatch_local(ExternalCounterMessage {
         counter: counter.clone(),
-    })
+    }.into())
     .await?;
-    addr.dispatch_local(signal_msg).await?;
+    addr.dispatch_local(signal_msg.into()).await?;
 
     ct.notify_one();
 

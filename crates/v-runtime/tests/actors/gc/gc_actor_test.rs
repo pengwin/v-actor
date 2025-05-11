@@ -4,8 +4,7 @@ use googletest::prelude::{assert_that, contains_each, eq};
 use test_log::test;
 
 use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory},
-    registry::ActorActivationError,
+    actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory}, context::RequestContext, registry::ActorActivationError
 };
 use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};
 use v_tokio_runtime::TokioRuntime;
@@ -26,9 +25,11 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build("test_node");
 
+    let request_ctx = RequestContext::<TokioRuntime>::default();
+
     // assert
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
-    let res = addr.get_stats().await?;
+    let res = addr.get_stats(&request_ctx).await?;
     assert!(res.is_empty());
 
     // cleanup
@@ -119,11 +120,13 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
         .build("test_node");
 
     let tets_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    tets_addr.send_local(TestMessage { value: 10 }).await?;
+    tets_addr.send_local(TestMessage { value: 10 }.into()).await?;
+
+    let request_ctx = RequestContext::<TokioRuntime>::default();
 
     // act
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
-    let res = addr.get_stats().await?;
+    let res = addr.get_stats(&request_ctx).await?;
     let keys = res.keys().copied().collect::<Vec<_>>();
 
     // assert
@@ -155,15 +158,17 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
 
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
 
+    let request_ctx = RequestContext::<TokioRuntime>::default();
+
     let test_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    test_addr.send_local(TestMessage { value: 10 }).await?;
+    test_addr.send_local(TestMessage { value: 10 }.into()).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let res_before = addr.get_stats().await?;
+    let res_before = addr.get_stats(&request_ctx).await?;
     let data_before = res_before.get(&42).ok_or("Actor not found")?;
-    test_addr.send_local(TestMessage { value: 10 }).await?;
-    test_addr.send_local(TestMessage { value: 10 }).await?;
+    test_addr.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr.send_local(TestMessage { value: 10 }.into()).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let res_after = addr.get_stats().await?;
+    let res_after = addr.get_stats(&request_ctx).await?;
     let data_after = res_after.get(&42).ok_or("Actor not found")?;
 
     // act
@@ -210,21 +215,22 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     let gc_default = runtime.gc_addr::<DefaultVirtualActor>()?;
 
     let test_addr_1 = runtime.local_addr::<TestVirtualActor>(&1)?;
-    test_addr_1.send_local(TestMessage { value: 10 }).await?;
-    test_addr_1.send_local(TestMessage { value: 10 }).await?;
-    test_addr_1.send_local(TestMessage { value: 10 }).await?;
-    test_addr_1.send_local(TestMessage { value: 10 }).await?;
+    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
     let test_addr_2 = runtime.local_addr::<TestVirtualActor>(&2)?;
-    test_addr_2.send_local(TestMessage { value: 10 }).await?;
-    test_addr_2.send_local(TestMessage { value: 10 }).await?;
-    test_addr_2.send_local(TestMessage { value: 10 }).await?;
+    test_addr_2.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_2.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_2.send_local(TestMessage { value: 10 }.into()).await?;
 
     let def_addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
-    def_addr.send_local(()).await?;
-    def_addr.send_local(()).await?;
+    def_addr.send_local(().into()).await?;
+    def_addr.send_local(().into()).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let res_test = gc_test.get_stats().await?;
-    let res_default = gc_default.get_stats().await?;
+    let request_ctx = RequestContext::<TokioRuntime>::default();
+    let res_test = gc_test.get_stats(&request_ctx).await?;
+    let res_default = gc_default.get_stats(&request_ctx).await?;
 
     // act
 
@@ -266,13 +272,13 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let test_addr_2 = runtime.local_addr::<TestVirtualActor>(&2)?;
 
     // act
-    test_addr_1.send_local(IncrementMessage).await?;
-    test_addr_1.send_local(IncrementMessage).await?;
-    let state_1_before = test_addr_1.send_local(IncrementMessage).await?; // prepare state for actor 1
+    test_addr_1.send_local(IncrementMessage.into()).await?;
+    test_addr_1.send_local(IncrementMessage.into()).await?;
+    let state_1_before = test_addr_1.send_local(IncrementMessage.into()).await?; // prepare state for actor 1
 
-    test_addr_2.send_local(IncrementMessage).await?;
-    test_addr_2.send_local(IncrementMessage).await?;
-    let state_2_before = test_addr_2.send_local(IncrementMessage).await?; // prepare state for actor 2
+    test_addr_2.send_local(IncrementMessage.into()).await?;
+    test_addr_2.send_local(IncrementMessage.into()).await?;
+    let state_2_before = test_addr_2.send_local(IncrementMessage.into()).await?; // prepare state for actor 2
 
     drop_notifies
         .get(&1)
@@ -305,9 +311,9 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
         .created_counter
         .load(Ordering::Relaxed);
 
-    let val_1_after = test_addr_1.send_local(IncrementMessage).await?; // actor 1 should be recreated
-    test_addr_2.send_local(IncrementMessage).await?;
-    let val_2_after = test_addr_2.send_local(IncrementMessage).await?; // actor 2 should be recreated
+    let val_1_after = test_addr_1.send_local(IncrementMessage.into()).await?; // actor 1 should be recreated
+    test_addr_2.send_local(IncrementMessage.into()).await?;
+    let val_2_after = test_addr_2.send_local(IncrementMessage.into()).await?; // actor 2 should be recreated
 
     drop_notifies
         .get(&2)

@@ -34,13 +34,13 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    tx.send_message(TestMessage { value: 1 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 2 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 2 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 3 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 3 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
 
@@ -57,8 +57,8 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
         .await
     {
         match envelope {
-            TestEnvelope::Test(msg, _) => {
-                res_vec.push(msg.value);
+            TestEnvelope::Test((msg, _)) => {
+                res_vec.push(msg.message.value);
             }
             _ => {
                 panic!("Unexpected message");
@@ -90,13 +90,13 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    tx.send_message(TestMessage { value: 1 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 2 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 2 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 3 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 3 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
     actor_ctx.stop();

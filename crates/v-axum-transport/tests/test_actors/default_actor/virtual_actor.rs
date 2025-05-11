@@ -1,7 +1,5 @@
 use v_async_runtime::AsyncRuntime;
-use v_core::virtual_actor::{ActorName, VirtualActor, name_literal};
-
-use super::envelope::DefaultEnvelope;
+use v_core::{message::DefaultEnvelope, virtual_actor::{name_literal, ActorName, VirtualActor}};
 
 pub struct DefaultVirtualActor;
 

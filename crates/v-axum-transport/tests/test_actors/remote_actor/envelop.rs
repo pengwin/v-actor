@@ -5,8 +5,8 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        HandleBy, Message, MessageEnvelope, MessageHandler, MessageName, MessageProcessingError,
-        Responder,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
+        MessageProcessingError,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -15,15 +15,22 @@ use v_core::{
 use super::{CalculateMessage, SetStateMessage};
 
 pub enum TestEnvelope<R: AsyncRuntime> {
-    Calculate(CalculateMessage, Option<Responder<R, CalculateMessage>>),
-    SetState(SetStateMessage, Option<Responder<R, SetStateMessage>>),
+    Calculate(EnvelopeTuple<R, CalculateMessage>),
+    SetState(EnvelopeTuple<R, SetStateMessage>),
 }
 
 impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
     fn message_name(&self) -> MessageName {
         match self {
-            Self::Calculate(_, _) => CalculateMessage::name(),
-            Self::SetState(_, _) => SetStateMessage::name(),
+            Self::Calculate(_) => CalculateMessage::name(),
+            Self::SetState(_) => SetStateMessage::name(),
+        }
+    }
+
+    fn request_context(&self) -> &v_core::context::RequestContext<R> {
+        match self {
+            Self::Calculate((msg, _)) => &msg.request_context,
+            Self::SetState((msg, _)) => &msg.request_context,
         }
     }
 
@@ -51,16 +58,8 @@ impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
         T: RemoteActorAddr<R, A>,
     {
         match self {
-            Self::Calculate(message, responder) => Some(
-                remote
-                    .send_tuple::<CalculateMessage>((message, responder))
-                    .await,
-            ),
-            Self::SetState(message, responder) => Some(
-                remote
-                    .send_tuple::<SetStateMessage>((message, responder))
-                    .await,
-            ),
+            Self::Calculate(tuple) => Some(remote.send_tuple::<CalculateMessage>(tuple).await),
+            Self::SetState(tuple) => Some(remote.send_tuple::<SetStateMessage>(tuple).await),
         }
     }
 }
@@ -77,59 +76,43 @@ where
         ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
-            Self::Calculate(message, responder) => {
-                actor.handle_with_response(message, responder, ctx).await
-            }
-            Self::SetState(message, responder) => {
-                actor.handle_with_response(message, responder, ctx).await
-            }
+            Self::Calculate((message, responder)) => actor.handle_with_response(message, responder, ctx).await,
+            Self::SetState((message, responder)) => actor.handle_with_response(message, responder, ctx).await,
         }
     }
 }
 
-impl<R: AsyncRuntime> From<(CalculateMessage, Option<Responder<R, CalculateMessage>>)>
-    for TestEnvelope<R>
-{
-    fn from(value: (CalculateMessage, Option<Responder<R, CalculateMessage>>)) -> Self {
-        Self::Calculate(value.0, value.1)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, CalculateMessage>> for TestEnvelope<R> {
+    fn from(value: EnvelopeTuple<R, CalculateMessage>) -> Self {
+        Self::Calculate(value)
     }
 }
 
-impl<R: AsyncRuntime> TryInto<(CalculateMessage, Option<Responder<R, CalculateMessage>>)>
-    for TestEnvelope<R>
-{
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, CalculateMessage>> for TestEnvelope<R> {
     type Error = Self;
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    fn try_into(
-        self,
-    ) -> Result<(CalculateMessage, Option<Responder<R, CalculateMessage>>), Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<R, CalculateMessage>, Self::Error> {
         match self {
-            Self::Calculate(message, result) => Ok((message, result)),
+            Self::Calculate(tuple) => Ok(tuple),
             _ => Err(self),
         }
     }
 }
 
-impl<R: AsyncRuntime> From<(SetStateMessage, Option<Responder<R, SetStateMessage>>)>
-    for TestEnvelope<R>
-{
-    fn from(value: (SetStateMessage, Option<Responder<R, SetStateMessage>>)) -> Self {
-        Self::SetState(value.0, value.1)
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, SetStateMessage>> for TestEnvelope<R> {
+    fn from(value: EnvelopeTuple<R, SetStateMessage>) -> Self {
+        Self::SetState(value)
     }
 }
 
-impl<R: AsyncRuntime> TryInto<(SetStateMessage, Option<Responder<R, SetStateMessage>>)>
-    for TestEnvelope<R>
-{
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SetStateMessage>> for TestEnvelope<R> {
     type Error = Self;
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    fn try_into(
-        self,
-    ) -> Result<(SetStateMessage, Option<Responder<R, SetStateMessage>>), Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<R, SetStateMessage>, Self::Error> {
         match self {
-            Self::SetState(message, result) => Ok((message, result)),
+            Self::SetState(tuple) => Ok(tuple),
             _ => Err(self),
         }
     }

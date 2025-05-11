@@ -55,11 +55,11 @@ async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::err
 
     // setup instance
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
-    addr.dispatch(IncrementMessage).await?;
+    addr.dispatch(IncrementMessage.into()).await?;
 
     // act
     let addr = ctx.addr::<TestVirtualActor>(&42).await?;
-    let res = addr.send(IncrementMessage).await?;
+    let res = addr.send(IncrementMessage.into()).await?;
 
     // assert
     assert_that!(res, eq(2));
@@ -100,7 +100,7 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
 
     // act
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
-    addr.send(TestMessage { value: 5 }).await?;
+    addr.send(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_eq!(
@@ -145,7 +145,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
 
-    let res = addr.send(TestMessage { value: 5 }).await?;
+    let res = addr.send(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_that!(
@@ -190,9 +190,9 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
 
-    addr.dispatch(IncrementMessage).await?;
-    addr.dispatch(IncrementMessage).await?;
-    let state = addr.send(IncrementMessage).await?;
+    addr.dispatch(IncrementMessage.into()).await?;
+    addr.dispatch(IncrementMessage.into()).await?;
+    let state = addr.send(IncrementMessage.into()).await?;
 
     // assert
     assert_eq!(state, 3);

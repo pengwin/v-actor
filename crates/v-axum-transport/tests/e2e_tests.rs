@@ -52,11 +52,11 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
 
     // set state of actors
     let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    local_addr.dispatch_local(IncrementMessage).await?;
+    local_addr.dispatch_local(IncrementMessage.into()).await?;
 
     let remote_addr = runtime.local_addr::<RemoteVirtualActor>(&42)?;
     remote_addr
-        .dispatch_local(SetStateMessage { value: 42 })
+        .dispatch_local(SetStateMessage { value: 42 }.into())
         .await?;
 
     tokio::spawn(async move {

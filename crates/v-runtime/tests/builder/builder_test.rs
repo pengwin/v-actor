@@ -45,7 +45,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
 
     // assert
     let addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
-    addr.send_local(()).await?;
+    addr.send_local(().into()).await?;
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
@@ -67,7 +67,7 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
 
     // assert
     let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    let res = addr.send_local(TestMessage { value: 10 }).await?;
+    let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
@@ -90,7 +90,7 @@ async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::
 
     // assert
     let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    let res = addr.send_local(TestMessage { value: 10 }).await?;
+    let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
@@ -113,7 +113,7 @@ async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::e
 
     // assert
     let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    let res = addr.send_local(TestMessage { value: 10 }).await?;
+    let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
@@ -145,7 +145,7 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
 
         let task = tokio::spawn(async move {
-            let res = addr.send_local(TestMessage { value: 10 }).await?;
+            let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
 
             Result::<u8, Box<dyn std::error::Error + Send + Sync>>::Ok(res)
         });

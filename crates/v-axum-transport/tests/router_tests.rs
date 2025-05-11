@@ -47,8 +47,8 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
 
     let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
 
-    local_addr.dispatch_local(IncrementMessage).await?;
-    local_addr.dispatch_local(IncrementMessage).await?;
+    local_addr.dispatch_local(IncrementMessage.into()).await?;
+    local_addr.dispatch_local(IncrementMessage.into()).await?;
 
     // act
     let addr = transport.addr::<TestVirtualActor>(&42).await?;
@@ -101,7 +101,7 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
 
     // act
     let res = local_addr
-        .send_local(SendRemoteMessage { value: 42 })
+        .send_local(SendRemoteMessage { value: 42 }.into())
         .await??;
 
     // assert
@@ -153,7 +153,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
         let id = i as u8;
         let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
         local_addr
-            .dispatch_local(SetStateMessage { value: id })
+            .dispatch_local(SetStateMessage { value: id }.into())
             .await?;
     }
 
@@ -163,7 +163,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
         let id = i as u8;
         let local_addr = local_runtime.local_addr::<TestVirtualActor>(&id)?;
         local_addr
-            .send_local(SendRemoteMessage { value: id })
+            .send_local(SendRemoteMessage { value: id }.into())
             .await??;
     }
 
@@ -174,7 +174,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     for i in 0..NUM_NODES {
         let id = i as u8;
         let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
-        let result = local_addr.send_local(CalculateMessage { value: 1 }).await?;
+        let result = local_addr.send_local(CalculateMessage { value: 1 }.into()).await?;
         results.push(result);
     }
 

@@ -6,7 +6,7 @@ use googletest::prelude::{assert_that, container_eq};
 
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::{ActorParameters, ActorRunnerParameters};
-use v_core::context::RuntimeContext;
+use v_core::context::{RequestContext, RuntimeContext};
 use v_core::executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder};
 use v_core::executor::round_robbin::{RoundRobbinExecutor, RoundRobbinExecutorParams};
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
@@ -54,7 +54,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
     let mut thread_names = Vec::new();
     for i in 0..10 {
         let addr = registry.local_addr::<TestVirtualActor>(&i, &ctx)?;
-        let thread_name = addr.send_local(GetThreadNameMessage).await?;
+        let thread_name = addr.send_local(GetThreadNameMessage.into()).await?;
         thread_names.push(thread_name);
     }
 
@@ -95,7 +95,7 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
         params: SingleThreadedExecutorParams::default(),
     };
     let executor = RoundRobbinExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, mut join_handle) = executor.start(&ctx).await?;
+    let (executor_handle, mut join_handle) = executor.start(&RequestContext::<_>::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -128,7 +128,7 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
         params: SingleThreadedExecutorParams::default(),
     };
     let executor = RoundRobbinExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, join_handle) = executor.start(&ctx).await?;
+    let (executor_handle, join_handle) = executor.start(&RequestContext::<_>::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 

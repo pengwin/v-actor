@@ -43,7 +43,7 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // collect stats
     let stats = gc.collect_stats();
@@ -85,7 +85,7 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // collect stats
     let stats = gc.collect_stats();
@@ -123,7 +123,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // collect stats
     let stats = gc.collect_stats();
@@ -132,7 +132,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     // drop execution context
     drop(actor_ctx);
 
-    gc.gc_actors(&GcActorsMessage { start_gc: false }, &gc_ctx);
+    gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
     // collect stats again
     let stats = gc.collect_stats();
@@ -175,12 +175,12 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
         &actor_reg,
     );
 
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // act
 
     // gc before timeout
-    gc.gc_actors(&GcActorsMessage { start_gc: false }, &gc_ctx);
+    gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
     // collect stats
     let stats = gc.collect_stats();
@@ -189,7 +189,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     // wait for idle timeout
     tokio::time::sleep(idle_timeout).await;
 
-    gc.gc_actors(&GcActorsMessage { start_gc: false }, &gc_ctx);
+    gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
     assert_that!(actor_context.is_graceful_canceled(), eq(true));
 
@@ -236,7 +236,7 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // assert
     assert_that!(gc.collection_started, eq(true));
@@ -246,7 +246,8 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Failed to receive GcActorsMessage")?;
 
     match env {
-        GcActorEnvelope::GcActors(GcActorsMessage { start_gc }, _) => {
+        GcActorEnvelope::GcActors((msg, _)) => {
+            let start_gc = msg.message.start_gc;
             assert_that!(start_gc, eq(true));
         }
         _ => panic!("Unexpected message type"),
