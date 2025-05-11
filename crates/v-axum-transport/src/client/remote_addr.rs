@@ -3,7 +3,7 @@ use std::sync::Arc;
 use tokio::sync::Mutex;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    message::{Envelope, FromMessage, Message},
+    message::{FromMessage, Message, MessageEnvelope},
     transport::RemoteActorAddr,
     virtual_actor::{
         ActorAddressError, ActorName, EnvelopeFuture, VirtualActor, VirtualActorAddress,

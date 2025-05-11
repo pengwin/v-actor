@@ -50,7 +50,7 @@ impl ::v_actor::transport::TransportRegistry<TokioRuntime> for TesterTransportRe
 }
 
 fn main() {
-    use ::v_actor::message::Envelope;
+    use ::v_actor::message::MessageEnvelope;
     use ::v_actor::prelude::VirtualActor;
 
     let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((MessageA, None));

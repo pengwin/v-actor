@@ -4,7 +4,7 @@ use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::ActorContext,
     message::{
-        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageProcessingError,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageProcessingError,
         Responder,
     },
     transport::{RemoteActorAddr, TransportRegistry},
@@ -33,7 +33,7 @@ pub enum GcActorEnvelope<R: AsyncRuntime, A: VirtualActor> {
     ),
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> Envelope<R> for GcActorEnvelope<R, A> {
+impl<R: AsyncRuntime, A: VirtualActor> MessageEnvelope<R> for GcActorEnvelope<R, A> {
     fn message_name(&self) -> v_core::message::MessageName {
         match self {
             Self::AddActor(_, _) => <AddActorMessage<R, A> as Message>::name(),

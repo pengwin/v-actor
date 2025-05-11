@@ -7,10 +7,10 @@ use crate::context::ActorContext;
 use crate::message::{MessageHandler, MessageProcessingError};
 use crate::virtual_actor::VirtualActor;
 
-use super::{DefaultEnvelope, Envelope};
+use super::{DefaultEnvelope, MessageEnvelope};
 
 /// Trait for handling messages in an actor.
-pub trait HandleBy<R, LA>: Envelope<R>
+pub trait HandleBy<R, LA>: MessageEnvelope<R>
 where
     R: AsyncRuntime,
     LA: Actor<R>,

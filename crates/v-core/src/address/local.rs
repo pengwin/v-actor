@@ -4,7 +4,7 @@ use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     context::RuntimeContext,
     mailbox::{ActorStoppedReasons, MailboxSenderError},
-    message::{Envelope, FromMessage, Message, MessageName},
+    message::{FromMessage, Message, MessageEnvelope, MessageName},
     registry::VirtualActorRegistry,
     utils::ErrWithData,
     virtual_actor::{

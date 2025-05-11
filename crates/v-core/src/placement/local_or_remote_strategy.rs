@@ -3,7 +3,7 @@ use std::sync::Arc;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    address::ActorAddress, context::RuntimeContext, message::Envelope,
+    address::ActorAddress, context::RuntimeContext, message::MessageEnvelope,
     registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
@@ -24,7 +24,7 @@ impl<R: AsyncRuntime, T: ClientTransport<R>> LocalOrRemotePlacementStrategy<R, T
     /// Creates a new [`LocalOrRemotePlacementStrategy`] for actor
     #[must_use]
     pub fn for_actor<A: VirtualActor>(ctx: RuntimeContext<R>, transport: Arc<T>) -> Self {
-        let has_remotes = <A::Envelope<R> as Envelope<R>>::has_remote_messages::<A>();
+        let has_remotes = <A::Envelope<R> as MessageEnvelope<R>>::has_remote_messages::<A>();
         if has_remotes {
             Self::new_remote(transport)
         } else {

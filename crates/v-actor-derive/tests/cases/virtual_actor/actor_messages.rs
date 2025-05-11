@@ -19,7 +19,7 @@ pub struct Test {
 
 fn main() {
     use ::v_actor::prelude::VirtualActor;
-    use ::v_actor::message::Envelope;
+    use ::v_actor::message::MessageEnvelope;
 
     
     let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((MessageA, None));

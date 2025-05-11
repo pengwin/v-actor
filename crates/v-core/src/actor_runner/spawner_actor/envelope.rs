@@ -6,7 +6,7 @@ use crate::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageProcessingError,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageProcessingError,
         Responder,
     },
     transport::{RemoteActorAddr, TransportRegistry},
@@ -23,7 +23,7 @@ where
     responder: Option<Responder<R, SpawnActorMessage<R>>>,
 }
 
-impl<R> Envelope<R> for ActorSpawnerEnvelope<R>
+impl<R> MessageEnvelope<R> for ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
 {

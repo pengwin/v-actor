@@ -49,7 +49,7 @@ pub struct Test {
 }
 
 fn main() {
-    use ::v_actor::prelude::Envelope;
+    use ::v_actor::prelude::MessageEnvelope;
     use ::v_actor::prelude::VirtualActor;
 
     let message_a = MessageA { value: 0_u32 };

@@ -11,7 +11,7 @@ use crate::{
     actor_runner::runner_trait::VirtualActorRunner,
     context::{ActorContext, Context},
     mailbox::new_mailbox,
-    message::{Envelope, HandleBy},
+    message::{HandleBy, MessageEnvelope},
     utils::{BoxedFuture, Promise, PromiseResolver},
     virtual_actor::VirtualActor,
 };

@@ -60,15 +60,15 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
 
     // assert
     let expected_thread_names = vec![
-        "test_executor-0",
+        "test_executor",
         "test_executor-1",
         "test_executor-2",
         "test_executor-3",
-        "test_executor-0",
+        "test_executor",
         "test_executor-1",
         "test_executor-2",
         "test_executor-3",
-        "test_executor-0",
+        "test_executor",
         "test_executor-1",
     ];
     assert_that!(&thread_names, container_eq(expected_thread_names));

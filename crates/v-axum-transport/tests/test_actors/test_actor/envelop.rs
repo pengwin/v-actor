@@ -5,7 +5,8 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, HandleBy, Message, MessageHandler, MessageName, MessageProcessingError, Responder,
+        HandleBy, Message, MessageEnvelope, MessageHandler, MessageName, MessageProcessingError,
+        Responder,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -19,7 +20,7 @@ pub enum TestEnvelope<R: AsyncRuntime> {
     SendRemote(SendRemoteMessage, Option<Responder<R, SendRemoteMessage>>),
 }
 
-impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
+impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
     fn message_name(&self) -> MessageName {
         match self {
             Self::Test(_, _) => TestMessage::name(),

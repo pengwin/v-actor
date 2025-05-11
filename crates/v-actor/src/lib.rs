@@ -51,10 +51,10 @@ pub mod prelude {
 
     // actor message
     pub use v_core::message::DefaultEnvelope;
-    pub use v_core::message::Envelope;
     pub use v_core::message::EnvelopeTuple;
     pub use v_core::message::HandleBy;
     pub use v_core::message::Message;
+    pub use v_core::message::MessageEnvelope;
     pub use v_core::message::MessageHandler;
     pub use v_core::message::MessageName;
     pub use v_core::message::Responder;

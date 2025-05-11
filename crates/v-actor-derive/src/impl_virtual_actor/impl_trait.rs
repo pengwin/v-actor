@@ -134,7 +134,7 @@ fn envelope_with_messages(
                 #(#variants,)*
             }
 
-            impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::Envelope<R> for #envelope_name_ident<R> {
+            impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::MessageEnvelope<R> for #envelope_name_ident<R> {
                 fn message_name(&self) -> ::v_actor::prelude::MessageName {
                     match (self) {
                         #(#message_name_match,)*

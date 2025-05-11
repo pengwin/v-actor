@@ -16,7 +16,7 @@ pub use from_message_trait::FromMessage;
 pub use handle_by_trait::HandleBy;
 
 /// Envelope for messages for an actor.
-pub trait Envelope<R: AsyncRuntime>: Send {
+pub trait MessageEnvelope<R: AsyncRuntime>: Send {
     /// The name of the message
     fn message_name(&self) -> MessageName;
 
@@ -57,7 +57,7 @@ pub type EnvelopeTuple<R, M> = (M, Option<Responder<R, M>>);
 /// Default envelope implementation as placeholder for envelope.
 pub struct DefaultEnvelope<R: AsyncRuntime>(EnvelopeTuple<R, ()>);
 
-impl<R: AsyncRuntime> Envelope<R> for DefaultEnvelope<R> {
+impl<R: AsyncRuntime> MessageEnvelope<R> for DefaultEnvelope<R> {
     fn message_name(&self) -> MessageName {
         <() as Message>::name()
     }
