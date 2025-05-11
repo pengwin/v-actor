@@ -19,6 +19,8 @@ type SpawnerHandle<R> = ActorHandle<R, VirtualActorSpawner>;
 pub use errors::ActorSpawnError;
 pub use weak::WeakExecutorHandle;
 
+use super::ExecutorName;
+
 /// Handler for [`Executor`]
 pub struct ExecutorHandle<R: AsyncRuntime> {
     spawner_handle: SpawnerHandle<R>,
@@ -32,6 +34,12 @@ where
     #[must_use]
     pub const fn new(spawner_handle: SpawnerHandle<R>) -> Self {
         Self { spawner_handle }
+    }
+
+    /// Returns the name of the executor.
+    #[must_use]
+    pub fn name(&self) -> &ExecutorName {
+        self.spawner_handle.id()
     }
 
     /// Spawns a new actor with the given id and bundle factory.
@@ -113,6 +121,7 @@ where
             .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
 
         Ok(ActorHandle::new(
+            id.clone(),
             bundle_factory.name(),
             actor_task,
             weak_ctx,
@@ -146,5 +155,9 @@ where
     #[must_use]
     pub fn downgrade(&self) -> WeakExecutorHandle<R> {
         WeakExecutorHandle::new(self.spawner_handle.downgrade())
+    }
+
+    pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
+        self.spawner_handle.shutdown_gracefully(with_wait).await;
     }
 }

@@ -71,6 +71,11 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         self.inner.wait_shutdown(timeout).await
     }
 
+    /// Gracefully shuts down all executors in the registry.
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+        self.inner.graceful_shutdown(waiters);
+    }
+
     async fn init(
         inner: Arc<Inner<R>>,
         name: ExecutorName,
@@ -119,4 +124,26 @@ impl<R: AsyncRuntime> Inner<R> {
         }
         waiters.wait().await
     }
+
+    /// Gracefully shuts down all executors in the registry.
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+        let Some(mut next_entry) = self.executors.first_entry() else {
+            return;
+        };
+        add_cell_to_waiters(next_entry.clone(), waiters);
+        while let Some(entry) = next_entry.next() {
+            add_cell_to_waiters(entry.clone(), waiters);
+            next_entry = entry;
+        }
+    }
+}
+
+fn add_cell_to_waiters<R: AsyncRuntime>(cell: ArcCellTuple<R>, waiters: &mut TasksLocalSet<R>) {
+    let fut = async move {
+        if let Some((handle, _)) = cell.get() {
+            handle.shutdown_gracefully(true).await;
+        }
+        true
+    };
+    waiters.add_fut(fut);
 }

@@ -104,7 +104,11 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
             .await?
             .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
 
-        let spawner_handle = ActorHandle::without_task(ActorSpawner::<R>::name(), weak_ctx);
+        let spawner_handle = ActorHandle::without_task(
+            self.params.name.clone(),
+            ActorSpawner::<R>::name(),
+            weak_ctx,
+        );
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))

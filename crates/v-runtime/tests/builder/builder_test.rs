@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use test_log::test;
 
 use v_core::actor::DefaultActorFactory;
@@ -23,7 +25,7 @@ async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>
     // assert
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
@@ -46,7 +48,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     addr.send_local(()).await?;
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
@@ -69,7 +71,7 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
@@ -92,7 +94,7 @@ async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
@@ -115,7 +117,7 @@ async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::e
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())

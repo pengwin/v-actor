@@ -92,6 +92,7 @@ where
     where
         A: VirtualActor,
     {
+        let _guard = runtime_ctx.span().enter();
         self.inner.get::<A>(id, runtime_ctx).await
     }
 

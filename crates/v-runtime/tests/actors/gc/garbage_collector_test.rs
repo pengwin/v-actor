@@ -4,7 +4,7 @@ use googletest::prelude::{assert_that, contains_each, eq};
 use test_log::test;
 
 use v_core::{
-    actor::ActorParameters,
+    actor::{Actor, ActorId, ActorParameters},
     context::{ActorContext, RuntimeContext, WeakContext},
     executor::registry::ExecutorRegistryBuilder,
     mailbox::new_mailbox,
@@ -12,11 +12,12 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
-    AddActorMessage, GarbageCollectorForActor, GcActorEnvelope, GcActorsMessage, GcVirtualActor,
+    AddActorMessage, GarbageCollectorForActor, GcActor, GcActorEnvelope, GcActorsMessage,
+    GcVirtualActor,
 };
 use v_tokio_runtime::TokioRuntime;
 
-use crate::test_actors::test_actor::TestVirtualActor;
+use crate::test_actors::test_actor::{TestActor, TestVirtualActor};
 
 #[test(tokio::test)]
 async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
@@ -155,7 +156,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
 
     let runtime_ctx =
         RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestVirtualActor>(&42, &runtime_ctx);
+    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ctx);
 
     let actor_context = weak_ctx.upgrade().ok_or("Failed to upgrade weak context")?;
 
@@ -261,16 +262,22 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
 fn create_gc_ctx<A: VirtualActor>(
     runtime_ctx: &RuntimeContext<TokioRuntime>,
 ) -> ActorContext<TokioRuntime, GcVirtualActor<A>> {
-    let (_, ctx) = create_actor_ctx::<GcVirtualActor<A>>(&A::name(), runtime_ctx);
+    let (_, ctx) = create_actor_ctx::<GcActor<TokioRuntime, A>>(&A::name(), runtime_ctx);
     ctx
 }
 
-fn create_actor_ctx<A: VirtualActor>(
-    id: &A::Id,
+fn create_actor_ctx<A: Actor<TokioRuntime>>(
+    id: &ActorId<TokioRuntime, A>,
     runtime_ctx: &RuntimeContext<TokioRuntime>,
-) -> (WeakContext<TokioRuntime>, ActorContext<TokioRuntime, A>) {
+) -> (
+    WeakContext<TokioRuntime>,
+    ActorContext<TokioRuntime, A::VirtualActor>,
+) {
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
-    let (tx, _) = new_mailbox::<TokioRuntime, A>(10);
+    let (tx, _) = new_mailbox::<TokioRuntime, A::VirtualActor>(10);
     let weak = ctx.downgrade();
-    (weak, ActorContext::<TokioRuntime, A>::new(id, ctx, &tx))
+    (
+        weak,
+        ActorContext::<TokioRuntime, A::VirtualActor>::new(id, ctx, &tx),
+    )
 }

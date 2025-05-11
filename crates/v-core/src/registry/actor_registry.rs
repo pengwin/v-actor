@@ -101,15 +101,9 @@ where
         let Some(mut next_entry) = self.actors.first_entry() else {
             return;
         };
+        add_graceful_shutdown(next_entry.clone(), waiters);
         while let Some(entry) = next_entry.next() {
-            let cell_clone = entry.clone();
-            let fut = async move {
-                if let Some(handle) = cell_clone.get() {
-                    handle.shutdown_gracefully().await;
-                }
-                true
-            };
-            waiters.add_fut(fut);
+            add_graceful_shutdown(entry.clone(), waiters);
             next_entry = entry;
         }
     }
@@ -118,16 +112,37 @@ where
         let Some(mut next_entry) = self.actors.first_entry() else {
             return;
         };
+        add_wait_shutdown(next_entry.clone(), waiters, timeout);
         while let Some(entry) = next_entry.next() {
-            let cell_clone = entry.clone();
-            let fut = async move {
-                if let Some(handle) = cell_clone.get() {
-                    return handle.wait_shutdown(timeout).await;
-                }
-                true
-            };
-            waiters.add_fut(fut);
+            add_wait_shutdown(entry.clone(), waiters, timeout);
             next_entry = entry;
         }
     }
+}
+
+fn add_wait_shutdown<R: AsyncRuntime, A: VirtualActor>(
+    cell: ArcCellHandler<R, A>,
+    waiters: &mut TasksLocalSet<R>,
+    timeout: Duration,
+) {
+    let fut = async move {
+        if let Some(handle) = cell.get() {
+            return handle.wait_shutdown(timeout).await;
+        }
+        true
+    };
+    waiters.add_fut(fut);
+}
+
+fn add_graceful_shutdown<R: AsyncRuntime, A: VirtualActor>(
+    cell: ArcCellHandler<R, A>,
+    waiters: &mut TasksLocalSet<R>,
+) {
+    let fut = async move {
+        if let Some(handle) = cell.get() {
+            handle.shutdown_gracefully(true).await;
+        }
+        true
+    };
+    waiters.add_fut(fut);
 }

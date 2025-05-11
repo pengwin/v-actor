@@ -17,8 +17,9 @@ where
     R: AsyncRuntime,
     A: VirtualActor,
 {
+    pub id: A::Id,
     // Underlying local actor name for which handle was created
-    actor_name: ActorName,
+    pub actor_name: ActorName,
     weak_ctx: WeakActorContext<R, A>,
     task: Option<ActorTaskJoinHandle<R>>,
 }
@@ -30,11 +31,13 @@ where
 {
     /// Creates a new actor handle from the mailbox sender.
     pub const fn new(
+        id: A::Id,
         actor_name: ActorName,
         ctx: WeakActorContext<R, A>,
         task: Option<ActorTaskJoinHandle<R>>,
     ) -> Self {
         Self {
+            id,
             actor_name,
             weak_ctx: ctx,
             task,
@@ -133,15 +136,13 @@ where
         task.wait_for_finish(poll_interval, timeout).await
     }
 
-    pub(crate) async fn shutdown_gracefully(&self) {
+    pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
         if let Some(ctx) = self.weak_ctx.upgrade() {
             ctx.graceful_shutdown();
-            ctx.wait_for_finish().await;
+            if with_wait {
+                ctx.wait_for_finish().await;
+            }
         }
-    }
-
-    pub(crate) const fn name(&self) -> &ActorName {
-        &self.actor_name
     }
 }
 

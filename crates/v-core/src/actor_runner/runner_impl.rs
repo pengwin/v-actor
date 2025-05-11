@@ -11,9 +11,9 @@ use crate::{
     actor_runner::runner_trait::VirtualActorRunner,
     context::{ActorContext, Context},
     mailbox::new_mailbox,
-    message::Envelope,
-    message::HandleBy,
+    message::{Envelope, HandleBy},
     utils::{BoxedFuture, Promise, PromiseResolver},
+    virtual_actor::VirtualActor,
 };
 
 use super::error::ActorRunnerError;
@@ -30,6 +30,7 @@ where
     parameters: ActorRunnerParameters<R, F>,
     ctx_promise_resolver: OptionResolver<R, F::Actor>,
     ctx: Option<Context<R>>,
+    span: tracing::Span,
 }
 
 impl<R, F> ActorRunner<R, F>
@@ -43,6 +44,13 @@ where
         parameters: ActorRunnerParameters<R, F>,
         ctx: Context<R>,
     ) -> (Promise<R, LocalWeakActorContext<R, F::Actor>>, Self) {
+        let span = tracing::info_span!(
+            parent: ctx.runtime_context().span(),
+            "actor",
+            actor = %F::Actor::name(),
+            virtual_actor = %<<F::Actor as Actor<R>>::VirtualActor as VirtualActor>::name(),
+            id = ?id,
+        );
         let (ctx_promise_resolver, mbox_promise) =
             Promise::<R, LocalWeakActorContext<R, F::Actor>>::new();
         let ctx_promise_resolver = Some(ctx_promise_resolver);
@@ -53,10 +61,20 @@ where
                 parameters,
                 ctx_promise_resolver,
                 ctx: Some(ctx),
+                span,
             },
         )
     }
 
+    #[tracing::instrument(
+        parent = &self.span,
+        name = "run",
+        skip(self),
+        fields(
+            actor = %F::Actor::name(),
+            id = ?self.id,
+        )
+    )]
     async fn run_inner_with_catch(&mut self) -> Result<(), ActorRunnerError> {
         let Some(ctx) = self.ctx.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
@@ -67,23 +85,14 @@ where
         };
 
         let weak_ctx = ctx.downgrade();
-        tracing::info!(
-            "Starting Actor[{}] with id `{:?}`",
-            F::Actor::name(),
-            &self.id
-        );
+        tracing::info!("Starting actor",);
 
         let fut = AssertUnwindSafe(self.run_inner(ctx));
         let res = fut.catch_unwind().await;
         let res = match res {
             Ok(res) => res,
             Err(panic) => {
-                tracing::error!(
-                    "Actor[{}] with id `{:?}` panicked: {:?}",
-                    F::Actor::name(),
-                    &self.id,
-                    &panic
-                );
+                tracing::error!("Actor panicked: {:?}", &panic);
                 return Err(ActorRunnerError::from_panic(&panic));
             }
         };
@@ -93,20 +102,11 @@ where
         }
 
         if let Err(err) = res {
-            tracing::error!(
-                "Actor[{}] with id `{:?}` finished with error: {:?}",
-                F::Actor::name(),
-                &self.id,
-                &err
-            );
+            tracing::error!("Actor finished with error: {err:?}",);
             return Err(err);
         }
 
-        tracing::info!(
-            "Actor[{}] with id `{:?}` finished ",
-            F::Actor::name(),
-            &self.id,
-        );
+        tracing::info!("Actor finished");
 
         Ok(())
     }
@@ -136,26 +136,15 @@ where
             .resolve(weak_ctx)
             .map_err(ActorRunnerError::MailboxPromiseResolve)?;
 
-        tracing::debug!(
-            "Actor[{}] with id `{:?}` starting processing messages",
-            F::Actor::name(),
-            &self.id
-        );
+        tracing::debug!("Actor starting processing messages");
 
         while let Some(envelope) = mbox_rx.recv(&actor_ctx).await {
             let message_name = envelope.message_name();
-            tracing::trace!(
-                "Actor[{}] with id `{:?}` start processing message {}",
-                F::Actor::name(),
-                &self.id,
-                message_name,
-            );
+            tracing::trace!("Actor start processing message {}", message_name,);
             let handle_res = envelope.handle_by(&mut local_actor, &actor_ctx).await;
             if let Err(err) = handle_res {
                 tracing::error!(
-                    "Actor[{}] with id `{:?}` error processing message {}: {:?}",
-                    F::Actor::name(),
-                    &self.id,
+                    "Actor error processing message {}: {:?}",
                     message_name,
                     &err
                 );
@@ -163,6 +152,8 @@ where
             }
             actor_ctx.ctx().increment_processed_count();
         }
+
+        local_actor.on_shutdown().await;
 
         Ok(())
     }

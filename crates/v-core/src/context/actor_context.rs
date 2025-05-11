@@ -48,7 +48,7 @@ pub struct ActorContext<R: AsyncRuntime, A: VirtualActor> {
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
-    /// Creates a new `ActorContext`
+    /// Creates a new [`ActorContext`]
     pub fn new(id: &A::Id, ctx: Context<R>, mailbox_tx: &MailboxTx<R, A>) -> Self {
         Self {
             inner: Arc::new(Inner {

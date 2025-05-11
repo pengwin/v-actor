@@ -61,9 +61,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
     }
 
     /// Shutdown the runtime
-    pub async fn shutdown(&self) {
-        let timeout = Duration::from_secs(1);
-        self.graceful_shutdown(timeout).await;
+    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    pub async fn shutdown(&self, timeout: Duration) {
+        self.graceful_shutdown_actors(timeout).await;
+        self.graceful_shutdown_executors(timeout).await;
 
         self.inner.ctx.ct().cancel();
         self.wait_shutdown(timeout).await;
@@ -71,7 +72,8 @@ impl<R: AsyncRuntime> VRuntime<R> {
     }
 
     /// Gracefully shuts down all actors
-    async fn graceful_shutdown(&self, timeout: Duration) -> bool {
+    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    async fn graceful_shutdown_actors(&self, timeout: Duration) -> bool {
         let mut local_set = TasksLocalSet::new(timeout);
         self.inner.actor_registry.graceful_shutdown(&mut local_set);
         let result = local_set.wait().await;
@@ -83,6 +85,26 @@ impl<R: AsyncRuntime> VRuntime<R> {
             );
             return false;
         }
+        tracing::debug!("{} actors are gracefully shutdown", result.total);
+        true
+    }
+
+    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    async fn graceful_shutdown_executors(&self, timeout: Duration) -> bool {
+        let mut local_set = TasksLocalSet::new(timeout);
+        self.inner
+            .executor_registry
+            .graceful_shutdown(&mut local_set);
+        let result = local_set.wait().await;
+        if result.timed_out > 0 {
+            tracing::error!(
+                "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
+                result.timed_out,
+                result.total
+            );
+            return false;
+        }
+        tracing::debug!("{} executors are gracefully shutdown", result.total);
         true
     }
 

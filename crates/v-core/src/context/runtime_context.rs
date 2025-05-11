@@ -41,6 +41,12 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
         }
     }
 
+    /// Runtime wide span
+    #[must_use]
+    pub fn span(&self) -> &tracing::Span {
+        &self.inner.span
+    }
+
     /// Returns the runtime configuration
     #[must_use]
     pub fn config(&self) -> &RuntimeConfig {

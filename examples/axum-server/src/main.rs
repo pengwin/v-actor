@@ -3,17 +3,19 @@
 
 mod actors;
 
-use actors::test_actor::TestActor;
+use std::time::Duration;
+
 use axum::Router;
+
+use opentelemetry_sdk::trace::SdkTracerProvider;
 use tokio::net::TcpListener;
-
 use tokio::signal;
-use tracing_appender::non_blocking::{NonBlockingBuilder, WorkerGuard};
-use tracing_subscriber::layer::SubscriberExt;
 
-use tracing_subscriber::util::SubscriberInitExt;
+use tracing_subscriber::Layer;
 use v_actor::async_runtime::TokioRuntime;
 use v_actor::transport::servers::axum_server::{VTransportRouterExt, VTransportRouterStateExt};
+
+use actors::test_actor::TestActor;
 
 use shared_actors::test_actor::TestVirtualActor;
 
@@ -22,10 +24,12 @@ use shared_actors::test_actor::TestVirtualActor;
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let node_name = std::env::var("NODE_NAME").unwrap_or_else(|_| "test_node".to_string());
 
-    let _guard = init_tracing();
+    let (_guard, otlp_tracer) = init_tracing(&node_name)?;
 
     let runtime = v_actor::prelude::VRuntimeBuilder::<TokioRuntime>::default()
-        .with_executor("test_executor", |builder| builder.register(TestActor::new))
+        .with_executor(("test_executor", 10), |builder| {
+            builder.register(TestActor::new)
+        })
         .build(node_name);
 
     let router = Router::new()
@@ -49,26 +53,73 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await?;
 
     tracing::info!("Shutting down server");
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_secs(10)).await;
+
+    // flush traces
+    otlp_tracer.shutdown()?;
 
     Ok(())
 }
 
-fn init_tracing() -> WorkerGuard {
+use tracing_appender::non_blocking::WorkerGuard;
+
+fn init_tracing(
+    node_name: &str,
+) -> Result<(WorkerGuard, SdkTracerProvider), Box<dyn std::error::Error>> {
+    use opentelemetry::global;
+    use opentelemetry::trace::TracerProvider as _;
+    use opentelemetry_jaeger_propagator::propagator::Propagator as JaegerPropagator;
+    use opentelemetry_sdk::trace::SdkTracerProvider;
+    use tracing_appender::non_blocking::NonBlockingBuilder;
+    use tracing_subscriber::EnvFilter;
+    use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt};
+
+    global::set_text_map_propagator(JaegerPropagator::default());
+
+    let otlp_exporter = opentelemetry_otlp::SpanExporter::builder().with_tonic();
+
+    let provider = SdkTracerProvider::builder()
+        .with_batch_exporter(otlp_exporter.build()?)
+        .with_resource(resource(node_name))
+        .build();
+    let tracer = provider.tracer(node_name.to_string());
+
+    // Create a tracing layer with the configured tracer
+    let telemetry = tracing_opentelemetry::layer().with_tracer(tracer);
+
     let (non_blocking, guard) = NonBlockingBuilder::default()
         .buffered_lines_limit(128_000)
         .lossy(true)
         .finish(std::io::stdout());
 
-    tracing_subscriber::registry()
-        .with(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "info,tower_http=debug,axum::rejection=trace".into()),
-        )
-        .with(tracing_subscriber::fmt::layer().with_writer(non_blocking))
-        .init();
+    let tracing_filter = "info,tower_http=debug,axum::rejection=trace";
 
-    guard
+    let multiplexed_layer = fmt::layer().with_writer(non_blocking).and_then(telemetry);
+
+    tracing_subscriber::registry()
+        .with(multiplexed_layer)
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| tracing_filter.into()))
+        .try_init()?;
+
+    Ok((guard, provider))
+}
+
+use opentelemetry::KeyValue;
+use opentelemetry_sdk::Resource;
+use opentelemetry_semantic_conventions::{SCHEMA_URL, attribute::SERVICE_VERSION};
+
+// Create a Resource that captures information about the entity for which telemetry is recorded.
+fn resource(node_name: &str) -> Resource {
+    Resource::builder()
+        .with_service_name(node_name.to_string())
+        .with_schema_url(
+            [
+                KeyValue::new(SERVICE_VERSION, env!("CARGO_PKG_VERSION")),
+                KeyValue::new("deployment.environment.name", "localhost"),
+            ],
+            SCHEMA_URL,
+        )
+        .build()
 }
 
 async fn shutdown_signal() -> Result<(), Box<dyn std::error::Error>> {

@@ -3,7 +3,7 @@
 #[path = "test_actors/mod.rs"]
 mod test_actors;
 
-use std::{sync::Arc, vec};
+use std::{sync::Arc, time::Duration, vec};
 
 use axum::Router;
 
@@ -63,7 +63,7 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(response, eq(4));
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
@@ -108,8 +108,8 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
     assert_that!(res, eq(42 * 5));
 
     // cleanup
-    local_runtime.shutdown().await;
-    remote_runtime.shutdown().await;
+    local_runtime.shutdown(Duration::from_millis(1)).await;
+    remote_runtime.shutdown(Duration::from_millis(1)).await;
 
     Ok(())
 }
@@ -182,9 +182,9 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(results, container_eq(expected));
 
     // cleanup
-    local_runtime.shutdown().await;
+    local_runtime.shutdown(Duration::from_millis(1)).await;
     for runtime in runtimes {
-        runtime.shutdown().await;
+        runtime.shutdown(Duration::from_millis(1)).await;
     }
 
     Ok(())

@@ -36,19 +36,24 @@ where
 {
     /// Creates a new actor handle from the mailbox sender.
     pub(crate) fn new(
+        id: A::Id,
         actor_name: ActorName,
         task: ActorTaskJoinHandle<R>,
         weak_ctx: WeakActorContext<R, A>,
     ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(actor_name, weak_ctx, Some(task))),
+            inner: Arc::new(Inner::new(id, actor_name, weak_ctx, Some(task))),
         }
     }
 
     /// Creates a new actor handle from the mailbox sender.
-    pub(crate) fn without_task(actor_name: ActorName, weak_ctx: WeakActorContext<R, A>) -> Self {
+    pub(crate) fn without_task(
+        id: A::Id,
+        actor_name: ActorName,
+        weak_ctx: WeakActorContext<R, A>,
+    ) -> Self {
         Self {
-            inner: Arc::new(Inner::new(actor_name, weak_ctx, None)),
+            inner: Arc::new(Inner::new(id, actor_name, weak_ctx, None)),
         }
     }
 
@@ -125,7 +130,13 @@ where
     /// Returns actor name for which this handle was created
     #[must_use]
     pub fn name(&self) -> &ActorName {
-        self.inner.name()
+        &self.inner.actor_name
+    }
+
+    /// Returns actor id
+    #[must_use]
+    pub fn id(&self) -> &A::Id {
+        &self.inner.id
     }
 
     pub(crate) async fn wait_for_finish(&self) {
@@ -136,7 +147,7 @@ where
         self.inner.wait_shutdown(timeout).await
     }
 
-    pub(crate) async fn shutdown_gracefully(&self) {
-        self.inner.shutdown_gracefully().await;
+    pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
+        self.inner.shutdown_gracefully(with_wait).await;
     }
 }

@@ -81,23 +81,24 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
 
         for factory in &self.factories {
             let (executor, join_handle) = self.start_executor(factory, runtime_context).await?;
-            if tuple.is_none() {
+            if tuple.is_none() && executor.name() == &self.name {
                 tuple = Some((executor.downgrade(), join_handle));
             }
             executors.push(executor);
         }
 
-        let Some((first_executor, join_handle)) = tuple else {
+        let Some((self_executor, join_handle)) = tuple else {
             return Err(ExecutorError::OtherError(
-                "Count should be greater than 0".to_string(),
+                "Count should be greater than 0 or first executor should have the same name"
+                    .to_string(),
             ));
         };
 
-        let bundle_factory = self.create_bundler_factory(executors, runtime_context);
-
-        let first_executor = first_executor.upgrade().ok_or_else(|| {
+        let first_executor = self_executor.upgrade().ok_or_else(|| {
             ExecutorError::OtherError("Executor handle was dropped unexpectedly".to_string())
         })?;
+
+        let bundle_factory = self.create_bundler_factory(executors, runtime_context);
 
         // Start orchestrator on first executor
         let actor = first_executor
@@ -133,7 +134,12 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
     }
 
     fn st_params(params: &RoundRobbinExecutorParams, index: usize) -> SingleThreadedExecutorParams {
-        let executor_name: ExecutorName = format!("{}-{}", params.name, index).into();
+        let executor_name: ExecutorName = if index == 0 {
+            // use the same name for the first executor
+            params.name.clone()
+        } else {
+            format!("{}-{}", params.name, index).into()
+        };
         let mut params = params.params.clone();
         params.name = executor_name;
         params

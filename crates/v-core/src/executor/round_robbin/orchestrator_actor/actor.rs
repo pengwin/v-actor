@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
@@ -8,6 +8,7 @@ use crate::{
     context::ActorContext,
     executor::{ExecutorHandle, ExecutorName},
     message::{Message, MessageHandler},
+    utils::TasksLocalSet,
     virtual_actor::{ActorName, name_literal},
 };
 
@@ -26,6 +27,33 @@ where
     fn name() -> ActorName {
         static ACTOR_NAME: ActorName = name_literal!(stringify!(RoundRobbinOrchestrator));
         ACTOR_NAME.clone()
+    }
+
+    #[tracing::instrument(skip(self))]
+    async fn on_shutdown(&mut self) {
+        let mut local_set = TasksLocalSet::<R>::new(Duration::from_secs(1));
+        for executor in self.executors.iter() {
+            if executor.name() == &self.executor_name {
+                executor.shutdown_gracefully(false).await;
+                continue;
+            }
+            let weak = executor.downgrade();
+            let fut = async move {
+                if let Some(executor) = weak.upgrade() {
+                    executor.shutdown_gracefully(true).await;
+                }
+                true
+            };
+            local_set.add_fut(fut);
+        }
+        let result = local_set.wait().await;
+        if result.timed_out != 0 {
+            tracing::error!(
+                "Unable to gracefully shutdown all executors. {}/{} tasks are timed out",
+                result.timed_out,
+                result.total
+            );
+        }
     }
 }
 

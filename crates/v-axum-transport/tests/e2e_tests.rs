@@ -3,6 +3,8 @@
 #[path = "test_actors/mod.rs"]
 mod test_actors;
 
+use std::time::Duration;
+
 use axum::Router;
 use tokio::net::TcpListener;
 
@@ -78,7 +80,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     assert_that!(remote_result, eq(84));
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
