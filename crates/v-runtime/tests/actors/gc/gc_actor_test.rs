@@ -4,7 +4,9 @@ use googletest::prelude::{assert_that, contains_each, eq};
 use test_log::test;
 
 use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory}, context::RequestContext, registry::ActorActivationError
+    actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory},
+    context::RequestContext,
+    registry::ActorActivationError,
 };
 use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};
 use v_tokio_runtime::TokioRuntime;
@@ -120,7 +122,9 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
         .build("test_node");
 
     let tets_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    tets_addr.send_local(TestMessage { value: 10 }.into()).await?;
+    tets_addr
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
 
     let request_ctx = RequestContext::<TokioRuntime>::default();
 
@@ -161,12 +165,18 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     let request_ctx = RequestContext::<TokioRuntime>::default();
 
     let test_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    test_addr.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
     tokio::time::sleep(gc_period * 2).await;
     let res_before = addr.get_stats(&request_ctx).await?;
     let data_before = res_before.get(&42).ok_or("Actor not found")?;
-    test_addr.send_local(TestMessage { value: 10 }.into()).await?;
-    test_addr.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
+    test_addr
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
     tokio::time::sleep(gc_period * 2).await;
     let res_after = addr.get_stats(&request_ctx).await?;
     let data_after = res_after.get(&42).ok_or("Actor not found")?;
@@ -215,14 +225,28 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     let gc_default = runtime.gc_addr::<DefaultVirtualActor>()?;
 
     let test_addr_1 = runtime.local_addr::<TestVirtualActor>(&1)?;
-    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
-    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
-    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
-    test_addr_1.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_1
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
+    test_addr_1
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
+    test_addr_1
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
+    test_addr_1
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
     let test_addr_2 = runtime.local_addr::<TestVirtualActor>(&2)?;
-    test_addr_2.send_local(TestMessage { value: 10 }.into()).await?;
-    test_addr_2.send_local(TestMessage { value: 10 }.into()).await?;
-    test_addr_2.send_local(TestMessage { value: 10 }.into()).await?;
+    test_addr_2
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
+    test_addr_2
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
+    test_addr_2
+        .send_local(TestMessage { value: 10 }.into())
+        .await?;
 
     let def_addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
     def_addr.send_local(().into()).await?;

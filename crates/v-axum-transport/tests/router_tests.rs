@@ -174,7 +174,9 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     for i in 0..NUM_NODES {
         let id = i as u8;
         let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
-        let result = local_addr.send_local(CalculateMessage { value: 1 }.into()).await?;
+        let result = local_addr
+            .send_local(CalculateMessage { value: 1 }.into())
+            .await?;
         results.push(result);
     }
 

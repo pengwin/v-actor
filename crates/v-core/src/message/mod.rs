@@ -43,4 +43,3 @@ impl<R: AsyncRuntime, M: Message> From<M> for MessageContext<R, M> {
         }
     }
 }
-

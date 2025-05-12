@@ -5,7 +5,8 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName, MessageProcessingError,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
+        MessageProcessingError,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -85,9 +86,7 @@ impl<R: AsyncRuntime> From<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
     }
 }
 
-impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>>
-    for TestEnvelope<R>
-{
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
     type Error = Self;
 
     fn try_into(self) -> Result<EnvelopeTuple<R, TestMessage>, Self::Error> {
@@ -98,22 +97,16 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>>
     }
 }
 
-impl<R: AsyncRuntime> From<EnvelopeTuple<R, IncrementMessage>>
-    for TestEnvelope<R>
-{
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
     fn from(value: EnvelopeTuple<R, IncrementMessage>) -> Self {
         Self::Increment((value.0, value.1))
     }
 }
 
-impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, IncrementMessage>>
-    for TestEnvelope<R>
-{
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
     type Error = Self;
 
-    fn try_into(
-        self,
-    ) -> Result<EnvelopeTuple<R, IncrementMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<R, IncrementMessage>, Self::Error> {
         match self {
             Self::Increment((message, result)) => Ok((message, result)),
             Self::Test((_, _)) => Err(self),

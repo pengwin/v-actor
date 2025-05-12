@@ -50,7 +50,10 @@ impl<R: AsyncRuntime> ReqwestClient<R> {
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
         A::Envelope<R>: FromMessage<R, M>,
     {
-        let request_dto = ActorMessageDto { id, message: message.message };
+        let request_dto = ActorMessageDto {
+            id,
+            message: message.message,
+        };
         let url = actor_send_uri::<R, A, M>(&self.base_url);
         let response = self.client.post(url).json(&request_dto).send().await?;
 

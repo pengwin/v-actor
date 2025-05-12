@@ -11,7 +11,7 @@ use crate::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
         runner_impl::ActorRunner,
     },
-    context::{RequestContext, Context, RuntimeContext, WeakContext},
+    context::{Context, RequestContext, RuntimeContext, WeakContext},
     message::HandleBy,
     placement::ActorPlacementStrategy,
     virtual_actor::ActorName,
@@ -32,12 +32,8 @@ where
     F: ActorFactory<R>,
     ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
 {
-    pub fn new(
-        parameters: ActorRunnerParameters<R, F>,
-    ) -> Self {
-        Self {
-            parameters,
-        }
+    pub fn new(parameters: ActorRunnerParameters<R, F>) -> Self {
+        Self { parameters }
     }
 
     pub fn package_with_context(
@@ -47,7 +43,7 @@ where
         ctx: Context<R>,
     ) -> VirtualActorBundle<R, ActorVirtualRef<R, F::Actor>> {
         let (rx, runner) = ActorRunner::<R, F>::new(id, self.parameters.clone(), ctx);
-        VirtualActorBundle::new(rx, request_ctx,  Box::new(runner))
+        VirtualActorBundle::new(rx, request_ctx, Box::new(runner))
     }
 }
 
@@ -74,7 +70,6 @@ where
     fn parameters(&self) -> &ActorParameters {
         &self.parameters.parameters
     }
-
 
     fn placement_strategy(
         &self,

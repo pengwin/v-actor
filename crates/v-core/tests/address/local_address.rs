@@ -208,9 +208,12 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     // act
     let msg = "SomeText";
     let res = addr
-        .send_local(PanicMessage {
-            value: msg.to_string(),
-        }.into())
+        .send_local(
+            PanicMessage {
+                value: msg.to_string(),
+            }
+            .into(),
+        )
         .await;
 
     // asserts
@@ -422,17 +425,26 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     // act
     addr.dispatch_local(wait_mgs.into()).await?;
     addr.dispatch_local(StopMessage.into()).await?;
-    addr.dispatch_local(ExternalCounterMessage {
-        counter: counter.clone(),
-    }.into())
+    addr.dispatch_local(
+        ExternalCounterMessage {
+            counter: counter.clone(),
+        }
+        .into(),
+    )
     .await?;
-    addr.dispatch_local(ExternalCounterMessage {
-        counter: counter.clone(),
-    }.into())
+    addr.dispatch_local(
+        ExternalCounterMessage {
+            counter: counter.clone(),
+        }
+        .into(),
+    )
     .await?;
-    addr.dispatch_local(ExternalCounterMessage {
-        counter: counter.clone(),
-    }.into())
+    addr.dispatch_local(
+        ExternalCounterMessage {
+            counter: counter.clone(),
+        }
+        .into(),
+    )
     .await?;
     addr.dispatch_local(signal_msg.into()).await?;
 

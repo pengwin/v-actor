@@ -149,7 +149,10 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn self_dispatch<M: Message>(&self, msg: MessageContext<R, M>) -> Result<(), MailboxSenderError>
+    pub async fn self_dispatch<M: Message>(
+        &self,
+        msg: MessageContext<R, M>,
+    ) -> Result<(), MailboxSenderError>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
@@ -170,8 +173,11 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub fn schedule_dispatch<M: Message + 'static>(&self, msg: MessageContext<R, M>, delay: Duration)
-    where
+    pub fn schedule_dispatch<M: Message + 'static>(
+        &self,
+        msg: MessageContext<R, M>,
+        delay: Duration,
+    ) where
         A::Envelope<R>: FromMessage<R, M>,
     {
         let tx = self.inner.mailbox_tx.clone();

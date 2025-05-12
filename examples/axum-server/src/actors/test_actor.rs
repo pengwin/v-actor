@@ -18,7 +18,11 @@ impl TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
-    async fn handle(&mut self, _: MessageContext<R, IncrementMessage>, _: &ActorContext<R, Self::VirtualActor>) {
+    async fn handle(
+        &mut self,
+        _: MessageContext<R, IncrementMessage>,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) {
         self.state += 1;
     }
 }
@@ -35,7 +39,11 @@ impl<R: AsyncRuntime> MessageHandler<R, AddStateMessage> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, PanicMessage> for TestActor {
-    async fn handle(&mut self, msg: MessageContext<R, PanicMessage>, _: &ActorContext<R, Self::VirtualActor>) {
+    async fn handle(
+        &mut self,
+        msg: MessageContext<R, PanicMessage>,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) {
         panic!("Panic message received: {}", msg.message.message);
     }
 }

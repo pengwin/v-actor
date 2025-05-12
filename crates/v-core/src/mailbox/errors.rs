@@ -1,7 +1,10 @@
 use v_async_runtime::{AsyncRuntime, MpscSenderError};
 
 use crate::{
-    context::MessageContext, message::{FromMessage, Message}, utils::{ErrWithData, PromiseError}, virtual_actor::VirtualActor
+    context::MessageContext,
+    message::{FromMessage, Message},
+    utils::{ErrWithData, PromiseError},
+    virtual_actor::VirtualActor,
 };
 
 /// Reasons for actor stopping

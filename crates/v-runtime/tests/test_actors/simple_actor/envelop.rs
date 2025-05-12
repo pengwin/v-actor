@@ -6,7 +6,7 @@ use v_core::{
     context::ActorContext,
     message::{
         EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
-        MessageProcessingError, 
+        MessageProcessingError,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},

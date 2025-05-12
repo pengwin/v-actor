@@ -76,8 +76,12 @@ where
         ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
-            Self::Calculate((message, responder)) => actor.handle_with_response(message, responder, ctx).await,
-            Self::SetState((message, responder)) => actor.handle_with_response(message, responder, ctx).await,
+            Self::Calculate((message, responder)) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::SetState((message, responder)) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
         }
     }
 }

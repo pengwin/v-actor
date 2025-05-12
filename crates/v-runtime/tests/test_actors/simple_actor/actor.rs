@@ -3,7 +3,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::MessageHandler,
-    virtual_actor::{name_literal, ActorName},
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::super::test_actor::{IncrementMessage, TestMessage, TestVirtualActor};
@@ -34,13 +34,21 @@ impl<R: AsyncRuntime> Actor<R> for SimpleActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for SimpleActor {
-    async fn handle(&mut self, message: MessageContext<R, TestMessage>, _: &ActorContext<R, TestVirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        message: MessageContext<R, TestMessage>,
+        _: &ActorContext<R, TestVirtualActor>,
+    ) -> u8 {
         message.message.value * 2
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for SimpleActor {
-    async fn handle(&mut self, _: MessageContext<R, IncrementMessage>, _: &ActorContext<R, TestVirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        _: MessageContext<R, IncrementMessage>,
+        _: &ActorContext<R, TestVirtualActor>,
+    ) -> u8 {
         self.id += 1;
         self.id
     }

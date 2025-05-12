@@ -25,7 +25,9 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
         ..Default::default()
     };
     let executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, mut join_handle) = executor.start(&RequestContext::<_>::default(), &ctx).await?;
+    let (executor_handle, mut join_handle) = executor
+        .start(&RequestContext::<_>::default(), &ctx)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
@@ -57,7 +59,9 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
         ..Default::default()
     };
     let executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, join_handle) = executor.start(&RequestContext::<_>::default(), &ctx).await?;
+    let (executor_handle, join_handle) = executor
+        .start(&RequestContext::<_>::default(), &ctx)
+        .await?;
 
     assert!(!join_handle.is_finished());
 

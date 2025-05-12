@@ -65,9 +65,8 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
         let spawner_context = runtime_context.new_ctx(&spawner_parameters);
         let factory = RoundRobbinOrchestratorFactory::<R>::new(executors);
         let params = ActorRunnerParameters::new(spawner_parameters, factory);
-        let bundle_factory = ActorBundlerFactory::<R, RoundRobbinOrchestratorFactory<R>>::new(
-            params,
-        );
+        let bundle_factory =
+            ActorBundlerFactory::<R, RoundRobbinOrchestratorFactory<R>>::new(params);
         bundle_factory.package_with_context(&self.name, request_context, spawner_context);
         bundle_factory
     }
@@ -83,7 +82,9 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
         let mut tuple: Option<(WeakExecutorHandle<R>, ExecutorJoinHandle<R>)> = None;
 
         for factory in &self.factories {
-            let (executor, join_handle) = self.start_executor(factory, request_context, runtime_context).await?;
+            let (executor, join_handle) = self
+                .start_executor(factory, request_context, runtime_context)
+                .await?;
             if tuple.is_none() && executor.name() == &self.name {
                 tuple = Some((executor.downgrade(), join_handle));
             }
@@ -101,11 +102,17 @@ impl<R: AsyncRuntime> RoundRobbinExecutor<R> {
             ExecutorError::OtherError("Executor handle was dropped unexpectedly".to_string())
         })?;
 
-        let bundle_factory = self.create_bundler_factory(executors, request_context, runtime_context);
+        let bundle_factory =
+            self.create_bundler_factory(executors, request_context, runtime_context);
 
         // Start orchestrator on first executor
         let actor = first_executor
-            .spawn(&self.name, &bundle_factory, request_context, runtime_context)
+            .spawn(
+                &self.name,
+                &bundle_factory,
+                request_context,
+                runtime_context,
+            )
             .await
             .map_err(|e| {
                 ExecutorError::OtherError(format!("Failed to spawn orchestrator actor: {e}"))

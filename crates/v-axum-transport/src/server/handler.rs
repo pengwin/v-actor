@@ -45,7 +45,7 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
-     let request_ctx = RequestContext {
+    let request_ctx = RequestContext {
         request_cancellation_token: None,
         request_span: tracing::span::Span::current(),
     };

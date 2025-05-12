@@ -56,7 +56,7 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         }
     }
 
-     /// Downgrades the [`ExecutorRegistry`] to a [`WeakExecutorRegistry`].
+    /// Downgrades the [`ExecutorRegistry`] to a [`WeakExecutorRegistry`].
     #[must_use]
     pub fn downgrade(&self) -> WeakExecutorRegistry<R> {
         WeakExecutorRegistry {

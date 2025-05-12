@@ -3,7 +3,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    virtual_actor::{name_literal, ActorAddressError, ActorName},
+    virtual_actor::{ActorAddressError, ActorName, name_literal},
 };
 
 use crate::test_actors::remote_actor::{CalculateMessage, RemoteVirtualActor};
@@ -37,13 +37,21 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
-    async fn handle(&mut self, message: MessageContext<R, TestMessage>, _: &ActorContext<R, TestVirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        message: MessageContext<R, TestMessage>,
+        _: &ActorContext<R, TestVirtualActor>,
+    ) -> u8 {
         message.message.value * 2
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
-    async fn handle(&mut self, _: MessageContext<R, IncrementMessage>, _: &ActorContext<R, TestVirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        _: MessageContext<R, IncrementMessage>,
+        _: &ActorContext<R, TestVirtualActor>,
+    ) -> u8 {
         self.state += 1;
         self.state
     }
@@ -67,7 +75,12 @@ impl<R: AsyncRuntime> MessageHandler<R, SendRemoteMessage> for TestActor {
                 )
             })?;
         let result = remote_addr
-            .send(CalculateMessage { value: msg.message.value }.into())
+            .send(
+                CalculateMessage {
+                    value: msg.message.value,
+                }
+                .into(),
+            )
             .await?;
         Ok(result)
     }

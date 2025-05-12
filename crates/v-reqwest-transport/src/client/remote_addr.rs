@@ -2,9 +2,12 @@ use std::sync::Arc;
 
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::MessageContext, message::{FromMessage, Message, MessageEnvelope}, transport::RemoteActorAddr, virtual_actor::{
+    context::MessageContext,
+    message::{FromMessage, Message, MessageEnvelope},
+    transport::RemoteActorAddr,
+    virtual_actor::{
         ActorAddressError, ActorName, EnvelopeSendFuture, VirtualActor, VirtualActorAddress,
-    }
+    },
 };
 
 use super::internal_client::ReqwestClient;

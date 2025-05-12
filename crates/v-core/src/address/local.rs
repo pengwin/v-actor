@@ -71,11 +71,9 @@ where
         let fut = async move {
             let message_name = envelope.message_name();
             let request_ctx = envelope.request_context();
-            let handle = self.get_actor_handle(
-                message_name.clone(),
-                request_ctx,
-            )
-            .await?;
+            let handle = self
+                .get_actor_handle(message_name.clone(), request_ctx)
+                .await?;
 
             let message_name = envelope.message_name();
 
@@ -119,17 +117,15 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.get_actor_handle(
-            M::name(),
-            &msg.request_context,
-        )
-        .await?;
+        let handle = self
+            .get_actor_handle(M::name(), &msg.request_context)
+            .await?;
         // reassign the span to the message
         let message = MessageContext {
             message: msg.message,
-            request_context: RequestContext { 
-                request_span: tracing::span::Span::current(), 
-                request_cancellation_token: msg.request_context.request_cancellation_token, 
+            request_context: RequestContext {
+                request_span: tracing::span::Span::current(),
+                request_cancellation_token: msg.request_context.request_cancellation_token,
             },
         };
         handle.dispatch_message(message).await.map_err(|err| {
@@ -162,17 +158,15 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.get_actor_handle(
-            M::name(),
-            &msg.request_context,
-        )
-        .await?;
+        let handle = self
+            .get_actor_handle(M::name(), &msg.request_context)
+            .await?;
         // reassign the span to the message
         let message = MessageContext {
             message: msg.message,
-            request_context: RequestContext { 
-                request_span: tracing::span::Span::current(), 
-                request_cancellation_token: msg.request_context.request_cancellation_token, 
+            request_context: RequestContext {
+                request_span: tracing::span::Span::current(),
+                request_cancellation_token: msg.request_context.request_cancellation_token,
             },
         };
         let res = handle.send_message(message).await;
@@ -224,7 +218,7 @@ where
         )
     )]
     async fn get_actor_handle(
-       &self,
+        &self,
         message_name: MessageName,
         request_ctx: &RequestContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorAddressError> {
@@ -232,10 +226,16 @@ where
             return Ok(handle);
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = Self::weak_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ctx).await?;
-        let (new_weak, handle) =
-            Self::upgrade_weak_with_retry(&self.id, new_weak, &message_name, request_ctx, &self.runtime_ctx)
-                .await?;
+        let new_weak =
+            Self::weak_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ctx).await?;
+        let (new_weak, handle) = Self::upgrade_weak_with_retry(
+            &self.id,
+            new_weak,
+            &message_name,
+            request_ctx,
+            &self.runtime_ctx,
+        )
+        .await?;
 
         self.weak_handle.swap(new_weak);
 
@@ -279,11 +279,9 @@ where
         M: Message,
     {
         // get new handle
-        let handle = self.get_actor_handle(
-            M::name(),
-            &msg.request_context,
-        )
-        .await?;
+        let handle = self
+            .get_actor_handle(M::name(), &msg.request_context)
+            .await?;
         handle
             .send_message(msg)
             .await

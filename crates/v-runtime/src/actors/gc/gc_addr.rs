@@ -68,7 +68,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
             request_context: RequestContext {
                 request_span: tracing::Span::current(),
                 request_cancellation_token: request_ctx.request_cancellation_token.clone(),
-            }
+            },
         };
         self.inner.send_local(msg).await
     }
@@ -87,7 +87,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
             request_context: RequestContext {
                 request_span: tracing::Span::current(),
                 request_cancellation_token: request_ctx.request_cancellation_token.clone(),
-            }
+            },
         };
         self.inner.dispatch_local(msg).await
     }

@@ -17,7 +17,7 @@ pub use virtual_actor::VirtualActorSpawner;
 
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
-    context::{RequestContext, Context},
+    context::{Context, RequestContext},
     executor::ExecutorName,
 };
 

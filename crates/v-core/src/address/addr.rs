@@ -3,7 +3,10 @@ use std::sync::Arc;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::MessageContext, message::{EnvelopeTuple, FromMessage, Message}, utils::Promise, virtual_actor::{ActorAddressError, ActorName, VirtualActor, VirtualActorAddress}
+    context::MessageContext,
+    message::{EnvelopeTuple, FromMessage, Message},
+    utils::Promise,
+    virtual_actor::{ActorAddressError, ActorName, VirtualActor, VirtualActorAddress},
 };
 
 /// Actor address.
@@ -36,7 +39,10 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    pub async fn send<M>(&self, message: MessageContext<R, M>) -> Result<M::Result, ActorAddressError>
+    pub async fn send<M>(
+        &self,
+        message: MessageContext<R, M>,
+    ) -> Result<M::Result, ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,

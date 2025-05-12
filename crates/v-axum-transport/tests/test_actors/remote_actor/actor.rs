@@ -3,7 +3,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::MessageHandler,
-    virtual_actor::{name_literal, ActorName},
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{CalculateMessage, RemoteVirtualActor, SetStateMessage};
@@ -46,7 +46,11 @@ impl<R: AsyncRuntime> MessageHandler<R, CalculateMessage> for RemoteActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, SetStateMessage> for RemoteActor {
-    async fn handle(&mut self, message: MessageContext<R, SetStateMessage>, _: &ActorContext<R, RemoteVirtualActor>) {
+    async fn handle(
+        &mut self,
+        message: MessageContext<R, SetStateMessage>,
+        _: &ActorContext<R, RemoteVirtualActor>,
+    ) {
         self.state = message.message.value;
     }
 }

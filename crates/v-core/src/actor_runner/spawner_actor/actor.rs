@@ -6,7 +6,7 @@ use crate::{
     context::{ActorContext, MessageContext},
     executor::ExecutorName,
     message::MessageHandler,
-    virtual_actor::{name_literal, ActorName},
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{messages::SpawnActorMessage, types::Spawner, virtual_actor::VirtualActorSpawner};

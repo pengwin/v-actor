@@ -7,7 +7,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    virtual_actor::{name_literal, ActorName},
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{
@@ -52,20 +52,32 @@ impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, PanicMessage> for TestActor {
-    async fn handle(&mut self, message: MessageContext<R, PanicMessage>, _: &ActorContext<R, Self::VirtualActor>) {
+    async fn handle(
+        &mut self,
+        message: MessageContext<R, PanicMessage>,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) {
         panic!("PanicMessage: {}", message.message.value);
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
-    async fn handle(&mut self, _: MessageContext<R, IncrementMessage>, _: &ActorContext<R, Self::VirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        _: MessageContext<R, IncrementMessage>,
+        _: &ActorContext<R, Self::VirtualActor>,
+    ) -> u8 {
         self.state += 1;
         self.state
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, StopMessage> for TestActor {
-    async fn handle(&mut self, _: MessageContext<R, StopMessage>, ctx: &ActorContext<R, Self::VirtualActor>) {
+    async fn handle(
+        &mut self,
+        _: MessageContext<R, StopMessage>,
+        ctx: &ActorContext<R, Self::VirtualActor>,
+    ) {
         ctx.graceful_shutdown();
     }
 }
@@ -78,7 +90,9 @@ impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
     ) -> <CommunicateMessage as Message>::Result {
         let addr = ctx.local_addr::<Self::VirtualActor>(&(self.id + 10))?;
 
-        let new_msg = TestMessage { value: msg.message.value };
+        let new_msg = TestMessage {
+            value: msg.message.value,
+        };
         let response = addr.send_local(new_msg.into()).await?;
 
         Ok(msg.message.value + response)

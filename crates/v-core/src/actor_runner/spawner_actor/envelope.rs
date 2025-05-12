@@ -6,7 +6,8 @@ use crate::{
     actor::Actor,
     context::{ActorContext, MessageContext, RequestContext},
     message::{
-        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName, MessageProcessingError, Responder
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
+        MessageProcessingError, Responder,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -37,7 +38,7 @@ where
     }
 
     fn request_context(&self) -> &RequestContext<R> {
-        &self.message.request_context 
+        &self.message.request_context
     }
 
     fn register_remotes<T, A>(t: T) -> T

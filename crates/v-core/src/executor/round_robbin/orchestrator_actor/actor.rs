@@ -9,7 +9,7 @@ use crate::{
     executor::{ExecutorHandle, ExecutorName},
     message::{Message, MessageHandler},
     utils::TasksLocalSet,
-    virtual_actor::{name_literal, ActorName},
+    virtual_actor::{ActorName, name_literal},
 };
 
 pub struct RoundRobbinOrchestrator<R: AsyncRuntime> {

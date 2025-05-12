@@ -5,7 +5,8 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName, MessageProcessingError,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
+        MessageProcessingError,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
@@ -140,9 +141,7 @@ impl<R: AsyncRuntime> From<EnvelopeTuple<R, SendRemoteMessage>> for TestEnvelope
 impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SendRemoteMessage>> for TestEnvelope<R> {
     type Error = Self;
 
-    fn try_into(
-        self,
-    ) -> Result<EnvelopeTuple<R, SendRemoteMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<R, SendRemoteMessage>, Self::Error> {
         match self {
             Self::SendRemote(t) => Ok(t),
             _ => Err(self),

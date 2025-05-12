@@ -95,7 +95,9 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
         params: SingleThreadedExecutorParams::default(),
     };
     let executor = RoundRobbinExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, mut join_handle) = executor.start(&RequestContext::<_>::default(), &ctx).await?;
+    let (executor_handle, mut join_handle) = executor
+        .start(&RequestContext::<_>::default(), &ctx)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
@@ -128,7 +130,9 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
         params: SingleThreadedExecutorParams::default(),
     };
     let executor = RoundRobbinExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, join_handle) = executor.start(&RequestContext::<_>::default(), &ctx).await?;
+    let (executor_handle, join_handle) = executor
+        .start(&RequestContext::<_>::default(), &ctx)
+        .await?;
 
     assert!(!join_handle.is_finished());
 

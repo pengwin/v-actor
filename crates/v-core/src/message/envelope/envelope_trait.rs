@@ -3,7 +3,9 @@ use std::collections::HashSet;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    context::{MessageContext, RequestContext}, transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry}, virtual_actor::{ActorAddressError, VirtualActor}
+    context::{MessageContext, RequestContext},
+    transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry},
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::super::{MessageName, Responder};

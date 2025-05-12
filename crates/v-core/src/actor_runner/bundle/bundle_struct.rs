@@ -1,7 +1,9 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    actor_runner::runner_trait::VirtualActorRunner, context::{RequestContext, WeakActorContext}, utils::Promise,
+    actor_runner::runner_trait::VirtualActorRunner,
+    context::{RequestContext, WeakActorContext},
+    utils::Promise,
     virtual_actor::VirtualActor,
 };
 
