@@ -96,9 +96,10 @@ impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for AxumActorAd
         &self.id
     }
 
-    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a, R, A>
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a>
     where
         A::Envelope<R>: 'a,
+        Self: 'a,
     {
         EnvelopeSendFuture::new(envelope.try_handle_by_remote(self))
     }

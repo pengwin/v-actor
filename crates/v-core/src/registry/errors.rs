@@ -17,7 +17,7 @@ pub enum ActorActivationError {
     ActorSpawnError(#[from] ActorSpawnError),
     /// Actor not found in registry
     #[error("Actor `{0}` not found in registry")]
-    ActorNotFound(String),
+    ActorNotFound(ActorName),
     /// Actor activator cast error
     #[error("Unable to cast activator `{activator_type}` to target type `{target_type}`")]
     ActivatorCastError {

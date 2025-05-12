@@ -159,6 +159,12 @@ impl<R: AsyncRuntime> Context<R> {
         self.inner.processed_messages.load(Ordering::Acquire)
     }
 
+    /// Parent context
+    #[must_use]
+    pub fn parent_ctx(&self) -> &RuntimeContext<R> {
+        &self.inner.runtime_context
+    }
+
     /// Increments the sent message count
     pub(crate) fn increment_sent_count(&self) {
         self.inner.sent_messages.fetch_add(1, Ordering::Release);

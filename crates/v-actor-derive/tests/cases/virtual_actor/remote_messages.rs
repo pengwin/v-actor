@@ -50,14 +50,19 @@ impl ::v_actor::transport::TransportRegistry<TokioRuntime> for TesterTransportRe
 }
 
 fn main() {
+    use ::v_actor::context::MessageContext;
     use ::v_actor::message::MessageEnvelope;
     use ::v_actor::prelude::VirtualActor;
 
-    let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((MessageA, None));
+    let message_a: MessageContext<TokioRuntime, MessageA> = MessageA.into();
+    let remote_message_a: MessageContext<TokioRuntime, RemoteMessageA> = RemoteMessageA.into();
+    let remote_message_b: MessageContext<TokioRuntime, RemoteMessageB> = RemoteMessageB.into();
+
+    let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((message_a, None));
     let envelope_remote_a =
-        <Test as VirtualActor>::Envelope::<TokioRuntime>::from((RemoteMessageA, None));
+        <Test as VirtualActor>::Envelope::<TokioRuntime>::from((remote_message_a, None));
     let envelope_remote_b =
-        <Test as VirtualActor>::Envelope::<TokioRuntime>::from((RemoteMessageB, None));
+        <Test as VirtualActor>::Envelope::<TokioRuntime>::from((remote_message_b, None));
 
     assert_eq!(
         envelope_a.message_name().to_string(),

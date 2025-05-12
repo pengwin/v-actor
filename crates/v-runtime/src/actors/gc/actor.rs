@@ -5,6 +5,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
+    registry::WeakVirtualActorRegistry,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -16,14 +17,7 @@ use super::{
 /// Actor that handles garbage collection of virtual actors.
 pub struct GcActor<R: AsyncRuntime, A: VirtualActor> {
     id: ActorName,
-    /// Idle timeout
-    /// period of time the actor will wait for a message before shutting down.
-    idle_timeout: Duration,
-    /// Garbage collection check period
-    /// period of time garbage collection actor will check state of this actor
-    /// if None it won't be scheduled.
-    gc_period: Duration,
-    collector: Option<GarbageCollectorForActor<R, A>>,
+    collector: GarbageCollectorForActor<R, A>,
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> ActorWithId<R, ActorName> for GcActor<R, A> {
@@ -33,12 +27,15 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorWithId<R, ActorName> for GcActor<R, 
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> GcActor<R, A> {
-    pub(crate) fn new(id: ActorName, idle_timeout: Duration, gc_period: Duration) -> Self {
+    pub(crate) fn new(
+        id: ActorName,
+        idle_timeout: Duration,
+        gc_period: Duration,
+        actor_registry: &WeakVirtualActorRegistry<R>,
+    ) -> Self {
         Self {
             id,
-            idle_timeout,
-            gc_period,
-            collector: None,
+            collector: GarbageCollectorForActor::new(idle_timeout, gc_period, actor_registry),
         }
     }
 }
@@ -57,25 +54,17 @@ impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, AddActorMessage<R, A>> 
         msg: MessageContext<R, AddActorMessage<R, A>>,
         ctx: &ActorContext<R, Self::VirtualActor>,
     ) {
-        if self.collector.is_none() {
-            self.collector = Some(GarbageCollectorForActor::new(
-                self.idle_timeout,
-                self.gc_period,
-                &msg.message.actor_registry,
-            ));
-        }
-
-        if let Some(collector) = &mut self.collector {
-            collector.add_actor(msg, ctx).await;
-        }
+        self.collector.add_actor(msg, ctx).await;
     }
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GcActorsMessage> for GcActor<R, A> {
-    async fn handle(&mut self, msg: MessageContext<R, GcActorsMessage>, ctx: &ActorContext<R, Self::VirtualActor>) {
-        if let Some(collector) = &mut self.collector {
-            collector.gc_actors(&msg, ctx);
-        }
+    async fn handle(
+        &mut self,
+        msg: MessageContext<R, GcActorsMessage>,
+        ctx: &ActorContext<R, Self::VirtualActor>,
+    ) {
+        self.collector.gc_actors(&msg, ctx);
     }
 }
 
@@ -85,9 +74,6 @@ impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GetStatsMessage<R, A>> 
         _: MessageContext<R, GetStatsMessage<R, A>>,
         _: &ActorContext<R, Self::VirtualActor>,
     ) -> <GetStatsMessage<R, A> as Message>::Result {
-        if let Some(collector) = &self.collector {
-            return collector.collect_stats();
-        }
-        <GetStatsMessage<R, A> as Message>::Result::default()
+        self.collector.collect_stats()
     }
 }

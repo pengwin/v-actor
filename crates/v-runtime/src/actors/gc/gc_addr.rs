@@ -4,7 +4,6 @@ use v_async_runtime::AsyncRuntime;
 use v_core::{
     address::LocalActorAddress,
     context::{MessageContext, RequestContext, WeakContext},
-    registry::WeakVirtualActorRegistry,
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
@@ -39,14 +38,12 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
         &self,
         id: &A::Id,
         weak_ctx: &WeakContext<R>,
-        actor_registry: &WeakVirtualActorRegistry<R>,
         request_ctx: &RequestContext<R>,
     ) -> Result<(), ActorAddressError> {
         let msg = MessageContext {
             message: AddActorMessage::<R, A> {
                 id: id.clone(),
                 weak_ctx: weak_ctx.clone(),
-                actor_registry: actor_registry.clone(),
                 start_gc: true,
             },
             request_context: request_ctx.clone(),

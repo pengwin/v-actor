@@ -1,5 +1,5 @@
-use v_actor_derive::VirtualActor;
 use v_actor_derive::Message;
+use v_actor_derive::VirtualActor;
 
 use v_actor::async_runtime::TokioRuntime;
 
@@ -18,13 +18,22 @@ pub struct Test {
 }
 
 fn main() {
-    use ::v_actor::prelude::VirtualActor;
+    use ::v_actor::context::MessageContext;
     use ::v_actor::message::MessageEnvelope;
+    use ::v_actor::prelude::VirtualActor;
 
-    
-    let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((MessageA, None));
-    let envelope_b = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((MessageB, None));
-    
-    assert_eq!(envelope_a.message_name().to_string(), "MessageA".to_string());
-    assert_eq!(envelope_b.message_name().to_string(), "MessageB".to_string());
+    let message_a: MessageContext<TokioRuntime, MessageA> = MessageA.into();
+    let message_b: MessageContext<TokioRuntime, MessageB> = MessageB.into();
+
+    let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((message_a, None));
+    let envelope_b = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((message_b, None));
+
+    assert_eq!(
+        envelope_a.message_name().to_string(),
+        "MessageA".to_string()
+    );
+    assert_eq!(
+        envelope_b.message_name().to_string(),
+        "MessageB".to_string()
+    );
 }

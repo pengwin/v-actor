@@ -50,8 +50,8 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorFactory<R> for GcActorFactory<R, A> 
     async fn create(
         &self,
         id: ActorName,
-        _: &Context<R>,
+        ctx: &Context<R>,
     ) -> Result<GcActor<R, A>, ActorFactoryError> {
-        Ok(GcActor::new(id, self.idle_timeout, self.gc_period))
+        Ok(GcActor::new(id, self.idle_timeout, self.gc_period, ctx.parent_ctx().weak_actor_registry()))
     }
 }

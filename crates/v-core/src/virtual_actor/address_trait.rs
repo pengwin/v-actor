@@ -18,26 +18,29 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     fn id(&self) -> &A::Id;
 
     /// Sends an envelope to the actor.
-    fn send_envelope(&self, envelope: A::Envelope<R>) -> EnvelopeSendFuture;
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a>
+    where
+        A::Envelope<R>: 'a,
+        Self: 'a;
 }
 
 /// A future that resolves to the result of sending an envelope to an actor.
-pub struct EnvelopeSendFuture {
-    inner_fut: BoxedSendFuture<'static, Option<Result<(), ActorAddressError>>>,
+pub struct EnvelopeSendFuture<'a> {
+    inner_fut: BoxedSendFuture<'a, Option<Result<(), ActorAddressError>>>,
 }
 
-impl EnvelopeSendFuture {
+impl<'a> EnvelopeSendFuture<'a> {
     /// Creates a new [`EnvelopeFuture`].
     pub fn new<F>(fut: F) -> Self
     where
-        F: Future<Output = Option<Result<(), ActorAddressError>>> + Send + 'static,
+        F: Future<Output = Option<Result<(), ActorAddressError>>> + Send + 'a,
     {
         let inner_fut = Box::pin(fut);
         Self { inner_fut }
     }
 }
 
-impl Future for EnvelopeSendFuture {
+impl Future for EnvelopeSendFuture<'_> {
     type Output = Option<Result<(), ActorAddressError>>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {

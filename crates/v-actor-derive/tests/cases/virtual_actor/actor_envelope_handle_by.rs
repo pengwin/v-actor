@@ -54,14 +54,14 @@ impl<R: AsyncRuntime> Actor<R> for LocalTest {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, MessageA> for LocalTest {
-    async fn handle(&mut self, message: MessageA, _: &::v_actor::prelude::ActorContext<R, Test>) {
-        self.state += message.a;
+    async fn handle(&mut self, message: ::v_actor::prelude::MessageContext<R, MessageA>, _: &::v_actor::prelude::ActorContext<R, Test>) {
+        self.state += message.message.a;
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, MessageB> for LocalTest {
-    async fn handle(&mut self, message: MessageB, _: &::v_actor::prelude::ActorContext<R, Test>) {
-        self.state += message.b;
+    async fn handle(&mut self, message: ::v_actor::prelude::MessageContext<R, MessageB>, _: &::v_actor::prelude::ActorContext<R, Test>) {
+        self.state += message.message.b;
     }
 }
 
@@ -73,6 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use ::v_actor::actor::ActorParameters;
     use ::v_actor::context::ActorContext;
     use ::v_actor::mailbox::new_mailbox;
+    use ::v_actor::context::MessageContext;
 
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
@@ -83,11 +84,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let actor_ctx = ActorContext::<TokioRuntime, Test>::new(&(), ctx, &tx);
 
-    let message_a = MessageA { a: 10 };
+    let message_a: MessageContext<TokioRuntime, MessageA> = MessageA { a: 10 }.into();
     let envelope_a =
         <Test as v_actor::prelude::VirtualActor>::Envelope::<TokioRuntime>::from((message_a, None));
 
-    let message_b = MessageB { b: 32 };
+    let message_b: MessageContext<TokioRuntime, MessageB> = MessageB { b: 32 }.into();
     let envelope_b =
         <Test as v_actor::prelude::VirtualActor>::Envelope::<TokioRuntime>::from((message_b, None));
 

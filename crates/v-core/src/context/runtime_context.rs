@@ -85,7 +85,7 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
             return Err(ActorActivationError::RegistryIsDropped);
         };
         if !actor_registry.contains::<A>() {
-            return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
+            return Err(ActorActivationError::ActorNotFound(A::name()));
         }
         Ok(LocalActorAddress::new(id, self))
     }
@@ -129,7 +129,7 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
             return Err(ExecutorsRegistryError::RegistryIsDropped);
         };
         executor_registry
-            .get_executor(name.clone(), request_ctx, self)
+            .get_executor(name, request_ctx, self)
             .await
     }
 }

@@ -52,31 +52,26 @@ where
         &self.id
     }
 
-    fn send_envelope(
-        &self,
+    fn send_envelope<'a>(
+        &'a self,
         envelope: <A as VirtualActor>::Envelope<R>,
-    ) -> EnvelopeSendFuture
+    ) -> EnvelopeSendFuture<'a>
+    where
+        Self: 'a,
     {
-        let id = self.id.clone();
-        let weak_handle = self.weak_handle.clone();
-        let runtime_ctx = self.runtime_ctx.clone();
-
         let fut = async move {
             let message_name = envelope.message_name();
             let request_ctx = envelope.request_context();
-            let handle = Self::handle(
-                &id,
-                &weak_handle,
+            let handle = self.handle(
                 message_name.clone(),
                 request_ctx,
-                &runtime_ctx,
             )
             .await?;
 
             let message_name = envelope.message_name();
 
             handle.send(envelope).await.map_err(|err| {
-                ActorAddressError::from_send_err::<A>(&id, &message_name, err.error)
+                ActorAddressError::from_send_err::<A>(&self.id, &message_name, err.error)
             })?;
             Result::<(), ActorAddressError>::Ok(())
         };
@@ -106,12 +101,9 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = Self::handle(
-            &self.id,
-            &self.weak_handle,
+        let handle = self.handle(
             M::name(),
             &msg.request_context,
-            &self.runtime_ctx,
         )
         .await?;
         handle.dispatch_message(msg).await.map_err(|err| {
@@ -135,12 +127,9 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = Self::handle(
-            &self.id,
-            &self.weak_handle,
+        let handle = self.handle(
             M::name(),
             &msg.request_context,
-            &self.runtime_ctx,
         )
         .await?;
         let res = handle.send_message(msg).await;
@@ -182,47 +171,43 @@ where
     }
 
     /// Returns the actor handle or gets the new from registry if the old one is dropped.
-    async fn handle<'a>(
-        id: &'a A::Id,
-        weak_handle: &'a WeakActorHandle<R, A>,
+    async fn handle(
+       &self,
         message_name: MessageName,
-        request_ctx: &'a RequestContext<R>,
-        runtime_ctx: &'a RuntimeContext<R>,
+        request_ctx: &RequestContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorAddressError> {
-        if let Some(handle) = weak_handle.upgrade() {
+        if let Some(handle) = self.weak_handle.upgrade() {
             return Ok(handle);
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = Self::weak_from_reg(id, &message_name, request_ctx, runtime_ctx).await?;
+        let new_weak = Self::weak_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ctx).await?;
         let (new_weak, handle) =
-            Self::upgrade_weak_with_retry(id, new_weak, &message_name, request_ctx, runtime_ctx)
+            Self::upgrade_weak_with_retry(&self.id, new_weak, &message_name, request_ctx, &self.runtime_ctx)
                 .await?;
 
-        weak_handle.swap(new_weak);
+        self.weak_handle.swap(new_weak);
 
         Ok(handle)
     }
 
-    async fn weak_from_reg<'a>(
-        id: &'a A::Id,
-        message_name: &'a MessageName,
-        request_ctx: &'a RequestContext<R>,
-        runtime_ctx: &'a RuntimeContext<R>,
+    async fn weak_from_reg(
+        id: &A::Id,
+        message_name: &MessageName,
+        request_ctx: &RequestContext<R>,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
         runtime_ctx
-            .weak_handle::<A>(id, request_ctx)
+            .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
-            .map_err(|err| {
-                ActorAddressError::from_activation_err::<A>(id, message_name, err)
-            })
+            .map_err(|err| ActorAddressError::from_activation_err::<A>(id, message_name, err))
     }
 
-    async fn upgrade_weak_with_retry<'a>(
-        id: &'a A::Id,
+    async fn upgrade_weak_with_retry(
+        id: &A::Id,
         weak_handle: WeakActorHandle<R, A>,
-        message_name: &'a MessageName,
-        request_ctx: &'a RequestContext<R>,
-        runtime_ctx: &'a RuntimeContext<R>,
+        message_name: &MessageName,
+        request_ctx: &RequestContext<R>,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Result<(WeakActorHandle<R, A>, ActorHandle<R, A>), ActorAddressError> {
         if let Some(handle) = weak_handle.upgrade() {
             return Ok((weak_handle, handle));
@@ -230,10 +215,7 @@ where
         // actor handle is dropped, need to re-create it
         let new_weak = Self::weak_from_reg(id, message_name, request_ctx, runtime_ctx).await?;
         let Some(handle) = new_weak.upgrade() else {
-            return Err(ActorAddressError::handle_dropped::<A>(
-                id,
-                message_name,
-            ));
+            return Err(ActorAddressError::handle_dropped::<A>(id, message_name));
         };
 
         Ok((new_weak, handle))
@@ -245,12 +227,9 @@ where
         M: Message,
     {
         // get new handle
-        let handle = Self::handle(
-            &self.id,
-            &self.weak_handle,
+        let handle = self.handle(
             M::name(),
             &msg.request_context,
-            &self.runtime_ctx,
         )
         .await?;
         handle

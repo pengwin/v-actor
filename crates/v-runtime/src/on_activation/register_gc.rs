@@ -34,8 +34,8 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
         &self,
         id: &A::Id,
         weak_ctx: &WeakContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
         request_ctx: &RequestContext<R>,
+        runtime_ctx: &RuntimeContext<R>,
     ) {
         let ctx = runtime_ctx.clone();
         let addr = self
@@ -46,10 +46,7 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
             return;
         };
 
-        if let Err(err) = addr
-            .add_actor(id, weak_ctx, runtime_ctx.weak_actor_registry(), request_ctx)
-            .await
-        {
+        if let Err(err) = addr.add_actor(id, weak_ctx, request_ctx).await {
             tracing::error!("Failed to notify GC: {err:?}");
         }
     }
@@ -70,13 +67,13 @@ impl<R: AsyncRuntime, A: VirtualActor> OnActorActivationCallback<R, A>
         &'async_trait self,
         id: &'async_trait A::Id,
         weak_ctx: &'async_trait WeakContext<R>,
-        runtime_ctx: &'async_trait RuntimeContext<R>,
         request_ctx: &'async_trait RequestContext<R>,
+        runtime_ctx: &'async_trait RuntimeContext<R>,
     ) -> BoxedSendFuture<'async_trait, ()>
     where
         Self: 'async_trait,
     {
-        let fut = self.call_inner(id, weak_ctx, runtime_ctx, request_ctx);
+        let fut = self.call_inner(id, weak_ctx, request_ctx, runtime_ctx);
         Box::pin(fut)
     }
 }

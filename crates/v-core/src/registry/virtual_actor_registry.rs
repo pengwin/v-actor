@@ -1,6 +1,5 @@
 use std::{
     collections::HashMap,
-    marker::PhantomData,
     sync::{Arc, Weak},
     time::Duration,
 };
@@ -108,7 +107,6 @@ where
     where
         A: VirtualActor,
     {
-        let _guard = runtime_ctx.span().enter();
         self.inner.get::<A>(id, request_ctx, runtime_ctx).await
     }
 
@@ -139,7 +137,6 @@ struct Inner<R>
 where
     R: AsyncRuntime,
 {
-    _r: PhantomData<fn(R) -> R>,
     actors: HashMap<ActorName, AnyActivator<R>>,
 }
 
@@ -149,7 +146,6 @@ where
 {
     fn new(actors: HashMap<ActorName, AnyActivator<R>>) -> Self {
         Self {
-            _r: PhantomData,
             actors,
         }
     }
@@ -205,7 +201,7 @@ where
         let any = self
             .actors
             .get(&actor_name)
-            .ok_or_else(|| ActorActivationError::ActorNotFound(actor_name.to_string()))?;
+            .ok_or_else(|| ActorActivationError::ActorNotFound(actor_name))?;
         let activator =
             any.downcast::<A>()
                 .ok_or_else(|| ActorActivationError::ActivatorCastError {

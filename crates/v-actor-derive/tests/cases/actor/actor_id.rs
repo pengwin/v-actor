@@ -12,7 +12,7 @@ pub struct Test {
 }
 
 impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::MessageHandler<R, ()> for Test {
-    async fn handle(&mut self, (): (), _: &::v_actor::prelude::ActorContext<R, VirtualTest>) {
+    async fn handle(&mut self, _: ::v_actor::prelude::MessageContext<R, ()>, _: &::v_actor::prelude::ActorContext<R, VirtualTest>) {
         
     }
 }

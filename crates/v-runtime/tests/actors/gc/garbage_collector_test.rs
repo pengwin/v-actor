@@ -31,7 +31,6 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx: actor_ctx.downgrade(),
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -39,7 +38,7 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
@@ -73,7 +72,6 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx,
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -81,7 +79,7 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
@@ -111,7 +109,6 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx: actor_ctx.downgrade(),
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -119,7 +116,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
@@ -163,7 +160,6 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx,
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -172,7 +168,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         idle_timeout,
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     gc.add_actor(add_msg.into(), &gc_ctx).await;
@@ -217,7 +213,6 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx: actor_ctx.downgrade(),
-        actor_registry: actor_reg.clone(),
         start_gc: true,
     };
 
@@ -232,7 +227,7 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act

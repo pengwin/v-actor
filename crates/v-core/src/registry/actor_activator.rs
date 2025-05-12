@@ -52,6 +52,7 @@ where
         request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
+
         let executor_handler_weak = runtime_ctx.get_executor(&self.executor_name, request_ctx).await?;
         let on_activation = self.on_activation.clone();
         self.registry
@@ -92,7 +93,7 @@ where
             .await?;
         if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
             on_activation
-                .call(&id, &ctx.ctx().downgrade(), runtime_ctx, request_ctx)
+                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ctx,)
                 .await;
         }
         tracing::trace!(
