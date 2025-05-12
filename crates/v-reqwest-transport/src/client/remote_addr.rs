@@ -3,7 +3,7 @@ use std::sync::Arc;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::MessageContext, message::{FromMessage, Message, MessageEnvelope}, transport::RemoteActorAddr, virtual_actor::{
-        ActorAddressError, ActorName, EnvelopeFuture, VirtualActor, VirtualActorAddress,
+        ActorAddressError, ActorName, EnvelopeSendFuture, VirtualActor, VirtualActorAddress,
     }
 };
 
@@ -83,10 +83,10 @@ impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for ReqwestActo
         &self.id
     }
 
-    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeFuture<'a, R, A>
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a, R, A>
     where
         A::Envelope<R>: 'a,
     {
-        EnvelopeFuture::new(envelope.try_handle_by_remote(self))
+        EnvelopeSendFuture::new(envelope.try_handle_by_remote(self))
     }
 }

@@ -53,7 +53,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
     // act
     let mut thread_names = Vec::new();
     for i in 0..10 {
-        let addr = registry.local_addr::<TestVirtualActor>(&i, &ctx)?;
+        let addr = ctx.local_addr::<TestVirtualActor>(&i)?;
         let thread_name = addr.send_local(GetThreadNameMessage.into()).await?;
         thread_names.push(thread_name);
     }

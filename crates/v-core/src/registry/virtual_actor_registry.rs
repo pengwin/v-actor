@@ -1,10 +1,14 @@
-use std::{collections::HashMap, marker::PhantomData, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    marker::PhantomData,
+    sync::{Arc, Weak},
+    time::Duration,
+};
 
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::WeakActorHandle,
-    address::LocalActorAddress,
     context::{RequestContext, RuntimeContext},
     placement::ActorPlacementStrategy,
     utils::TasksLocalSet,
@@ -21,13 +25,35 @@ where
     inner: Arc<Inner<R>>,
 }
 
-impl<R> Clone for VirtualActorRegistry<R>
+/// A weak reference to the [`VirtualActorRegistry`].
+pub struct WeakVirtualActorRegistry<R>
+where
+    R: AsyncRuntime,
+{
+    inner: Weak<Inner<R>>,
+}
+
+impl<R> WeakVirtualActorRegistry<R>
+where
+    R: AsyncRuntime,
+{
+    /// Upgrades the [`WeakVirtualActorRegistry`] to a [`VirtualActorRegistry`] if the inner value
+    /// has not been dropped.
+    #[must_use]
+    pub fn upgrade(&self) -> Option<VirtualActorRegistry<R>> {
+        self.inner
+            .upgrade()
+            .map(|inner| VirtualActorRegistry { inner })
+    }
+}
+
+impl<R> Clone for WeakVirtualActorRegistry<R>
 where
     R: AsyncRuntime,
 {
     fn clone(&self) -> Self {
         Self {
-            inner: self.inner.clone(),
+            inner: Weak::clone(&self.inner),
         }
     }
 }
@@ -44,23 +70,12 @@ where
         }
     }
 
-    /// Returns  a locally activated actor address for the given actor id.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(
-        &self,
-        id: &A::Id,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<LocalActorAddress<R, A>, ActorActivationError>
-    where
-        A: VirtualActor,
-    {
-        if !self.contains::<A>() {
-            return Err(ActorActivationError::ActorNotFound(A::name().to_string()));
+    /// Downgrades the [`VirtualActorRegistry`] to a [`WeakVirtualActorRegistry`].
+    #[must_use]
+    pub fn downgrade(&self) -> WeakVirtualActorRegistry<R> {
+        WeakVirtualActorRegistry {
+            inner: Arc::downgrade(&self.inner),
         }
-        Ok(LocalActorAddress::new(id, self, runtime_ctx))
     }
 
     /// Returns [`ActorPlacementStrategy`] for specified actor
@@ -86,7 +101,7 @@ where
 
     pub(crate) async fn get<A>(
         &self,
-        id: A::Id,
+        id: &A::Id,
         request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
@@ -141,7 +156,7 @@ where
 
     pub async fn get<A>(
         &self,
-        id: A::Id,
+        id: &A::Id,
         request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>

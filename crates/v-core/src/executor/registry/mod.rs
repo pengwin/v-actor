@@ -24,7 +24,22 @@ pub struct ExecutorRegistry<R: AsyncRuntime> {
     inner: Arc<Inner<R>>,
 }
 
-impl<R: AsyncRuntime> Clone for ExecutorRegistry<R> {
+/// A weak reference to the `ExecutorRegistry`.
+pub struct WeakExecutorRegistry<R: AsyncRuntime> {
+    inner: std::sync::Weak<Inner<R>>,
+}
+
+impl<R: AsyncRuntime> WeakExecutorRegistry<R> {
+    /// Attempts to upgrade the [`WeakExecutorRegistry`] to a strong [`ExecutorRegistry`].
+    ///
+    /// Returns `None` if the inner [`ExecutorRegistry`] has been dropped.
+    #[must_use]
+    pub fn upgrade(&self) -> Option<ExecutorRegistry<R>> {
+        self.inner.upgrade().map(|inner| ExecutorRegistry { inner })
+    }
+}
+
+impl<R: AsyncRuntime> Clone for WeakExecutorRegistry<R> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -38,6 +53,14 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
     pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>) -> Self {
         Self {
             inner: Arc::new(Inner::new(executor_factories)),
+        }
+    }
+
+     /// Downgrades the [`ExecutorRegistry`] to a [`WeakExecutorRegistry`].
+    #[must_use]
+    pub fn downgrade(&self) -> WeakExecutorRegistry<R> {
+        WeakExecutorRegistry {
+            inner: Arc::downgrade(&self.inner),
         }
     }
 

@@ -47,7 +47,7 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
         };
 
         if let Err(err) = addr
-            .add_actor(id, weak_ctx, runtime_ctx.actor_registry(), request_ctx)
+            .add_actor(id, weak_ctx, runtime_ctx.weak_actor_registry(), request_ctx)
             .await
         {
             tracing::error!("Failed to notify GC: {err:?}");

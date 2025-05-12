@@ -45,10 +45,7 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
-    let request_ctx = RequestContext {
-        request_span: tracing::info_span!("request"),
-        request_cancellation_token: None,
-    };
+    let request_ctx = RequestContext::<R>::default();
     let error = dispatch::<R, A, M>(&state, actor_message, &request_ctx)
         .await
         .err();

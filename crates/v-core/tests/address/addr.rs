@@ -54,7 +54,7 @@ async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::err
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // setup instance
-    let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
+    let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
     addr.dispatch(IncrementMessage.into()).await?;
 
     // act
@@ -99,7 +99,7 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
+    let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
     addr.send(TestMessage { value: 5 }.into()).await?;
 
     // assert
@@ -143,7 +143,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
+    let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
 
     let res = addr.send(TestMessage { value: 5 }.into()).await?;
 
@@ -188,7 +188,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = ActorAddress::new(registry.local_addr::<TestVirtualActor>(&42, &ctx)?);
+    let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
 
     addr.dispatch(IncrementMessage.into()).await?;
     addr.dispatch(IncrementMessage.into()).await?;

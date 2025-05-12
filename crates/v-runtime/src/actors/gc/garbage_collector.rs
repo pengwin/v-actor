@@ -7,7 +7,7 @@ use chrono::Utc;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::{ActorContext, MessageContext},
-    registry::VirtualActorRegistry,
+    registry::WeakVirtualActorRegistry,
     virtual_actor::VirtualActor,
 };
 
@@ -21,7 +21,7 @@ use super::{
 pub struct GarbageCollectorForActor<R: AsyncRuntime, A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
-    actor_registry: VirtualActorRegistry<R>,
+    actor_registry: WeakVirtualActorRegistry<R>,
     actors: HashMap<A::Id, ActorStats<R>>,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
@@ -38,7 +38,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
     pub fn new(
         idle_timeout: Duration,
         gc_period: Duration,
-        actor_registry: &VirtualActorRegistry<R>,
+        actor_registry: &WeakVirtualActorRegistry<R>,
     ) -> Self {
         Self {
             collection_started: false,
@@ -183,7 +183,12 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
     }
 
     fn remove_actor(&self, id: &A::Id) {
-        if let Err(err) = self.actor_registry.remove_if_stopped::<A>(id) {
+        let Some(actor_registry) = self.actor_registry.upgrade() else {
+            tracing::error!("Actor registry dropped");
+            return;
+        };
+
+        if let Err(err) = actor_registry.remove_if_stopped::<A>(id) {
             tracing::error!("Failed to remove actor {id:?}: {err}");
         }
     }

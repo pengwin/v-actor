@@ -71,7 +71,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // assert
@@ -114,7 +114,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     let res = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
@@ -159,7 +159,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     addr.dispatch_local(IncrementMessage.into()).await?;
     addr.dispatch_local(IncrementMessage.into()).await?;
@@ -201,7 +201,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
 
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     // send message to activate actor
     let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
@@ -262,7 +262,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
 
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     // send message to activate actor
     let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
@@ -316,7 +316,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
 
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     // send messages to increment the state
     addr.send_local(IncrementMessage.into()).await?;
@@ -366,7 +366,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
 
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     let msg = CommunicateMessage { value: 5 };
 
     // act
@@ -409,7 +409,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
 
     let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     let counter = Arc::new(AtomicU8::new(0));
 

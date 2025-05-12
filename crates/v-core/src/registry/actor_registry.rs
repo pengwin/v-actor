@@ -39,17 +39,18 @@ where
 
     pub async fn get_or_init<F, Fut>(
         &self,
-        id: A::Id,
+        id: &A::Id,
         activator: F,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
     where
         F: FnOnce(A::Id) -> Fut + Send,
         Fut: Future<Output = Result<ActorHandle<R, A>, ActorActivationError>> + Send,
     {
-        let result = self.get(&id);
+        let result = self.get(id);
         if let Some(handle) = result {
             return Ok(handle);
         }
+        let id = id.clone();
         let cell = self.get_or_create_cell(&id);
         let handle = cell
             .get_or_try_init(async move || activator(id).await)

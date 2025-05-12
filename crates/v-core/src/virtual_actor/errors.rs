@@ -80,9 +80,9 @@ pub struct ActorAddressError {
 
 impl ActorAddressError {
     /// Creates a new actor address error from a message send error
-    pub fn from_send_err<A: VirtualActor>(
-        actor_id: &A::Id,
-        message_name: &MessageName,
+    pub fn from_send_err<'a, A: VirtualActor>(
+        actor_id: &'a A::Id,
+        message_name: &'a MessageName,
         error: MessageSendError,
     ) -> Self {
         Self {
@@ -94,9 +94,9 @@ impl ActorAddressError {
     }
 
     /// Creates a new actor address error from a remote send error
-    pub fn from_remote_send_err<A: VirtualActor>(
-        actor_id: &A::Id,
-        message_name: &MessageName,
+    pub fn from_remote_send_err<'a, A: VirtualActor>(
+        actor_id: &'a A::Id,
+        message_name: &'a MessageName,
         error: String,
     ) -> Self {
         Self {
@@ -108,9 +108,9 @@ impl ActorAddressError {
     }
 
     /// Creates a new actor address error from an activation error
-    pub fn from_activation_err<A: VirtualActor>(
-        actor_id: &A::Id,
-        message_name: &MessageName,
+    pub fn from_activation_err<'a, A: VirtualActor>(
+        actor_id: &'a A::Id,
+        message_name: &'a MessageName,
         error: ActorActivationError,
     ) -> Self {
         Self {
@@ -122,9 +122,9 @@ impl ActorAddressError {
     }
 
     /// Creates [`MessageNotSupported`] error
-    pub fn from_not_supported<A: VirtualActor>(
-        actor_id: &A::Id,
-        message_name: &MessageName,
+    pub fn from_not_supported<'a, A: VirtualActor>(
+        actor_id: &'a A::Id,
+        message_name: &'a MessageName,
     ) -> Self {
         Self {
             actor: A::name(),
@@ -135,8 +135,8 @@ impl ActorAddressError {
     }
 
     /// Creates a new actor address error from a responder error
-    pub fn from_responder_error<A: VirtualActor, M: Message>(
-        id: &A::Id,
+    pub fn from_responder_error<'a, A: VirtualActor, M: Message>(
+        id: &'a A::Id,
         err: ResponderError,
     ) -> Self {
         let processing_err = MessageProcessingError::from(err);
@@ -145,14 +145,14 @@ impl ActorAddressError {
     }
 
     /// Creates a new actor address error from a promise error
-    pub fn from_promise_error<A: VirtualActor, M: Message>(id: &A::Id, err: PromiseError) -> Self {
+    pub fn from_promise_error<'a, A: VirtualActor, M: Message>(id: &'a A::Id, err: PromiseError) -> Self {
         let responder_err = ResponderError::from(err);
         Self::from_responder_error::<A, M>(id, responder_err)
     }
 
     /// Creates a new actor address error from a message processing error
-    pub fn from_message_processing_error<A: VirtualActor, M: Message>(
-        id: &A::Id,
+    pub fn from_message_processing_error<'a, A: VirtualActor, M: Message>(
+        id: &'a A::Id,
         err: MessageProcessingError,
     ) -> Self {
         let send_error = MessageSendError::from(err);
@@ -160,12 +160,23 @@ impl ActorAddressError {
     }
 
     /// Converts a message send error for a dropped actor handle
-    pub fn handle_dropped<A: VirtualActor>(actor_id: &A::Id, message_name: &MessageName) -> Self {
+    pub fn handle_dropped<'a, A: VirtualActor>(actor_id: &'a A::Id, message_name: &'a MessageName) -> Self {
         Self {
             actor: A::name(),
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::ActorHandleDropped,
+        }
+    }
+
+    /// Converts a message send error for a dropped actor handle
+    pub fn registry_dropped<'a, A: VirtualActor>(actor_id: &'a A::Id, message_name: &'a MessageName) -> Self {
+        let err = ActorActivationError::RegistryIsDropped;
+        Self {
+            actor: A::name(),
+            message: message_name.clone(),
+            actor_id: format!("{actor_id:?}"),
+            error: ActorAddressInnerError::from(err),
         }
     }
 }

@@ -32,6 +32,18 @@ where
     }
 }
 
+impl<R, A> Clone for WeakActorHandle<R, A>
+where
+    R: AsyncRuntime,
+    A: VirtualActor,
+{
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+        }
+    }
+}
+
 impl<R, A> WeakActorHandle<R, A>
 where
     R: AsyncRuntime,

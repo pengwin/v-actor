@@ -9,7 +9,7 @@ mod id_trait;
 mod name_type;
 
 pub use actor_trait::VirtualActor;
-pub use address_trait::{EnvelopeFuture, VirtualActorAddress};
+pub use address_trait::{EnvelopeSendFuture, VirtualActorAddress};
 pub use errors::{ActorAddressError, ActorAddressInnerError, MessageSendError};
 pub use id_trait::ActorId;
 pub use name_type::ActorName;

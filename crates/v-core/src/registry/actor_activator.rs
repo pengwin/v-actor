@@ -48,7 +48,7 @@ where
 
     pub async fn get(
         &self,
-        id: A::Id,
+        id: &A::Id,
         request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
