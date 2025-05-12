@@ -1,30 +1,37 @@
+use std::time::Duration;
+
+use test_log::test;
+
 use v_core::actor::DefaultActorFactory;
-use v_runtime::VRuntimeBuilder;
+use v_runtime::{NodeName, VRuntimeBuilder, name_literal};
 use v_tokio_runtime::TokioRuntime;
 
 use crate::test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
+    simple_actor::SimpleActor,
     test_actor::{TestActorFactory, TestMessage, TestVirtualActor},
 };
 
-#[tokio::test]
+static TEST_NODE_NAME: NodeName = name_literal!("test_node");
+
+#[test(tokio::test)]
 async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
 
     // act
-    let runtime = runtime_builder.build();
+    let runtime = runtime_builder.build(TEST_NODE_NAME.clone());
 
     // assert
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -34,20 +41,20 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
         .with_executor("test_executor", |builder| {
             builder.register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
-        .build();
+        .build(TEST_NODE_NAME.clone());
 
     // assert
     let addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
-    addr.send_local(()).await?;
+    addr.send_local(().into()).await?;
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
@@ -56,15 +63,61 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
         .with_executor("test_executor", |builder| {
             builder.register(TestActorFactory::default())
         })
-        .build();
+        .build(TEST_NODE_NAME.clone());
 
     // assert
     let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    let res = addr.send_local(TestMessage { value: 10 }).await?;
+    let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[test(tokio::test)]
+async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register(SimpleActor::new)
+        })
+        .build(TEST_NODE_NAME.clone());
+
+    // assert
+    let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
+    assert_eq!(res, 20);
+
+    // cleanup
+    runtime.shutdown(Duration::from_millis(1)).await;
+    drop(runtime);
+
+    Ok(())
+}
+
+#[test(tokio::test)]
+async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    // act
+    let runtime = runtime_builder
+        .with_executor("test_executor", |builder| {
+            builder.register_async_factory(|id, _| async move { Ok(SimpleActor::new(id)) })
+        })
+        .build(TEST_NODE_NAME.clone());
+
+    // assert
+    let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
+    assert_eq!(res, 20);
+
+    // cleanup
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
@@ -87,12 +140,12 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             .with_executor("test_executor", |builder| {
                 builder.register(TestActorFactory::default())
             })
-            .build();
+            .build(TEST_NODE_NAME.clone());
 
         let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
 
         let task = tokio::spawn(async move {
-            let res = addr.send_local(TestMessage { value: 10 }).await?;
+            let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
 
             Result::<u8, Box<dyn std::error::Error + Send + Sync>>::Ok(res)
         });

@@ -3,7 +3,7 @@
 response=$(curl -s -w "%{http_code}" -X POST http://localhost:5001/actor/TestVirtualActor/send/PanicMessage \
 -H "Content-Type: application/json" \
 -d '{
-    "id": 42,
+    "id": "test-actor-1",
     "message": {
         "message": "Hello, world!"
     }

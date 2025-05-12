@@ -1,7 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
-    context::ActorContext,
+    context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
     virtual_actor::{ActorAddressError, ActorName, name_literal},
 };
@@ -37,13 +37,21 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
-    async fn handle(&mut self, message: TestMessage, _: &ActorContext<R, TestVirtualActor>) -> u8 {
-        message.value * 2
+    async fn handle(
+        &mut self,
+        message: MessageContext<R, TestMessage>,
+        _: &ActorContext<R, TestVirtualActor>,
+    ) -> u8 {
+        message.message.value * 2
     }
 }
 
 impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
-    async fn handle(&mut self, _: IncrementMessage, _: &ActorContext<R, TestVirtualActor>) -> u8 {
+    async fn handle(
+        &mut self,
+        _: MessageContext<R, IncrementMessage>,
+        _: &ActorContext<R, TestVirtualActor>,
+    ) -> u8 {
         self.state += 1;
         self.state
     }
@@ -53,7 +61,7 @@ impl<R: AsyncRuntime> MessageHandler<R, SendRemoteMessage> for TestActor {
     #[allow(clippy::future_not_send)]
     async fn handle(
         &mut self,
-        msg: SendRemoteMessage,
+        msg: MessageContext<R, SendRemoteMessage>,
         ctx: &ActorContext<R, TestVirtualActor>,
     ) -> Result<u8, ActorAddressError> {
         let remote_addr = ctx
@@ -67,7 +75,12 @@ impl<R: AsyncRuntime> MessageHandler<R, SendRemoteMessage> for TestActor {
                 )
             })?;
         let result = remote_addr
-            .send(CalculateMessage { value: msg.value })
+            .send(
+                CalculateMessage {
+                    value: msg.message.value,
+                }
+                .into(),
+            )
             .await?;
         Ok(result)
     }

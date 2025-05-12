@@ -1,6 +1,7 @@
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    context::MessageContext,
     message::{EnvelopeTuple, FromMessage, Message, MessageProcessingError},
     virtual_actor::{
         ActorAddressError, ActorAddressInnerError, MessageSendError, VirtualActor,
@@ -10,31 +11,36 @@ use crate::{
 
 /// Trait for sending messages to remote actors
 pub trait RemoteActorAddr<R: AsyncRuntime, A: VirtualActor>:
-    VirtualActorAddress<R, A> + 'static
+    VirtualActorAddress<R, A> + Send + Sync + 'static
 {
     /// Send a message to the transport
     ///
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    fn send<M>(
+    fn send<M, I>(
         &self,
-        message: M,
+        message: I,
     ) -> impl Future<Output = Result<M::Result, ActorAddressError>> + Send
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope<R>: FromMessage<R, M>;
+        A::Envelope<R>: FromMessage<R, M>,
+        I: Into<MessageContext<R, M>> + Send;
 
     /// Dispatch a message to the transport
     ///
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    fn dispatch<M>(&self, message: M) -> impl Future<Output = Result<(), ActorAddressError>> + Send
+    fn dispatch<M, I>(
+        &self,
+        message: I,
+    ) -> impl Future<Output = Result<(), ActorAddressError>> + Send
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope<R>: FromMessage<R, M>;
+        A::Envelope<R>: FromMessage<R, M>,
+        I: Into<MessageContext<R, M>> + Send;
 
     /// Sends [`EnvelopeTuple`] to the transport
     fn send_tuple<M>(

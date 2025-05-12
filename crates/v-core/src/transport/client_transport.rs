@@ -1,6 +1,6 @@
 use v_async_runtime::AsyncRuntime;
 
-use crate::{registry::ActorActivationError, utils::BoxedFuture, virtual_actor::VirtualActor};
+use crate::{registry::ActorActivationError, utils::BoxedSendFuture, virtual_actor::VirtualActor};
 
 use super::RemoteActorAddr;
 
@@ -16,7 +16,7 @@ where
     fn addr<'a, A: VirtualActor>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedFuture<'a, Result<Self::Addr<A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<Self::Addr<A>, ActorActivationError>>
     where
         Self: 'a;
 }

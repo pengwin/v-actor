@@ -4,18 +4,19 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
+    actor_handle::WeakActorHandle,
     address::{ActorAddress, LocalActorAddress},
     executor::{
         ExecutorName, WeakExecutorHandle,
-        registry::{ExecutorRegistry, ExecutorsRegistryError},
+        registry::{ExecutorRegistry, ExecutorsRegistryError, WeakExecutorRegistry},
     },
     placement::LocalOnlyPlacementStrategy,
-    registry::{ActorActivationError, VirtualActorRegistry},
+    registry::{ActorActivationError, VirtualActorRegistry, WeakVirtualActorRegistry},
     utils::CancellationToken,
     virtual_actor::VirtualActor,
 };
 
-use super::{Context, config::RuntimeConfig};
+use super::{Context, RequestContext, config::RuntimeConfig};
 
 /// Runtime context
 pub struct RuntimeContext<R: AsyncRuntime> {
@@ -26,17 +27,25 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// Creates a new runtime context
     #[must_use]
     pub fn new(
+        span: tracing::Span,
         actor_registry: &VirtualActorRegistry<R>,
         executor_registry: &ExecutorRegistry<R>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
+                span,
                 config: RuntimeConfig::default(),
                 ct: CancellationToken::default(),
-                actor_registry: actor_registry.clone(),
-                executor_registry: executor_registry.clone(),
+                weak_actor_registry: actor_registry.downgrade(),
+                executor_registry: executor_registry.downgrade(),
             }),
         }
+    }
+
+    /// Runtime wide span
+    #[must_use]
+    pub fn span(&self) -> &tracing::Span {
+        &self.inner.span
     }
 
     /// Returns the runtime configuration
@@ -49,6 +58,12 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     #[must_use]
     pub fn ct(&self) -> &CancellationToken<R> {
         &self.inner.ct
+    }
+
+    /// Returns weak reference to the actor registry
+    #[must_use]
+    pub fn weak_actor_registry(&self) -> &WeakVirtualActorRegistry<R> {
+        &self.inner.weak_actor_registry
     }
 
     /// Creates a new execution context
@@ -66,7 +81,25 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     where
         A: VirtualActor,
     {
-        self.inner.actor_registry.local_addr::<A>(id, self)
+        let Some(actor_registry) = self.inner.weak_actor_registry.upgrade() else {
+            return Err(ActorActivationError::RegistryIsDropped);
+        };
+        if !actor_registry.contains::<A>() {
+            return Err(ActorActivationError::ActorNotFound(A::name()));
+        }
+        Ok(LocalActorAddress::new(id, self))
+    }
+
+    /// Returns a locally activated actor handle for the given actor id.
+    pub(crate) async fn weak_handle<A: VirtualActor>(
+        &self,
+        id: &A::Id,
+        request_ctx: &RequestContext<R>,
+    ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
+        let Some(actor_registry) = self.inner.weak_actor_registry.upgrade() else {
+            return Err(ActorActivationError::RegistryIsDropped);
+        };
+        actor_registry.get::<A>(id, request_ctx, self).await
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -74,28 +107,30 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::future_not_send)]
     pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
     {
-        let placement = self.inner.actor_registry.placement_strategy::<A>()?;
-        let placement =
-            placement.unwrap_or_else(|| Arc::new(LocalOnlyPlacementStrategy::new(self.clone())));
+        let Some(actor_registry) = self.inner.weak_actor_registry.upgrade() else {
+            return Err(ActorActivationError::RegistryIsDropped);
+        };
+        let placement = actor_registry
+            .placement_strategy::<A>()?
+            .unwrap_or_else(|| Arc::new(LocalOnlyPlacementStrategy::new(self.clone())));
         placement.activate_actor(id).await
-    }
-
-    /// Returns reference to [`VirtualActorRegistry`]
-    #[must_use]
-    pub fn actor_registry(&self) -> &VirtualActorRegistry<R> {
-        &self.inner.actor_registry
     }
 
     pub(crate) async fn get_executor(
         &self,
-        name: ExecutorName,
+        name: &ExecutorName,
+        request_ctx: &RequestContext<R>,
     ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
-        self.inner.executor_registry.get_executor(name, self).await
+        let Some(executor_registry) = self.inner.executor_registry.upgrade() else {
+            return Err(ExecutorsRegistryError::RegistryIsDropped);
+        };
+        executor_registry
+            .get_executor(name, request_ctx, self)
+            .await
     }
 }
 
@@ -108,14 +143,16 @@ impl<R: AsyncRuntime> Clone for RuntimeContext<R> {
 }
 
 struct Inner<R: AsyncRuntime> {
+    /// Tracing span for the runtime
+    span: tracing::Span,
     /// Runtime configuration
     config: RuntimeConfig,
     /// Runtime cancellation token
     ct: CancellationToken<R>,
     /// Actor registry
-    actor_registry: VirtualActorRegistry<R>,
+    weak_actor_registry: WeakVirtualActorRegistry<R>,
     /// Executor registry
-    executor_registry: ExecutorRegistry<R>,
+    executor_registry: WeakExecutorRegistry<R>,
 }
 
 impl<R: AsyncRuntime> Drop for Inner<R> {

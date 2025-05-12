@@ -6,6 +6,14 @@ pub struct CancellationToken<R: AsyncRuntime> {
     token: R::CancellationToken,
 }
 
+impl<R: AsyncRuntime> Clone for CancellationToken<R> {
+    fn clone(&self) -> Self {
+        Self {
+            token: self.token.clone(),
+        }
+    }
+}
+
 impl<R: AsyncRuntime> Default for CancellationToken<R> {
     fn default() -> Self {
         Self {

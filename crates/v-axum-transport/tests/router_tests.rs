@@ -3,11 +3,12 @@
 #[path = "test_actors/mod.rs"]
 mod test_actors;
 
-use std::{sync::Arc, vec};
+use std::{sync::Arc, time::Duration, vec};
 
 use axum::Router;
 
 use googletest::prelude::{assert_that, container_eq, eq};
+use test_log::test;
 
 use test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
@@ -28,7 +29,7 @@ use v_core::{
 use v_runtime::{ActorRegistryBuilder, VRuntime};
 use v_tokio_runtime::TokioRuntime;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let (runtime, transport) = create_axum_node(
@@ -46,8 +47,8 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
 
     let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
 
-    local_addr.dispatch_local(IncrementMessage).await?;
-    local_addr.dispatch_local(IncrementMessage).await?;
+    local_addr.dispatch_local(IncrementMessage.into()).await?;
+    local_addr.dispatch_local(IncrementMessage.into()).await?;
 
     // act
     let addr = transport.addr::<TestVirtualActor>(&42).await?;
@@ -62,13 +63,13 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(response, eq(4));
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 #[allow(clippy::redundant_closure_for_method_calls)]
 async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
@@ -100,20 +101,20 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
 
     // act
     let res = local_addr
-        .send_local(SendRemoteMessage { value: 42 })
+        .send_local(SendRemoteMessage { value: 42 }.into())
         .await??;
 
     // assert
     assert_that!(res, eq(42 * 5));
 
     // cleanup
-    local_runtime.shutdown().await;
-    remote_runtime.shutdown().await;
+    local_runtime.shutdown(Duration::from_millis(1)).await;
+    remote_runtime.shutdown(Duration::from_millis(1)).await;
 
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 #[allow(clippy::redundant_closure_for_method_calls)]
 #[allow(clippy::cast_possible_truncation)]
 #[allow(clippy::needless_range_loop)]
@@ -152,7 +153,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
         let id = i as u8;
         let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
         local_addr
-            .dispatch_local(SetStateMessage { value: id })
+            .dispatch_local(SetStateMessage { value: id }.into())
             .await?;
     }
 
@@ -162,7 +163,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
         let id = i as u8;
         let local_addr = local_runtime.local_addr::<TestVirtualActor>(&id)?;
         local_addr
-            .send_local(SendRemoteMessage { value: id })
+            .send_local(SendRemoteMessage { value: id }.into())
             .await??;
     }
 
@@ -173,7 +174,9 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     for i in 0..NUM_NODES {
         let id = i as u8;
         let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
-        let result = local_addr.send_local(CalculateMessage { value: 1 }).await?;
+        let result = local_addr
+            .send_local(CalculateMessage { value: 1 }.into())
+            .await?;
         results.push(result);
     }
 
@@ -181,9 +184,9 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(results, container_eq(expected));
 
     // cleanup
-    local_runtime.shutdown().await;
+    local_runtime.shutdown(Duration::from_millis(1)).await;
     for runtime in runtimes {
-        runtime.shutdown().await;
+        runtime.shutdown(Duration::from_millis(1)).await;
     }
 
     Ok(())
@@ -201,7 +204,7 @@ where
 {
     let runtime = v_runtime::VRuntimeBuilder::<v_tokio_runtime::TokioRuntime>::default()
         .with_executor("test_executor", actors_configurator)
-        .build();
+        .build("test_node");
 
     let router = Router::new();
     let router = remotes_configurator(router);

@@ -18,5 +18,5 @@ pub struct AddStateMessage {
 #[remote_message(IncrementMessage)]
 #[remote_message(AddStateMessage)]
 #[remote_message(PanicMessage)]
-#[id(u8)]
+#[id(String)]
 pub struct TestVirtualActor;

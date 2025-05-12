@@ -20,4 +20,9 @@ where
 
     /// The name of the actor
     fn name() -> ActorName;
+
+    /// Executes this on actor shutdown
+    fn on_shutdown(&mut self) -> impl Future<Output = ()> {
+        std::future::ready(())
+    }
 }

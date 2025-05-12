@@ -14,7 +14,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::Context;
+use super::{Context, MessageContext};
 
 /// A weak reference to an `ActorContext`
 pub struct WeakActorContext<R: AsyncRuntime, A: VirtualActor> {
@@ -48,7 +48,7 @@ pub struct ActorContext<R: AsyncRuntime, A: VirtualActor> {
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
-    /// Creates a new `ActorContext`
+    /// Creates a new [`ActorContext`]
     pub fn new(id: &A::Id, ctx: Context<R>, mailbox_tx: &MailboxTx<R, A>) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -132,7 +132,6 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::future_not_send)]
     pub async fn addr<A2>(&self, id: &A2::Id) -> Result<ActorAddress<R, A2>, ActorActivationError>
     where
         A2: VirtualActor,
@@ -150,7 +149,10 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn self_dispatch<M: Message>(&self, msg: M) -> Result<(), MailboxSenderError>
+    pub async fn self_dispatch<M: Message>(
+        &self,
+        msg: MessageContext<R, M>,
+    ) -> Result<(), MailboxSenderError>
     where
         A::Envelope<R>: FromMessage<R, M>,
     {
@@ -171,8 +173,11 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub fn schedule_dispatch<M: Message + 'static>(&self, msg: M, delay: Duration)
-    where
+    pub fn schedule_dispatch<M: Message + 'static>(
+        &self,
+        msg: MessageContext<R, M>,
+        delay: Duration,
+    ) where
         A::Envelope<R>: FromMessage<R, M>,
     {
         let tx = self.inner.mailbox_tx.clone();
@@ -181,7 +186,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
             R::sleep(delay).await;
             let res = tx.send((msg, None), &weak_ctx).await.map_err(|e| e.error);
             if let Err(e) = res {
-                eprintln!("Failed to dispatch message: {e:?}");
+                tracing::error!("Failed to dispatch message: {e:?}");
             }
         });
     }

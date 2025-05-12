@@ -2,13 +2,12 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
-    context::RuntimeContext,
+    context::{MessageContext, RequestContext, RuntimeContext},
     mailbox::{ActorStoppedReasons, MailboxSenderError},
-    message::{Envelope, FromMessage, Message, MessageName},
-    registry::VirtualActorRegistry,
+    message::{FromMessage, Message, MessageEnvelope, MessageName},
     utils::ErrWithData,
     virtual_actor::{
-        ActorName, EnvelopeFuture, MessageSendError, VirtualActor, VirtualActorAddress,
+        ActorName, EnvelopeSendFuture, MessageSendError, VirtualActor, VirtualActorAddress,
     },
 };
 
@@ -21,7 +20,6 @@ where
     A: VirtualActor,
 {
     id: A::Id,
-    registry: VirtualActorRegistry<R>,
     weak_handle: WeakActorHandle<R, A>,
     runtime_ctx: RuntimeContext<R>,
 }
@@ -32,14 +30,9 @@ where
     A: VirtualActor,
 {
     /// Creates a new actor address.
-    pub fn new(
-        id: &A::Id,
-        registry: &VirtualActorRegistry<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Self {
+    pub fn new(id: &A::Id, runtime_ctx: &RuntimeContext<R>) -> Self {
         Self {
             id: id.clone(),
-            registry: registry.clone(),
             weak_handle: WeakActorHandle::default(),
             runtime_ctx: runtime_ctx.clone(),
         }
@@ -59,26 +52,39 @@ where
         &self.id
     }
 
+    #[tracing::instrument(
+        skip(self, envelope),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?envelope.message_name(),
+            actor = ?self.name(),
+        )
+    )]
     fn send_envelope<'a>(
         &'a self,
         envelope: <A as VirtualActor>::Envelope<R>,
-    ) -> EnvelopeFuture<'a, R, A>
+    ) -> EnvelopeSendFuture<'a>
     where
-        <A as VirtualActor>::Envelope<R>: 'a,
         Self: 'a,
     {
-        let fut = async {
+        let fut = async move {
             let message_name = envelope.message_name();
-            let handle = self.handle(&message_name).await?;
+            let request_ctx = envelope.request_context();
+            let handle = self
+                .get_actor_handle(message_name.clone(), request_ctx)
+                .await?;
+
+            let message_name = envelope.message_name();
 
             handle.send(envelope).await.map_err(|err| {
                 ActorAddressError::from_send_err::<A>(&self.id, &message_name, err.error)
             })?;
-            Ok(())
+            Result::<(), ActorAddressError>::Ok(())
         };
 
-        let fut = async { Some(fut.await) };
-        EnvelopeFuture::new(fut)
+        let fut = async move { Some(fut.await) };
+        EnvelopeSendFuture::new(fut)
     }
 }
 
@@ -94,13 +100,35 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn dispatch_local<M>(&self, msg: M) -> Result<(), ActorAddressError>
+    #[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]
+    pub async fn dispatch_local<M>(
+        &self,
+        msg: MessageContext<R, M>,
+    ) -> Result<(), ActorAddressError>
     where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.handle(&M::name()).await?;
-        handle.dispatch_message(msg).await.map_err(|err| {
+        let handle = self
+            .get_actor_handle(M::name(), &msg.request_context)
+            .await?;
+        // reassign the span to the message
+        let message = MessageContext {
+            message: msg.message,
+            request_context: RequestContext {
+                request_span: tracing::span::Span::current(),
+                request_cancellation_token: msg.request_context.request_cancellation_token,
+            },
+        };
+        handle.dispatch_message(message).await.map_err(|err| {
             ActorAddressError::from_send_err::<A>(&self.id, &M::name(), err.error)
         })?;
         Ok(())
@@ -113,13 +141,35 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    pub async fn send_local<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
+    #[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]
+    pub async fn send_local<M>(
+        &self,
+        msg: MessageContext<R, M>,
+    ) -> Result<M::Result, ActorAddressError>
     where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.handle(&M::name()).await?;
-        let res = handle.send_message(msg).await;
+        let handle = self
+            .get_actor_handle(M::name(), &msg.request_context)
+            .await?;
+        // reassign the span to the message
+        let message = MessageContext {
+            message: msg.message,
+            request_context: RequestContext {
+                request_span: tracing::span::Span::current(),
+                request_cancellation_token: msg.request_context.request_cancellation_token,
+            },
+        };
+        let res = handle.send_message(message).await;
 
         match res {
             Ok(res) => Ok(res),
@@ -129,7 +179,7 @@ where
 
     async fn handle_error<M>(
         &self,
-        err: ErrWithData<M, MessageSendError>,
+        err: ErrWithData<MessageContext<R, M>, MessageSendError>,
         handle: ActorHandle<R, A>,
     ) -> Result<M::Result, ActorAddressError>
     where
@@ -158,16 +208,34 @@ where
     }
 
     /// Returns the actor handle or gets the new from registry if the old one is dropped.
-    async fn handle(
+    #[tracing::instrument(
+        skip(self, message_name, request_ctx),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?message_name,
+            actor = ?self.name(),
+        )
+    )]
+    async fn get_actor_handle(
         &self,
-        message_name: &MessageName,
+        message_name: MessageName,
+        request_ctx: &RequestContext<R>,
     ) -> Result<ActorHandle<R, A>, ActorAddressError> {
         if let Some(handle) = self.weak_handle.upgrade() {
             return Ok(handle);
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = self.weak_from_reg(message_name).await?;
-        let (new_weak, handle) = self.upgrade_weak_with_retry(message_name, new_weak).await?;
+        let new_weak =
+            Self::weak_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ctx).await?;
+        let (new_weak, handle) = Self::upgrade_weak_with_retry(
+            &self.id,
+            new_weak,
+            &message_name,
+            request_ctx,
+            &self.runtime_ctx,
+        )
+        .await?;
 
         self.weak_handle.swap(new_weak);
 
@@ -175,42 +243,45 @@ where
     }
 
     async fn weak_from_reg(
-        &self,
+        id: &A::Id,
         message_name: &MessageName,
+        request_ctx: &RequestContext<R>,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
-        self.registry
-            .get::<A>(self.id.clone(), &self.runtime_ctx)
+        runtime_ctx
+            .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
-            .map_err(|err| ActorAddressError::from_activation_err::<A>(&self.id, message_name, err))
+            .map_err(|err| ActorAddressError::from_activation_err::<A>(id, message_name, err))
     }
 
     async fn upgrade_weak_with_retry(
-        &self,
-        message_name: &MessageName,
+        id: &A::Id,
         weak_handle: WeakActorHandle<R, A>,
+        message_name: &MessageName,
+        request_ctx: &RequestContext<R>,
+        runtime_ctx: &RuntimeContext<R>,
     ) -> Result<(WeakActorHandle<R, A>, ActorHandle<R, A>), ActorAddressError> {
         if let Some(handle) = weak_handle.upgrade() {
             return Ok((weak_handle, handle));
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = self.weak_from_reg(message_name).await?;
+        let new_weak = Self::weak_from_reg(id, message_name, request_ctx, runtime_ctx).await?;
         let Some(handle) = new_weak.upgrade() else {
-            return Err(ActorAddressError::handle_dropped::<A>(
-                &self.id,
-                message_name,
-            ));
+            return Err(ActorAddressError::handle_dropped::<A>(id, message_name));
         };
 
         Ok((new_weak, handle))
     }
 
-    async fn retry_send<M>(&self, msg: M) -> Result<M::Result, ActorAddressError>
+    async fn retry_send<M>(&self, msg: MessageContext<R, M>) -> Result<M::Result, ActorAddressError>
     where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
         // get new handle
-        let handle = self.handle(&M::name()).await?;
+        let handle = self
+            .get_actor_handle(M::name(), &msg.request_context)
+            .await?;
         handle
             .send_message(msg)
             .await

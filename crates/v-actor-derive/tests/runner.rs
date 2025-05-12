@@ -1,5 +1,7 @@
 #![allow(missing_docs)]
 
+use test_log::test;
+
 #[test]
 fn tests() {
     let t = trybuild::TestCases::new();

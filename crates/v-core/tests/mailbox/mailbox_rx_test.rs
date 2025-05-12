@@ -3,6 +3,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use test_log::test;
+
 use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
 use v_core::executor::registry::ExecutorRegistryBuilder;
@@ -16,13 +18,14 @@ use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 use v_core::registry::RegistryBuilder;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -31,13 +34,13 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    tx.send_message(TestMessage { value: 1 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 2 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 2 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 3 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 3 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
 
@@ -54,8 +57,8 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
         .await
     {
         match envelope {
-            TestEnvelope::Test(msg, _) => {
-                res_vec.push(msg.value);
+            TestEnvelope::Test((msg, _)) => {
+                res_vec.push(msg.message.value);
             }
             _ => {
                 panic!("Unexpected message");
@@ -72,13 +75,14 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn test_should_not_wait_for_messages_if_ctx_cancelled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -86,13 +90,13 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    tx.send_message(TestMessage { value: 1 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 2 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 2 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
-    tx.send_message(TestMessage { value: 3 }, None, &weak_ctx)
+    tx.send_message(TestMessage { value: 3 }.into(), None, &weak_ctx)
         .await
         .map_err(|e| e.error)?;
     actor_ctx.stop();

@@ -34,9 +34,9 @@ pub mod prelude {
     pub use v_async_runtime::AsyncRuntime;
 
     // derive marco
-    pub use v_actor_derive::VirtualActor;
     pub use v_actor_derive::Actor;
     pub use v_actor_derive::Message;
+    pub use v_actor_derive::VirtualActor;
 
     // virtual actor
     pub use v_core::virtual_actor::ActorName;
@@ -51,10 +51,10 @@ pub mod prelude {
 
     // actor message
     pub use v_core::message::DefaultEnvelope;
-    pub use v_core::message::Envelope;
     pub use v_core::message::EnvelopeTuple;
     pub use v_core::message::HandleBy;
     pub use v_core::message::Message;
+    pub use v_core::message::MessageEnvelope;
     pub use v_core::message::MessageHandler;
     pub use v_core::message::MessageName;
     pub use v_core::message::Responder;
@@ -63,6 +63,8 @@ pub mod prelude {
     // actor context
     pub use v_core::context::ActorContext;
     pub use v_core::context::Context;
+    pub use v_core::context::MessageContext;
+    pub use v_core::context::RequestContext;
 
     // transport
     pub use v_core::transport::RemoteActorAddr;

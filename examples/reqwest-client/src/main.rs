@@ -13,7 +13,9 @@ use v_actor::transport::{ClientTransport, RemoteActorAddr};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client_transport = ReqwestClientTransport::<TokioRuntime>::new("http://127.0.0.1:5001")?;
 
-    let addr = client_transport.addr::<TestVirtualActor>(&42).await?;
+    let addr = client_transport
+        .addr::<TestVirtualActor>(&"TestActor: 42".to_string())
+        .await?;
 
     addr.dispatch(IncrementMessage).await?;
 

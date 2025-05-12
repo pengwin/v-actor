@@ -1,5 +1,4 @@
 use std::{
-    marker::PhantomData,
     pin::{Pin, pin},
     task::{Context, Poll},
 };
@@ -19,47 +18,29 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     fn id(&self) -> &A::Id;
 
     /// Sends an envelope to the actor.
-    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeFuture<'a, R, A>
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a>
     where
         A::Envelope<R>: 'a,
         Self: 'a;
 }
 
 /// A future that resolves to the result of sending an envelope to an actor.
-pub struct EnvelopeFuture<'a, R, A>
-where
-    R: AsyncRuntime,
-    A: VirtualActor,
-{
-    _r: PhantomData<fn(R) -> R>,
-    _a: PhantomData<fn(A) -> A>,
+pub struct EnvelopeSendFuture<'a> {
     inner_fut: BoxedSendFuture<'a, Option<Result<(), ActorAddressError>>>,
 }
 
-impl<'a, R, A> EnvelopeFuture<'a, R, A>
-where
-    R: AsyncRuntime,
-    A: VirtualActor,
-{
+impl<'a> EnvelopeSendFuture<'a> {
     /// Creates a new [`EnvelopeFuture`].
     pub fn new<F>(fut: F) -> Self
     where
         F: Future<Output = Option<Result<(), ActorAddressError>>> + Send + 'a,
     {
         let inner_fut = Box::pin(fut);
-        EnvelopeFuture::<R, A> {
-            _r: PhantomData,
-            _a: PhantomData,
-            inner_fut,
-        }
+        Self { inner_fut }
     }
 }
 
-impl<R, A> Future for EnvelopeFuture<'_, R, A>
-where
-    R: AsyncRuntime,
-    A: VirtualActor,
-{
+impl Future for EnvelopeSendFuture<'_> {
     type Output = Option<Result<(), ActorAddressError>>;
 
     fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {

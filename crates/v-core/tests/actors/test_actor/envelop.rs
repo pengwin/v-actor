@@ -5,43 +5,56 @@ use v_core::{
     actor::Actor,
     context::ActorContext,
     message::{
-        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageName,
-        MessageProcessingError, Responder,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
+        MessageProcessingError,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{
-    CommunicateMessage, ExternalCounterMessage, IncrementMessage, PanicMessage, SignalMessage,
-    StopMessage, TestMessage, WaitMessage,
+    CommunicateMessage, ExternalCounterMessage, GetThreadNameMessage, IncrementMessage,
+    PanicMessage, SignalMessage, StopMessage, TestMessage, WaitMessage,
 };
 
 pub enum TestEnvelope<R: AsyncRuntime> {
-    Test(TestMessage, Option<Responder<R, TestMessage>>),
-    Panic(PanicMessage, Option<Responder<R, PanicMessage>>),
-    Increment(IncrementMessage, Option<Responder<R, IncrementMessage>>),
-    Stop(StopMessage, Option<Responder<R, StopMessage>>),
-    Communicate(CommunicateMessage, Option<Responder<R, CommunicateMessage>>),
-    ExternalCounterMessage(
-        ExternalCounterMessage,
-        Option<Responder<R, ExternalCounterMessage>>,
-    ),
-    PauseMessage(WaitMessage, Option<Responder<R, WaitMessage>>),
-    SignalMessage(SignalMessage, Option<Responder<R, SignalMessage>>),
+    Test(EnvelopeTuple<R, TestMessage>),
+    Panic(EnvelopeTuple<R, PanicMessage>),
+    Increment(EnvelopeTuple<R, IncrementMessage>),
+    Stop(EnvelopeTuple<R, StopMessage>),
+    Communicate(EnvelopeTuple<R, CommunicateMessage>),
+    ExternalCounterMessage(EnvelopeTuple<R, ExternalCounterMessage>),
+    PauseMessage(EnvelopeTuple<R, WaitMessage>),
+    SignalMessage(EnvelopeTuple<R, SignalMessage>),
+    GetThreadNameMessage(EnvelopeTuple<R, GetThreadNameMessage>),
 }
 
-impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
+impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
     fn message_name(&self) -> MessageName {
         match self {
-            Self::Test(_, _) => TestMessage::name(),
-            Self::Panic(_, _) => PanicMessage::name(),
-            Self::Increment(_, _) => IncrementMessage::name(),
-            Self::Stop(_, _) => StopMessage::name(),
-            Self::Communicate(_, _) => CommunicateMessage::name(),
-            Self::ExternalCounterMessage(_, _) => ExternalCounterMessage::name(),
-            Self::PauseMessage(_, _) => WaitMessage::name(),
-            Self::SignalMessage(_, _) => SignalMessage::name(),
+            Self::Test(_) => TestMessage::name(),
+            Self::Panic(_) => PanicMessage::name(),
+            Self::Increment(_) => IncrementMessage::name(),
+            Self::Stop(_) => StopMessage::name(),
+            Self::Communicate(_) => CommunicateMessage::name(),
+            Self::ExternalCounterMessage(_) => ExternalCounterMessage::name(),
+            Self::PauseMessage(_) => WaitMessage::name(),
+            Self::SignalMessage(_) => SignalMessage::name(),
+            Self::GetThreadNameMessage(_) => GetThreadNameMessage::name(),
+        }
+    }
+
+    fn request_context(&self) -> &v_core::context::RequestContext<R> {
+        match self {
+            Self::Test((msg, _)) => &msg.request_context,
+            Self::Panic((msg, _)) => &msg.request_context,
+            Self::Increment((msg, _)) => &msg.request_context,
+            Self::Stop((msg, _)) => &msg.request_context,
+            Self::Communicate((msg, _)) => &msg.request_context,
+            Self::ExternalCounterMessage((msg, _)) => &msg.request_context,
+            Self::PauseMessage((msg, _)) => &msg.request_context,
+            Self::SignalMessage((msg, _)) => &msg.request_context,
+            Self::GetThreadNameMessage((msg, _)) => &msg.request_context,
         }
     }
 
@@ -55,6 +68,7 @@ impl<R: AsyncRuntime> Envelope<R> for TestEnvelope<R> {
         res.insert(ExternalCounterMessage::name());
         res.insert(WaitMessage::name());
         res.insert(SignalMessage::name());
+        res.insert(GetThreadNameMessage::name());
         res
     }
 
@@ -81,7 +95,8 @@ where
         + MessageHandler<R, CommunicateMessage>
         + MessageHandler<R, ExternalCounterMessage>
         + MessageHandler<R, WaitMessage>
-        + MessageHandler<R, SignalMessage>,
+        + MessageHandler<R, SignalMessage>
+        + MessageHandler<R, GetThreadNameMessage>,
     <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
@@ -90,28 +105,31 @@ where
         ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
-            Self::Test(message, responder) => {
+            Self::Test((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::Panic(message, responder) => {
+            Self::Panic((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::Increment(message, responder) => {
+            Self::Increment((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::Stop(message, responder) => {
+            Self::Stop((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::Communicate(message, responder) => {
+            Self::Communicate((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::ExternalCounterMessage(message, responder) => {
+            Self::ExternalCounterMessage((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::PauseMessage(message, responder) => {
+            Self::PauseMessage((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
-            Self::SignalMessage(message, responder) => {
+            Self::SignalMessage((message, responder)) => {
+                actor.handle_with_response(message, responder, ctx).await
+            }
+            Self::GetThreadNameMessage((message, responder)) => {
                 actor.handle_with_response(message, responder, ctx).await
             }
         }
@@ -120,7 +138,7 @@ where
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, TestMessage>) -> Self {
-        Self::Test(t.0, t.1)
+        Self::Test(t)
     }
 }
 
@@ -129,7 +147,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R>
 
     fn try_into(self) -> Result<EnvelopeTuple<R, TestMessage>, Self::Error> {
         match self {
-            Self::Test(message, responder) => Ok((message, responder)),
+            Self::Test(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -137,7 +155,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R>
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, PanicMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, PanicMessage>) -> Self {
-        Self::Panic(t.0, t.1)
+        Self::Panic(t)
     }
 }
 
@@ -146,7 +164,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, PanicMessage>> for TestEnvelope<R
 
     fn try_into(self) -> Result<EnvelopeTuple<R, PanicMessage>, Self::Error> {
         match self {
-            Self::Panic(message, responder) => Ok((message, responder)),
+            Self::Panic(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -154,7 +172,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, PanicMessage>> for TestEnvelope<R
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, IncrementMessage>) -> Self {
-        Self::Increment(t.0, t.1)
+        Self::Increment(t)
     }
 }
 
@@ -163,7 +181,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, IncrementMessage>> for TestEnvelo
 
     fn try_into(self) -> Result<EnvelopeTuple<R, IncrementMessage>, Self::Error> {
         match self {
-            Self::Increment(message, responder) => Ok((message, responder)),
+            Self::Increment(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -171,7 +189,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, IncrementMessage>> for TestEnvelo
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, StopMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, StopMessage>) -> Self {
-        Self::Stop(t.0, t.1)
+        Self::Stop(t)
     }
 }
 
@@ -180,7 +198,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, StopMessage>> for TestEnvelope<R>
 
     fn try_into(self) -> Result<EnvelopeTuple<R, StopMessage>, Self::Error> {
         match self {
-            Self::Stop(message, responder) => Ok((message, responder)),
+            Self::Stop(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -188,7 +206,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, StopMessage>> for TestEnvelope<R>
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, CommunicateMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, CommunicateMessage>) -> Self {
-        Self::Communicate(t.0, t.1)
+        Self::Communicate(t)
     }
 }
 
@@ -197,7 +215,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, CommunicateMessage>> for TestEnve
 
     fn try_into(self) -> Result<EnvelopeTuple<R, CommunicateMessage>, Self::Error> {
         match self {
-            Self::Communicate(message, responder) => Ok((message, responder)),
+            Self::Communicate(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -205,7 +223,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, CommunicateMessage>> for TestEnve
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, ExternalCounterMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, ExternalCounterMessage>) -> Self {
-        Self::ExternalCounterMessage(t.0, t.1)
+        Self::ExternalCounterMessage(t)
     }
 }
 
@@ -214,7 +232,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, ExternalCounterMessage>> for Test
 
     fn try_into(self) -> Result<EnvelopeTuple<R, ExternalCounterMessage>, Self::Error> {
         match self {
-            Self::ExternalCounterMessage(message, responder) => Ok((message, responder)),
+            Self::ExternalCounterMessage(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -222,7 +240,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, ExternalCounterMessage>> for Test
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, WaitMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, WaitMessage>) -> Self {
-        Self::PauseMessage(t.0, t.1)
+        Self::PauseMessage(t)
     }
 }
 
@@ -231,7 +249,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, WaitMessage>> for TestEnvelope<R>
 
     fn try_into(self) -> Result<EnvelopeTuple<R, WaitMessage>, Self::Error> {
         match self {
-            Self::PauseMessage(message, responder) => Ok((message, responder)),
+            Self::PauseMessage(t) => Ok(t),
             _ => Err(self),
         }
     }
@@ -239,7 +257,7 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, WaitMessage>> for TestEnvelope<R>
 
 impl<R: AsyncRuntime> From<EnvelopeTuple<R, SignalMessage>> for TestEnvelope<R> {
     fn from(t: EnvelopeTuple<R, SignalMessage>) -> Self {
-        Self::SignalMessage(t.0, t.1)
+        Self::SignalMessage(t)
     }
 }
 
@@ -248,7 +266,24 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SignalMessage>> for TestEnvelope<
 
     fn try_into(self) -> Result<EnvelopeTuple<R, SignalMessage>, Self::Error> {
         match self {
-            Self::SignalMessage(message, responder) => Ok((message, responder)),
+            Self::SignalMessage(t) => Ok(t),
+            _ => Err(self),
+        }
+    }
+}
+
+impl<R: AsyncRuntime> From<EnvelopeTuple<R, GetThreadNameMessage>> for TestEnvelope<R> {
+    fn from(t: EnvelopeTuple<R, GetThreadNameMessage>) -> Self {
+        Self::GetThreadNameMessage(t)
+    }
+}
+
+impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, GetThreadNameMessage>> for TestEnvelope<R> {
+    type Error = Self;
+
+    fn try_into(self) -> Result<EnvelopeTuple<R, GetThreadNameMessage>, Self::Error> {
+        match self {
+            Self::GetThreadNameMessage(t) => Ok(t),
             _ => Err(self),
         }
     }

@@ -1,9 +1,10 @@
 use std::time::Duration;
 
 use googletest::prelude::{assert_that, contains_each, eq};
+use test_log::test;
 
 use v_core::{
-    actor::ActorParameters,
+    actor::{Actor, ActorId, ActorParameters},
     context::{ActorContext, RuntimeContext, WeakContext},
     executor::registry::ExecutorRegistryBuilder,
     mailbox::new_mailbox,
@@ -11,25 +12,25 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
-    AddActorMessage, GarbageCollectorForActor, GcActorEnvelope, GcActorsMessage, GcVirtualActor,
+    AddActorMessage, GarbageCollectorForActor, GcActor, GcActorEnvelope, GcActorsMessage,
+    GcVirtualActor,
 };
 use v_tokio_runtime::TokioRuntime;
 
-use crate::test_actors::test_actor::TestVirtualActor;
+use crate::test_actors::test_actor::{TestActor, TestVirtualActor};
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let ctx = RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx: actor_ctx.downgrade(),
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -37,11 +38,11 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // collect stats
     let stats = gc.collect_stats();
@@ -57,12 +58,12 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let ctx = RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = actor_ctx.downgrade();
@@ -71,7 +72,6 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx,
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -79,11 +79,11 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // collect stats
     let stats = gc.collect_stats();
@@ -97,19 +97,18 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let ctx = RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx: actor_ctx.downgrade(),
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -117,11 +116,11 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // collect stats
     let stats = gc.collect_stats();
@@ -130,7 +129,7 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     // drop execution context
     drop(actor_ctx);
 
-    gc.gc_actors(&GcActorsMessage { start_gc: false }, &gc_ctx);
+    gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
     // collect stats again
     let stats = gc.collect_stats();
@@ -146,21 +145,21 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
 
-    let runtime_ctx = RuntimeContext::new(&actor_reg, &executor_reg);
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestVirtualActor>(&42, &runtime_ctx);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
+    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ctx);
 
     let actor_context = weak_ctx.upgrade().ok_or("Failed to upgrade weak context")?;
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx,
-        actor_registry: actor_reg.clone(),
         start_gc: false,
     };
 
@@ -169,15 +168,15 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         idle_timeout,
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // act
 
     // gc before timeout
-    gc.gc_actors(&GcActorsMessage { start_gc: false }, &gc_ctx);
+    gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
     // collect stats
     let stats = gc.collect_stats();
@@ -186,7 +185,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     // wait for idle timeout
     tokio::time::sleep(idle_timeout).await;
 
-    gc.gc_actors(&GcActorsMessage { start_gc: false }, &gc_ctx);
+    gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
     assert_that!(actor_context.is_graceful_canceled(), eq(true));
 
@@ -201,35 +200,38 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_reg = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_reg = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&actor_reg, &executor_reg);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test_span"), &actor_reg, &executor_reg);
 
     let actor_ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let add_msg = AddActorMessage::<TokioRuntime, TestVirtualActor> {
         id: 42,
         weak_ctx: actor_ctx.downgrade(),
-        actor_registry: actor_reg.clone(),
         start_gc: true,
     };
 
     let gc_ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let (tx, mut rx) = new_mailbox::<TokioRuntime, GcVirtualActor<TestVirtualActor>>(10);
-    let gc_ctx =
-        ActorContext::<TokioRuntime, GcVirtualActor<TestVirtualActor>>::new(&(), gc_ctx, &tx);
+    let gc_ctx = ActorContext::<TokioRuntime, GcVirtualActor<TestVirtualActor>>::new(
+        &TestVirtualActor::name(),
+        gc_ctx,
+        &tx,
+    );
 
     let mut gc = GarbageCollectorForActor::<TokioRuntime, TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &actor_reg,
+        &actor_reg.downgrade(),
     );
 
     // act
-    gc.add_actor(add_msg, &gc_ctx).await;
+    gc.add_actor(add_msg.into(), &gc_ctx).await;
 
     // assert
     assert_that!(gc.collection_started, eq(true));
@@ -239,7 +241,8 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("Failed to receive GcActorsMessage")?;
 
     match env {
-        GcActorEnvelope::GcActors(GcActorsMessage { start_gc }, _) => {
+        GcActorEnvelope::GcActors((msg, _)) => {
+            let start_gc = msg.message.start_gc;
             assert_that!(start_gc, eq(true));
         }
         _ => panic!("Unexpected message type"),
@@ -255,16 +258,22 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
 fn create_gc_ctx<A: VirtualActor>(
     runtime_ctx: &RuntimeContext<TokioRuntime>,
 ) -> ActorContext<TokioRuntime, GcVirtualActor<A>> {
-    let (_, ctx) = create_actor_ctx::<GcVirtualActor<A>>(&(), runtime_ctx);
+    let (_, ctx) = create_actor_ctx::<GcActor<TokioRuntime, A>>(&A::name(), runtime_ctx);
     ctx
 }
 
-fn create_actor_ctx<A: VirtualActor>(
-    id: &A::Id,
+fn create_actor_ctx<A: Actor<TokioRuntime>>(
+    id: &ActorId<TokioRuntime, A>,
     runtime_ctx: &RuntimeContext<TokioRuntime>,
-) -> (WeakContext<TokioRuntime>, ActorContext<TokioRuntime, A>) {
+) -> (
+    WeakContext<TokioRuntime>,
+    ActorContext<TokioRuntime, A::VirtualActor>,
+) {
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
-    let (tx, _) = new_mailbox::<TokioRuntime, A>(10);
+    let (tx, _) = new_mailbox::<TokioRuntime, A::VirtualActor>(10);
     let weak = ctx.downgrade();
-    (weak, ActorContext::<TokioRuntime, A>::new(id, ctx, &tx))
+    (
+        weak,
+        ActorContext::<TokioRuntime, A::VirtualActor>::new(id, ctx, &tx),
+    )
 }

@@ -8,5 +8,6 @@ mod factory;
 mod params;
 
 pub use executor::SingleThreadedExecutor;
+pub use factory::SingleThreadedExecutorFactory;
 /// re-export
 pub use params::SingleThreadedExecutorParams;

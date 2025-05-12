@@ -19,6 +19,7 @@ workspace = true
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
 axum = { workspace = true }
+tracing = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
@@ -33,6 +34,7 @@ tokio = { workspace = true, default-features = false, features = ["macros", "net
 
 [dev-dependencies]
 googletest = { workspace = true }
+test-log = { workspace = true, default-features = false, features = ["trace"] }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }

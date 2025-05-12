@@ -1,8 +1,6 @@
-use v_async_runtime::AsyncRuntime;
+use crate::executor::{ExecutorName, name_literal};
 
-use crate::executor::{BoxedExecutorFactory, ExecutorName};
-
-use super::factory::SingleThreadedExecutorFactory;
+use super::SingleThreadedExecutorFactory;
 
 /// Parameters for the [`SingleThreadedExecutor`].
 #[derive(Clone)]
@@ -17,8 +15,9 @@ pub struct SingleThreadedExecutorParams {
 
 impl Default for SingleThreadedExecutorParams {
     fn default() -> Self {
+        static DEFAULT_NAME: ExecutorName = name_literal!("untitled_executor");
         Self {
-            name: "default",
+            name: DEFAULT_NAME.clone(),
             stack_size: None,
             start_queue_limit: 65535,
         }
@@ -34,16 +33,17 @@ impl From<ExecutorName> for SingleThreadedExecutorParams {
     }
 }
 
-impl<R: AsyncRuntime> From<SingleThreadedExecutorParams> for BoxedExecutorFactory<R> {
-    fn from(val: SingleThreadedExecutorParams) -> Self {
-        let factory = SingleThreadedExecutorFactory::new(val);
-        Box::new(factory)
+impl From<&str> for SingleThreadedExecutorParams {
+    fn from(name: &str) -> Self {
+        Self {
+            name: name.into(),
+            ..Default::default()
+        }
     }
 }
 
-impl<R: AsyncRuntime> From<ExecutorName> for BoxedExecutorFactory<R> {
-    fn from(val: ExecutorName) -> Self {
-        let factory = SingleThreadedExecutorFactory::new(val.into());
-        Box::new(factory)
+impl From<SingleThreadedExecutorParams> for SingleThreadedExecutorFactory {
+    fn from(value: SingleThreadedExecutorParams) -> Self {
+        Self::new(value)
     }
 }

@@ -19,14 +19,14 @@ pub trait GcAddrProvider<R: AsyncRuntime> {
 
 impl<R: AsyncRuntime> GcAddrProvider<R> for VRuntime<R> {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
-        let local_addr = self.local_addr::<GcVirtualActor<A>>(&())?;
+        let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
         Ok(GcAddr::<R, A>::new(local_addr))
     }
 }
 
 impl<R: AsyncRuntime> GcAddrProvider<R> for RuntimeContext<R> {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
-        let local_addr = self.local_addr::<GcVirtualActor<A>>(&())?;
+        let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
         Ok(GcAddr::<R, A>::new(local_addr))
     }
 }

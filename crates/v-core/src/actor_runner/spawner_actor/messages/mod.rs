@@ -5,6 +5,7 @@ use v_async_runtime::AsyncRuntime;
 use crate::{
     actor_handle::ActorTaskJoinHandle,
     actor_runner::runner_trait::VirtualActorRunner,
+    executor::ActorSpawnError,
     message::{Message, MessageName, name_literal},
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -33,7 +34,7 @@ impl<R> Message for SpawnActorMessage<R>
 where
     R: AsyncRuntime,
 {
-    type Result = ActorTaskJoinHandle<R>;
+    type Result = Result<ActorTaskJoinHandle<R>, ActorSpawnError>;
 
     fn name() -> crate::message::MessageName {
         static MESSAGE_NAME: MessageName = name_literal!(stringify!(SpawnActorMessage));

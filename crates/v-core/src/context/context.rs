@@ -132,7 +132,6 @@ impl<R: AsyncRuntime> Context<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    #[allow(clippy::future_not_send)]
     pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
     where
         A: VirtualActor,
@@ -158,6 +157,12 @@ impl<R: AsyncRuntime> Context<R> {
     #[must_use]
     pub fn processed_count(&self) -> usize {
         self.inner.processed_messages.load(Ordering::Acquire)
+    }
+
+    /// Parent context
+    #[must_use]
+    pub fn parent_ctx(&self) -> &RuntimeContext<R> {
+        &self.inner.runtime_context
     }
 
     /// Increments the sent message count

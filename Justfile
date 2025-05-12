@@ -67,3 +67,10 @@ valgrind-test:
     for test in $tests; do
         cargo valgrind test $test -- --show-output
     done
+
+# Examples running
+example-axum-server:
+    cargo run --bin axum-server --release
+
+example-reqwest-client:
+    cargo run --bin reqwest-client --release

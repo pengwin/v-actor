@@ -3,6 +3,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use test_log::test;
+
 use googletest::prelude::{assert_that, eq};
 
 use v_core::actor::ActorParameters;
@@ -19,13 +21,14 @@ use v_core::registry::RegistryBuilder;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_actor_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -36,7 +39,7 @@ async fn should_not_send_messages_if_actor_context_canceled()
     actor_ctx.stop();
 
     let res = tx
-        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -59,13 +62,14 @@ async fn should_not_send_messages_if_actor_context_canceled()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_runtime_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -76,7 +80,7 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     runtime_ctx.ct().cancel();
 
     let res = tx
-        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -99,12 +103,13 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -115,7 +120,7 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     drop(actor_ctx);
 
     let res = tx
-        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")
@@ -143,13 +148,14 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_not_send_messages_if_graceful_cancellation_requested()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let registry = RegistryBuilder::<TokioRuntime>::default().build();
     let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
-    let runtime_ctx = RuntimeContext::new(&registry, &executor_registry);
+    let runtime_ctx =
+        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
@@ -160,7 +166,7 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     actor_ctx.graceful_shutdown();
 
     let res = tx
-        .send_message(TestMessage { value: 1 }, None, &weak_ctx)
+        .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
         .or(async {
             sleep(Duration::from_millis(100)).await;
             panic!("Timeout")

@@ -2,7 +2,7 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     address::ActorAddress, context::RuntimeContext, registry::ActorActivationError,
-    utils::BoxedFuture, virtual_actor::VirtualActor,
+    utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
 
 use super::ActorPlacementStrategy;
@@ -26,7 +26,7 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorPlacementStrategy<R, A>
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
     where
         Self: 'a,
     {

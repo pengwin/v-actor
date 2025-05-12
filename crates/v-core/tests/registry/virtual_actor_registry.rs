@@ -1,13 +1,14 @@
+use test_log::test;
+
 use v_core::actor::ActorParameters;
 use v_tokio_runtime::TokioRuntime;
 
 use v_core::actor::ActorRunnerParameters;
-
 use v_core::registry::RegistryBuilder;
 
 use crate::actors::test_actor::{TestActorFactory, TestVirtualActor};
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn registry_should_contain_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let executor_name = "test_executor";

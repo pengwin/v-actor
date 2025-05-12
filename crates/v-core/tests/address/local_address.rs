@@ -4,13 +4,17 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
+
 use googletest::prelude::{assert_that, eq, le};
+use test_log::test;
+
 use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
+use v_core::executor::{ExecutorName, name_literal};
 use v_core::registry::VirtualActorRegistry;
 use v_core::utils::TasksLocalSet;
 use v_core::virtual_actor::ActorAddressError;
@@ -37,12 +41,13 @@ fn assert_actor_send_error_size() {
     assert_that!(std::mem::size_of::<ActorAddressError>(), le(128));
 }
 
-#[tokio::test]
+static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
+
+#[test(tokio::test)]
 async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -60,14 +65,14 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
-    addr.send_local(TestMessage { value: 5 }).await?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
+    addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_eq!(
@@ -81,12 +86,11 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -104,15 +108,15 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
-    let res = addr.send_local(TestMessage { value: 5 }).await?;
+    let res = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_that!(
@@ -127,12 +131,11 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -150,17 +153,17 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
     // act
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
-    addr.dispatch_local(IncrementMessage).await?;
-    addr.dispatch_local(IncrementMessage).await?;
-    let state = addr.send_local(IncrementMessage).await?;
+    addr.dispatch_local(IncrementMessage.into()).await?;
+    addr.dispatch_local(IncrementMessage.into()).await?;
+    let state = addr.send_local(IncrementMessage.into()).await?;
 
     // assert
     assert_eq!(state, 3);
@@ -171,12 +174,11 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -194,21 +196,24 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     // send message to activate actor
-    let _ = addr.send_local(TestMessage { value: 5 }).await?;
+    let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // act
     let msg = "SomeText";
     let res = addr
-        .send_local(PanicMessage {
-            value: msg.to_string(),
-        })
+        .send_local(
+            PanicMessage {
+                value: msg.to_string(),
+            }
+            .into(),
+        )
         .await;
 
     // asserts
@@ -233,12 +238,11 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -256,28 +260,28 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     // send message to activate actor
-    let _ = addr.send_local(TestMessage { value: 5 }).await?;
+    let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // send messages to increment the state
-    addr.send_local(IncrementMessage).await?;
-    addr.send_local(IncrementMessage).await?;
-    let old_state = addr.send_local(IncrementMessage).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    let old_state = addr.send_local(IncrementMessage.into()).await?;
     assert_eq!(old_state, 3);
 
     // act
     // stop the actor to reset state
-    addr.send_local(StopMessage).await?;
+    addr.send_local(StopMessage.into()).await?;
     for _ in 0..10 {
-        addr.send_local(IncrementMessage).await?;
+        addr.send_local(IncrementMessage.into()).await?;
     }
-    let res = addr.send_local(IncrementMessage).await?;
+    let res = addr.send_local(IncrementMessage.into()).await?;
 
     // asserts
     assert_eq!(res, 11);
@@ -288,12 +292,11 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -311,24 +314,24 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     // send messages to increment the state
-    addr.send_local(IncrementMessage).await?;
-    addr.send_local(IncrementMessage).await?;
-    let old_state = addr.send_local(IncrementMessage).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    let old_state = addr.send_local(IncrementMessage.into()).await?;
     assert_eq!(old_state, 3);
 
     // act
     // stop the actor to reset state
-    addr.send_local(StopMessage).await?;
+    addr.send_local(StopMessage.into()).await?;
     registry.remove_if_stopped::<TestVirtualActor>(&42)?;
-    let res = addr.send_local(IncrementMessage).await?;
+    let res = addr.send_local(IncrementMessage.into()).await?;
 
     // asserts
     assert_eq!(res, 1);
@@ -339,12 +342,11 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -362,16 +364,16 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     let msg = CommunicateMessage { value: 5 };
 
     // act
-    let res = addr.send_local(msg).await??;
+    let res = addr.send_local(msg.into()).await??;
 
     // asserts
     assert_eq!(res, 15);
@@ -382,13 +384,12 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
     Ok(())
 }
 
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_process_dispatched_messages_after_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_name = "test_executor";
     let params = SingleThreadedExecutorParams {
-        name: executor_name,
+        name: EXECUTOR_NAME.clone(),
         stack_size: None,
         start_queue_limit: 10,
     };
@@ -406,12 +407,12 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     );
 
     let registry = RegistryBuilder::<TokioRuntime>::default()
-        .register_with_parameters(executor_name, params, None)
+        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(&registry, &executor_registry);
+    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
 
-    let addr = registry.local_addr::<TestVirtualActor>(&42, &ctx)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     let counter = Arc::new(AtomicU8::new(0));
 
@@ -422,21 +423,30 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     let ct = wait_mgs.notify.clone();
 
     // act
-    addr.dispatch_local(wait_mgs).await?;
-    addr.dispatch_local(StopMessage).await?;
-    addr.dispatch_local(ExternalCounterMessage {
-        counter: counter.clone(),
-    })
+    addr.dispatch_local(wait_mgs.into()).await?;
+    addr.dispatch_local(StopMessage.into()).await?;
+    addr.dispatch_local(
+        ExternalCounterMessage {
+            counter: counter.clone(),
+        }
+        .into(),
+    )
     .await?;
-    addr.dispatch_local(ExternalCounterMessage {
-        counter: counter.clone(),
-    })
+    addr.dispatch_local(
+        ExternalCounterMessage {
+            counter: counter.clone(),
+        }
+        .into(),
+    )
     .await?;
-    addr.dispatch_local(ExternalCounterMessage {
-        counter: counter.clone(),
-    })
+    addr.dispatch_local(
+        ExternalCounterMessage {
+            counter: counter.clone(),
+        }
+        .into(),
+    )
     .await?;
-    addr.dispatch_local(signal_msg).await?;
+    addr.dispatch_local(signal_msg.into()).await?;
 
     ct.notify_one();
 

@@ -4,37 +4,41 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::Actor,
-    context::ActorContext,
+    context::{ActorContext, MessageContext, RequestContext},
     message::{
-        Envelope, EnvelopeTuple, HandleBy, Message, MessageHandler, MessageProcessingError,
-        Responder,
+        EnvelopeTuple, HandleBy, Message, MessageEnvelope, MessageHandler, MessageName,
+        MessageProcessingError, Responder,
     },
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
-use super::{ActorSpawner, messages::SpawnActorMessage};
+use super::messages::SpawnActorMessage;
 
 pub struct ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
 {
-    message: SpawnActorMessage<R>,
+    message: MessageContext<R, SpawnActorMessage<R>>,
     responder: Option<Responder<R, SpawnActorMessage<R>>>,
 }
 
-impl<R> Envelope<R> for ActorSpawnerEnvelope<R>
+impl<R> MessageEnvelope<R> for ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
 {
-    fn message_name(&self) -> crate::message::MessageName {
+    fn message_name(&self) -> MessageName {
         <SpawnActorMessage<R> as Message>::name()
     }
 
-    fn supported_messages() -> HashSet<crate::message::MessageName> {
+    fn supported_messages() -> HashSet<MessageName> {
         let mut messages = HashSet::new();
         messages.insert(<SpawnActorMessage<R> as Message>::name());
         messages
+    }
+
+    fn request_context(&self) -> &RequestContext<R> {
+        &self.message.request_context
     }
 
     fn register_remotes<T, A>(t: T) -> T
@@ -73,14 +77,16 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorS
     }
 }
 
-impl<R> HandleBy<R, ActorSpawner<R>> for ActorSpawnerEnvelope<R>
+impl<R, LA> HandleBy<R, LA> for ActorSpawnerEnvelope<R>
 where
     R: AsyncRuntime,
+    LA: Actor<R> + MessageHandler<R, SpawnActorMessage<R>>,
+    <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
 {
     async fn handle_by(
         self,
-        actor: &mut ActorSpawner<R>,
-        ctx: &ActorContext<R, <ActorSpawner<R> as Actor<R>>::VirtualActor>,
+        actor: &mut LA,
+        ctx: &ActorContext<R, LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor
             .handle_with_response(self.message, self.responder, ctx)

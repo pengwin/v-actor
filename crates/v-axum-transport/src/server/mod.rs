@@ -14,7 +14,7 @@ use axum::routing::post;
 use handler::{dispatch_message_handler, send_message_handler};
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    message::{Envelope, FromMessage, Message},
+    message::{FromMessage, Message, MessageEnvelope},
     transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };

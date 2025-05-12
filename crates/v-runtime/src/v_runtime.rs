@@ -1,5 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
+use tracing::{Level, span};
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     address::LocalActorAddress,
@@ -9,6 +10,8 @@ use v_core::{
     utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };
+
+use crate::NodeName;
 
 /// V-Actor Runtime
 pub struct VRuntime<R: AsyncRuntime> {
@@ -27,14 +30,17 @@ impl<R: AsyncRuntime> VRuntime<R> {
     /// Create a new [`VRuntime`]
     #[must_use]
     pub fn new(
+        node_name: NodeName,
         executor_registry: ExecutorRegistryBuilder<R>,
         actor_registry: RegistryBuilder<R>,
     ) -> Self {
         let executor_registry = executor_registry.build();
         let actor_registry = actor_registry.build();
-        let ctx = RuntimeContext::new(&actor_registry, &executor_registry);
+        let span = span!(Level::INFO, "v_runtime", node = node_name.as_str());
+        let ctx = RuntimeContext::new(span, &actor_registry, &executor_registry);
         Self {
             inner: Arc::new(InnerRuntime {
+                name: node_name,
                 ctx,
                 actor_registry,
                 executor_registry,
@@ -55,9 +61,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
     }
 
     /// Shutdown the runtime
-    pub async fn shutdown(&self) {
-        let timeout = Duration::from_secs(1);
-        self.graceful_shutdown(timeout).await;
+    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    pub async fn shutdown(&self, timeout: Duration) {
+        self.graceful_shutdown_actors(timeout).await;
+        self.graceful_shutdown_executors(timeout).await;
 
         self.inner.ctx.ct().cancel();
         self.wait_shutdown(timeout).await;
@@ -65,17 +72,39 @@ impl<R: AsyncRuntime> VRuntime<R> {
     }
 
     /// Gracefully shuts down all actors
-    async fn graceful_shutdown(&self, timeout: Duration) -> bool {
+    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    async fn graceful_shutdown_actors(&self, timeout: Duration) -> bool {
         let mut local_set = TasksLocalSet::new(timeout);
         self.inner.actor_registry.graceful_shutdown(&mut local_set);
         let result = local_set.wait().await;
         if result.timed_out > 0 {
-            eprintln!(
+            tracing::error!(
                 "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out, result.total
+                result.timed_out,
+                result.total
             );
             return false;
         }
+        tracing::debug!("{} actors are gracefully shutdown", result.total);
+        true
+    }
+
+    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    async fn graceful_shutdown_executors(&self, timeout: Duration) -> bool {
+        let mut local_set = TasksLocalSet::new(timeout);
+        self.inner
+            .executor_registry
+            .graceful_shutdown(&mut local_set);
+        let result = local_set.wait().await;
+        if result.timed_out > 0 {
+            tracing::error!(
+                "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
+                result.timed_out,
+                result.total
+            );
+            return false;
+        }
+        tracing::debug!("{} executors are gracefully shutdown", result.total);
         true
     }
 
@@ -87,9 +116,10 @@ impl<R: AsyncRuntime> VRuntime<R> {
             .wait_shutdown(&mut local_set, timeout);
         let result = local_set.wait().await;
         if result.timed_out > 0 {
-            eprintln!(
+            tracing::error!(
                 "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out, result.total
+                result.timed_out,
+                result.total
             );
             return false;
         }
@@ -100,17 +130,25 @@ impl<R: AsyncRuntime> VRuntime<R> {
     async fn wait_executor_shutdown(&self, timeout: Duration) -> bool {
         let result = self.inner.executor_registry.wait_shutdown(timeout).await;
         if result.timed_out > 0 {
-            eprintln!(
+            tracing::error!(
                 "Unable to gracefully shutdown all executors. {}/{} tasks are timed out",
-                result.timed_out, result.total
+                result.timed_out,
+                result.total
             );
             return false;
         }
         true
     }
+
+    /// Returns the name of the node
+    #[must_use]
+    pub fn name(&self) -> &NodeName {
+        &self.inner.name
+    }
 }
 
 struct InnerRuntime<R: AsyncRuntime> {
+    name: NodeName,
     ctx: RuntimeContext<R>,
     actor_registry: VirtualActorRegistry<R>,
     executor_registry: ExecutorRegistry<R>,

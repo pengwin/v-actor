@@ -28,6 +28,9 @@ pub enum ExecutorError {
     /// Executor finished with errors
     #[error("Executor finished with errors")]
     ExecutorThreadFinishedWithoutErrors,
+    /// Executor other error
+    #[error("Executor error: {0}")]
+    OtherError(String),
 }
 
 impl From<&Box<dyn Any + Send>> for ExecutorError {

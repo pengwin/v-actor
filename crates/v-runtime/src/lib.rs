@@ -5,8 +5,10 @@
 
 pub mod actors;
 mod builder;
+mod node_name;
 mod on_activation;
 mod v_runtime;
 
 pub use builder::{ActorRegistryBuilder, VRuntimeBuilder};
+pub use node_name::{NodeName, acr_str_literal, name_literal};
 pub use v_runtime::VRuntime;

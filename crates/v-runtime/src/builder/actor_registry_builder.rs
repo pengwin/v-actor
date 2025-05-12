@@ -1,19 +1,23 @@
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{
-        ActorEnvelope, ActorFactory, ActorRunnerParameters, FactoryActor, FactoryVirtualActor,
+        Actor, ActorEnvelope, ActorFactory, ActorFactoryError, ActorId, ActorRunnerParameters,
+        FactoryActor, FactoryVirtualActor,
     },
+    context::Context,
     executor::ExecutorName,
     message::HandleBy,
     placement::ActorPlacementStrategy,
     registry::RegistryBuilder,
+    virtual_actor::VirtualActor,
 };
 
 use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallback};
 
+use super::RUNTIME_EXECUTOR_NAME;
+
 /// Registry builder for an actor
 pub struct ActorRegistryBuilder<R: AsyncRuntime> {
-    runtime_executor_name: ExecutorName,
     executor_name: ExecutorName,
     registry: RegistryBuilder<R>,
 }
@@ -21,13 +25,8 @@ pub struct ActorRegistryBuilder<R: AsyncRuntime> {
 impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     /// Create a new [`ActorRegistryBuilder`]
     #[must_use]
-    pub const fn new(
-        executor_name: ExecutorName,
-        runtime_executor_name: ExecutorName,
-        registry: RegistryBuilder<R>,
-    ) -> Self {
+    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder<R>) -> Self {
         Self {
-            runtime_executor_name,
             executor_name,
             registry,
         }
@@ -46,6 +45,23 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
         ActorEnvelope<R, FactoryActor<R, F>>: HandleBy<R, FactoryActor<R, F>>,
     {
         self.register_with_parameters(registration.into())
+    }
+
+    /// Registers an actor with a custom factory fn.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the actor is already registered.
+    #[allow(clippy::type_complexity)]
+    #[must_use]
+    pub fn register_async_factory<LA, F, FA>(self, factory: F) -> Self
+    where
+        LA: Actor<R>,
+        <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+        F: Fn(ActorId<R, LA>, &Context<R>) -> FA + Send + Sync + 'static,
+        FA: Future<Output = Result<LA, ActorFactoryError>> + Send + 'static,
+    {
+        self.register_with_parameters(factory.into())
     }
 
     /// Registers an actor with a custom factory and a custom placement strategy.
@@ -97,8 +113,12 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
         let on_activation = RegisterGcCallback::<R, FactoryVirtualActor<R, F>>::default();
         self.registry = self
             .registry
-            .register_gc(self.runtime_executor_name, &params)
-            .register_with_parameters::<F>(self.executor_name, params, on_activation.into());
+            .register_gc(RUNTIME_EXECUTOR_NAME.clone(), &params)
+            .register_with_parameters::<F, _>(
+                self.executor_name.clone(),
+                params,
+                on_activation.into(),
+            );
 
         self
     }

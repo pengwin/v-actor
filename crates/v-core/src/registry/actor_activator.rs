@@ -1,12 +1,13 @@
 use std::{sync::Arc, time::Duration};
 
+use tracing::Instrument;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     actor_runner::VirtualActorBundleFactory,
-    context::RuntimeContext,
-    executor::ExecutorName,
+    context::{RequestContext, RuntimeContext},
+    executor::{ExecutorName, WeakExecutorHandle},
     placement::ActorPlacementStrategy,
     utils::TasksLocalSet,
     virtual_actor::VirtualActor,
@@ -48,27 +49,24 @@ where
 
     pub async fn get(
         &self,
-        id: A::Id,
+        id: &A::Id,
+        request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
-        let executor_handler_weak = runtime_ctx.get_executor(self.executor_name).await?;
+        let executor_handler_weak = runtime_ctx
+            .get_executor(&self.executor_name, request_ctx)
+            .await?;
         let on_activation = self.on_activation.clone();
         self.registry
             .get_or_init(id, async move |id| {
-                let executor = executor_handler_weak
-                    .upgrade()
-                    .ok_or(ActorActivationError::ExecutorStopped)?;
-                let handle = executor
-                    .spawn(&id, &self.bundle_factory, runtime_ctx)
-                    .await?;
-                if let (Some(on_activation), Some(ctx)) =
-                    (on_activation, handle.weak_ctx().upgrade())
-                {
-                    on_activation
-                        .call(&id, &ctx.ctx().downgrade(), runtime_ctx)
-                        .await;
-                }
-                Ok(handle)
+                self.activate_actor(
+                    id,
+                    executor_handler_weak,
+                    on_activation,
+                    request_ctx,
+                    runtime_ctx,
+                )
+                .await
             })
             .await
     }
@@ -79,6 +77,54 @@ where
 
     pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<R, A>>> {
         self.bundle_factory.placement_strategy()
+    }
+
+    #[tracing::instrument(skip(
+        self,
+        weak_executor_handler,
+        on_activation,
+        request_ctx,
+        runtime_ctx
+    ))]
+    async fn activate_actor(
+        &self,
+        id: A::Id,
+        weak_executor_handler: WeakExecutorHandle<R>,
+        on_activation: OnActorActivation<R, A>,
+        request_ctx: &RequestContext<R>,
+        runtime_ctx: &RuntimeContext<R>,
+    ) -> Result<ActorHandle<R, A>, ActorActivationError> {
+        let executor = weak_executor_handler
+            .upgrade()
+            .ok_or(ActorActivationError::ExecutorStopped)?;
+        tracing::trace!(
+            "Actor[{}] with id `{:?}` activating on `{}`",
+            A::name(),
+            &id,
+            self.executor_name,
+        );
+        let handle = executor
+            .spawn(&id, &self.bundle_factory, request_ctx, runtime_ctx)
+            .await?;
+        if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
+            on_activation
+                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ctx)
+                .instrument(
+                    tracing::info_span!("on_actor_activation", virtual_actor = ?A::name(),
+                        actor_id = ?id,
+                        virtual_actor = ?A::name(),
+                        actor = ?handle.name(),
+                    ),
+                )
+                .await;
+        }
+        tracing::trace!(
+            "Actor[{}] with id `{:?}` activated on executor `{}`",
+            A::name(),
+            &id,
+            self.executor_name,
+        );
+        Ok(handle)
     }
 }
 

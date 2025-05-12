@@ -1,13 +1,8 @@
-use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicUsize, Ordering},
-    },
-    time::Duration,
-};
+use std::time::Duration;
 
 use futures_lite::FutureExt;
-use v_async_runtime::{AsyncRuntime, LocalSetExecutor};
+use parking_lot::Mutex;
+use v_async_runtime::{AsyncRuntime, LocalSetExecutor, LocalSpawner, LocalTaskHandle};
 
 /// Result of waiting for tasks in the local set.
 #[derive(Debug)]
@@ -20,12 +15,13 @@ pub struct TasksLocalSetWaitResult {
     pub total: usize,
 }
 
+type TaskJoinHandle<R, T> = <<<R as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<T>;
+
 /// A local set of tasks that can be executed in a single thread.
 pub struct TasksLocalSet<R: AsyncRuntime> {
     local_set: R::LocalSetExecutor,
+    handlers: Mutex<Vec<TaskJoinHandle<R, bool>>>,
     timeout: Duration,
-    counter: Arc<AtomicUsize>,
-    total: AtomicUsize,
 }
 
 impl<R: AsyncRuntime> TasksLocalSet<R> {
@@ -34,9 +30,8 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
     pub fn new(timeout: Duration) -> Self {
         Self {
             local_set: R::LocalSetExecutor::default(),
+            handlers: Mutex::new(Vec::new()),
             timeout,
-            counter: Arc::new(AtomicUsize::new(0)),
-            total: AtomicUsize::new(0),
         }
     }
 
@@ -46,21 +41,62 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
         F: Future<Output = bool> + 'static,
     {
         let timeout = self.timeout;
-        let counter = self.counter.clone();
 
-        let wrapped_task = Self::wrap_task(timeout, counter, f);
-        self.local_set.spawn_local(wrapped_task);
-        self.total.fetch_add(1, Ordering::SeqCst);
+        let wrapped_task = Self::wrap_task(timeout, f);
+        let handler = self.local_set.spawn_local(wrapped_task);
+        let mut lock = self.handlers.lock();
+        lock.push(handler);
     }
 
     /// Adds a task to the local set with a timeout.
     #[allow(clippy::future_not_send)]
+    #[must_use]
     pub async fn wait(self) -> TasksLocalSetWaitResult {
-        self.local_set.wait_all().await;
-        let finished = self.counter.load(Ordering::SeqCst);
-        let total = self.total.load(Ordering::SeqCst);
-        let timed_out = total - finished;
-        let total = finished + timed_out;
+        let total = self.handlers.lock().len();
+        let fut = async {
+            self.local_set.wait_all().await;
+            true
+        };
+        let timeout_fut = async {
+            R::sleep(self.timeout).await;
+            false
+        };
+
+        let res = fut.or(timeout_fut).await;
+        if !res {
+            return TasksLocalSetWaitResult {
+                finished: 0,
+                timed_out: total,
+                total,
+            };
+        }
+
+        let items = Self::collect_items(&self.handlers);
+
+        let total = items.len();
+        let mut finished = 0;
+        let mut timed_out = 0;
+
+        for h in items {
+            let fut = async {
+                // if not finished return timeout
+                if !h.is_finished() {
+                    return false;
+                }
+                h.join().await.unwrap_or(false)
+            };
+            let timeout_fut = async {
+                R::sleep(self.timeout).await;
+                false
+            };
+            let res = fut.or(timeout_fut).await;
+            if res {
+                finished += 1;
+            } else {
+                timed_out += 1;
+            }
+        }
+
         TasksLocalSetWaitResult {
             finished,
             timed_out,
@@ -69,21 +105,22 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
     }
 
     #[allow(clippy::future_not_send)]
-    async fn wrap_task<F>(timeout: Duration, counter: Arc<AtomicUsize>, task: F) -> bool
+    async fn wrap_task<F>(timeout: Duration, task: F) -> bool
     where
         F: Future<Output = bool>,
     {
-        let result = task
-            .or(async {
-                R::sleep(timeout).await;
-                false
-            })
-            .await;
+        let timeout = async {
+            R::sleep(timeout).await;
+            false
+        };
+        task.or(timeout).await
+    }
 
-        if result {
-            counter.fetch_add(1, Ordering::SeqCst);
-        }
-
-        result
+    fn collect_items(
+        handlers: &Mutex<Vec<TaskJoinHandle<R, bool>>>,
+    ) -> Vec<TaskJoinHandle<R, bool>> {
+        let mut lock = handlers.lock();
+        let items = lock.drain(..).collect::<Vec<_>>();
+        items
     }
 }

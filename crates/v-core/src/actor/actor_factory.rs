@@ -1,8 +1,10 @@
-use std::marker::PhantomData;
+use std::{marker::PhantomData, sync::Arc};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{context::Context, message::HandleBy, virtual_actor::VirtualActor};
+use crate::{
+    context::Context, message::HandleBy, utils::BoxedSendFuture, virtual_actor::VirtualActor,
+};
 
 use super::{Actor, ActorId, ActorParameters, actor_factory_error::ActorFactoryError};
 
@@ -79,5 +81,65 @@ where
         _: &Context<R>,
     ) -> Result<LA, ActorFactoryError> {
         Ok(LA::default())
+    }
+}
+
+impl<R, LA> ActorFactory<R>
+    for Arc<
+        dyn Fn(
+                ActorId<R, LA>,
+                &Context<R>,
+            ) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+            + Send
+            + Sync,
+    >
+where
+    R: AsyncRuntime,
+    LA: Actor<R>,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    type Actor = LA;
+
+    async fn create(
+        &self,
+        id: ActorId<R, Self::Actor>,
+        ctx: &Context<R>,
+    ) -> Result<Self::Actor, ActorFactoryError> {
+        self(id, ctx).await
+    }
+}
+
+impl<R, LA> ActorFactory<R>
+    for Arc<dyn Fn(ActorId<R, LA>, &Context<R>) -> Result<LA, ActorFactoryError> + Send + Sync>
+where
+    R: AsyncRuntime,
+    LA: Actor<R>,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    type Actor = LA;
+
+    async fn create(
+        &self,
+        id: ActorId<R, Self::Actor>,
+        ctx: &Context<R>,
+    ) -> Result<Self::Actor, ActorFactoryError> {
+        self(id, ctx)
+    }
+}
+
+impl<R, LA> ActorFactory<R> for Arc<dyn Fn(ActorId<R, LA>) -> LA + Send + Sync>
+where
+    R: AsyncRuntime,
+    LA: Actor<R>,
+    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+{
+    type Actor = LA;
+
+    async fn create(
+        &self,
+        id: ActorId<R, Self::Actor>,
+        _: &Context<R>,
+    ) -> Result<Self::Actor, ActorFactoryError> {
+        Ok(self(id))
     }
 }

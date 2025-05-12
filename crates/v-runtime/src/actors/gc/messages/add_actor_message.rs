@@ -1,8 +1,9 @@
+use std::sync::OnceLock;
+
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::WeakContext,
     message::{Message, MessageName},
-    registry::VirtualActorRegistry,
     virtual_actor::VirtualActor,
 };
 
@@ -12,8 +13,6 @@ pub struct AddActorMessage<R: AsyncRuntime, A: VirtualActor> {
     pub id: A::Id,
     /// Actor context
     pub weak_ctx: WeakContext<R>,
-    /// Actor registry
-    pub actor_registry: VirtualActorRegistry<R>,
     /// Start gc flag. Message will start garbage collection
     pub start_gc: bool,
 }
@@ -22,6 +21,9 @@ impl<R: AsyncRuntime, A: VirtualActor> Message for AddActorMessage<R, A> {
     type Result = ();
 
     fn name() -> MessageName {
-        format!("{}<{}>", stringify!(AddActorMessage), A::name()).into()
+        static ACTOR_NAME: OnceLock<MessageName> = OnceLock::new();
+        ACTOR_NAME
+            .get_or_init(|| format!("{}<{}>", stringify!(AddActorMessage), A::name()).into())
+            .clone()
     }
 }

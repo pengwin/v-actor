@@ -42,18 +42,20 @@ impl<R: AsyncRuntime> Notifier<R> {
 mod tests {
     use std::{sync::Arc, time::Duration};
 
+    use test_log::test;
+
     use super::*;
     use futures_lite::FutureExt;
     use v_tokio_runtime::TokioRuntime;
 
-    #[tokio::test]
+    #[test(tokio::test)]
     async fn test_notifier() {
         let notifier = Notifier::<TokioRuntime>::default();
         notifier.notify();
         assert!(notifier.is_notified());
     }
 
-    #[tokio::test]
+    #[test(tokio::test)]
     async fn test_wait_notifier() {
         let notifier = Arc::new(Notifier::<TokioRuntime>::default());
         let notifier_clone = notifier.clone();
@@ -64,7 +66,7 @@ mod tests {
         assert!(notifier.is_notified());
     }
 
-    #[tokio::test]
+    #[test(tokio::test)]
     async fn test_notifier_wait_after() {
         let notifier = Arc::new(Notifier::<TokioRuntime>::default());
         let notifier_clone = notifier.clone();
@@ -101,7 +103,7 @@ mod tests {
                 for task in tasks {
                     let task = task.await;
                     if let Err(err) = task {
-                        eprintln!("Task failed: {err:?}");
+                        tracing::error!("Task failed: {err:?}");
                     }
                 }
                 Ok(())

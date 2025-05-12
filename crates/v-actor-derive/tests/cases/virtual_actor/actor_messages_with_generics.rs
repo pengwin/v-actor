@@ -49,12 +49,14 @@ pub struct Test {
 }
 
 fn main() {
-    use ::v_actor::prelude::Envelope;
+    use ::v_actor::prelude::MessageEnvelope;
     use ::v_actor::prelude::VirtualActor;
+    use ::v_actor::context::MessageContext;
 
-    let message_a = MessageA { value: 0_u32 };
-    let message_b = MessageB { value: 10_u32 };
-    let message_c = MessageC::<Result<u32, u32>> { value: Ok(10_u32) };
+    let message_a: MessageContext<TokioRuntime, MessageA<u32>> = MessageA { value: 0_u32 }.into();
+    let message_b: MessageContext<TokioRuntime, MessageB<u32>> = MessageB { value: 10_u32 }.into();
+    let message_c: MessageContext<TokioRuntime, MessageC<Result<u32, u32>>> =
+        MessageC::<Result<u32, u32>> { value: Ok(10_u32) }.into();
 
     let envelope_a = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((message_a, None));
     let envelope_b = <Test as VirtualActor>::Envelope::<TokioRuntime>::from((message_b, None));

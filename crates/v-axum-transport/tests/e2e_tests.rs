@@ -3,10 +3,13 @@
 #[path = "test_actors/mod.rs"]
 mod test_actors;
 
+use std::time::Duration;
+
 use axum::Router;
 use tokio::net::TcpListener;
 
 use googletest::prelude::{assert_that, eq};
+use test_log::test;
 
 use test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
@@ -24,7 +27,7 @@ use v_reqwest_transport::client::ReqwestClientTransport;
 use v_tokio_runtime::TokioRuntime;
 
 #[allow(clippy::expect_used)]
-#[tokio::test]
+#[test(tokio::test)]
 async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime = v_runtime::VRuntimeBuilder::<v_tokio_runtime::TokioRuntime>::default()
@@ -34,7 +37,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
                 .register(RemoteActorFactory)
                 .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
         })
-        .build();
+        .build("test_node");
 
     let router = Router::new()
         .expose_actor::<TestVirtualActor>()
@@ -49,11 +52,11 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
 
     // set state of actors
     let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
-    local_addr.dispatch_local(IncrementMessage).await?;
+    local_addr.dispatch_local(IncrementMessage.into()).await?;
 
     let remote_addr = runtime.local_addr::<RemoteVirtualActor>(&42)?;
     remote_addr
-        .dispatch_local(SetStateMessage { value: 42 })
+        .dispatch_local(SetStateMessage { value: 42 }.into())
         .await?;
 
     tokio::spawn(async move {
@@ -68,7 +71,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     let default_addr = reqwest_transport.addr::<DefaultVirtualActor>(&()).await?;
 
     // act
-    default_addr.send(()).await?;
+    default_addr.dispatch(()).await?;
     let test_result = test_addr.send(IncrementMessage).await?;
     let remote_result = remote_addr.send(CalculateMessage { value: 2 }).await?;
 
@@ -77,7 +80,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     assert_that!(remote_result, eq(84));
 
     // cleanup
-    runtime.shutdown().await;
+    runtime.shutdown(Duration::from_millis(1)).await;
     drop(runtime);
 
     Ok(())

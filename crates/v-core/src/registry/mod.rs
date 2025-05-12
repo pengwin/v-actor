@@ -13,4 +13,4 @@ mod virtual_actor_registry;
 pub use builder::RegistryBuilder;
 pub use errors::ActorActivationError;
 pub use on_activation::{OnActorActivation, OnActorActivationCallback};
-pub use virtual_actor_registry::VirtualActorRegistry;
+pub use virtual_actor_registry::{VirtualActorRegistry, WeakVirtualActorRegistry};
