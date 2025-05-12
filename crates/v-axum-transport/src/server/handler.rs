@@ -24,10 +24,10 @@ where
     A::Envelope<R>: FromMessage<R, M>,
 {
     let request_ctx = RequestContext {
-        request_span: tracing::info_span!("request"),
         request_cancellation_token: None,
+        request_span: tracing::span::Span::current(),
     };
-    let result = send::<R, A, M>(&state, actor_message, &request_ctx).await;
+    let result = send::<R, A, M>(&state, actor_message, request_ctx).await;
     (
         StatusCode::OK,
         Json(SendMessageResponse { payload: result }),
@@ -45,8 +45,11 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope<R>: FromMessage<R, M>,
 {
-    let request_ctx = RequestContext::<R>::default();
-    let error = dispatch::<R, A, M>(&state, actor_message, &request_ctx)
+     let request_ctx = RequestContext {
+        request_cancellation_token: None,
+        request_span: tracing::span::Span::current(),
+    };
+    let error = dispatch::<R, A, M>(&state, actor_message, request_ctx)
         .await
         .err();
     (StatusCode::OK, Json(DispatchMessageResponse { error }))
@@ -55,7 +58,7 @@ where
 async fn send<R, A, M>(
     state: &TransportState<R>,
     actor_message: ActorMessageDto<A::Id, M>,
-    request_ctx: &RequestContext<R>,
+    request_ctx: RequestContext<R>,
 ) -> Result<M::Result, ActorRuntimeError>
 where
     R: AsyncRuntime,
@@ -67,7 +70,7 @@ where
     let addr = state.addr::<A>(&actor_message.id)?;
     let msg = MessageContext {
         message: actor_message.message,
-        request_context: request_ctx.clone(),
+        request_context: request_ctx,
     };
     let response = addr
         .send_local(msg)
@@ -79,7 +82,7 @@ where
 async fn dispatch<R, A, M>(
     state: &TransportState<R>,
     actor_message: ActorMessageDto<A::Id, M>,
-    request_ctx: &RequestContext<R>,
+    request_ctx: RequestContext<R>,
 ) -> Result<(), ActorRuntimeError>
 where
     R: AsyncRuntime,
@@ -91,7 +94,7 @@ where
     let addr = state.addr::<A>(&actor_message.id)?;
     let msg = MessageContext {
         message: actor_message.message,
-        request_context: request_ctx.clone(),
+        request_context: request_ctx,
     };
     addr.dispatch_local(msg)
         .await

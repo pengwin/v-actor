@@ -78,6 +78,15 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    #[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]
     pub async fn dispatch_message<M: Message>(
         &self,
         msg: MessageContext<R, M>,
@@ -94,6 +103,15 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
+    #[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]
     pub async fn send_message<M: Message>(
         &self,
         msg: MessageContext<R, M>,

@@ -19,7 +19,8 @@ where
 {
     fn default() -> Self {
         let span = tracing::info_span!(
-            "request",
+            "actor_request",
+            virtual_actor = tracing::field::Empty,
             actor = tracing::field::Empty,
             message = tracing::field::Empty,
             actor_id = tracing::field::Empty,

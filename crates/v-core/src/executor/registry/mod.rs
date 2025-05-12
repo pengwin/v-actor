@@ -86,7 +86,7 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         let runtime_ctx = runtime_ctx.clone();
         let request_ctx = request_ctx.clone();
         let tuple = cell
-            .get_or_try_init(move || Self::init(inner, name, request_ctx, runtime_ctx))
+            .get_or_try_init(move || Self::activate(inner, name, request_ctx, runtime_ctx))
             .await?;
 
         Ok(tuple.0.downgrade())
@@ -102,7 +102,14 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         self.inner.graceful_shutdown(waiters);
     }
 
-    async fn init(
+    #[tracing::instrument(
+        name= "activate_executor",
+        skip_all,
+        fields(
+            executor_name = ?name,
+        )
+    )]
+    async fn activate(
         inner: Arc<Inner<R>>,
         name: ExecutorName,
         request_ctx: RequestContext<R>,

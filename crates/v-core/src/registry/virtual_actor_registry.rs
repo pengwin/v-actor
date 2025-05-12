@@ -145,9 +145,7 @@ where
     R: AsyncRuntime,
 {
     fn new(actors: HashMap<ActorName, AnyActivator<R>>) -> Self {
-        Self {
-            actors,
-        }
+        Self { actors }
     }
 
     pub async fn get<A>(

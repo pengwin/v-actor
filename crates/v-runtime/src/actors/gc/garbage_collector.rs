@@ -6,7 +6,7 @@ use std::{
 use chrono::Utc;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
-    context::{ActorContext, MessageContext},
+    context::{ActorContext, MessageContext, RequestContext},
     registry::WeakVirtualActorRegistry,
     virtual_actor::VirtualActor,
 };
@@ -88,7 +88,13 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         if let Err(e) = self_ctx
             .self_dispatch(MessageContext {
                 message: GcActorsMessage { start_gc: true },
-                request_context: msg.request_context.clone(),
+                request_context: RequestContext {
+                    request_span: tracing::Span::current(),
+                    request_cancellation_token: msg
+                        .request_context
+                        .request_cancellation_token
+                        .clone(),
+                },
             })
             .await
         {
@@ -113,7 +119,13 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
         if msg.message.start_gc {
             let msg = MessageContext {
                 message: GcActorsMessage { start_gc: true },
-                request_context: msg.request_context.clone(),
+                request_context: RequestContext {
+                    request_span: tracing::Span::current(),
+                    request_cancellation_token: msg
+                        .request_context
+                        .request_cancellation_token
+                        .clone(),
+                },
             };
             self_ctx.schedule_dispatch(msg, self.gc_period);
         }

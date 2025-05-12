@@ -1,5 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
+use tracing::Instrument;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
@@ -52,13 +53,20 @@ where
         request_ctx: &RequestContext<R>,
         runtime_ctx: &RuntimeContext<R>,
     ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
-
-        let executor_handler_weak = runtime_ctx.get_executor(&self.executor_name, request_ctx).await?;
+        let executor_handler_weak = runtime_ctx
+            .get_executor(&self.executor_name, request_ctx)
+            .await?;
         let on_activation = self.on_activation.clone();
         self.registry
             .get_or_init(id, async move |id| {
-                self.activate_actor(id, executor_handler_weak, on_activation, request_ctx, runtime_ctx)
-                    .await
+                self.activate_actor(
+                    id,
+                    executor_handler_weak,
+                    on_activation,
+                    request_ctx,
+                    runtime_ctx,
+                )
+                .await
             })
             .await
     }
@@ -71,6 +79,13 @@ where
         self.bundle_factory.placement_strategy()
     }
 
+    #[tracing::instrument(skip(
+        self,
+        weak_executor_handler,
+        on_activation,
+        request_ctx,
+        runtime_ctx
+    ))]
     async fn activate_actor(
         &self,
         id: A::Id,
@@ -93,7 +108,14 @@ where
             .await?;
         if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
             on_activation
-                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ctx,)
+                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ctx)
+                .instrument(
+                    tracing::info_span!("on_actor_activation", virtual_actor = ?A::name(),
+                        actor_id = ?id,
+                        virtual_actor = ?A::name(),
+                        actor = ?handle.name(),
+                    ),
+                )
                 .await;
         }
         tracing::trace!(

@@ -52,6 +52,15 @@ where
         &self.id
     }
 
+    #[tracing::instrument(
+        skip(self, envelope),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?envelope.message_name(),
+            actor = ?self.name(),
+        )
+    )]
     fn send_envelope<'a>(
         &'a self,
         envelope: <A as VirtualActor>::Envelope<R>,
@@ -62,7 +71,7 @@ where
         let fut = async move {
             let message_name = envelope.message_name();
             let request_ctx = envelope.request_context();
-            let handle = self.handle(
+            let handle = self.get_actor_handle(
                 message_name.clone(),
                 request_ctx,
             )
@@ -93,6 +102,15 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    #[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]
     pub async fn dispatch_local<M>(
         &self,
         msg: MessageContext<R, M>,
@@ -101,12 +119,20 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.handle(
+        let handle = self.get_actor_handle(
             M::name(),
             &msg.request_context,
         )
         .await?;
-        handle.dispatch_message(msg).await.map_err(|err| {
+        // reassign the span to the message
+        let message = MessageContext {
+            message: msg.message,
+            request_context: RequestContext { 
+                request_span: tracing::span::Span::current(), 
+                request_cancellation_token: msg.request_context.request_cancellation_token, 
+            },
+        };
+        handle.dispatch_message(message).await.map_err(|err| {
             ActorAddressError::from_send_err::<A>(&self.id, &M::name(), err.error)
         })?;
         Ok(())
@@ -119,6 +145,15 @@ where
     ///
     /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
     /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    #[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]
     pub async fn send_local<M>(
         &self,
         msg: MessageContext<R, M>,
@@ -127,12 +162,20 @@ where
         A::Envelope<R>: FromMessage<R, M>,
         M: Message,
     {
-        let handle = self.handle(
+        let handle = self.get_actor_handle(
             M::name(),
             &msg.request_context,
         )
         .await?;
-        let res = handle.send_message(msg).await;
+        // reassign the span to the message
+        let message = MessageContext {
+            message: msg.message,
+            request_context: RequestContext { 
+                request_span: tracing::span::Span::current(), 
+                request_cancellation_token: msg.request_context.request_cancellation_token, 
+            },
+        };
+        let res = handle.send_message(message).await;
 
         match res {
             Ok(res) => Ok(res),
@@ -171,7 +214,16 @@ where
     }
 
     /// Returns the actor handle or gets the new from registry if the old one is dropped.
-    async fn handle(
+    #[tracing::instrument(
+        skip(self, message_name, request_ctx),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?message_name,
+            actor = ?self.name(),
+        )
+    )]
+    async fn get_actor_handle(
        &self,
         message_name: MessageName,
         request_ctx: &RequestContext<R>,
@@ -227,7 +279,7 @@ where
         M: Message,
     {
         // get new handle
-        let handle = self.handle(
+        let handle = self.get_actor_handle(
             M::name(),
             &msg.request_context,
         )

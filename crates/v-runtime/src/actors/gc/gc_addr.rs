@@ -46,7 +46,10 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
                 weak_ctx: weak_ctx.clone(),
                 start_gc: true,
             },
-            request_context: request_ctx.clone(),
+            request_context: RequestContext {
+                request_span: tracing::Span::current(),
+                request_cancellation_token: request_ctx.request_cancellation_token.clone(),
+            },
         };
         self.inner.dispatch_local(msg).await
     }
@@ -62,7 +65,10 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     ) -> Result<HashMap<A::Id, ActorStatsView>, ActorAddressError> {
         let msg = MessageContext {
             message: GetStatsMessage::<R, A>::default(),
-            request_context: request_ctx.clone(),
+            request_context: RequestContext {
+                request_span: tracing::Span::current(),
+                request_cancellation_token: request_ctx.request_cancellation_token.clone(),
+            }
         };
         self.inner.send_local(msg).await
     }
@@ -78,7 +84,10 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     ) -> Result<(), ActorAddressError> {
         let msg = MessageContext {
             message: GcActorsMessage { start_gc: true },
-            request_context: request_ctx.clone(),
+            request_context: RequestContext {
+                request_span: tracing::Span::current(),
+                request_cancellation_token: request_ctx.request_cancellation_token.clone(),
+            }
         };
         self.inner.dispatch_local(msg).await
     }

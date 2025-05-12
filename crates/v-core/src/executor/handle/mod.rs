@@ -53,6 +53,16 @@ where
     /// - The actor task unexpectedly finished without errors
     /// - The actor task finished with errors
     /// - The mailbox promise times out
+    #[tracing::instrument(
+        name = "spawn_actor",
+        skip(self, bundle_factory, request_ctx, context),
+        fields(
+            executor = ?self.name(),
+            actor_id = ?id,
+            virtual_actor = ?A::name(),
+            actor = ?bundle_factory.name(),
+        )
+    )]
     pub async fn spawn<A, P>(
         &self,
         id: &A::Id,
@@ -75,7 +85,10 @@ where
         let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
         let message_context = MessageContext {
             message: spawn_message,
-            request_context: request_ctx.clone()
+            request_context: RequestContext {
+                request_span: tracing::Span::current(),
+                request_cancellation_token: request_ctx.request_cancellation_token.clone(),
+            },
         };
         let mut actor_task = self.send(message_context).await??;
 

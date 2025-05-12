@@ -39,6 +39,17 @@ where
 
     /// Handles the message and sends the response back to the sender.
     /// Catches any panic that occurs during the handling of the message and return `MessageProcessingError::HandlerPanic`.
+    #[tracing::instrument(
+        parent = &message.request_context.request_span,
+        name = "handle_message",
+        skip_all,
+        fields(
+            actor = ?<Self as Actor<R>>::name(),
+            virtual_actor = ?<Self as Actor<R>>::VirtualActor::name(),
+            message = ?M::name(),
+            actor_id = ?ctx.self_id(),
+        )
+    )]
     fn handle_with_response_catch_panic(
         &mut self,
         message: MessageContext<R, M>,
