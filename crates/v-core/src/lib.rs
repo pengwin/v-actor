@@ -24,6 +24,9 @@ pub mod virtual_actor;
 // Internal modules
 mod actor_runner;
 
+/// Default async runtime
+pub type DefaultRuntime = v_tokio_runtime::TokioRuntime;
+
 // Re-export modules
 
 /// Version of the crate
