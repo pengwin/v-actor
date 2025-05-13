@@ -76,7 +76,7 @@ impl Context {
 
     /// Return true if graceful cancellation is requested
     #[must_use]
-    pub fn is_graceful_stopped(&self) -> bool {
+    pub fn is_gracefully_cancelled(&self) -> bool {
         self.inner.graceful_ct.is_cancelled()
     }
 

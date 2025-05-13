@@ -27,7 +27,6 @@ use v_core::{
     transport::{ClientTransport, RemoteActorAddr},
 };
 use v_runtime::{ActorRegistryBuilder, VRuntime};
-use v_tokio_runtime::TokioRuntime;
 
 #[test(tokio::test)]
 async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
@@ -36,7 +35,7 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
         |builder| {
             builder
                 .register(TestActorFactory)
-                .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
+                .register(DefaultActorFactory::<DefaultActor>::default())
         },
         |router| {
             router
@@ -88,7 +87,7 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
         |builder| {
             builder
                 .register(TestActorFactory)
-                .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
+                .register(DefaultActorFactory::<DefaultActor>::default())
                 .register_with_placement(RemoteActorFactory, remote_only_strategy)
         },
         |router| router,
@@ -124,7 +123,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     //setup remote nodes
     const NUM_NODES: usize = 10;
     let mut runtimes = Vec::new();
-    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<TokioRuntime, RemoteVirtualActor>>> =
+    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<RemoteVirtualActor>>> =
         Vec::new();
 
     for _ in 0..NUM_NODES {
@@ -142,7 +141,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
         |builder| {
             builder
                 .register(TestActorFactory)
-                .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
+                .register(DefaultActorFactory::<DefaultActor>::default())
                 .register_with_placement(RemoteActorFactory, round_robbin)
         },
         |router| router,
@@ -195,14 +194,14 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
 fn create_axum_node<A, R>(
     actors_configurator: A,
     remotes_configurator: R,
-) -> (VRuntime<TokioRuntime>, AxumClientTransport<TokioRuntime>)
+) -> (VRuntime, AxumClientTransport)
 where
-    A: FnOnce(ActorRegistryBuilder<TokioRuntime>) -> ActorRegistryBuilder<TokioRuntime>,
+    A: FnOnce(ActorRegistryBuilder) -> ActorRegistryBuilder,
     R: FnOnce(
-        axum::Router<TransportState<TokioRuntime>>,
-    ) -> axum::Router<TransportState<TokioRuntime>>,
+        axum::Router<TransportState>,
+    ) -> axum::Router<TransportState>,
 {
-    let runtime = v_runtime::VRuntimeBuilder::<v_tokio_runtime::TokioRuntime>::default()
+    let runtime = v_runtime::VRuntimeBuilder::default()
         .with_executor("test_executor", actors_configurator)
         .build("test_node");
 
@@ -210,6 +209,6 @@ where
     let router = remotes_configurator(router);
     let router = router.with_runtime(&runtime);
 
-    let transport = AxumClientTransport::<TokioRuntime>::new(router);
+    let transport = AxumClientTransport::new(router);
     (runtime, transport)
 }

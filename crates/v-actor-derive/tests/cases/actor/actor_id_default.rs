@@ -16,10 +16,9 @@ impl ::v_actor::prelude::MessageHandler< ()> for Test {
 
 fn main() {
     use ::v_actor::prelude::ActorWithId;
-    use ::v_actor::async_runtime::TokioRuntime;
 
     let test = Test;
 
-    let id = <Test as ActorWithId<TokioRuntime, ()>>::id(&test);
+    let id = <Test as ActorWithId<()>>::id(&test);
     return *id;
 }

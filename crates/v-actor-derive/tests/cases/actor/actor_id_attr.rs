@@ -18,11 +18,10 @@ impl ::v_actor::prelude::MessageHandler< ()> for Test {
 }
 
 fn main() {
-    use ::v_actor::async_runtime::TokioRuntime;
     use ::v_actor::prelude::ActorWithId;
 
     let test = Test { id: 5, real_id: 42 };
 
-    let id = <Test as ActorWithId<TokioRuntime, u16>>::id(&test);
+    let id = <Test as ActorWithId<u16>>::id(&test);
     assert_eq!(id, &42);
 }

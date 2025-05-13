@@ -16,8 +16,7 @@ impl ::v_actor::prelude::MessageHandler< ()> for Test {
 
 fn main() {
     use ::v_actor::prelude::Actor;
-    use ::v_actor::async_runtime::TokioRuntime;
 
-    let name: ::v_actor::prelude::ActorName = <Test as Actor<TokioRuntime>>::name();
+    let name: ::v_actor::prelude::ActorName = <Test as Actor>::name();
     assert_eq!(name.to_string(), "Test".to_string());
 }

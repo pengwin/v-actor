@@ -65,7 +65,7 @@ where
             return Err((Some(envelope), err).into());
         };
 
-        if ctx.ctx().is_graceful_stopped() {
+        if ctx.ctx().is_gracefully_cancelled() {
             let err = MailboxSenderError::ActorStopped(
                 ActorStoppedReasons::GracefulCancellationRequested,
             );

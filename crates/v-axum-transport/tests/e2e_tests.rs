@@ -24,18 +24,17 @@ use v_core::{
     transport::{ClientTransport, RemoteActorAddr},
 };
 use v_reqwest_transport::client::ReqwestClientTransport;
-use v_tokio_runtime::TokioRuntime;
 
 #[allow(clippy::expect_used)]
 #[test(tokio::test)]
 async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = v_runtime::VRuntimeBuilder::<v_tokio_runtime::TokioRuntime>::default()
+    let runtime = v_runtime::VRuntimeBuilder::default()
         .with_executor("test_executor", |builder| {
             builder
                 .register(TestActorFactory)
                 .register(RemoteActorFactory)
-                .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
+                .register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build("test_node");
 
@@ -65,7 +64,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
             .expect("Failed to start server");
     });
 
-    let reqwest_transport = ReqwestClientTransport::<TokioRuntime>::new(&url)?;
+    let reqwest_transport = ReqwestClientTransport::new(&url)?;
     let test_addr = reqwest_transport.addr::<TestVirtualActor>(&42).await?;
     let remote_addr = reqwest_transport.addr::<RemoteVirtualActor>(&42).await?;
     let default_addr = reqwest_transport.addr::<DefaultVirtualActor>(&()).await?;

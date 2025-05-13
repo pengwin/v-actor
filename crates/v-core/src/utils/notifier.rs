@@ -48,7 +48,6 @@ mod tests {
 
     use super::*;
     use futures_lite::FutureExt;
-    use v_tokio_runtime::TokioRuntime;
 
     #[test(tokio::test)]
     async fn test_notifier() {

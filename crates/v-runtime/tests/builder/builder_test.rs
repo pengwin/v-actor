@@ -4,7 +4,6 @@ use test_log::test;
 
 use v_core::actor::DefaultActorFactory;
 use v_runtime::{NodeName, VRuntimeBuilder, name_literal};
-use v_tokio_runtime::TokioRuntime;
 
 use crate::test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
@@ -17,7 +16,7 @@ static TEST_NODE_NAME: NodeName = name_literal!("test_node");
 #[test(tokio::test)]
 async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder.build(TEST_NODE_NAME.clone());
@@ -34,12 +33,12 @@ async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>
 #[test(tokio::test)]
 async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
+            builder.register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build(TEST_NODE_NAME.clone());
 
@@ -57,7 +56,7 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
 #[test(tokio::test)]
 async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -80,7 +79,7 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
 #[test(tokio::test)]
 async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -103,7 +102,7 @@ async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::
 #[test(tokio::test)]
 async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -135,7 +134,7 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     // assert
     tokio_rt.block_on(async {
-        let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+        let runtime_builder = VRuntimeBuilder::default();
         let runtime = runtime_builder
             .with_executor("test_executor", |builder| {
                 builder.register(TestActorFactory::default())

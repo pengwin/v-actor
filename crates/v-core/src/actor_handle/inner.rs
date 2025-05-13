@@ -98,7 +98,7 @@ where
         let Some(ctx) = self.weak_ctx.upgrade() else {
             return true;
         };
-        ctx.ctx().is_graceful_stopped()
+        ctx.ctx().is_gracefully_cancelled()
     }
 
     pub fn is_finished(&self) -> bool {

@@ -8,7 +8,6 @@ use futures_lite::FutureExt;
 use googletest::prelude::{assert_that, eq, le};
 use test_log::test;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::executor::registry::ExecutorRegistry;
@@ -21,7 +20,6 @@ use v_core::virtual_actor::ActorAddressError;
 use v_core::virtual_actor::ActorAddressInnerError;
 use v_core::virtual_actor::MessageSendError;
 use v_core::virtual_actor::VirtualActorAddress;
-use v_tokio_runtime::TokioRuntime;
 
 use v_core::actor::ActorRunnerParameters;
 use v_core::context::RuntimeContext;
@@ -51,11 +49,11 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -64,7 +62,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -77,7 +75,7 @@ async fn should_return_name_of_local_actor() -> Result<(), Box<dyn std::error::E
     // assert
     assert_eq!(
         addr.name(),
-        Some(<TestActor as Actor<TokioRuntime>>::name())
+        Some(<TestActor as Actor>::name())
     );
 
     // cleanup
@@ -94,11 +92,11 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -107,7 +105,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -121,7 +119,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     // assert
     assert_that!(
         addr.name().as_ref(),
-        eq(Some(&<TestActor as Actor<TokioRuntime>>::name()))
+        eq(Some(&<TestActor as Actor>::name()))
     );
     assert_that!(res, eq(10));
 
@@ -139,11 +137,11 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -152,7 +150,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -182,11 +180,11 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -195,7 +193,7 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -246,11 +244,11 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -259,7 +257,7 @@ async fn should_restart_stopped_actor() -> Result<(), Box<dyn std::error::Error>
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -300,11 +298,11 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -313,7 +311,7 @@ async fn should_reactivate_removed_actor() -> Result<(), Box<dyn std::error::Err
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -350,11 +348,11 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -363,7 +361,7 @@ async fn should_communicate_other_actors() -> Result<(), Box<dyn std::error::Err
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -393,11 +391,11 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
+    let executor_registry = ExecutorRegistryBuilder::default()
         .register(params)
         .build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -406,7 +404,7 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 

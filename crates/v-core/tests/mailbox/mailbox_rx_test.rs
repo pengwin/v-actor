@@ -9,7 +9,6 @@ use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::mailbox::new_mailbox;
-use v_tokio_runtime::TokioRuntime;
 
 use v_core::context::RuntimeContext;
 
@@ -22,15 +21,15 @@ use v_core::registry::RegistryBuilder;
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let registry = RegistryBuilder::<TokioRuntime>::default().build();
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
+    let registry = RegistryBuilder::default().build();
+    let executor_registry = ExecutorRegistryBuilder::default().build();
     let runtime_ctx =
         RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
-    let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
+    let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
 
-    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
     let weak_ctx = actor_ctx.downgrade();
 
     // act
@@ -79,14 +78,14 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 async fn test_should_not_wait_for_messages_if_ctx_cancelled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let registry = RegistryBuilder::<TokioRuntime>::default().build();
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
+    let registry = RegistryBuilder::default().build();
+    let executor_registry = ExecutorRegistryBuilder::default().build();
     let runtime_ctx =
         RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
-    let (tx, mut rx) = new_mailbox::<TokioRuntime, TestVirtualActor>(10);
-    let actor_ctx = ActorContext::<TokioRuntime, TestVirtualActor>::new(&42, ctx, &tx);
+    let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
     let weak_ctx = actor_ctx.downgrade();
 
     // act

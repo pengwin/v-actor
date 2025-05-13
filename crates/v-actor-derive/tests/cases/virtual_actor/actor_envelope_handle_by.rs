@@ -1,4 +1,3 @@
-use v_actor::async_runtime::TokioRuntime;
 use v_actor::prelude::AsyncRuntime;
 
 use v_actor_derive::Message;
@@ -75,22 +74,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use ::v_actor::mailbox::new_mailbox;
     use ::v_actor::context::MessageContext;
 
-    let registry = RegistryBuilder::<TokioRuntime>::default().build();
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default().build();
+    let registry = RegistryBuilder::default().build();
+    let executor_registry = ExecutorRegistryBuilder::default().build();
     let runtime_ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
-    let (tx, _) = new_mailbox::<TokioRuntime, Test>(10);
+    let (tx, _) = new_mailbox::<Test>(10);
 
-    let actor_ctx = ActorContext::<TokioRuntime, Test>::new(&(), ctx, &tx);
+    let actor_ctx = ActorContext::<Test>::new(&(), ctx, &tx);
 
-    let message_a: MessageContext<TokioRuntime, MessageA> = MessageA { a: 10 }.into();
+    let message_a: MessageContext<MessageA> = MessageA { a: 10 }.into();
     let envelope_a =
-        <Test as v_actor::prelude::VirtualActor>::Envelope::<TokioRuntime>::from((message_a, None));
+        <Test as v_actor::prelude::VirtualActor>::Envelope::from((message_a, None));
 
-    let message_b: MessageContext<TokioRuntime, MessageB> = MessageB { b: 32 }.into();
+    let message_b: MessageContext<MessageB> = MessageB { b: 32 }.into();
     let envelope_b =
-        <Test as v_actor::prelude::VirtualActor>::Envelope::<TokioRuntime>::from((message_b, None));
+        <Test as v_actor::prelude::VirtualActor>::Envelope::from((message_b, None));
 
     let mut local = LocalTest { state: 0 };
 
