@@ -16,21 +16,21 @@ use super::{
 };
 
 /// Envelope for garbage collector actor messages.
-pub enum GcActorEnvelope< A: VirtualActor> {
+pub enum GcActorEnvelope<A: VirtualActor> {
     /// Message to add an actor to the garbage collector.
-    AddActor(EnvelopeTuple< AddActorMessage< A>>),
+    AddActor(EnvelopeTuple<AddActorMessage<A>>),
     /// Message to trigger garbage collection.
-    GcActors(EnvelopeTuple< GcActorsMessage>),
+    GcActors(EnvelopeTuple<GcActorsMessage>),
     /// Message to get statistics about the garbage collector.
-    GetStats(EnvelopeTuple< GetStatsMessage< A>>),
+    GetStats(EnvelopeTuple<GetStatsMessage<A>>),
 }
 
-impl< A: VirtualActor> MessageEnvelope for GcActorEnvelope< A> {
+impl<A: VirtualActor> MessageEnvelope for GcActorEnvelope<A> {
     fn message_name(&self) -> v_core::message::MessageName {
         match self {
-            Self::AddActor(_) => <AddActorMessage< A> as Message>::name(),
+            Self::AddActor(_) => <AddActorMessage<A> as Message>::name(),
             Self::GcActors(_) => <GcActorsMessage as Message>::name(),
-            Self::GetStats(_) => <GetStatsMessage< A> as Message>::name(),
+            Self::GetStats(_) => <GetStatsMessage<A> as Message>::name(),
         }
     }
 
@@ -44,9 +44,9 @@ impl< A: VirtualActor> MessageEnvelope for GcActorEnvelope< A> {
 
     fn supported_messages() -> HashSet<v_core::message::MessageName> {
         let mut set = HashSet::new();
-        set.insert(<AddActorMessage< A> as Message>::name());
+        set.insert(<AddActorMessage<A> as Message>::name());
         set.insert(<GcActorsMessage as Message>::name());
-        set.insert(<GetStatsMessage< A> as Message>::name());
+        set.insert(<GetStatsMessage<A> as Message>::name());
         set
     }
 
@@ -58,7 +58,7 @@ impl< A: VirtualActor> MessageEnvelope for GcActorEnvelope< A> {
         t
     }
 
-    fn try_handle_by_remote<A2: VirtualActor, T: RemoteActorAddr< A2>>(
+    fn try_handle_by_remote<A2: VirtualActor, T: RemoteActorAddr<A2>>(
         self,
         _: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
@@ -66,15 +66,14 @@ impl< A: VirtualActor> MessageEnvelope for GcActorEnvelope< A> {
     }
 }
 
-impl< A> HandleBy< GcActor< A>> for GcActorEnvelope< A>
+impl<A> HandleBy<GcActor<A>> for GcActorEnvelope<A>
 where
-    
     A: VirtualActor,
 {
     async fn handle_by(
         self,
-        actor: &mut GcActor< A>,
-        ctx: &ActorContext< GcVirtualActor<A>>,
+        actor: &mut GcActor<A>,
+        ctx: &ActorContext<GcVirtualActor<A>>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::AddActor((msg, responder)) => {
@@ -102,19 +101,15 @@ where
     }
 }
 
-impl< A: VirtualActor> From<EnvelopeTuple< AddActorMessage< A>>>
-    for GcActorEnvelope< A>
-{
-    fn from(t: EnvelopeTuple< AddActorMessage< A>>) -> Self {
+impl<A: VirtualActor> From<EnvelopeTuple<AddActorMessage<A>>> for GcActorEnvelope<A> {
+    fn from(t: EnvelopeTuple<AddActorMessage<A>>) -> Self {
         Self::AddActor(t)
     }
 }
 
-impl< A: VirtualActor> TryInto<EnvelopeTuple< AddActorMessage< A>>>
-    for GcActorEnvelope< A>
-{
+impl<A: VirtualActor> TryInto<EnvelopeTuple<AddActorMessage<A>>> for GcActorEnvelope<A> {
     type Error = Self;
-    fn try_into(self) -> Result<EnvelopeTuple< AddActorMessage< A>>, Self> {
+    fn try_into(self) -> Result<EnvelopeTuple<AddActorMessage<A>>, Self> {
         if let Self::AddActor((msg, responder)) = self {
             Ok((msg, responder))
         } else {
@@ -123,19 +118,15 @@ impl< A: VirtualActor> TryInto<EnvelopeTuple< AddActorMessage< A>>>
     }
 }
 
-impl< A: VirtualActor> From<EnvelopeTuple< GcActorsMessage>>
-    for GcActorEnvelope< A>
-{
-    fn from(t: EnvelopeTuple< GcActorsMessage>) -> Self {
+impl<A: VirtualActor> From<EnvelopeTuple<GcActorsMessage>> for GcActorEnvelope<A> {
+    fn from(t: EnvelopeTuple<GcActorsMessage>) -> Self {
         Self::GcActors(t)
     }
 }
 
-impl< A: VirtualActor> TryInto<EnvelopeTuple< GcActorsMessage>>
-    for GcActorEnvelope< A>
-{
+impl<A: VirtualActor> TryInto<EnvelopeTuple<GcActorsMessage>> for GcActorEnvelope<A> {
     type Error = Self;
-    fn try_into(self) -> Result<EnvelopeTuple< GcActorsMessage>, Self> {
+    fn try_into(self) -> Result<EnvelopeTuple<GcActorsMessage>, Self> {
         if let Self::GcActors((msg, responder)) = self {
             Ok((msg, responder))
         } else {
@@ -144,19 +135,15 @@ impl< A: VirtualActor> TryInto<EnvelopeTuple< GcActorsMessage>>
     }
 }
 
-impl< A: VirtualActor> From<EnvelopeTuple< GetStatsMessage< A>>>
-    for GcActorEnvelope< A>
-{
-    fn from(t: EnvelopeTuple< GetStatsMessage< A>>) -> Self {
+impl<A: VirtualActor> From<EnvelopeTuple<GetStatsMessage<A>>> for GcActorEnvelope<A> {
+    fn from(t: EnvelopeTuple<GetStatsMessage<A>>) -> Self {
         Self::GetStats(t)
     }
 }
 
-impl< A: VirtualActor> TryInto<EnvelopeTuple< GetStatsMessage< A>>>
-    for GcActorEnvelope< A>
-{
+impl<A: VirtualActor> TryInto<EnvelopeTuple<GetStatsMessage<A>>> for GcActorEnvelope<A> {
     type Error = Self;
-    fn try_into(self) -> Result<EnvelopeTuple< GetStatsMessage< A>>, Self> {
+    fn try_into(self) -> Result<EnvelopeTuple<GetStatsMessage<A>>, Self> {
         if let Self::GetStats((msg, responder)) = self {
             Ok((msg, responder))
         } else {

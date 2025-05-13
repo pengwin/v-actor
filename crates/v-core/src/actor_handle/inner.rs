@@ -10,28 +10,26 @@ use crate::{
 
 use super::{ActorTaskJoinHandle, Envelope};
 
-pub struct Inner< A>
+pub struct Inner<A>
 where
-    
     A: VirtualActor,
 {
     pub id: A::Id,
     // Underlying local actor name for which handle was created
     pub actor_name: ActorName,
-    weak_ctx: WeakActorContext< A>,
+    weak_ctx: WeakActorContext<A>,
     task: Option<ActorTaskJoinHandle>,
 }
 
-impl< A> Inner< A>
+impl<A> Inner<A>
 where
-    
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.
     pub const fn new(
         id: A::Id,
         actor_name: ActorName,
-        ctx: WeakActorContext< A>,
+        ctx: WeakActorContext<A>,
         task: Option<ActorTaskJoinHandle>,
     ) -> Self {
         Self {
@@ -64,28 +62,28 @@ where
 
     pub async fn dispatch_message<M: Message>(
         &self,
-        msg: MessageContext< M>,
-    ) -> Result<(), ErrWithData<MessageContext< M>, MessageSendError>>
+        msg: MessageContext<M>,
+    ) -> Result<(), ErrWithData<MessageContext<M>, MessageSendError>>
     where
-        Envelope< A>: FromMessage< M>,
+        Envelope<A>: FromMessage<M>,
     {
         self.send((msg, None))
             .await
-            .map_err(MessageSendError::map_with_data::< A, M>)?;
+            .map_err(MessageSendError::map_with_data::<A, M>)?;
         Ok(())
     }
 
     pub async fn send_message<M: Message>(
         &self,
-        msg: MessageContext< M>,
-    ) -> Result<M::Result, ErrWithData<MessageContext< M>, MessageSendError>>
+        msg: MessageContext<M>,
+    ) -> Result<M::Result, ErrWithData<MessageContext<M>, MessageSendError>>
     where
-        Envelope< A>: FromMessage< M>,
+        Envelope<A>: FromMessage<M>,
     {
         let (tx, rx) = Promise::new();
         self.send((msg, Some(tx.into())))
             .await
-            .map_err(MessageSendError::map_with_data::< A, M>)?;
+            .map_err(MessageSendError::map_with_data::<A, M>)?;
         let response = rx
             .wait()
             .await
@@ -115,7 +113,7 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
-    pub fn weak_ctx(&self) -> &WeakActorContext< A> {
+    pub fn weak_ctx(&self) -> &WeakActorContext<A> {
         &self.weak_ctx
     }
 
@@ -144,9 +142,8 @@ where
     }
 }
 
-impl< A> Drop for Inner< A>
+impl<A> Drop for Inner<A>
 where
-    
     A: VirtualActor,
 {
     fn drop(&mut self) {

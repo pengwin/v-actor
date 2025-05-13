@@ -36,7 +36,7 @@ pub trait ActorRegistryBuilderExt {
     fn register_gc<F: ActorFactory>(
         self,
         executor_name: ExecutorName,
-        actor_params: &ActorRunnerParameters< F>,
+        actor_params: &ActorRunnerParameters<F>,
     ) -> Self;
 }
 
@@ -44,18 +44,14 @@ impl ActorRegistryBuilderExt for RegistryBuilder {
     fn register_gc<F: ActorFactory>(
         self,
         executor_name: ExecutorName,
-        actor_params: &ActorRunnerParameters< F>,
+        actor_params: &ActorRunnerParameters<F>,
     ) -> Self {
-        register_gc_actor::< FactoryVirtualActor< F>>(
-            executor_name,
-            self,
-            &actor_params.parameters,
-        )
+        register_gc_actor::<FactoryVirtualActor<F>>(executor_name, self, &actor_params.parameters)
     }
 }
 
 /// Registers the GC actor with the given executor name and parameters.
-fn register_gc_actor< A: VirtualActor>(
+fn register_gc_actor<A: VirtualActor>(
     executor_name: ExecutorName,
     builder: RegistryBuilder,
     actor_params: &ActorParameters,
@@ -72,5 +68,5 @@ fn register_gc_actor< A: VirtualActor>(
         },
         GcActorFactory::new(idle_timeout, gc_period),
     );
-    builder.register_with_parameters::<GcActorFactory< A>, _>(executor_name, gc_params, None)
+    builder.register_with_parameters::<GcActorFactory<A>, _>(executor_name, gc_params, None)
 }

@@ -1,27 +1,25 @@
 use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, RuntimeMpscSender};
 
+use crate::DefaultRuntime;
 use crate::context::{MessageContext, WeakActorContext};
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
-use crate::DefaultRuntime;
 
 use super::errors::ActorStoppedReasons;
 use super::errors::MailboxSenderError;
 
 /// Sender for the mailbox.
-pub struct MailboxTx< A>
+pub struct MailboxTx<A>
 where
-    
     A: VirtualActor,
 {
     sender: RuntimeMpscSender<DefaultRuntime, A::Envelope>,
 }
 
-impl< A> Clone for MailboxTx< A>
+impl<A> Clone for MailboxTx<A>
 where
-    
     A: VirtualActor,
 {
     fn clone(&self) -> Self {
@@ -31,9 +29,8 @@ where
     }
 }
 
-impl< A> MailboxTx< A>
+impl<A> MailboxTx<A>
 where
-    
     A: VirtualActor,
 {
     /// Creates a new mailbox sender from sender channel.
@@ -54,7 +51,7 @@ where
     pub async fn send<E>(
         &self,
         envelope: E,
-        weak_ctx: &WeakActorContext< A>,
+        weak_ctx: &WeakActorContext<A>,
     ) -> Result<(), ErrWithData<A::Envelope, MailboxSenderError>>
     where
         E: Into<A::Envelope>,
@@ -100,16 +97,16 @@ where
     /// * `MailboxSenderError` - Underlying error from the sender channel.
     pub async fn send_message<M: Message>(
         &self,
-        msg: MessageContext< M>,
-        responder: Option<Responder< M>>,
-        weak_ctx: &WeakActorContext< A>,
-    ) -> Result<(), ErrWithData<MessageContext< M>, MailboxSenderError>>
+        msg: MessageContext<M>,
+        responder: Option<Responder<M>>,
+        weak_ctx: &WeakActorContext<A>,
+    ) -> Result<(), ErrWithData<MessageContext<M>, MailboxSenderError>>
     where
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         self.send((msg, responder), weak_ctx)
             .await
-            .map_err(MailboxSenderError::map_with_data::< A, M>)?;
+            .map_err(MailboxSenderError::map_with_data::<A, M>)?;
         Ok(())
     }
 }

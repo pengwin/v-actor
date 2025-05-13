@@ -13,12 +13,12 @@ use v_core::{
 
 use super::internal_client::AxumServiceClient;
 
-pub struct AxumActorAddr< A: VirtualActor> {
+pub struct AxumActorAddr<A: VirtualActor> {
     id: A::Id,
     client: Arc<Mutex<AxumServiceClient>>,
 }
 
-impl< A: VirtualActor> AxumActorAddr< A> {
+impl<A: VirtualActor> AxumActorAddr<A> {
     pub(super) fn new(id: &A::Id, client: &Arc<Mutex<AxumServiceClient>>) -> Self {
         Self {
             id: id.clone(),
@@ -26,9 +26,9 @@ impl< A: VirtualActor> AxumActorAddr< A> {
         }
     }
 
-    async fn dispatch_inner<M>(&self, msg: MessageContext< M>) -> Result<(), ActorAddressError>
+    async fn dispatch_inner<M>(&self, msg: MessageContext<M>) -> Result<(), ActorAddressError>
     where
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     {
         let result = self
@@ -47,9 +47,9 @@ impl< A: VirtualActor> AxumActorAddr< A> {
         }
     }
 
-    async fn send_inner<M>(&self, msg: MessageContext< M>) -> Result<M::Result, ActorAddressError>
+    async fn send_inner<M>(&self, msg: MessageContext<M>) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope: v_core::message::FromMessage< M>,
+        A::Envelope: v_core::message::FromMessage<M>,
         M: v_core::message::Message
             + Send
             + serde::Serialize
@@ -69,28 +69,28 @@ impl< A: VirtualActor> AxumActorAddr< A> {
     }
 }
 
-impl< A: VirtualActor> RemoteActorAddr< A> for AxumActorAddr< A> {
+impl<A: VirtualActor> RemoteActorAddr<A> for AxumActorAddr<A> {
     async fn dispatch<M, I>(&self, msg: I) -> Result<(), ActorAddressError>
     where
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        I: Into<MessageContext< M>>,
+        I: Into<MessageContext<M>>,
     {
         self.dispatch_inner(msg.into()).await
     }
 
     async fn send<M, I>(&self, msg: I) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        I: Into<MessageContext< M>>,
+        I: Into<MessageContext<M>>,
     {
         self.send_inner(msg.into()).await
     }
 }
 
-impl< A: VirtualActor> VirtualActorAddress< A> for AxumActorAddr< A> {
+impl<A: VirtualActor> VirtualActorAddress<A> for AxumActorAddr<A> {
     fn name(&self) -> Option<ActorName> {
         Some(A::name())
     }

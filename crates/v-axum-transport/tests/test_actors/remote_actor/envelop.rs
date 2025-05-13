@@ -14,8 +14,8 @@ use v_core::{
 use super::{CalculateMessage, SetStateMessage};
 
 pub enum TestEnvelope {
-    Calculate(EnvelopeTuple< CalculateMessage>),
-    SetState(EnvelopeTuple< SetStateMessage>),
+    Calculate(EnvelopeTuple<CalculateMessage>),
+    SetState(EnvelopeTuple<SetStateMessage>),
 }
 
 impl MessageEnvelope for TestEnvelope {
@@ -54,7 +54,7 @@ impl MessageEnvelope for TestEnvelope {
     async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ActorAddressError>>
     where
         A: VirtualActor<Envelope = Self>,
-        T: RemoteActorAddr< A>,
+        T: RemoteActorAddr<A>,
     {
         match self {
             Self::Calculate(tuple) => Some(remote.send_tuple::<CalculateMessage>(tuple).await),
@@ -63,16 +63,15 @@ impl MessageEnvelope for TestEnvelope {
     }
 }
 
-impl< LA> HandleBy< LA> for TestEnvelope
+impl<LA> HandleBy<LA> for TestEnvelope
 where
-    
-    LA: Actor + MessageHandler< CalculateMessage> + MessageHandler< SetStateMessage>,
+    LA: Actor + MessageHandler<CalculateMessage> + MessageHandler<SetStateMessage>,
     <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext< LA::VirtualActor>,
+        ctx: &ActorContext<LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::Calculate((message, responder)) => {
@@ -85,17 +84,17 @@ where
     }
 }
 
-impl From<EnvelopeTuple< CalculateMessage>> for TestEnvelope {
-    fn from(value: EnvelopeTuple< CalculateMessage>) -> Self {
+impl From<EnvelopeTuple<CalculateMessage>> for TestEnvelope {
+    fn from(value: EnvelopeTuple<CalculateMessage>) -> Self {
         Self::Calculate(value)
     }
 }
 
-impl TryInto<EnvelopeTuple< CalculateMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<CalculateMessage>> for TestEnvelope {
     type Error = Self;
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    fn try_into(self) -> Result<EnvelopeTuple< CalculateMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<CalculateMessage>, Self::Error> {
         match self {
             Self::Calculate(tuple) => Ok(tuple),
             _ => Err(self),
@@ -103,17 +102,17 @@ impl TryInto<EnvelopeTuple< CalculateMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< SetStateMessage>> for TestEnvelope {
-    fn from(value: EnvelopeTuple< SetStateMessage>) -> Self {
+impl From<EnvelopeTuple<SetStateMessage>> for TestEnvelope {
+    fn from(value: EnvelopeTuple<SetStateMessage>) -> Self {
         Self::SetState(value)
     }
 }
 
-impl TryInto<EnvelopeTuple< SetStateMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<SetStateMessage>> for TestEnvelope {
     type Error = Self;
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    fn try_into(self) -> Result<EnvelopeTuple< SetStateMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<SetStateMessage>, Self::Error> {
         match self {
             Self::SetState(tuple) => Ok(tuple),
             _ => Err(self),

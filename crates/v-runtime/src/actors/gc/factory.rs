@@ -20,7 +20,7 @@ pub struct GcActorFactory<A: VirtualActor> {
     gc_period: Duration,
 }
 
-impl< A: VirtualActor> Clone for GcActorFactory< A> {
+impl<A: VirtualActor> Clone for GcActorFactory<A> {
     fn clone(&self) -> Self {
         Self {
             _a: self._a,
@@ -30,10 +30,9 @@ impl< A: VirtualActor> Clone for GcActorFactory< A> {
     }
 }
 
-impl< A: VirtualActor> GcActorFactory< A> {
+impl<A: VirtualActor> GcActorFactory<A> {
     pub fn new(idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
-            
             _a: PhantomData,
             idle_timeout,
             gc_period,
@@ -41,14 +40,10 @@ impl< A: VirtualActor> GcActorFactory< A> {
     }
 }
 
-impl< A: VirtualActor> ActorFactory for GcActorFactory< A> {
-    type Actor = GcActor< A>;
+impl<A: VirtualActor> ActorFactory for GcActorFactory<A> {
+    type Actor = GcActor<A>;
 
-    async fn create(
-        &self,
-        id: ActorName,
-        ctx: &Context,
-    ) -> Result<GcActor< A>, ActorFactoryError> {
+    async fn create(&self, id: ActorName, ctx: &Context) -> Result<GcActor<A>, ActorFactoryError> {
         Ok(GcActor::new(
             id,
             self.idle_timeout,

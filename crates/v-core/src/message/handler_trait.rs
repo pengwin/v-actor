@@ -14,24 +14,23 @@ use super::MessageProcessingError;
 use super::Responder;
 
 /// Trait for message handler.
-pub trait MessageHandler< M: Message>: Actor
+pub trait MessageHandler<M: Message>: Actor
 where
-    <<Self as Actor>::VirtualActor as VirtualActor>::Envelope:
-        FromMessage< M> + HandleBy< Self>,
+    <<Self as Actor>::VirtualActor as VirtualActor>::Envelope: FromMessage<M> + HandleBy<Self>,
 {
     /// Handles the message.
     fn handle(
         &mut self,
-        message: MessageContext< M>,
-        ctx: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<M>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) -> impl Future<Output = M::Result>;
 
     /// Handles the message and sends the response back to the sender.
     fn handle_with_response(
         &mut self,
-        message: MessageContext< M>,
-        responder: Option<Responder< M>>,
-        ctx: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<M>,
+        responder: Option<Responder<M>>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         self.handle_with_response_catch_panic(message, responder, ctx)
     }
@@ -51,9 +50,9 @@ where
     )]
     fn handle_with_response_catch_panic(
         &mut self,
-        message: MessageContext< M>,
-        responder: Option<Responder< M>>,
-        ctx: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<M>,
+        responder: Option<Responder<M>>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         async {
             tracing::trace!(

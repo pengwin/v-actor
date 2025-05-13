@@ -17,15 +17,15 @@ use super::{
 };
 
 pub enum TestEnvelope {
-    Test(EnvelopeTuple< TestMessage>),
-    Panic(EnvelopeTuple< PanicMessage>),
-    Increment(EnvelopeTuple< IncrementMessage>),
-    Stop(EnvelopeTuple< StopMessage>),
-    Communicate(EnvelopeTuple< CommunicateMessage>),
-    ExternalCounterMessage(EnvelopeTuple< ExternalCounterMessage>),
-    PauseMessage(EnvelopeTuple< WaitMessage>),
-    SignalMessage(EnvelopeTuple< SignalMessage>),
-    GetThreadNameMessage(EnvelopeTuple< GetThreadNameMessage>),
+    Test(EnvelopeTuple<TestMessage>),
+    Panic(EnvelopeTuple<PanicMessage>),
+    Increment(EnvelopeTuple<IncrementMessage>),
+    Stop(EnvelopeTuple<StopMessage>),
+    Communicate(EnvelopeTuple<CommunicateMessage>),
+    ExternalCounterMessage(EnvelopeTuple<ExternalCounterMessage>),
+    PauseMessage(EnvelopeTuple<WaitMessage>),
+    SignalMessage(EnvelopeTuple<SignalMessage>),
+    GetThreadNameMessage(EnvelopeTuple<GetThreadNameMessage>),
 }
 
 impl MessageEnvelope for TestEnvelope {
@@ -75,7 +75,7 @@ impl MessageEnvelope for TestEnvelope {
         t
     }
 
-    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr< A>>(
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<A>>(
         self,
         _: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
@@ -83,25 +83,24 @@ impl MessageEnvelope for TestEnvelope {
     }
 }
 
-impl< LA> HandleBy< LA> for TestEnvelope
+impl<LA> HandleBy<LA> for TestEnvelope
 where
-    
     LA: Actor
-        + MessageHandler< TestMessage>
-        + MessageHandler< PanicMessage>
-        + MessageHandler< IncrementMessage>
-        + MessageHandler< StopMessage>
-        + MessageHandler< CommunicateMessage>
-        + MessageHandler< ExternalCounterMessage>
-        + MessageHandler< WaitMessage>
-        + MessageHandler< SignalMessage>
-        + MessageHandler< GetThreadNameMessage>,
+        + MessageHandler<TestMessage>
+        + MessageHandler<PanicMessage>
+        + MessageHandler<IncrementMessage>
+        + MessageHandler<StopMessage>
+        + MessageHandler<CommunicateMessage>
+        + MessageHandler<ExternalCounterMessage>
+        + MessageHandler<WaitMessage>
+        + MessageHandler<SignalMessage>
+        + MessageHandler<GetThreadNameMessage>,
     <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext< LA::VirtualActor>,
+        ctx: &ActorContext<LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::Test((message, responder)) => {
@@ -135,16 +134,16 @@ where
     }
 }
 
-impl From<EnvelopeTuple< TestMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< TestMessage>) -> Self {
+impl From<EnvelopeTuple<TestMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<TestMessage>) -> Self {
         Self::Test(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< TestMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<TestMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< TestMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<TestMessage>, Self::Error> {
         match self {
             Self::Test(t) => Ok(t),
             _ => Err(self),
@@ -152,16 +151,16 @@ impl TryInto<EnvelopeTuple< TestMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< PanicMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< PanicMessage>) -> Self {
+impl From<EnvelopeTuple<PanicMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<PanicMessage>) -> Self {
         Self::Panic(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< PanicMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<PanicMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< PanicMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<PanicMessage>, Self::Error> {
         match self {
             Self::Panic(t) => Ok(t),
             _ => Err(self),
@@ -169,16 +168,16 @@ impl TryInto<EnvelopeTuple< PanicMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< IncrementMessage>) -> Self {
+impl From<EnvelopeTuple<IncrementMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<IncrementMessage>) -> Self {
         Self::Increment(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<IncrementMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< IncrementMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<IncrementMessage>, Self::Error> {
         match self {
             Self::Increment(t) => Ok(t),
             _ => Err(self),
@@ -186,16 +185,16 @@ impl TryInto<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< StopMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< StopMessage>) -> Self {
+impl From<EnvelopeTuple<StopMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<StopMessage>) -> Self {
         Self::Stop(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< StopMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<StopMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< StopMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<StopMessage>, Self::Error> {
         match self {
             Self::Stop(t) => Ok(t),
             _ => Err(self),
@@ -203,16 +202,16 @@ impl TryInto<EnvelopeTuple< StopMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< CommunicateMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< CommunicateMessage>) -> Self {
+impl From<EnvelopeTuple<CommunicateMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<CommunicateMessage>) -> Self {
         Self::Communicate(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< CommunicateMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<CommunicateMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< CommunicateMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<CommunicateMessage>, Self::Error> {
         match self {
             Self::Communicate(t) => Ok(t),
             _ => Err(self),
@@ -220,16 +219,16 @@ impl TryInto<EnvelopeTuple< CommunicateMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< ExternalCounterMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< ExternalCounterMessage>) -> Self {
+impl From<EnvelopeTuple<ExternalCounterMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<ExternalCounterMessage>) -> Self {
         Self::ExternalCounterMessage(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< ExternalCounterMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<ExternalCounterMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< ExternalCounterMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<ExternalCounterMessage>, Self::Error> {
         match self {
             Self::ExternalCounterMessage(t) => Ok(t),
             _ => Err(self),
@@ -237,16 +236,16 @@ impl TryInto<EnvelopeTuple< ExternalCounterMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< WaitMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< WaitMessage>) -> Self {
+impl From<EnvelopeTuple<WaitMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<WaitMessage>) -> Self {
         Self::PauseMessage(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< WaitMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<WaitMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< WaitMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<WaitMessage>, Self::Error> {
         match self {
             Self::PauseMessage(t) => Ok(t),
             _ => Err(self),
@@ -254,16 +253,16 @@ impl TryInto<EnvelopeTuple< WaitMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< SignalMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< SignalMessage>) -> Self {
+impl From<EnvelopeTuple<SignalMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<SignalMessage>) -> Self {
         Self::SignalMessage(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< SignalMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<SignalMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< SignalMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<SignalMessage>, Self::Error> {
         match self {
             Self::SignalMessage(t) => Ok(t),
             _ => Err(self),
@@ -271,16 +270,16 @@ impl TryInto<EnvelopeTuple< SignalMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< GetThreadNameMessage>> for TestEnvelope {
-    fn from(t: EnvelopeTuple< GetThreadNameMessage>) -> Self {
+impl From<EnvelopeTuple<GetThreadNameMessage>> for TestEnvelope {
+    fn from(t: EnvelopeTuple<GetThreadNameMessage>) -> Self {
         Self::GetThreadNameMessage(t)
     }
 }
 
-impl TryInto<EnvelopeTuple< GetThreadNameMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<GetThreadNameMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< GetThreadNameMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<GetThreadNameMessage>, Self::Error> {
         match self {
             Self::GetThreadNameMessage(t) => Ok(t),
             _ => Err(self),

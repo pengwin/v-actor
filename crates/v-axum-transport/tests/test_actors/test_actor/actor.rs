@@ -20,7 +20,7 @@ impl TestActor {
     }
 }
 
-impl ActorWithId< u8> for TestActor {
+impl ActorWithId<u8> for TestActor {
     fn id(&self) -> &u8 {
         &self.id
     }
@@ -35,33 +35,33 @@ impl Actor for TestActor {
     }
 }
 
-impl MessageHandler< TestMessage> for TestActor {
+impl MessageHandler<TestMessage> for TestActor {
     async fn handle(
         &mut self,
-        message: MessageContext< TestMessage>,
-        _: &ActorContext< TestVirtualActor>,
+        message: MessageContext<TestMessage>,
+        _: &ActorContext<TestVirtualActor>,
     ) -> u8 {
         message.message.value * 2
     }
 }
 
-impl MessageHandler< IncrementMessage> for TestActor {
+impl MessageHandler<IncrementMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext< IncrementMessage>,
-        _: &ActorContext< TestVirtualActor>,
+        _: MessageContext<IncrementMessage>,
+        _: &ActorContext<TestVirtualActor>,
     ) -> u8 {
         self.state += 1;
         self.state
     }
 }
 
-impl MessageHandler< SendRemoteMessage> for TestActor {
+impl MessageHandler<SendRemoteMessage> for TestActor {
     #[allow(clippy::future_not_send)]
     async fn handle(
         &mut self,
-        msg: MessageContext< SendRemoteMessage>,
-        ctx: &ActorContext< TestVirtualActor>,
+        msg: MessageContext<SendRemoteMessage>,
+        ctx: &ActorContext<TestVirtualActor>,
     ) -> Result<u8, ActorAddressError> {
         let remote_addr = ctx
             .addr::<RemoteVirtualActor>(&self.id)

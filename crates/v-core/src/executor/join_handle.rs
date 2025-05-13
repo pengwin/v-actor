@@ -19,7 +19,6 @@ impl ExecutorJoinHandle {
     /// Creates a new `ExecutorJoinHandle`.
     pub(crate) fn new(join_handle: RuntimeJoinHandle) -> Self {
         Self {
-            
             handle: Some(join_handle),
         }
     }

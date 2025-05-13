@@ -6,22 +6,23 @@ use std::{
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
+    DefaultRuntime,
     actor::ActorParameters,
     address::{ActorAddress, LocalActorAddress},
     mailbox::{MailboxSenderError, MailboxTx},
     message::{FromMessage, Message},
     registry::ActorActivationError,
-    virtual_actor::VirtualActor, DefaultRuntime,
+    virtual_actor::VirtualActor,
 };
 
 use super::{Context, MessageContext};
 
 /// A weak reference to an `ActorContext`
-pub struct WeakActorContext< A: VirtualActor> {
-    inner: Weak<Inner< A>>,
+pub struct WeakActorContext<A: VirtualActor> {
+    inner: Weak<Inner<A>>,
 }
 
-impl< A: VirtualActor> WeakActorContext< A> {
+impl<A: VirtualActor> WeakActorContext<A> {
     /// Attempts to upgrade the `WeakActorContext` to a strong `ActorContext`.
     ///
     /// # Returns
@@ -29,12 +30,12 @@ impl< A: VirtualActor> WeakActorContext< A> {
     /// `Some(ActorContext)` if the upgrade is successful, or `None` if the
     /// inner value has been dropped.
     #[must_use]
-    pub fn upgrade(&self) -> Option<ActorContext< A>> {
+    pub fn upgrade(&self) -> Option<ActorContext<A>> {
         self.inner.upgrade().map(|inner| ActorContext { inner })
     }
 }
 
-impl< A: VirtualActor> Clone for WeakActorContext< A> {
+impl<A: VirtualActor> Clone for WeakActorContext<A> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -43,13 +44,13 @@ impl< A: VirtualActor> Clone for WeakActorContext< A> {
 }
 
 /// Creates
-pub struct ActorContext< A: VirtualActor> {
-    inner: Arc<Inner< A>>,
+pub struct ActorContext<A: VirtualActor> {
+    inner: Arc<Inner<A>>,
 }
 
-impl< A: VirtualActor> ActorContext< A> {
+impl<A: VirtualActor> ActorContext<A> {
     /// Creates a new [`ActorContext`]
-    pub fn new(id: &A::Id, ctx: Context, mailbox_tx: &MailboxTx< A>) -> Self {
+    pub fn new(id: &A::Id, ctx: Context, mailbox_tx: &MailboxTx<A>) -> Self {
         Self {
             inner: Arc::new(Inner {
                 id: id.clone(),
@@ -61,7 +62,7 @@ impl< A: VirtualActor> ActorContext< A> {
 
     /// Downgrades the `ActorContext` to a `WeakActorContext`.
     #[must_use]
-    pub fn downgrade(&self) -> WeakActorContext< A> {
+    pub fn downgrade(&self) -> WeakActorContext<A> {
         WeakActorContext {
             inner: Arc::downgrade(&self.inner),
         }
@@ -102,7 +103,7 @@ impl< A: VirtualActor> ActorContext< A> {
         self.inner.ctx.parameters()
     }
 
-    pub(crate) fn mailbox(&self) -> &MailboxTx< A> {
+    pub(crate) fn mailbox(&self) -> &MailboxTx<A> {
         &self.inner.mailbox_tx
     }
 
@@ -117,10 +118,7 @@ impl< A: VirtualActor> ActorContext< A> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn local_addr<A2>(
-        &self,
-        id: &A2::Id,
-    ) -> Result<LocalActorAddress< A2>, ActorActivationError>
+    pub fn local_addr<A2>(&self, id: &A2::Id) -> Result<LocalActorAddress<A2>, ActorActivationError>
     where
         A2: VirtualActor,
     {
@@ -132,7 +130,7 @@ impl< A: VirtualActor> ActorContext< A> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub async fn addr<A2>(&self, id: &A2::Id) -> Result<ActorAddress< A2>, ActorActivationError>
+    pub async fn addr<A2>(&self, id: &A2::Id) -> Result<ActorAddress<A2>, ActorActivationError>
     where
         A2: VirtualActor,
     {
@@ -151,10 +149,10 @@ impl< A: VirtualActor> ActorContext< A> {
     /// * `MailboxSenderError` - Underlying error from the sender channel.
     pub async fn self_dispatch<M: Message>(
         &self,
-        msg: MessageContext< M>,
+        msg: MessageContext<M>,
     ) -> Result<(), MailboxSenderError>
     where
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         self.inner
             .mailbox_tx
@@ -173,12 +171,9 @@ impl< A: VirtualActor> ActorContext< A> {
     /// # Errors
     ///
     /// * `MailboxSenderError` - Underlying error from the sender channel.
-    pub fn schedule_dispatch<M: Message + 'static>(
-        &self,
-        msg: MessageContext< M>,
-        delay: Duration,
-    ) where
-        A::Envelope: FromMessage< M>,
+    pub fn schedule_dispatch<M: Message + 'static>(&self, msg: MessageContext<M>, delay: Duration)
+    where
+        A::Envelope: FromMessage<M>,
     {
         let tx = self.inner.mailbox_tx.clone();
         let weak_ctx = self.downgrade();
@@ -192,7 +187,7 @@ impl< A: VirtualActor> ActorContext< A> {
     }
 }
 
-impl< A: VirtualActor> Clone for ActorContext< A> {
+impl<A: VirtualActor> Clone for ActorContext<A> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -200,8 +195,8 @@ impl< A: VirtualActor> Clone for ActorContext< A> {
     }
 }
 
-struct Inner< A: VirtualActor> {
+struct Inner<A: VirtualActor> {
     id: A::Id,
     ctx: Context,
-    mailbox_tx: MailboxTx< A>,
+    mailbox_tx: MailboxTx<A>,
 }

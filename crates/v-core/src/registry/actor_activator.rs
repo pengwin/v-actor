@@ -17,26 +17,24 @@ use super::{
     any_actor_activator_trait::AnyActorActivator,
 };
 
-pub struct ActorActivator< A>
+pub struct ActorActivator<A>
 where
-    
     A: VirtualActor,
 {
-    registry: ActorRegistry< A>,
+    registry: ActorRegistry<A>,
     executor_name: ExecutorName,
-    on_activation: OnActorActivation< A>,
-    bundle_factory: Box<dyn VirtualActorBundleFactory< A>>,
+    on_activation: OnActorActivation<A>,
+    bundle_factory: Box<dyn VirtualActorBundleFactory<A>>,
 }
 
-impl< A> ActorActivator< A>
+impl<A> ActorActivator<A>
 where
-    
     A: VirtualActor,
 {
-    pub fn new<P: VirtualActorBundleFactory< A>>(
+    pub fn new<P: VirtualActorBundleFactory<A>>(
         executor_name: ExecutorName,
         bundle_factory: P,
-        on_activation: OnActorActivation< A>,
+        on_activation: OnActorActivation<A>,
     ) -> Self {
         Self {
             executor_name,
@@ -51,7 +49,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         runtime_ctx: &RuntimeContext,
-    ) -> Result<WeakActorHandle< A>, ActorActivationError> {
+    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
         let executor_handler_weak = runtime_ctx
             .get_executor(&self.executor_name, request_ctx)
             .await?;
@@ -70,11 +68,11 @@ where
             .await
     }
 
-    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle< A>> {
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {
         self.registry.remove_if_stopped(id)
     }
 
-    pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy< A>>> {
+    pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<A>>> {
         self.bundle_factory.placement_strategy()
     }
 
@@ -89,10 +87,10 @@ where
         &self,
         id: A::Id,
         weak_executor_handler: WeakExecutorHandle,
-        on_activation: OnActorActivation< A>,
+        on_activation: OnActorActivation<A>,
         request_ctx: &RequestContext,
         runtime_ctx: &RuntimeContext,
-    ) -> Result<ActorHandle< A>, ActorActivationError> {
+    ) -> Result<ActorHandle<A>, ActorActivationError> {
         let executor = weak_executor_handler
             .upgrade()
             .ok_or(ActorActivationError::ExecutorStopped)?;
@@ -127,9 +125,8 @@ where
     }
 }
 
-impl< A> AnyActorActivator for ActorActivator< A>
+impl<A> AnyActorActivator for ActorActivator<A>
 where
-    
     A: VirtualActor,
 {
     fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet) {

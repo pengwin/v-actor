@@ -52,7 +52,7 @@ impl ReqwestClientTransport {
 }
 
 impl ClientTransport for ReqwestClientTransport {
-    type Addr<A: VirtualActor> = ReqwestActorAddr< A>;
+    type Addr<A: VirtualActor> = ReqwestActorAddr<A>;
 
     fn addr<'a, A: VirtualActor>(
         &'a self,

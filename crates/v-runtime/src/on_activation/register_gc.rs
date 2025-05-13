@@ -2,19 +2,20 @@ use std::sync::Arc;
 
 use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 use v_core::{
+    DefaultRuntime,
     context::{RequestContext, RuntimeContext, WeakContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
     utils::BoxedSendFuture,
-    virtual_actor::VirtualActor, DefaultRuntime,
+    virtual_actor::VirtualActor,
 };
 
 use crate::actors::gc::{GcAddr, GcAddrProvider};
 
-pub struct RegisterGcCallback< A: VirtualActor> {
+pub struct RegisterGcCallback<A: VirtualActor> {
     addr: RuntimeOnceCellAsync<DefaultRuntime, Option<GcAddr<A>>>,
 }
 
-impl< A: VirtualActor> Default for RegisterGcCallback< A> {
+impl<A: VirtualActor> Default for RegisterGcCallback<A> {
     fn default() -> Self {
         Self {
             addr: RuntimeOnceCellAsync::<DefaultRuntime, Option<GcAddr<A>>>::default(),
@@ -23,13 +24,13 @@ impl< A: VirtualActor> Default for RegisterGcCallback< A> {
 }
 
 #[allow(clippy::from_over_into)]
-impl< A: VirtualActor> Into<OnActorActivation< A>> for RegisterGcCallback< A> {
-    fn into(self) -> OnActorActivation< A> {
+impl<A: VirtualActor> Into<OnActorActivation<A>> for RegisterGcCallback<A> {
+    fn into(self) -> OnActorActivation<A> {
         Some(Arc::new(self))
     }
 }
 
-impl< A: VirtualActor> RegisterGcCallback< A> {
+impl<A: VirtualActor> RegisterGcCallback<A> {
     async fn call_inner(
         &self,
         id: &A::Id,
@@ -51,7 +52,7 @@ impl< A: VirtualActor> RegisterGcCallback< A> {
         }
     }
 
-    fn init_addr(runtime_ctx: &RuntimeContext) -> Option<GcAddr< A>> {
+    fn init_addr(runtime_ctx: &RuntimeContext) -> Option<GcAddr<A>> {
         match runtime_ctx.gc_addr::<A>() {
             Ok(addr) => Some(addr),
             Err(ActorActivationError::ActorNotFound(_)) => None,
@@ -60,9 +61,7 @@ impl< A: VirtualActor> RegisterGcCallback< A> {
     }
 }
 
-impl< A: VirtualActor> OnActorActivationCallback< A>
-    for RegisterGcCallback< A>
-{
+impl<A: VirtualActor> OnActorActivationCallback<A> for RegisterGcCallback<A> {
     fn call<'async_trait>(
         &'async_trait self,
         id: &'async_trait A::Id,

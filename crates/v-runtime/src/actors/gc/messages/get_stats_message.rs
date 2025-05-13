@@ -9,20 +9,17 @@ use crate::actors::gc::actor_stats::ActorStatsView;
 
 /// Gets the stats of the actor.
 #[derive(serde::Serialize, serde::Deserialize)]
-pub struct GetStatsMessage< A: VirtualActor> {
+pub struct GetStatsMessage<A: VirtualActor> {
     _a: PhantomData<fn(A) -> A>,
 }
 
-impl< A: VirtualActor> Default for GetStatsMessage< A> {
+impl<A: VirtualActor> Default for GetStatsMessage<A> {
     fn default() -> Self {
-        Self {
-            
-            _a: PhantomData,
-        }
+        Self { _a: PhantomData }
     }
 }
 
-impl< A: VirtualActor> Message for GetStatsMessage< A> {
+impl<A: VirtualActor> Message for GetStatsMessage<A> {
     type Result = HashMap<A::Id, ActorStatsView>;
 
     fn name() -> MessageName {

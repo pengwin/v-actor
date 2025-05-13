@@ -3,12 +3,9 @@ use crate::{registry::ActorActivationError, utils::BoxedSendFuture, virtual_acto
 use super::RemoteActorAddr;
 
 /// Client transport
-pub trait ClientTransport: Send + Sync
-where
-    
-{
+pub trait ClientTransport: Send + Sync {
     /// The type of the client transport
-    type Addr<A: VirtualActor>: RemoteActorAddr< A>;
+    type Addr<A: VirtualActor>: RemoteActorAddr<A>;
 
     /// Return actor addr
     fn addr<'a, A: VirtualActor>(

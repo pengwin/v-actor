@@ -1,20 +1,14 @@
 use crate::utils::CancellationToken;
 
 /// Request context
-pub struct RequestContext
-where
-    
-{
+pub struct RequestContext {
     /// Request span
     pub request_span: tracing::Span,
     /// Request cancellation token
     pub request_cancellation_token: Option<CancellationToken>,
 }
 
-impl Default for RequestContext
-where
-    
-{
+impl Default for RequestContext {
     fn default() -> Self {
         let span = tracing::info_span!(
             "actor_request",
@@ -32,10 +26,7 @@ where
     }
 }
 
-impl Clone for RequestContext
-where
-    
-{
+impl Clone for RequestContext {
     fn clone(&self) -> Self {
         Self {
             request_span: self.request_span.clone(),

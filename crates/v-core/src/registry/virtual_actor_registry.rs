@@ -15,25 +15,16 @@ use crate::{
 use super::{ActorActivationError, actor_activator::ActorActivator, any_activator::AnyActivator};
 
 /// A registry for [`VirtualActor`]s.
-pub struct VirtualActorRegistry
-where
-    
-{
+pub struct VirtualActorRegistry {
     inner: Arc<Inner>,
 }
 
 /// A weak reference to the [`VirtualActorRegistry`].
-pub struct WeakVirtualActorRegistry
-where
-    
-{
+pub struct WeakVirtualActorRegistry {
     inner: Weak<Inner>,
 }
 
-impl WeakVirtualActorRegistry
-where
-    
-{
+impl WeakVirtualActorRegistry {
     /// Upgrades the [`WeakVirtualActorRegistry`] to a [`VirtualActorRegistry`] if the inner value
     /// has not been dropped.
     #[must_use]
@@ -44,10 +35,7 @@ where
     }
 }
 
-impl Clone for WeakVirtualActorRegistry
-where
-    
-{
+impl Clone for WeakVirtualActorRegistry {
     fn clone(&self) -> Self {
         Self {
             inner: Weak::clone(&self.inner),
@@ -55,10 +43,7 @@ where
     }
 }
 
-impl VirtualActorRegistry
-where
-    
-{
+impl VirtualActorRegistry {
     /// Creates a new [`VirtualActorRegistry`].
     #[must_use]
     pub fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
@@ -82,7 +67,7 @@ where
     /// Returns error if actor is known
     pub fn placement_strategy<A: VirtualActor>(
         &self,
-    ) -> Result<Option<Arc<dyn ActorPlacementStrategy< A>>>, ActorActivationError> {
+    ) -> Result<Option<Arc<dyn ActorPlacementStrategy<A>>>, ActorActivationError> {
         let activator = self.inner.activator::<A>()?;
         Ok(activator.placement_strategy())
     }
@@ -101,7 +86,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         runtime_ctx: &RuntimeContext,
-    ) -> Result<WeakActorHandle< A>, ActorActivationError>
+    ) -> Result<WeakActorHandle<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -131,17 +116,11 @@ where
     }
 }
 
-struct Inner
-where
-    
-{
+struct Inner {
     actors: HashMap<ActorName, AnyActivator>,
 }
 
-impl Inner
-where
-    
-{
+impl Inner {
     fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
         Self { actors }
     }
@@ -151,7 +130,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         runtime_ctx: &RuntimeContext,
-    ) -> Result<WeakActorHandle< A>, ActorActivationError>
+    ) -> Result<WeakActorHandle<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -189,7 +168,7 @@ where
         }
     }
 
-    fn activator<A>(&self) -> Result<&ActorActivator< A>, ActorActivationError>
+    fn activator<A>(&self) -> Result<&ActorActivator<A>, ActorActivationError>
     where
         A: VirtualActor,
     {

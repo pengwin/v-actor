@@ -7,7 +7,7 @@ use crate::{
 };
 
 /// Callback function to be called when the actor is activated.
-pub trait OnActorActivationCallback< A: VirtualActor>: Send + Sync {
+pub trait OnActorActivationCallback<A: VirtualActor>: Send + Sync {
     /// Called when the actor is activated.
     fn call<'async_trait>(
         &'async_trait self,
@@ -21,4 +21,4 @@ pub trait OnActorActivationCallback< A: VirtualActor>: Send + Sync {
 }
 
 /// Callback wrapper for [`OnActivationCallbackTrait`]
-pub type OnActorActivation< A> = Option<Arc<dyn OnActorActivationCallback< A>>>;
+pub type OnActorActivation<A> = Option<Arc<dyn OnActorActivationCallback<A>>>;

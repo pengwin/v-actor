@@ -7,27 +7,25 @@ use v_core::{
 
 /// Url for the send message endpoint
 #[must_use]
-pub fn actor_send_uri< A, M>() -> String
+pub fn actor_send_uri<A, M>() -> String
 where
-    
     A: VirtualActor,
-    A::Envelope: FromMessage< M>,
+    A::Envelope: FromMessage<M>,
     M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-    <A as VirtualActor>::Envelope: FromMessage< M>,
+    <A as VirtualActor>::Envelope: FromMessage<M>,
 {
     format!("/actor/{}/send/{}", A::name(), M::name())
 }
 
 /// Url for the dispatch message endpoint
 #[must_use]
-pub fn actor_dispatch_uri< A, M>() -> String
+pub fn actor_dispatch_uri<A, M>() -> String
 where
-    
     A: VirtualActor,
-    A::Envelope: FromMessage< M>,
+    A::Envelope: FromMessage<M>,
     M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-    <A as VirtualActor>::Envelope: FromMessage< M>,
+    <A as VirtualActor>::Envelope: FromMessage<M>,
 {
     format!("/actor/{}/dispatch/{}", A::name(), M::name())
 }

@@ -12,10 +12,7 @@ pub struct RoundRobbinOrchestratorFactory {
     executors: Arc<[ExecutorHandle]>,
 }
 
-impl RoundRobbinOrchestratorFactory
-where
-    
-{
+impl RoundRobbinOrchestratorFactory {
     pub fn new(executors: Vec<ExecutorHandle>) -> Self {
         Self {
             executors: executors.into(),
@@ -23,10 +20,7 @@ where
     }
 }
 
-impl Clone for RoundRobbinOrchestratorFactory
-where
-    
-{
+impl Clone for RoundRobbinOrchestratorFactory {
     fn clone(&self) -> Self {
         Self {
             executors: self.executors.clone(),
@@ -34,15 +28,12 @@ where
     }
 }
 
-impl ActorFactory for RoundRobbinOrchestratorFactory
-where
-    
-{
+impl ActorFactory for RoundRobbinOrchestratorFactory {
     type Actor = RoundRobbinOrchestrator;
 
     async fn create(
         &self,
-        id: ActorId< Self::Actor>,
+        id: ActorId<Self::Actor>,
         _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(RoundRobbinOrchestrator::new(&id, &self.executors))

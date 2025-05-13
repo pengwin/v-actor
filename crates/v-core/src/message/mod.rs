@@ -34,7 +34,7 @@ impl Message for () {
     }
 }
 
-impl< M: Message> From<M> for MessageContext< M> {
+impl<M: Message> From<M> for MessageContext<M> {
     fn from(msg: M) -> Self {
         Self {
             message: msg,

@@ -9,10 +9,7 @@ pub struct ActorSpawnerFactory {
     spawner: Spawner,
 }
 
-impl ActorSpawnerFactory
-where
-    
-{
+impl ActorSpawnerFactory {
     pub fn new(spawner: &Spawner) -> Self {
         Self {
             spawner: spawner.clone(),
@@ -20,10 +17,7 @@ where
     }
 }
 
-impl Clone for ActorSpawnerFactory
-where
-    
-{
+impl Clone for ActorSpawnerFactory {
     fn clone(&self) -> Self {
         Self {
             spawner: self.spawner.clone(),
@@ -31,15 +25,12 @@ where
     }
 }
 
-impl ActorFactory for ActorSpawnerFactory
-where
-    
-{
+impl ActorFactory for ActorSpawnerFactory {
     type Actor = ActorSpawner;
 
     async fn create(
         &self,
-        id: ActorId< Self::Actor>,
+        id: ActorId<Self::Actor>,
         _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(ActorSpawner::new(&id, &self.spawner))

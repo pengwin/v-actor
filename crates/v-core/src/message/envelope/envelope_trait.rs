@@ -36,7 +36,7 @@ pub trait MessageEnvelope: Send {
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> + Send
     where
         A: VirtualActor<Envelope = Self>,
-        T: RemoteActorAddr< A>;
+        T: RemoteActorAddr<A>;
 
     /// Check if envelope has any remote messages.
     #[must_use]
@@ -48,4 +48,4 @@ pub trait MessageEnvelope: Send {
 }
 
 /// Envelope tuple for messages and responder.
-pub type EnvelopeTuple< M> = (MessageContext< M>, Option<Responder< M>>);
+pub type EnvelopeTuple<M> = (MessageContext<M>, Option<Responder<M>>);

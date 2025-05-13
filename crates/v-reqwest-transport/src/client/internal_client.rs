@@ -24,10 +24,7 @@ impl ReqwestClient {
     /// Returns an error if the client could not be created.
     #[must_use]
     pub const fn new(base_url: reqwest::Url, client: reqwest::Client) -> Self {
-        Self {
-            base_url,
-            client,
-        }
+        Self { base_url, client }
     }
     /// Sends a message to the actor.
     ///
@@ -37,19 +34,19 @@ impl ReqwestClient {
     pub async fn send<A, M>(
         &self,
         id: &A::Id,
-        message: MessageContext< M>,
+        message: MessageContext<M>,
     ) -> Result<M::Result, Box<dyn std::error::Error>>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         let request_dto = ActorMessageDto {
             id,
             message: message.message,
         };
-        let url = actor_send_uri::< A, M>(&self.base_url);
+        let url = actor_send_uri::<A, M>(&self.base_url);
         let response = self.client.post(url).json(&request_dto).send().await?;
 
         if !response.status().is_success() {
@@ -74,18 +71,18 @@ impl ReqwestClient {
     pub async fn dispatch<A, M>(
         &self,
         id: &A::Id,
-        message: MessageContext< M>,
+        message: MessageContext<M>,
     ) -> Result<(), Box<dyn std::error::Error>>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         let request_dto = ActorMessageDto {
             id,
             message: message.message,
         };
-        let url = actor_dispatch_uri::< A, M>(&self.base_url);
+        let url = actor_dispatch_uri::<A, M>(&self.base_url);
         let response = self.client.post(url).json(&request_dto).send().await?;
 
         if !response.status().is_success() {

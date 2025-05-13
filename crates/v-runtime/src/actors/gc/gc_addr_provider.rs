@@ -13,19 +13,19 @@ pub trait GcAddrProvider {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr< A>, ActorActivationError>;
+    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<A>, ActorActivationError>;
 }
 
 impl GcAddrProvider for VRuntime {
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr< A>, ActorActivationError> {
+    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<A>, ActorActivationError> {
         let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
-        Ok(GcAddr::< A>::new(local_addr))
+        Ok(GcAddr::<A>::new(local_addr))
     }
 }
 
 impl GcAddrProvider for RuntimeContext {
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr< A>, ActorActivationError> {
+    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<A>, ActorActivationError> {
         let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
-        Ok(GcAddr::< A>::new(local_addr))
+        Ok(GcAddr::<A>::new(local_addr))
     }
 }

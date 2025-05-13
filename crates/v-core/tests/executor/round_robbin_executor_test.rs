@@ -29,9 +29,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
             start_queue_limit: 10,
         },
     };
-    let executor_registry = ExecutorRegistryBuilder::default()
-        .register(params)
-        .build();
+    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
 
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
@@ -93,9 +91,8 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
         params: SingleThreadedExecutorParams::default(),
     };
     let executor = RoundRobbinExecutor::new(&params);
-    let (executor_handle, mut join_handle) = executor
-        .start(&RequestContext::default(), &ctx)
-        .await?;
+    let (executor_handle, mut join_handle) =
+        executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -128,9 +125,7 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
         params: SingleThreadedExecutorParams::default(),
     };
     let executor = RoundRobbinExecutor::new(&params);
-    let (executor_handle, join_handle) = executor
-        .start(&RequestContext::default(), &ctx)
-        .await?;
+    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 

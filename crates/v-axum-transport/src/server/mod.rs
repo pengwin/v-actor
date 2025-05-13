@@ -32,7 +32,7 @@ pub trait VTransportRouterExt {
 }
 
 /// This trait provides an extension for the [`axum::Router`] to register virtual actors.
-pub trait VTransportRouterStateExt< S>: VTransportRouterExt {
+pub trait VTransportRouterStateExt<S>: VTransportRouterExt {
     /// Registers state for the router with the given runtime.
     fn with_runtime(self, runtime: &VRuntime) -> S;
 }
@@ -54,26 +54,24 @@ impl TransportRegistry for RouterTransportRegistry {
         A: VirtualActor,
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        <A as VirtualActor>::Envelope: FromMessage< M>,
+        <A as VirtualActor>::Envelope: FromMessage<M>,
     {
         let router = self
             .router
             .route(
-                &actor_send_uri::< A, M>(),
-                post(send_message_handler::< A, M>),
+                &actor_send_uri::<A, M>(),
+                post(send_message_handler::<A, M>),
             )
             .route(
-                &actor_dispatch_uri::< A, M>(),
-                post(dispatch_message_handler::< A, M>),
+                &actor_dispatch_uri::<A, M>(),
+                post(dispatch_message_handler::<A, M>),
             );
 
         Self { router }
     }
 }
 
-impl VTransportRouterStateExt< axum::Router<()>>
-    for axum::Router<TransportState>
-{
+impl VTransportRouterStateExt<axum::Router<()>> for axum::Router<TransportState> {
     fn with_runtime(self, runtime: &VRuntime) -> axum::Router<()> {
         let state = TransportState::new(runtime);
         self.with_state(state)

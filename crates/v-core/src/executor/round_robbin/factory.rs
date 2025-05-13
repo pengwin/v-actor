@@ -15,10 +15,7 @@ impl RoundRobbinExecutorFactory {
     }
 }
 
-impl ExecutorFactory for RoundRobbinExecutorFactory
-where
-    
-{
+impl ExecutorFactory for RoundRobbinExecutorFactory {
     fn create(&self) -> Box<dyn Executor> {
         Box::new(RoundRobbinExecutor::new(&self.params))
     }

@@ -9,19 +9,19 @@ pub use error::ResponderError;
 type Response<M> = Result<<M as Message>::Result, MessageProcessingError>;
 
 /// Responder to the actor message
-pub struct Responder< M: Message> {
-    resolver: PromiseResolver< Response<M>>,
+pub struct Responder<M: Message> {
+    resolver: PromiseResolver<Response<M>>,
 }
 
-impl< M: Message> From<PromiseResolver< Response<M>>> for Responder< M> {
-    fn from(resolver: PromiseResolver< Response<M>>) -> Self {
+impl<M: Message> From<PromiseResolver<Response<M>>> for Responder<M> {
+    fn from(resolver: PromiseResolver<Response<M>>) -> Self {
         Self::new(resolver)
     }
 }
 
-impl< M: Message> Responder< M> {
+impl<M: Message> Responder<M> {
     /// Creates a new responder
-    const fn new(resolver: PromiseResolver< Response<M>>) -> Self {
+    const fn new(resolver: PromiseResolver<Response<M>>) -> Self {
         Self { resolver }
     }
 

@@ -16,10 +16,7 @@ pub struct RoundRobbinOrchestrator {
     next_index: usize,
 }
 
-impl Actor for RoundRobbinOrchestrator
-where
-    
-{
+impl Actor for RoundRobbinOrchestrator {
     type VirtualActor = VirtualActorSpawner;
 
     fn name() -> ActorName {
@@ -55,19 +52,13 @@ where
     }
 }
 
-impl ActorWithId< ExecutorName> for RoundRobbinOrchestrator
-where
-    
-{
+impl ActorWithId<ExecutorName> for RoundRobbinOrchestrator {
     fn id(&self) -> &ExecutorName {
         &self.executor_name
     }
 }
 
-impl RoundRobbinOrchestrator
-where
-    
-{
+impl RoundRobbinOrchestrator {
     pub(super) fn new(executor_name: &ExecutorName, executors: &Arc<[ExecutorHandle]>) -> Self {
         Self {
             executor_name: executor_name.clone(),
@@ -77,14 +68,11 @@ where
     }
 }
 
-impl MessageHandler< SpawnActorMessage> for RoundRobbinOrchestrator
-where
-    
-{
+impl MessageHandler<SpawnActorMessage> for RoundRobbinOrchestrator {
     async fn handle(
         &mut self,
-        message: MessageContext< SpawnActorMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<SpawnActorMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <SpawnActorMessage as Message>::Result {
         let executor = &self.executors[self.next_index];
         let actor_task = executor.send(message).await??;

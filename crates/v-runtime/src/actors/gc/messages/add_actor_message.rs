@@ -7,7 +7,7 @@ use v_core::{
 };
 
 /// Message adds actor to gc list.
-pub struct AddActorMessage< A: VirtualActor> {
+pub struct AddActorMessage<A: VirtualActor> {
     /// Actor id.
     pub id: A::Id,
     /// Actor context
@@ -16,7 +16,7 @@ pub struct AddActorMessage< A: VirtualActor> {
     pub start_gc: bool,
 }
 
-impl< A: VirtualActor> Message for AddActorMessage< A> {
+impl<A: VirtualActor> Message for AddActorMessage<A> {
     type Result = ();
 
     fn name() -> MessageName {

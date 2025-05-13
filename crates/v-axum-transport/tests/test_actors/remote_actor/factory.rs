@@ -13,7 +13,7 @@ impl ActorFactory for RemoteActorFactory {
 
     async fn create(
         &self,
-        id: ActorId< Self::Actor>,
+        id: ActorId<Self::Actor>,
         _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(Self::Actor::new(id))

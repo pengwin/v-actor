@@ -39,7 +39,7 @@ impl ActorFactory for TestActorFactory {
 
     async fn create(
         &self,
-        id: ActorId< Self::Actor>,
+        id: ActorId<Self::Actor>,
         _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         let counters = self.counters.entry(id).or_default();

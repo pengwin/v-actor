@@ -32,7 +32,7 @@ impl AxumClientTransport {
 }
 
 impl ClientTransport for AxumClientTransport {
-    type Addr<A: VirtualActor> = AxumActorAddr< A>;
+    type Addr<A: VirtualActor> = AxumActorAddr<A>;
 
     fn addr<'a, A: VirtualActor>(
         &'a self,

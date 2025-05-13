@@ -18,7 +18,7 @@ impl RemoteActor {
     }
 }
 
-impl ActorWithId< u8> for RemoteActor {
+impl ActorWithId<u8> for RemoteActor {
     fn id(&self) -> &u8 {
         &self.id
     }
@@ -33,22 +33,22 @@ impl Actor for RemoteActor {
     }
 }
 
-impl MessageHandler< CalculateMessage> for RemoteActor {
+impl MessageHandler<CalculateMessage> for RemoteActor {
     async fn handle(
         &mut self,
-        message: MessageContext< CalculateMessage>,
-        _: &ActorContext< RemoteVirtualActor>,
+        message: MessageContext<CalculateMessage>,
+        _: &ActorContext<RemoteVirtualActor>,
     ) -> u8 {
         self.state *= message.message.value;
         self.state
     }
 }
 
-impl MessageHandler< SetStateMessage> for RemoteActor {
+impl MessageHandler<SetStateMessage> for RemoteActor {
     async fn handle(
         &mut self,
-        message: MessageContext< SetStateMessage>,
-        _: &ActorContext< RemoteVirtualActor>,
+        message: MessageContext<SetStateMessage>,
+        _: &ActorContext<RemoteVirtualActor>,
     ) {
         self.state = message.message.value;
     }

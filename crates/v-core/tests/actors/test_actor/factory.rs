@@ -13,7 +13,7 @@ impl ActorFactory for TestActorFactory {
 
     async fn create(
         &self,
-        id: ActorId< Self::Actor>,
+        id: ActorId<Self::Actor>,
         _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(TestActor::new(id))

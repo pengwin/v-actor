@@ -4,16 +4,13 @@ use super::ExecutorHandle;
 
 /// Weak reference to an [`ExecutorHandle`].
 pub struct WeakExecutorHandle {
-    inner: WeakActorHandle< VirtualActorSpawner>,
+    inner: WeakActorHandle<VirtualActorSpawner>,
 }
 
-impl WeakExecutorHandle
-where
-    
-{
+impl WeakExecutorHandle {
     /// Creates a new weak executor handle.
     #[must_use]
-    pub const fn new(inner: WeakActorHandle< VirtualActorSpawner>) -> Self {
+    pub const fn new(inner: WeakActorHandle<VirtualActorSpawner>) -> Self {
         Self { inner }
     }
 

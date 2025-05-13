@@ -1,4 +1,4 @@
-use std::{collections::HashMap,};
+use std::collections::HashMap;
 
 use crate::{
     actor::{
@@ -31,22 +31,22 @@ impl RegistryBuilder {
     pub fn register_with_parameters<F, N>(
         mut self,
         executor_name: N,
-        params: ActorRunnerParameters< F>,
-        on_activation: OnActorActivation< FactoryVirtualActor< F>>,
+        params: ActorRunnerParameters<F>,
+        on_activation: OnActorActivation<FactoryVirtualActor<F>>,
     ) -> Self
     where
         F: ActorFactory,
         N: Into<ExecutorName>,
-        ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
+        ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
     {
-        let actor_name = ActorVirtualRef::< F::Actor>::name();
+        let actor_name = ActorVirtualRef::<F::Actor>::name();
         assert!(
             !self.actors.contains_key(&actor_name),
             "Actor {actor_name} already registered"
         );
 
-        let bundler = ActorBundlerFactory::< F>::new(params);
-        let activator = ActorActivator::< ActorVirtualRef< F::Actor>>::new(
+        let bundler = ActorBundlerFactory::<F>::new(params);
+        let activator = ActorActivator::<ActorVirtualRef<F::Actor>>::new(
             executor_name.into(),
             bundler,
             on_activation,

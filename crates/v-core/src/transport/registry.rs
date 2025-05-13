@@ -12,7 +12,7 @@ pub trait TransportRegistry {
         A: VirtualActor,
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope: FromMessage< M>;
+        A::Envelope: FromMessage<M>;
 }
 
 /// Fake registry. Used to count registered messages by envelope.
@@ -27,10 +27,9 @@ impl TransportRegistry for MarkerTransportRegistry {
         A: VirtualActor,
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         Self {
-            
             registrations_count: self.registrations_count + 1,
         }
     }

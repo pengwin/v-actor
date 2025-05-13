@@ -15,10 +15,7 @@ impl SingleThreadedExecutorFactory {
     }
 }
 
-impl ExecutorFactory for SingleThreadedExecutorFactory
-where
-    
-{
+impl ExecutorFactory for SingleThreadedExecutorFactory {
     fn create(&self) -> Box<dyn Executor> {
         Box::new(SingleThreadedExecutor::new(&self.params))
     }

@@ -8,18 +8,12 @@ use crate::{
     virtual_actor::{ActorName, VirtualActor},
 };
 
-pub struct SpawnActorMessage
-where
-    
-{
+pub struct SpawnActorMessage {
     pub(super) actor_name: ActorName,
     pub(super) runner: Box<dyn VirtualActorRunner>,
 }
 
-impl SpawnActorMessage
-where
-    
-{
+impl SpawnActorMessage {
     pub fn new<A: VirtualActor>(runner: Box<dyn VirtualActorRunner>) -> Self {
         Self {
             actor_name: A::name(),
@@ -28,10 +22,7 @@ where
     }
 }
 
-impl Message for SpawnActorMessage
-where
-    
-{
+impl Message for SpawnActorMessage {
     type Result = Result<ActorTaskJoinHandle, ActorSpawnError>;
 
     fn name() -> crate::message::MessageName {
@@ -40,10 +31,7 @@ where
     }
 }
 
-impl Debug for SpawnActorMessage
-where
-    
-{
+impl Debug for SpawnActorMessage {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SpawnActorMessage")
             .field("actor_name", &self.actor_name)

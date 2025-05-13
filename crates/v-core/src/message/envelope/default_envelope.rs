@@ -12,7 +12,7 @@ use crate::{
 };
 
 /// Default envelope for actors which process `()` message.
-pub struct DefaultEnvelope(pub EnvelopeTuple< ()>);
+pub struct DefaultEnvelope(pub EnvelopeTuple<()>);
 
 impl MessageEnvelope for DefaultEnvelope {
     fn message_name(&self) -> MessageName {
@@ -40,37 +40,36 @@ impl MessageEnvelope for DefaultEnvelope {
     async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ActorAddressError>>
     where
         A: VirtualActor<Envelope = Self>,
-        T: RemoteActorAddr< A>,
+        T: RemoteActorAddr<A>,
     {
         Some(remote.send_tuple::<()>(self.0).await)
     }
 }
 
-impl From<EnvelopeTuple< ()>> for DefaultEnvelope {
-    fn from(value: EnvelopeTuple< ()>) -> Self {
+impl From<EnvelopeTuple<()>> for DefaultEnvelope {
+    fn from(value: EnvelopeTuple<()>) -> Self {
         Self(value)
     }
 }
 
-impl TryInto<EnvelopeTuple< ()>> for DefaultEnvelope {
+impl TryInto<EnvelopeTuple<()>> for DefaultEnvelope {
     type Error = Self;
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    fn try_into(self) -> Result<EnvelopeTuple< ()>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<()>, Self::Error> {
         Ok(self.0)
     }
 }
 
-impl< LA> HandleBy< LA> for DefaultEnvelope
+impl<LA> HandleBy<LA> for DefaultEnvelope
 where
-    
-    LA: Actor + MessageHandler< ()>,
+    LA: Actor + MessageHandler<()>,
     <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext< LA::VirtualActor>,
+        ctx: &ActorContext<LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor.handle_with_response(self.0.0, self.0.1, ctx).await
     }

@@ -9,33 +9,30 @@ use crate::{
 };
 
 /// Creates [`VirtualActorBundle`] for [`VirtualActor`]s.
-pub trait VirtualActorBundleFactory< A: VirtualActor>:
-    Send + Sync + 'static
-{
+pub trait VirtualActorBundleFactory<A: VirtualActor>: Send + Sync + 'static {
     /// Name of local actor created by bundler
     fn name(&self) -> ActorName;
     /// Returns the parameters of the actor.
     fn parameters(&self) -> &ActorParameters;
     /// Returns the placement strategy of the actor.
-    fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy< A>>>;
+    fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<A>>>;
     /// Creates a bundle for the given actor id.
     fn create(
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
         ctx: &RuntimeContext,
-    ) -> (WeakContext, VirtualActorBundle< A>);
+    ) -> (WeakContext, VirtualActorBundle<A>);
 }
 
-impl< A> VirtualActorBundleFactory< A> for Box<dyn VirtualActorBundleFactory< A>>
+impl<A> VirtualActorBundleFactory<A> for Box<dyn VirtualActorBundleFactory<A>>
 where
-    
     A: VirtualActor,
 {
     fn parameters(&self) -> &ActorParameters {
         self.as_ref().parameters()
     }
-    fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy< A>>> {
+    fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<A>>> {
         self.as_ref().placement_strategy()
     }
     fn create(
@@ -43,7 +40,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         ctx: &RuntimeContext,
-    ) -> (WeakContext, VirtualActorBundle< A>) {
+    ) -> (WeakContext, VirtualActorBundle<A>) {
         self.as_ref().create(id, request_ctx, ctx)
     }
 

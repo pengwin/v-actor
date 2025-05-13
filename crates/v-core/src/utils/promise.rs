@@ -20,14 +20,14 @@ pub enum PromiseError {
 }
 
 /// Represents a value which can be resolved later
-pub struct Promise< T: Send> {
+pub struct Promise<T: Send> {
     rx: Option<RuntimeOneshotReceiver<DefaultRuntime, T>>,
 }
 
-impl< T: Send> Promise< T> {
+impl<T: Send> Promise<T> {
     /// Creates a new promise
     #[must_use]
-    pub fn new() -> (PromiseResolver< T>, Self) {
+    pub fn new() -> (PromiseResolver<T>, Self) {
         let (tx, rx) = DefaultRuntime::new_oneshot();
         (PromiseResolver::new(tx), Self { rx: Some(rx) })
     }
@@ -46,11 +46,11 @@ impl< T: Send> Promise< T> {
 }
 
 /// Represents a resolver for a promise
-pub struct PromiseResolver< T: Send> {
+pub struct PromiseResolver<T: Send> {
     tx: RuntimeOneshotSender<DefaultRuntime, T>,
 }
 
-impl< T: Send> PromiseResolver< T> {
+impl<T: Send> PromiseResolver<T> {
     /// Creates a new promise resolver
     const fn new(tx: RuntimeOneshotSender<DefaultRuntime, T>) -> Self {
         Self { tx }

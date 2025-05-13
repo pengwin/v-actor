@@ -13,18 +13,12 @@ use crate::{
 
 use super::messages::SpawnActorMessage;
 
-pub struct ActorSpawnerEnvelope
-where
-    
-{
-    message: MessageContext< SpawnActorMessage>,
-    responder: Option<Responder< SpawnActorMessage>>,
+pub struct ActorSpawnerEnvelope {
+    message: MessageContext<SpawnActorMessage>,
+    responder: Option<Responder<SpawnActorMessage>>,
 }
 
-impl MessageEnvelope for ActorSpawnerEnvelope
-where
-    
-{
+impl MessageEnvelope for ActorSpawnerEnvelope {
     fn message_name(&self) -> MessageName {
         <SpawnActorMessage as Message>::name()
     }
@@ -47,7 +41,7 @@ where
         t
     }
 
-    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr< A>>(
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<A>>(
         self,
         _: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>>
@@ -58,8 +52,8 @@ where
     }
 }
 
-impl From<EnvelopeTuple< SpawnActorMessage>> for ActorSpawnerEnvelope {
-    fn from(value: EnvelopeTuple< SpawnActorMessage>) -> Self {
+impl From<EnvelopeTuple<SpawnActorMessage>> for ActorSpawnerEnvelope {
+    fn from(value: EnvelopeTuple<SpawnActorMessage>) -> Self {
         Self {
             message: value.0,
             responder: value.1,
@@ -67,24 +61,23 @@ impl From<EnvelopeTuple< SpawnActorMessage>> for ActorSpawnerEnvelope {
     }
 }
 
-impl TryInto<EnvelopeTuple< SpawnActorMessage>> for ActorSpawnerEnvelope {
+impl TryInto<EnvelopeTuple<SpawnActorMessage>> for ActorSpawnerEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< SpawnActorMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<SpawnActorMessage>, Self::Error> {
         Ok((self.message, self.responder))
     }
 }
 
-impl< LA> HandleBy< LA> for ActorSpawnerEnvelope
+impl<LA> HandleBy<LA> for ActorSpawnerEnvelope
 where
-    
-    LA: Actor + MessageHandler< SpawnActorMessage>,
+    LA: Actor + MessageHandler<SpawnActorMessage>,
     <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext< LA::VirtualActor>,
+        ctx: &ActorContext<LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor
             .handle_with_response(self.message, self.responder, ctx)

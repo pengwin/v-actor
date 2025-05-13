@@ -18,13 +18,11 @@ impl LocalOnlyPlacementStrategy {
     }
 }
 
-impl< A: VirtualActor> ActorPlacementStrategy< A>
-    for LocalOnlyPlacementStrategy
-{
+impl<A: VirtualActor> ActorPlacementStrategy<A> for LocalOnlyPlacementStrategy {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<A>, ActorActivationError>>
     where
         Self: 'a,
     {

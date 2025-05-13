@@ -8,9 +8,8 @@ use crate::virtual_actor::VirtualActor;
 use super::MessageEnvelope;
 
 /// Trait for handling messages in an actor.
-pub trait HandleBy< LA>: MessageEnvelope
+pub trait HandleBy<LA>: MessageEnvelope
 where
-    
     LA: Actor,
     <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
@@ -19,6 +18,6 @@ where
     fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext< LA::VirtualActor>,
+        ctx: &ActorContext<LA::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>>;
 }

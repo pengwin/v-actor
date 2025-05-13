@@ -17,32 +17,30 @@ use crate::{
 
 use super::error::ActorRunnerError;
 
-type OptionResolver< LA> = Option<PromiseResolver< LocalWeakActorContext< LA>>>;
+type OptionResolver<LA> = Option<PromiseResolver<LocalWeakActorContext<LA>>>;
 
-pub struct ActorRunner< F>
+pub struct ActorRunner<F>
 where
-    
     F: ActorFactory,
-    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
+    ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
-    id: ActorId< F::Actor>,
-    parameters: ActorRunnerParameters< F>,
-    ctx_promise_resolver: OptionResolver< F::Actor>,
+    id: ActorId<F::Actor>,
+    parameters: ActorRunnerParameters<F>,
+    ctx_promise_resolver: OptionResolver<F::Actor>,
     ctx: Option<Context>,
     span: tracing::Span,
 }
 
-impl< F> ActorRunner< F>
+impl<F> ActorRunner<F>
 where
-    
     F: ActorFactory,
-    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
+    ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
     pub fn new(
-        id: &ActorId< F::Actor>,
-        parameters: ActorRunnerParameters< F>,
+        id: &ActorId<F::Actor>,
+        parameters: ActorRunnerParameters<F>,
         ctx: Context,
-    ) -> (Promise< LocalWeakActorContext< F::Actor>>, Self) {
+    ) -> (Promise<LocalWeakActorContext<F::Actor>>, Self) {
         let span = tracing::info_span!(
             parent: ctx.runtime_context().span(),
             "actor",
@@ -51,7 +49,7 @@ where
             id = ?id,
         );
         let (ctx_promise_resolver, mbox_promise) =
-            Promise::< LocalWeakActorContext< F::Actor>>::new();
+            Promise::<LocalWeakActorContext<F::Actor>>::new();
         let ctx_promise_resolver = Some(ctx_promise_resolver);
         (
             mbox_promise,
@@ -126,7 +124,7 @@ where
             .await?;
 
         let (mbox_tx, mut mbox_rx) =
-            new_mailbox::< ActorVirtualRef< F::Actor>>(self.parameters.mailbox_size());
+            new_mailbox::<ActorVirtualRef<F::Actor>>(self.parameters.mailbox_size());
 
         let actor_ctx = ActorContext::new(&self.id, ctx, &mbox_tx);
         let weak_ctx = actor_ctx.downgrade();
@@ -158,11 +156,10 @@ where
     }
 }
 
-impl< F> VirtualActorRunner for ActorRunner< F>
+impl<F> VirtualActorRunner for ActorRunner<F>
 where
-    
     F: ActorFactory,
-    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
+    ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
     fn run<'async_trait>(
         &'async_trait mut self,

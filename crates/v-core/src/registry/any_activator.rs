@@ -13,9 +13,8 @@ pub struct AnyActivator {
 }
 
 impl AnyActivator {
-    pub fn new<A>(activator: ActorActivator< A>) -> Self
+    pub fn new<A>(activator: ActorActivator<A>) -> Self
     where
-        
         A: VirtualActor,
     {
         Self {
@@ -24,9 +23,8 @@ impl AnyActivator {
         }
     }
 
-    pub fn downcast<A>(&self) -> Option<&ActorActivator< A>>
+    pub fn downcast<A>(&self) -> Option<&ActorActivator<A>>
     where
-        
         A: VirtualActor,
     {
         let inner_dyn: &dyn Any = self.inner.as_ref();

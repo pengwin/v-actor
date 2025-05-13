@@ -3,7 +3,7 @@ use crate::message::Message;
 use super::RequestContext;
 
 /// Context for the [`Message`]
-pub struct MessageContext< M: Message> {
+pub struct MessageContext<M: Message> {
     /// The message to be processed
     pub message: M,
     /// Request context

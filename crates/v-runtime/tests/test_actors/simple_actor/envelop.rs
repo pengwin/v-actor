@@ -14,8 +14,8 @@ use v_core::{
 use super::super::test_actor::{IncrementMessage, TestMessage};
 
 pub enum TestEnvelope {
-    Test(EnvelopeTuple< TestMessage>),
-    Increment(EnvelopeTuple< IncrementMessage>),
+    Test(EnvelopeTuple<TestMessage>),
+    Increment(EnvelopeTuple<IncrementMessage>),
 }
 
 impl MessageEnvelope for TestEnvelope {
@@ -49,7 +49,7 @@ impl MessageEnvelope for TestEnvelope {
         t
     }
 
-    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr< A>>(
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<A>>(
         self,
         _: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
@@ -57,16 +57,15 @@ impl MessageEnvelope for TestEnvelope {
     }
 }
 
-impl< LA> HandleBy< LA> for TestEnvelope
+impl<LA> HandleBy<LA> for TestEnvelope
 where
-    
-    LA: Actor + MessageHandler< TestMessage> + MessageHandler< IncrementMessage>,
+    LA: Actor + MessageHandler<TestMessage> + MessageHandler<IncrementMessage>,
     <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext< LA::VirtualActor>,
+        ctx: &ActorContext<LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::Test((message, responder)) => {
@@ -79,16 +78,16 @@ where
     }
 }
 
-impl From<EnvelopeTuple< TestMessage>> for TestEnvelope {
-    fn from(value: EnvelopeTuple< TestMessage>) -> Self {
+impl From<EnvelopeTuple<TestMessage>> for TestEnvelope {
+    fn from(value: EnvelopeTuple<TestMessage>) -> Self {
         Self::Test(value)
     }
 }
 
-impl TryInto<EnvelopeTuple< TestMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<TestMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< TestMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<TestMessage>, Self::Error> {
         match self {
             Self::Test((message, result)) => Ok((message, result)),
             Self::Increment((_, _)) => Err(self),
@@ -96,16 +95,16 @@ impl TryInto<EnvelopeTuple< TestMessage>> for TestEnvelope {
     }
 }
 
-impl From<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
-    fn from(value: EnvelopeTuple< IncrementMessage>) -> Self {
+impl From<EnvelopeTuple<IncrementMessage>> for TestEnvelope {
+    fn from(value: EnvelopeTuple<IncrementMessage>) -> Self {
         Self::Increment(value)
     }
 }
 
-impl TryInto<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
+impl TryInto<EnvelopeTuple<IncrementMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple< IncrementMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple<IncrementMessage>, Self::Error> {
         match self {
             Self::Increment((message, result)) => Ok((message, result)),
             Self::Test((_, _)) => Err(self),

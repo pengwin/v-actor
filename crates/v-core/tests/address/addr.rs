@@ -32,9 +32,7 @@ async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::err
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::default()
-        .register(params)
-        .build();
+    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
 
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
@@ -77,9 +75,7 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::default()
-        .register(params)
-        .build();
+    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
 
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
@@ -101,10 +97,7 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
     addr.send(TestMessage { value: 5 }.into()).await?;
 
     // assert
-    assert_eq!(
-        addr.name(),
-        Some(<TestActor as Actor>::name())
-    );
+    assert_eq!(addr.name(), Some(<TestActor as Actor>::name()));
 
     // cleanup
     cleanup(&registry, &executor_registry, &ctx).await;
@@ -121,9 +114,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::default()
-        .register(params)
-        .build();
+    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
 
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
@@ -166,9 +157,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         stack_size: None,
         start_queue_limit: 10,
     };
-    let executor_registry = ExecutorRegistryBuilder::default()
-        .register(params)
-        .build();
+    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
 
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {

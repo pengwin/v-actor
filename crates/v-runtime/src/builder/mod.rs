@@ -12,10 +12,7 @@ use v_core::{
 pub static RUNTIME_EXECUTOR_NAME: ExecutorName = name_literal!("V-Runtime::Executor");
 
 /// V Runtime Builder
-pub struct VRuntimeBuilder
-where
-    
-{
+pub struct VRuntimeBuilder {
     executor_registry: ExecutorRegistryBuilder,
     actor_registry: RegistryBuilder,
 }
@@ -30,10 +27,7 @@ impl Default for VRuntimeBuilder {
     }
 }
 
-impl VRuntimeBuilder
-where
-    
-{
+impl VRuntimeBuilder {
     /// Registers actors for the given executor factory
     #[must_use]
     pub fn with_executor<F, C>(self, executor_factory: F, configurator: C) -> Self

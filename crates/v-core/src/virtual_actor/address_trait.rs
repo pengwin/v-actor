@@ -8,7 +8,7 @@ use crate::{utils::BoxedSendFuture, virtual_actor::ActorAddressError};
 use super::{ActorName, VirtualActor};
 
 /// Trait for [`VirtualActor`] address
-pub trait VirtualActorAddress< A: VirtualActor>: Send + Sync {
+pub trait VirtualActorAddress<A: VirtualActor>: Send + Sync {
     /// Returns the actor name.
     fn name(&self) -> Option<ActorName>;
 

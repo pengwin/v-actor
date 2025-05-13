@@ -123,8 +123,7 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     //setup remote nodes
     const NUM_NODES: usize = 10;
     let mut runtimes = Vec::new();
-    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<RemoteVirtualActor>>> =
-        Vec::new();
+    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<RemoteVirtualActor>>> = Vec::new();
 
     for _ in 0..NUM_NODES {
         let (remote_runtime, remote) = create_axum_node(
@@ -197,9 +196,7 @@ fn create_axum_node<A, R>(
 ) -> (VRuntime, AxumClientTransport)
 where
     A: FnOnce(ActorRegistryBuilder) -> ActorRegistryBuilder,
-    R: FnOnce(
-        axum::Router<TransportState>,
-    ) -> axum::Router<TransportState>,
+    R: FnOnce(axum::Router<TransportState>) -> axum::Router<TransportState>,
 {
     let runtime = v_runtime::VRuntimeBuilder::default()
         .with_executor("test_executor", actors_configurator)

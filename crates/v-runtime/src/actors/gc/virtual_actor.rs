@@ -16,5 +16,5 @@ impl<A: VirtualActor> VirtualActor for GcVirtualActor<A> {
         ActorName::from(format!("{}<{}>", stringify!(GcVirtualActor), A::name()))
     }
 
-    type Envelope = GcActorEnvelope< A>;
+    type Envelope = GcActorEnvelope<A>;
 }

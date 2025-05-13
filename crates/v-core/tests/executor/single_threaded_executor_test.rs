@@ -25,9 +25,8 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
         ..Default::default()
     };
     let executor = SingleThreadedExecutor::new(&params);
-    let (executor_handle, mut join_handle) = executor
-        .start(&RequestContext::default(), &ctx)
-        .await?;
+    let (executor_handle, mut join_handle) =
+        executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -59,9 +58,7 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
         ..Default::default()
     };
     let executor = SingleThreadedExecutor::new(&params);
-    let (executor_handle, join_handle) = executor
-        .start(&RequestContext::default(), &ctx)
-        .await?;
+    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 

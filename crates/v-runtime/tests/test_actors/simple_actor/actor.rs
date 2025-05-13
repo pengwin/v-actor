@@ -17,7 +17,7 @@ impl SimpleActor {
     }
 }
 
-impl ActorWithId< u8> for SimpleActor {
+impl ActorWithId<u8> for SimpleActor {
     fn id(&self) -> &u8 {
         &self.id
     }
@@ -32,21 +32,21 @@ impl Actor for SimpleActor {
     }
 }
 
-impl MessageHandler< TestMessage> for SimpleActor {
+impl MessageHandler<TestMessage> for SimpleActor {
     async fn handle(
         &mut self,
-        message: MessageContext< TestMessage>,
-        _: &ActorContext< TestVirtualActor>,
+        message: MessageContext<TestMessage>,
+        _: &ActorContext<TestVirtualActor>,
     ) -> u8 {
         message.message.value * 2
     }
 }
 
-impl MessageHandler< IncrementMessage> for SimpleActor {
+impl MessageHandler<IncrementMessage> for SimpleActor {
     async fn handle(
         &mut self,
-        _: MessageContext< IncrementMessage>,
-        _: &ActorContext< TestVirtualActor>,
+        _: MessageContext<IncrementMessage>,
+        _: &ActorContext<TestVirtualActor>,
     ) -> u8 {
         self.id += 1;
         self.id

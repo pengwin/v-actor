@@ -19,7 +19,6 @@ impl Actor for DefaultActor {
     }
 }
 
-impl MessageHandler< ()> for DefaultActor {
-    async fn handle(&mut self, _: MessageContext< ()>, _: &ActorContext< DefaultVirtualActor>) {
-    }
+impl MessageHandler<()> for DefaultActor {
+    async fn handle(&mut self, _: MessageContext<()>, _: &ActorContext<DefaultVirtualActor>) {}
 }

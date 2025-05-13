@@ -12,7 +12,7 @@ use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor
 
 use crate::actor_handle::ActorHandle;
 
-type SpawnerHandle = ActorHandle< VirtualActorSpawner>;
+type SpawnerHandle = ActorHandle<VirtualActorSpawner>;
 
 /// Export
 pub use errors::ActorSpawnError;
@@ -25,10 +25,7 @@ pub struct ExecutorHandle {
     spawner_handle: SpawnerHandle,
 }
 
-impl ExecutorHandle
-where
-    
-{
+impl ExecutorHandle {
     /// Creates a new [`ExecutorHandler`]
     #[must_use]
     pub const fn new(spawner_handle: SpawnerHandle) -> Self {
@@ -68,10 +65,10 @@ where
         bundle_factory: &P,
         request_ctx: &RequestContext,
         context: &RuntimeContext,
-    ) -> Result<ActorHandle< A>, ActorSpawnError>
+    ) -> Result<ActorHandle<A>, ActorSpawnError>
     where
         A: VirtualActor,
-        P: VirtualActorBundleFactory< A>,
+        P: VirtualActorBundleFactory<A>,
     {
         let runtime_ct = context.ct();
 
@@ -152,7 +149,7 @@ where
     /// This function will return an error if actor can't be spawned
     pub async fn send(
         &self,
-        spawn_message: MessageContext< SpawnActorMessage>,
+        spawn_message: MessageContext<SpawnActorMessage>,
     ) -> Result<<SpawnActorMessage as Message>::Result, ActorSpawnError> {
         let actor_task = self
             .spawner_handle

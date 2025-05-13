@@ -11,16 +11,16 @@ use crate::{
 use super::ActorPlacementStrategy;
 
 /// Simple round robbin placement strategy
-pub struct RoundRobbinPlacement< A: VirtualActor> {
-    list: Vec<Arc<dyn ActorPlacementStrategy< A>>>,
+pub struct RoundRobbinPlacement<A: VirtualActor> {
+    list: Vec<Arc<dyn ActorPlacementStrategy<A>>>,
     count: usize,
     next_index: Arc<AtomicUsize>,
 }
 
-impl< A: VirtualActor> RoundRobbinPlacement< A> {
+impl<A: VirtualActor> RoundRobbinPlacement<A> {
     /// Creates new [`RoundRobbinPlacement`]
     #[must_use]
-    pub fn new(list: Vec<Arc<dyn ActorPlacementStrategy< A>>>) -> Self {
+    pub fn new(list: Vec<Arc<dyn ActorPlacementStrategy<A>>>) -> Self {
         let count = list.len();
         Self {
             next_index: Arc::new(AtomicUsize::new(0)),
@@ -30,11 +30,11 @@ impl< A: VirtualActor> RoundRobbinPlacement< A> {
     }
 }
 
-impl< A: VirtualActor> ActorPlacementStrategy< A> for RoundRobbinPlacement< A> {
+impl<A: VirtualActor> ActorPlacementStrategy<A> for RoundRobbinPlacement<A> {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<A>, ActorActivationError>>
     where
         Self: 'a,
     {

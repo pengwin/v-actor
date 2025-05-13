@@ -18,7 +18,7 @@ use super::{
 };
 
 /// Garbage collector for actor.
-pub struct GarbageCollectorForActor< A: VirtualActor> {
+pub struct GarbageCollectorForActor<A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
     actor_registry: WeakVirtualActorRegistry,
@@ -32,7 +32,7 @@ pub struct GarbageCollectorForActor< A: VirtualActor> {
     gc_period: Duration,
 }
 
-impl< A: VirtualActor> GarbageCollectorForActor< A> {
+impl<A: VirtualActor> GarbageCollectorForActor<A> {
     /// Creates a new garbage collector for actor.
     #[must_use]
     pub fn new(
@@ -52,8 +52,8 @@ impl< A: VirtualActor> GarbageCollectorForActor< A> {
     /// Adds actor to garbage collector.
     pub async fn add_actor(
         &mut self,
-        msg: MessageContext< AddActorMessage< A>>,
-        self_ctx: &ActorContext< GcVirtualActor<A>>,
+        msg: MessageContext<AddActorMessage<A>>,
+        self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
         let Some(ctx) = msg.message.weak_ctx.upgrade() else {
             // actor stopped
@@ -107,8 +107,8 @@ impl< A: VirtualActor> GarbageCollectorForActor< A> {
     /// Garbage collect actors.
     pub fn gc_actors(
         &mut self,
-        msg: &MessageContext< GcActorsMessage>,
-        self_ctx: &ActorContext< GcVirtualActor<A>>,
+        msg: &MessageContext<GcActorsMessage>,
+        self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
         // all actors collected, stop collection
         if self.actors.is_empty() {
@@ -184,7 +184,7 @@ impl< A: VirtualActor> GarbageCollectorForActor< A> {
 
     /// Collects stats for all actors.
     #[must_use]
-    pub fn collect_stats(&self) -> <GetStatsMessage< A> as v_core::message::Message>::Result {
+    pub fn collect_stats(&self) -> <GetStatsMessage<A> as v_core::message::Message>::Result {
         let mut res = HashMap::new();
 
         for (k, v) in &self.actors {

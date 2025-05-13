@@ -18,7 +18,7 @@ enum Or<T: ClientTransport> {
     Remote(RemoteOnlyPlacementStrategy<T>),
 }
 
-impl< T: ClientTransport> LocalOrRemotePlacementStrategy< T> {
+impl<T: ClientTransport> LocalOrRemotePlacementStrategy<T> {
     /// Creates a new [`LocalOrRemotePlacementStrategy`] for actor
     #[must_use]
     pub fn for_actor<A: VirtualActor>(ctx: RuntimeContext, transport: Arc<T>) -> Self {
@@ -45,13 +45,13 @@ impl< T: ClientTransport> LocalOrRemotePlacementStrategy< T> {
     }
 }
 
-impl< A: VirtualActor, T: ClientTransport> ActorPlacementStrategy< A>
-    for LocalOrRemotePlacementStrategy< T>
+impl<A: VirtualActor, T: ClientTransport> ActorPlacementStrategy<A>
+    for LocalOrRemotePlacementStrategy<T>
 {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<A>, ActorActivationError>>
     where
         Self: 'a,
     {

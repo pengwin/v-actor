@@ -49,15 +49,13 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register(
-                ActorRunnerParameters::<TestActorFactory>::new(
-                    ActorParameters {
-                        idle_timeout: None,
-                        ..ActorParameters::default()
-                    },
-                    TestActorFactory::default(),
-                ),
-            )
+            builder.register(ActorRunnerParameters::<TestActorFactory>::new(
+                ActorParameters {
+                    idle_timeout: None,
+                    ..ActorParameters::default()
+                },
+                TestActorFactory::default(),
+            ))
         })
         .build("test_node");
 
@@ -84,15 +82,13 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register(
-                ActorRunnerParameters::<TestActorFactory>::new(
-                    ActorParameters {
-                        gc_period: None,
-                        ..ActorParameters::default()
-                    },
-                    TestActorFactory::default(),
-                ),
-            )
+            builder.register(ActorRunnerParameters::<TestActorFactory>::new(
+                ActorParameters {
+                    gc_period: None,
+                    ..ActorParameters::default()
+                },
+                TestActorFactory::default(),
+            ))
         })
         .build("test_node");
 

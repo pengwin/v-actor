@@ -8,9 +8,7 @@ use crate::{
 };
 
 /// Trait for sending messages to remote actors
-pub trait RemoteActorAddr< A: VirtualActor>:
-    VirtualActorAddress< A> + Send + Sync + 'static
-{
+pub trait RemoteActorAddr<A: VirtualActor>: VirtualActorAddress<A> + Send + Sync + 'static {
     /// Send a message to the transport
     ///
     /// # Errors
@@ -23,8 +21,8 @@ pub trait RemoteActorAddr< A: VirtualActor>:
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope: FromMessage< M>,
-        I: Into<MessageContext< M>> + Send;
+        A::Envelope: FromMessage<M>,
+        I: Into<MessageContext<M>> + Send;
 
     /// Dispatch a message to the transport
     ///
@@ -37,18 +35,18 @@ pub trait RemoteActorAddr< A: VirtualActor>:
     ) -> impl Future<Output = Result<(), ActorAddressError>> + Send
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope: FromMessage< M>,
-        I: Into<MessageContext< M>> + Send;
+        A::Envelope: FromMessage<M>,
+        I: Into<MessageContext<M>> + Send;
 
     /// Sends [`EnvelopeTuple`] to the transport
     fn send_tuple<M>(
         &self,
-        tuple: EnvelopeTuple< M>,
+        tuple: EnvelopeTuple<M>,
     ) -> impl Future<Output = Result<(), ActorAddressError>> + Send
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         async {
             match tuple {

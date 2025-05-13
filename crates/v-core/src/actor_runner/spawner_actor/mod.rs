@@ -30,9 +30,9 @@ pub fn new_actor_spawner_bundle(
     spawner_parameters: ActorParameters,
     spawner_request_context: &RequestContext,
     spawner_context: Context,
-) -> VirtualActorBundle< VirtualActorSpawner> {
+) -> VirtualActorBundle<VirtualActorSpawner> {
     let factory = ActorSpawnerFactory::new(spawner);
     let params = ActorRunnerParameters::new(spawner_parameters, factory);
-    let packager = ActorBundlerFactory::< ActorSpawnerFactory>::new(params);
+    let packager = ActorBundlerFactory::<ActorSpawnerFactory>::new(params);
     packager.package_with_context(executor_name, spawner_request_context, spawner_context)
 }

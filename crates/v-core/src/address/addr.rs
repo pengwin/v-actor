@@ -8,13 +8,13 @@ use crate::{
 };
 
 /// Actor address.
-pub struct ActorAddress< A: VirtualActor> {
-    inner: Arc<dyn VirtualActorAddress< A>>,
+pub struct ActorAddress<A: VirtualActor> {
+    inner: Arc<dyn VirtualActorAddress<A>>,
 }
 
-impl< A: VirtualActor> ActorAddress< A> {
+impl<A: VirtualActor> ActorAddress<A> {
     /// Creates a new actor address.
-    pub fn new<V: VirtualActorAddress< A> + 'static>(addr: V) -> Self {
+    pub fn new<V: VirtualActorAddress<A> + 'static>(addr: V) -> Self {
         Self {
             inner: Arc::new(addr),
         }
@@ -37,17 +37,14 @@ impl< A: VirtualActor> ActorAddress< A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    pub async fn send<M>(
-        &self,
-        message: MessageContext< M>,
-    ) -> Result<M::Result, ActorAddressError>
+    pub async fn send<M>(&self, message: MessageContext<M>) -> Result<M::Result, ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
         let (tx, rx) = Promise::new();
-        let tuple: EnvelopeTuple< M> = (message, Some(tx.into()));
+        let tuple: EnvelopeTuple<M> = (message, Some(tx.into()));
         self.inner
             .send_envelope(tuple.into())
             .await
@@ -68,12 +65,12 @@ impl< A: VirtualActor> ActorAddress< A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    pub async fn dispatch<M>(&self, message: MessageContext< M>) -> Result<(), ActorAddressError>
+    pub async fn dispatch<M>(&self, message: MessageContext<M>) -> Result<(), ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope: FromMessage< M>,
+        A::Envelope: FromMessage<M>,
     {
-        let tuple: EnvelopeTuple< M> = (message, None);
+        let tuple: EnvelopeTuple<M> = (message, None);
         self.inner
             .send_envelope(tuple.into())
             .await

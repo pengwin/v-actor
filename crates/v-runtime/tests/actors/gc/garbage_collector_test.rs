@@ -254,9 +254,7 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-fn create_gc_ctx<A: VirtualActor>(
-    runtime_ctx: &RuntimeContext,
-) -> ActorContext<GcVirtualActor<A>> {
+fn create_gc_ctx<A: VirtualActor>(runtime_ctx: &RuntimeContext) -> ActorContext<GcVirtualActor<A>> {
     let (_, ctx) = create_actor_ctx::<GcActor<A>>(&A::name(), runtime_ctx);
     ctx
 }
@@ -264,15 +262,9 @@ fn create_gc_ctx<A: VirtualActor>(
 fn create_actor_ctx<A: Actor>(
     id: &ActorId<A>,
     runtime_ctx: &RuntimeContext,
-) -> (
-    WeakContext,
-    ActorContext<A::VirtualActor>,
-) {
+) -> (WeakContext, ActorContext<A::VirtualActor>) {
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
     let (tx, _) = new_mailbox::<A::VirtualActor>(10);
     let weak = ctx.downgrade();
-    (
-        weak,
-        ActorContext::<A::VirtualActor>::new(id, ctx, &tx),
-    )
+    (weak, ActorContext::<A::VirtualActor>::new(id, ctx, &tx))
 }

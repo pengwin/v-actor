@@ -6,34 +6,31 @@ use crate::virtual_actor::{ActorName, VirtualActor};
 
 use super::{ActorHandle, inner::Inner};
 
-type WeakInner< A> = Weak<Inner< A>>;
-type LockOption< A> = RwLock<WeakInner< A>>;
+type WeakInner<A> = Weak<Inner<A>>;
+type LockOption<A> = RwLock<WeakInner<A>>;
 
 /// Weak reference to an actor handle.
-pub struct WeakActorHandle< A>
+pub struct WeakActorHandle<A>
 where
-    
     A: VirtualActor,
 {
-    inner: Arc<LockOption< A>>,
+    inner: Arc<LockOption<A>>,
 }
 
-impl< A> Default for WeakActorHandle< A>
+impl<A> Default for WeakActorHandle<A>
 where
-    
     A: VirtualActor,
 {
     fn default() -> Self {
-        let weak_none: WeakInner< A> = Weak::new();
-        let lock_none: LockOption< A> = RwLock::new(weak_none);
+        let weak_none: WeakInner<A> = Weak::new();
+        let lock_none: LockOption<A> = RwLock::new(weak_none);
         let inner = Arc::new(lock_none);
         Self { inner }
     }
 }
 
-impl< A> Clone for WeakActorHandle< A>
+impl<A> Clone for WeakActorHandle<A>
 where
-    
     A: VirtualActor,
 {
     fn clone(&self) -> Self {
@@ -43,21 +40,20 @@ where
     }
 }
 
-impl< A> WeakActorHandle< A>
+impl<A> WeakActorHandle<A>
 where
-    
     A: VirtualActor,
 {
     /// Creates a new weak actor handle.
-    pub(super) fn new(weak: WeakInner< A>) -> Self {
-        let lock: LockOption< A> = RwLock::new(weak);
+    pub(super) fn new(weak: WeakInner<A>) -> Self {
+        let lock: LockOption<A> = RwLock::new(weak);
         let inner = Arc::new(lock);
         Self { inner }
     }
 
     /// Upgrades the weak reference to a strong reference.
     #[must_use]
-    pub fn upgrade(&self) -> Option<ActorHandle< A>> {
+    pub fn upgrade(&self) -> Option<ActorHandle<A>> {
         let inner = {
             let guard = self.inner.read();
             guard.upgrade()

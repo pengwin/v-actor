@@ -4,10 +4,11 @@ use std::sync::atomic::Ordering;
 use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
+    DefaultRuntime,
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    virtual_actor::{name_literal, ActorName}, DefaultRuntime,
+    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{
@@ -26,7 +27,7 @@ impl TestActor {
     }
 }
 
-impl ActorWithId< u8> for TestActor {
+impl ActorWithId<u8> for TestActor {
     fn id(&self) -> &u8 {
         &self.id
     }
@@ -41,52 +42,52 @@ impl Actor for TestActor {
     }
 }
 
-impl MessageHandler< TestMessage> for TestActor {
+impl MessageHandler<TestMessage> for TestActor {
     async fn handle(
         &mut self,
-        message: MessageContext< TestMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<TestMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> u8 {
         message.message.value * 2
     }
 }
 
-impl MessageHandler< PanicMessage> for TestActor {
+impl MessageHandler<PanicMessage> for TestActor {
     async fn handle(
         &mut self,
-        message: MessageContext< PanicMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<PanicMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) {
         panic!("PanicMessage: {}", message.message.value);
     }
 }
 
-impl MessageHandler< IncrementMessage> for TestActor {
+impl MessageHandler<IncrementMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext< IncrementMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        _: MessageContext<IncrementMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> u8 {
         self.state += 1;
         self.state
     }
 }
 
-impl MessageHandler< StopMessage> for TestActor {
+impl MessageHandler<StopMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext< StopMessage>,
-        ctx: &ActorContext< Self::VirtualActor>,
+        _: MessageContext<StopMessage>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) {
         ctx.graceful_shutdown();
     }
 }
 
-impl MessageHandler< CommunicateMessage> for TestActor {
+impl MessageHandler<CommunicateMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext< CommunicateMessage>,
-        ctx: &ActorContext< Self::VirtualActor>,
+        msg: MessageContext<CommunicateMessage>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) -> <CommunicateMessage as Message>::Result {
         let addr = ctx.local_addr::<Self::VirtualActor>(&(self.id + 10))?;
 
@@ -99,21 +100,21 @@ impl MessageHandler< CommunicateMessage> for TestActor {
     }
 }
 
-impl MessageHandler< ExternalCounterMessage> for TestActor {
+impl MessageHandler<ExternalCounterMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext< ExternalCounterMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        msg: MessageContext<ExternalCounterMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <ExternalCounterMessage as Message>::Result {
         msg.message.counter.fetch_add(1, Ordering::AcqRel);
     }
 }
 
-impl MessageHandler< WaitMessage> for TestActor {
+impl MessageHandler<WaitMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext< WaitMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        msg: MessageContext<WaitMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <WaitMessage as Message>::Result {
         let duration = msg.message.timeout;
         let timeout_fut = async {
@@ -125,22 +126,22 @@ impl MessageHandler< WaitMessage> for TestActor {
     }
 }
 
-impl MessageHandler< SignalMessage> for TestActor {
+impl MessageHandler<SignalMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext< SignalMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        msg: MessageContext<SignalMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <SignalMessage as Message>::Result {
         msg.message.notify.notify_one();
     }
 }
 
 #[allow(clippy::redundant_closure_for_method_calls)]
-impl MessageHandler< GetThreadNameMessage> for TestActor {
+impl MessageHandler<GetThreadNameMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext< GetThreadNameMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        _: MessageContext<GetThreadNameMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <GetThreadNameMessage as Message>::Result {
         std::thread::current()
             .name()

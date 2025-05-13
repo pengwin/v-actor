@@ -75,7 +75,7 @@ impl RuntimeContext {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress< A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -93,7 +93,7 @@ impl RuntimeContext {
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-    ) -> Result<WeakActorHandle< A>, ActorActivationError> {
+    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
         let Some(actor_registry) = self.inner.weak_actor_registry.upgrade() else {
             return Err(ActorActivationError::RegistryIsDropped);
         };
@@ -105,7 +105,7 @@ impl RuntimeContext {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress< A>, ActorActivationError>
+    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {

@@ -22,7 +22,7 @@ type TaskJoinHandle<T> = <<<DefaultRuntime as AsyncRuntime>::LocalSetExecutor as
 /// A local set of tasks that can be executed in a single thread.
 pub struct TasksLocalSet {
     local_set: <DefaultRuntime as AsyncRuntime>::LocalSetExecutor,
-    handlers: Mutex<Vec<TaskJoinHandle< bool>>>,
+    handlers: Mutex<Vec<TaskJoinHandle<bool>>>,
     timeout: Duration,
 }
 
@@ -116,9 +116,7 @@ impl TasksLocalSet {
         task.or(timeout).await
     }
 
-    fn collect_items(
-        handlers: &Mutex<Vec<TaskJoinHandle< bool>>>,
-    ) -> Vec<TaskJoinHandle< bool>> {
+    fn collect_items(handlers: &Mutex<Vec<TaskJoinHandle<bool>>>) -> Vec<TaskJoinHandle<bool>> {
         let mut lock = handlers.lock();
         let items = lock.drain(..).collect::<Vec<_>>();
         items

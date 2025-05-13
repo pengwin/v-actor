@@ -53,7 +53,7 @@ impl VRuntime {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress< A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
