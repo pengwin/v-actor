@@ -4,7 +4,6 @@ use test_log::test;
 
 use googletest::prelude::{assert_that, container_eq};
 
-use v_async_runtime::AsyncRuntime;
 use v_core::actor::{ActorParameters, ActorRunnerParameters};
 use v_core::context::{RequestContext, RuntimeContext};
 use v_core::executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder};
@@ -13,7 +12,6 @@ use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::executor::{Executor, ExecutorName, name_literal};
 use v_core::registry::{RegistryBuilder, VirtualActorRegistry};
 use v_core::utils::TasksLocalSet;
-use v_tokio_runtime::TokioRuntime;
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
 
@@ -31,11 +29,9 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
             start_queue_limit: 10,
         },
     };
-    let executor_registry = ExecutorRegistryBuilder::<TokioRuntime>::default()
-        .register(params)
-        .build();
+    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
 
-    let params = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
             idle_timeout: None,
@@ -44,7 +40,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
         TestActorFactory,
     );
 
-    let registry = RegistryBuilder::<TokioRuntime>::default()
+    let registry = RegistryBuilder::default()
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
@@ -82,7 +78,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
 #[test(tokio::test)]
 async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
+    let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
     let ctx = RuntimeContext::new(
         tracing::info_span!("test"),
@@ -94,10 +90,9 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
         count: 2,
         params: SingleThreadedExecutorParams::default(),
     };
-    let executor = RoundRobbinExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, mut join_handle) = executor
-        .start(&RequestContext::<_>::default(), &ctx)
-        .await?;
+    let executor = RoundRobbinExecutor::new(&params);
+    let (executor_handle, mut join_handle) =
+        executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -117,7 +112,7 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
 #[test(tokio::test)]
 async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
+    let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
     let ctx = RuntimeContext::new(
         tracing::info_span!("test"),
@@ -129,10 +124,8 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
         count: 2,
         params: SingleThreadedExecutorParams::default(),
     };
-    let executor = RoundRobbinExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, join_handle) = executor
-        .start(&RequestContext::<_>::default(), &ctx)
-        .await?;
+    let executor = RoundRobbinExecutor::new(&params);
+    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -153,10 +146,10 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
     Ok(())
 }
 
-async fn cleanup<R: AsyncRuntime>(
-    registry: &VirtualActorRegistry<R>,
-    executors: &ExecutorRegistry<R>,
-    ctx: &RuntimeContext<R>,
+async fn cleanup(
+    registry: &VirtualActorRegistry,
+    executors: &ExecutorRegistry,
+    ctx: &RuntimeContext,
 ) {
     let timeout = Duration::from_secs(1);
     let mut waiters = TasksLocalSet::new(timeout);

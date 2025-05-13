@@ -2,6 +2,7 @@
 
 // Lints
 #![allow(clippy::missing_const_for_fn)]
+#![allow(clippy::future_not_send)]
 
 pub mod actors;
 mod builder;

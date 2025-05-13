@@ -1,6 +1,5 @@
 use std::marker::PhantomData;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::virtual_actor::{ActorName, VirtualActor};
 
 use super::envelope::GcActorEnvelope;
@@ -17,5 +16,5 @@ impl<A: VirtualActor> VirtualActor for GcVirtualActor<A> {
         ActorName::from(format!("{}<{}>", stringify!(GcVirtualActor), A::name()))
     }
 
-    type Envelope<R: AsyncRuntime> = GcActorEnvelope<R, A>;
+    type Envelope = GcActorEnvelope<A>;
 }

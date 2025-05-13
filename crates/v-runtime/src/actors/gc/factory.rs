@@ -1,6 +1,5 @@
 use std::{marker::PhantomData, time::Duration};
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{ActorFactory, ActorFactoryError},
     context::Context,
@@ -10,8 +9,7 @@ use v_core::{
 use super::actor::GcActor;
 
 /// Factory for [`GcActor`]
-pub struct GcActorFactory<R: AsyncRuntime, A: VirtualActor> {
-    _r: PhantomData<fn(R) -> R>,
+pub struct GcActorFactory<A: VirtualActor> {
     _a: PhantomData<fn(A) -> A>,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
@@ -22,10 +20,9 @@ pub struct GcActorFactory<R: AsyncRuntime, A: VirtualActor> {
     gc_period: Duration,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> Clone for GcActorFactory<R, A> {
+impl<A: VirtualActor> Clone for GcActorFactory<A> {
     fn clone(&self) -> Self {
         Self {
-            _r: self._r,
             _a: self._a,
             idle_timeout: self.idle_timeout,
             gc_period: self.gc_period,
@@ -33,10 +30,9 @@ impl<R: AsyncRuntime, A: VirtualActor> Clone for GcActorFactory<R, A> {
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> GcActorFactory<R, A> {
+impl<A: VirtualActor> GcActorFactory<A> {
     pub fn new(idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
-            _r: PhantomData,
             _a: PhantomData,
             idle_timeout,
             gc_period,
@@ -44,14 +40,10 @@ impl<R: AsyncRuntime, A: VirtualActor> GcActorFactory<R, A> {
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> ActorFactory<R> for GcActorFactory<R, A> {
-    type Actor = GcActor<R, A>;
+impl<A: VirtualActor> ActorFactory for GcActorFactory<A> {
+    type Actor = GcActor<A>;
 
-    async fn create(
-        &self,
-        id: ActorName,
-        ctx: &Context<R>,
-    ) -> Result<GcActor<R, A>, ActorFactoryError> {
+    async fn create(&self, id: ActorName, ctx: &Context) -> Result<GcActor<A>, ActorFactoryError> {
         Ok(GcActor::new(
             id,
             self.idle_timeout,

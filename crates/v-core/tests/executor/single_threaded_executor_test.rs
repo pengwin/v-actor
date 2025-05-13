@@ -13,7 +13,7 @@ static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
 #[test(tokio::test)]
 async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
+    let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
     let ctx = RuntimeContext::new(
         tracing::info_span!("test"),
@@ -24,10 +24,9 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
         name: EXECUTOR_NAME.clone(),
         ..Default::default()
     };
-    let executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, mut join_handle) = executor
-        .start(&RequestContext::<_>::default(), &ctx)
-        .await?;
+    let executor = SingleThreadedExecutor::new(&params);
+    let (executor_handle, mut join_handle) =
+        executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -47,7 +46,7 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
 #[test(tokio::test)]
 async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::<v_tokio_runtime::TokioRuntime>::default().build();
+    let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
     let ctx = RuntimeContext::new(
         tracing::info_span!("test"),
@@ -58,10 +57,8 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
         name: EXECUTOR_NAME.clone(),
         ..Default::default()
     };
-    let executor = SingleThreadedExecutor::<v_tokio_runtime::TokioRuntime>::new(&params);
-    let (executor_handle, join_handle) = executor
-        .start(&RequestContext::<_>::default(), &ctx)
-        .await?;
+    let executor = SingleThreadedExecutor::new(&params);
+    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
 
     assert!(!join_handle.is_finished());
 

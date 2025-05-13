@@ -74,3 +74,6 @@ pub type RuntimeLocalTaskHandle<R, T> =
     <<<R as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<
         T,
     >;
+
+/// A type alias for the thread executor of the given runtime.
+pub type RuntimeOnceCellAsync<R, T> = <R as AsyncRuntime>::OnceCellAsync<T>;

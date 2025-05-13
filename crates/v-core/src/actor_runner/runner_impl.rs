@@ -1,7 +1,6 @@
 use std::panic::AssertUnwindSafe;
 
 use futures_lite::FutureExt;
-use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{
@@ -18,41 +17,39 @@ use crate::{
 
 use super::error::ActorRunnerError;
 
-type OptionResolver<R, LA> = Option<PromiseResolver<R, LocalWeakActorContext<R, LA>>>;
+type OptionResolver<LA> = Option<PromiseResolver<LocalWeakActorContext<LA>>>;
 
-pub struct ActorRunner<R, F>
+pub struct ActorRunner<F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    F: ActorFactory,
+    ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
-    id: ActorId<R, F::Actor>,
-    parameters: ActorRunnerParameters<R, F>,
-    ctx_promise_resolver: OptionResolver<R, F::Actor>,
-    ctx: Option<Context<R>>,
+    id: ActorId<F::Actor>,
+    parameters: ActorRunnerParameters<F>,
+    ctx_promise_resolver: OptionResolver<F::Actor>,
+    ctx: Option<Context>,
     span: tracing::Span,
 }
 
-impl<R, F> ActorRunner<R, F>
+impl<F> ActorRunner<F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    F: ActorFactory,
+    ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
     pub fn new(
-        id: &ActorId<R, F::Actor>,
-        parameters: ActorRunnerParameters<R, F>,
-        ctx: Context<R>,
-    ) -> (Promise<R, LocalWeakActorContext<R, F::Actor>>, Self) {
+        id: &ActorId<F::Actor>,
+        parameters: ActorRunnerParameters<F>,
+        ctx: Context,
+    ) -> (Promise<LocalWeakActorContext<F::Actor>>, Self) {
         let span = tracing::info_span!(
             parent: ctx.runtime_context().span(),
             "actor",
             actor = %F::Actor::name(),
-            virtual_actor = %<<F::Actor as Actor<R>>::VirtualActor as VirtualActor>::name(),
+            virtual_actor = %<<F::Actor as Actor>::VirtualActor as VirtualActor>::name(),
             id = ?id,
         );
         let (ctx_promise_resolver, mbox_promise) =
-            Promise::<R, LocalWeakActorContext<R, F::Actor>>::new();
+            Promise::<LocalWeakActorContext<F::Actor>>::new();
         let ctx_promise_resolver = Some(ctx_promise_resolver);
         (
             mbox_promise,
@@ -111,7 +108,7 @@ where
         Ok(())
     }
 
-    async fn run_inner(&mut self, ctx: Context<R>) -> Result<(), ActorRunnerError> {
+    async fn run_inner(&mut self, ctx: Context) -> Result<(), ActorRunnerError> {
         let Some(ctx_resolver) = self.ctx_promise_resolver.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
@@ -127,7 +124,7 @@ where
             .await?;
 
         let (mbox_tx, mut mbox_rx) =
-            new_mailbox::<R, ActorVirtualRef<R, F::Actor>>(self.parameters.mailbox_size());
+            new_mailbox::<ActorVirtualRef<F::Actor>>(self.parameters.mailbox_size());
 
         let actor_ctx = ActorContext::new(&self.id, ctx, &mbox_tx);
         let weak_ctx = actor_ctx.downgrade();
@@ -159,11 +156,10 @@ where
     }
 }
 
-impl<R, F> VirtualActorRunner<R> for ActorRunner<R, F>
+impl<F> VirtualActorRunner for ActorRunner<F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    F: ActorFactory,
+    ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
     fn run<'async_trait>(
         &'async_trait mut self,

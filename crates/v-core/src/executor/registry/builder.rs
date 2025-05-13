@@ -1,24 +1,15 @@
 use std::collections::HashMap;
 
-use v_async_runtime::AsyncRuntime;
-
 use super::ExecutorRegistry;
 use crate::executor::{BoxedExecutorFactory, ExecutorName};
 
 /// Builder for the [`ExecutorsRegistry`]
-pub struct ExecutorRegistryBuilder<R: AsyncRuntime> {
-    executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>,
+#[derive(Default)]
+pub struct ExecutorRegistryBuilder {
+    executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>,
 }
 
-impl<R: AsyncRuntime> Default for ExecutorRegistryBuilder<R> {
-    fn default() -> Self {
-        Self {
-            executor_factories: HashMap::default(),
-        }
-    }
-}
-
-impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
+impl ExecutorRegistryBuilder {
     /// Registers an executor with the given name
     ///
     /// # Panics
@@ -27,7 +18,7 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
     #[must_use]
     pub fn register<F>(mut self, executor_factory: F) -> Self
     where
-        F: Into<BoxedExecutorFactory<R>>,
+        F: Into<BoxedExecutorFactory>,
     {
         let factory = executor_factory.into();
         let executor_name = factory.name();
@@ -43,7 +34,7 @@ impl<R: AsyncRuntime> ExecutorRegistryBuilder<R> {
 
     /// Builds the executor registry
     #[must_use]
-    pub fn build(self) -> ExecutorRegistry<R> {
+    pub fn build(self) -> ExecutorRegistry {
         ExecutorRegistry::new(self.executor_factories)
     }
 }

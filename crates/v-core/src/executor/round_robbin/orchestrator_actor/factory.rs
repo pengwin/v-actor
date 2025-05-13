@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
     context::Context,
@@ -10,25 +8,19 @@ use crate::{
 
 use super::actor::RoundRobbinOrchestrator;
 
-pub struct RoundRobbinOrchestratorFactory<R: AsyncRuntime> {
-    executors: Arc<[ExecutorHandle<R>]>,
+pub struct RoundRobbinOrchestratorFactory {
+    executors: Arc<[ExecutorHandle]>,
 }
 
-impl<R> RoundRobbinOrchestratorFactory<R>
-where
-    R: AsyncRuntime,
-{
-    pub fn new(executors: Vec<ExecutorHandle<R>>) -> Self {
+impl RoundRobbinOrchestratorFactory {
+    pub fn new(executors: Vec<ExecutorHandle>) -> Self {
         Self {
             executors: executors.into(),
         }
     }
 }
 
-impl<R> Clone for RoundRobbinOrchestratorFactory<R>
-where
-    R: AsyncRuntime,
-{
+impl Clone for RoundRobbinOrchestratorFactory {
     fn clone(&self) -> Self {
         Self {
             executors: self.executors.clone(),
@@ -36,16 +28,13 @@ where
     }
 }
 
-impl<R> ActorFactory<R> for RoundRobbinOrchestratorFactory<R>
-where
-    R: AsyncRuntime,
-{
-    type Actor = RoundRobbinOrchestrator<R>;
+impl ActorFactory for RoundRobbinOrchestratorFactory {
+    type Actor = RoundRobbinOrchestrator;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId<Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(RoundRobbinOrchestrator::new(&id, &self.executors))
     }

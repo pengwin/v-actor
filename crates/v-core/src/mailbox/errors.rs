@@ -1,4 +1,4 @@
-use v_async_runtime::{AsyncRuntime, MpscSenderError};
+use v_async_runtime::MpscSenderError;
 
 use crate::{
     context::MessageContext,
@@ -44,14 +44,13 @@ pub enum MailboxReceiverError {
 }
 
 impl MailboxSenderError {
-    pub(crate) fn map_with_data<R, A, M>(
-        e: ErrWithData<A::Envelope<R>, Self>,
-    ) -> ErrWithData<MessageContext<R, M>, Self>
+    pub(crate) fn map_with_data<A, M>(
+        e: ErrWithData<A::Envelope, Self>,
+    ) -> ErrWithData<MessageContext<M>, Self>
     where
-        R: AsyncRuntime,
         A: VirtualActor,
         M: Message,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
         let msg = e
             .data

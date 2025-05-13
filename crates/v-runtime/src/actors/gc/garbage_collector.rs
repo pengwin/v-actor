@@ -4,7 +4,7 @@ use std::{
 };
 
 use chrono::Utc;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     context::{ActorContext, MessageContext, RequestContext},
     registry::WeakVirtualActorRegistry,
@@ -18,11 +18,11 @@ use super::{
 };
 
 /// Garbage collector for actor.
-pub struct GarbageCollectorForActor<R: AsyncRuntime, A: VirtualActor> {
+pub struct GarbageCollectorForActor<A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
-    actor_registry: WeakVirtualActorRegistry<R>,
-    actors: HashMap<A::Id, ActorStats<R>>,
+    actor_registry: WeakVirtualActorRegistry,
+    actors: HashMap<A::Id, ActorStats>,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
     idle_timeout: Duration,
@@ -32,13 +32,13 @@ pub struct GarbageCollectorForActor<R: AsyncRuntime, A: VirtualActor> {
     gc_period: Duration,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
+impl<A: VirtualActor> GarbageCollectorForActor<A> {
     /// Creates a new garbage collector for actor.
     #[must_use]
     pub fn new(
         idle_timeout: Duration,
         gc_period: Duration,
-        actor_registry: &WeakVirtualActorRegistry<R>,
+        actor_registry: &WeakVirtualActorRegistry,
     ) -> Self {
         Self {
             collection_started: false,
@@ -52,8 +52,8 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
     /// Adds actor to garbage collector.
     pub async fn add_actor(
         &mut self,
-        msg: MessageContext<R, AddActorMessage<R, A>>,
-        self_ctx: &ActorContext<R, GcVirtualActor<A>>,
+        msg: MessageContext<AddActorMessage<A>>,
+        self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
         let Some(ctx) = msg.message.weak_ctx.upgrade() else {
             // actor stopped
@@ -107,8 +107,8 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
     /// Garbage collect actors.
     pub fn gc_actors(
         &mut self,
-        msg: &MessageContext<R, GcActorsMessage>,
-        self_ctx: &ActorContext<R, GcVirtualActor<A>>,
+        msg: &MessageContext<GcActorsMessage>,
+        self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
         // all actors collected, stop collection
         if self.actors.is_empty() {
@@ -184,7 +184,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GarbageCollectorForActor<R, A> {
 
     /// Collects stats for all actors.
     #[must_use]
-    pub fn collect_stats(&self) -> <GetStatsMessage<R, A> as v_core::message::Message>::Result {
+    pub fn collect_stats(&self) -> <GetStatsMessage<A> as v_core::message::Message>::Result {
         let mut res = HashMap::new();
 
         for (k, v) in &self.actors {

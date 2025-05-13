@@ -9,7 +9,6 @@ use v_core::{
     registry::ActorActivationError,
 };
 use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};
-use v_tokio_runtime::TokioRuntime;
 
 use crate::test_actors::{
     default_actor::{DefaultActor, DefaultVirtualActor},
@@ -19,7 +18,7 @@ use crate::test_actors::{
 #[test(tokio::test)]
 async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -27,7 +26,7 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build("test_node");
 
-    let request_ctx = RequestContext::<TokioRuntime>::default();
+    let request_ctx = RequestContext::default();
 
     // assert
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
@@ -45,20 +44,18 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
 async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register(
-                ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
-                    ActorParameters {
-                        idle_timeout: None,
-                        ..ActorParameters::default()
-                    },
-                    TestActorFactory::default(),
-                ),
-            )
+            builder.register(ActorRunnerParameters::<TestActorFactory>::new(
+                ActorParameters {
+                    idle_timeout: None,
+                    ..ActorParameters::default()
+                },
+                TestActorFactory::default(),
+            ))
         })
         .build("test_node");
 
@@ -80,20 +77,18 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
 async fn should_not_register_gc_actor_if_gc_period_not_specified()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
-            builder.register(
-                ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
-                    ActorParameters {
-                        gc_period: None,
-                        ..ActorParameters::default()
-                    },
-                    TestActorFactory::default(),
-                ),
-            )
+            builder.register(ActorRunnerParameters::<TestActorFactory>::new(
+                ActorParameters {
+                    gc_period: None,
+                    ..ActorParameters::default()
+                },
+                TestActorFactory::default(),
+            ))
         })
         .build("test_node");
 
@@ -114,7 +109,7 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
 #[test(tokio::test)]
 async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
             builder.register(TestActorFactory::default())
@@ -126,7 +121,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
         .send_local(TestMessage { value: 10 }.into())
         .await?;
 
-    let request_ctx = RequestContext::<TokioRuntime>::default();
+    let request_ctx = RequestContext::default();
 
     // act
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
@@ -146,9 +141,9 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
 #[test(tokio::test)]
 async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     let gc_period = Duration::from_millis(1);
-    let parameters = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             idle_timeout: Some(Duration::from_millis(100)),
             gc_period: Some(gc_period),
@@ -162,7 +157,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
 
     let addr = runtime.gc_addr::<TestVirtualActor>()?;
 
-    let request_ctx = RequestContext::<TokioRuntime>::default();
+    let request_ctx = RequestContext::default();
 
     let test_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
     test_addr
@@ -203,9 +198,9 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
 async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn std::error::Error>>
 {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     let gc_period = Duration::from_millis(1);
-    let parameters = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             idle_timeout: Some(Duration::from_millis(100)),
             gc_period: Some(gc_period),
@@ -217,7 +212,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
         .with_executor("test_executor", |builder| {
             builder
                 .register(parameters)
-                .register(DefaultActorFactory::<TokioRuntime, DefaultActor>::default())
+                .register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build("test_node");
 
@@ -252,7 +247,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     def_addr.send_local(().into()).await?;
     def_addr.send_local(().into()).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let request_ctx = RequestContext::<TokioRuntime>::default();
+    let request_ctx = RequestContext::default();
     let res_test = gc_test.get_stats(&request_ctx).await?;
     let res_default = gc_default.get_stats(&request_ctx).await?;
 
@@ -272,7 +267,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
 #[test(tokio::test)]
 async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::<TokioRuntime>::default();
+    let runtime_builder = VRuntimeBuilder::default();
     let idle_timeout = Duration::from_millis(1);
     let gc_period = idle_timeout / 100;
 
@@ -280,7 +275,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let counters = factory.counters.clone();
     let drop_notifies = factory.drop_notifies.clone();
 
-    let parameters = ActorRunnerParameters::<TokioRuntime, TestActorFactory>::new(
+    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             idle_timeout: Some(idle_timeout),
             gc_period: Some(gc_period),

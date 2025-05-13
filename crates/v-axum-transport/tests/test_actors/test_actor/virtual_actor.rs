@@ -1,4 +1,3 @@
-use v_async_runtime::AsyncRuntime;
 use v_core::virtual_actor::{ActorName, VirtualActor, name_literal};
 
 use super::envelop::TestEnvelope;
@@ -13,5 +12,5 @@ impl VirtualActor for TestVirtualActor {
         ACTOR_NAME.clone()
     }
 
-    type Envelope<R: AsyncRuntime> = TestEnvelope<R>;
+    type Envelope = TestEnvelope;
 }

@@ -6,7 +6,7 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use scc::HashMap as SccHashMap;
 use types::{ArcCellTuple, ExecutorTuple};
-use v_async_runtime::{AsyncRuntime, OnceCellAsync};
+use v_async_runtime::OnceCellAsync;
 
 use crate::{
     context::{RequestContext, RuntimeContext},
@@ -20,26 +20,26 @@ use super::{BoxedExecutorFactory, ExecutorName};
 pub use error::ExecutorsRegistryError;
 
 /// Registry for executors
-pub struct ExecutorRegistry<R: AsyncRuntime> {
-    inner: Arc<Inner<R>>,
+pub struct ExecutorRegistry {
+    inner: Arc<Inner>,
 }
 
 /// A weak reference to the `ExecutorRegistry`.
-pub struct WeakExecutorRegistry<R: AsyncRuntime> {
-    inner: std::sync::Weak<Inner<R>>,
+pub struct WeakExecutorRegistry {
+    inner: std::sync::Weak<Inner>,
 }
 
-impl<R: AsyncRuntime> WeakExecutorRegistry<R> {
+impl WeakExecutorRegistry {
     /// Attempts to upgrade the [`WeakExecutorRegistry`] to a strong [`ExecutorRegistry`].
     ///
     /// Returns `None` if the inner [`ExecutorRegistry`] has been dropped.
     #[must_use]
-    pub fn upgrade(&self) -> Option<ExecutorRegistry<R>> {
+    pub fn upgrade(&self) -> Option<ExecutorRegistry> {
         self.inner.upgrade().map(|inner| ExecutorRegistry { inner })
     }
 }
 
-impl<R: AsyncRuntime> Clone for WeakExecutorRegistry<R> {
+impl Clone for WeakExecutorRegistry {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -47,10 +47,10 @@ impl<R: AsyncRuntime> Clone for WeakExecutorRegistry<R> {
     }
 }
 
-impl<R: AsyncRuntime> ExecutorRegistry<R> {
+impl ExecutorRegistry {
     /// Creates a new executor registry
     #[must_use]
-    pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>) -> Self {
+    pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>) -> Self {
         Self {
             inner: Arc::new(Inner::new(executor_factories)),
         }
@@ -58,7 +58,7 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
 
     /// Downgrades the [`ExecutorRegistry`] to a [`WeakExecutorRegistry`].
     #[must_use]
-    pub fn downgrade(&self) -> WeakExecutorRegistry<R> {
+    pub fn downgrade(&self) -> WeakExecutorRegistry {
         WeakExecutorRegistry {
             inner: Arc::downgrade(&self.inner),
         }
@@ -72,9 +72,9 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
     pub async fn get_executor(
         &self,
         name: &ExecutorName,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
         let cell = self
             .inner
             .executors
@@ -98,7 +98,7 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
     }
 
     /// Gracefully shuts down all executors in the registry.
-    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
         self.inner.graceful_shutdown(waiters);
     }
 
@@ -110,11 +110,11 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
         )
     )]
     async fn activate(
-        inner: Arc<Inner<R>>,
+        inner: Arc<Inner>,
         name: ExecutorName,
-        request_ctx: RequestContext<R>,
-        runtime_ctx: RuntimeContext<R>,
-    ) -> Result<ExecutorTuple<R>, ExecutorsRegistryError> {
+        request_ctx: RequestContext,
+        runtime_ctx: RuntimeContext,
+    ) -> Result<ExecutorTuple, ExecutorsRegistryError> {
         let Some(executor_factory) = inner.executor_factories.get(&name) else {
             return Err(ExecutorsRegistryError::ExecutorNotFound { name: name.clone() });
         };
@@ -126,13 +126,13 @@ impl<R: AsyncRuntime> ExecutorRegistry<R> {
     }
 }
 
-struct Inner<R: AsyncRuntime> {
-    executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>,
-    executors: SccHashMap<ExecutorName, ArcCellTuple<R>>,
+struct Inner {
+    executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>,
+    executors: SccHashMap<ExecutorName, ArcCellTuple>,
 }
 
-impl<R: AsyncRuntime> Inner<R> {
-    fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory<R>>) -> Self {
+impl Inner {
+    fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>) -> Self {
         Self {
             executor_factories,
             executors: SccHashMap::new(),
@@ -140,7 +140,7 @@ impl<R: AsyncRuntime> Inner<R> {
     }
 
     pub async fn wait_shutdown(&self, timeout: Duration) -> TasksLocalSetWaitResult {
-        let mut waiters = TasksLocalSet::<R>::new(timeout);
+        let mut waiters = TasksLocalSet::new(timeout);
         let Some(mut next_entry) = self.executors.first_entry() else {
             return waiters.wait().await;
         };
@@ -160,7 +160,7 @@ impl<R: AsyncRuntime> Inner<R> {
     }
 
     /// Gracefully shuts down all executors in the registry.
-    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
         let Some(mut next_entry) = self.executors.first_entry() else {
             return;
         };
@@ -172,7 +172,7 @@ impl<R: AsyncRuntime> Inner<R> {
     }
 }
 
-fn add_cell_to_waiters<R: AsyncRuntime>(cell: ArcCellTuple<R>, waiters: &mut TasksLocalSet<R>) {
+fn add_cell_to_waiters(cell: ArcCellTuple, waiters: &mut TasksLocalSet) {
     let fut = async move {
         if let Some((handle, _)) = cell.get() {
             handle.shutdown_gracefully(true).await;

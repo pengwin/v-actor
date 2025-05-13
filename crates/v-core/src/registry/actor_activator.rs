@@ -1,7 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
 use tracing::Instrument;
-use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
@@ -18,26 +17,24 @@ use super::{
     any_actor_activator_trait::AnyActorActivator,
 };
 
-pub struct ActorActivator<R, A>
+pub struct ActorActivator<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
-    registry: ActorRegistry<R, A>,
+    registry: ActorRegistry<A>,
     executor_name: ExecutorName,
-    on_activation: OnActorActivation<R, A>,
-    bundle_factory: Box<dyn VirtualActorBundleFactory<R, A>>,
+    on_activation: OnActorActivation<A>,
+    bundle_factory: Box<dyn VirtualActorBundleFactory<A>>,
 }
 
-impl<R, A> ActorActivator<R, A>
+impl<A> ActorActivator<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
-    pub fn new<P: VirtualActorBundleFactory<R, A>>(
+    pub fn new<P: VirtualActorBundleFactory<A>>(
         executor_name: ExecutorName,
         bundle_factory: P,
-        on_activation: OnActorActivation<R, A>,
+        on_activation: OnActorActivation<A>,
     ) -> Self {
         Self {
             executor_name,
@@ -50,9 +47,9 @@ where
     pub async fn get(
         &self,
         id: &A::Id,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
         let executor_handler_weak = runtime_ctx
             .get_executor(&self.executor_name, request_ctx)
             .await?;
@@ -71,11 +68,11 @@ where
             .await
     }
 
-    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<R, A>> {
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {
         self.registry.remove_if_stopped(id)
     }
 
-    pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<R, A>>> {
+    pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<A>>> {
         self.bundle_factory.placement_strategy()
     }
 
@@ -89,11 +86,11 @@ where
     async fn activate_actor(
         &self,
         id: A::Id,
-        weak_executor_handler: WeakExecutorHandle<R>,
-        on_activation: OnActorActivation<R, A>,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<ActorHandle<R, A>, ActorActivationError> {
+        weak_executor_handler: WeakExecutorHandle,
+        on_activation: OnActorActivation<A>,
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<ActorHandle<A>, ActorActivationError> {
         let executor = weak_executor_handler
             .upgrade()
             .ok_or(ActorActivationError::ExecutorStopped)?;
@@ -128,16 +125,15 @@ where
     }
 }
 
-impl<R, A> AnyActorActivator<R> for ActorActivator<R, A>
+impl<A> AnyActorActivator for ActorActivator<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
-    fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet<R>) {
+    fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet) {
         self.registry.shutdown_gracefully(waiters);
     }
 
-    fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+    fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
         self.registry.wait_shutdown(waiters, timeout);
     }
 }

@@ -23,13 +23,12 @@ arcstr = { version = "1.2.0", features = ["serde"] }
 parking_lot = { version = "0.12.3" }
 
 v-async-runtime = { path = "../v-async-runtime" }
+v-tokio-runtime = { path = "../v-tokio-runtime" }
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = ["macros", "rt"]}
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 googletest = { workspace = true }
-
-v-tokio-runtime = { path = "../v-tokio-runtime" }
 
 [lints]
 workspace = true

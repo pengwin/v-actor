@@ -4,7 +4,6 @@ use std::sync::{
 };
 
 use futures_lite::FutureExt;
-use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::ActorParameters,
@@ -17,11 +16,11 @@ use crate::{
 use super::RuntimeContext;
 
 /// Weak execution context
-pub struct WeakContext<R: AsyncRuntime> {
-    inner: Weak<Inner<R>>,
+pub struct WeakContext {
+    inner: Weak<Inner>,
 }
 
-impl<R: AsyncRuntime> Clone for WeakContext<R> {
+impl Clone for WeakContext {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -29,28 +28,28 @@ impl<R: AsyncRuntime> Clone for WeakContext<R> {
     }
 }
 
-impl<R: AsyncRuntime> WeakContext<R> {
+impl WeakContext {
     /// Upgrades the weak execution context to a strong execution context
     #[must_use]
-    pub fn upgrade(&self) -> Option<Context<R>> {
+    pub fn upgrade(&self) -> Option<Context> {
         self.inner.upgrade().map(|inner| Context { inner })
     }
 }
 
 /// Actor execution context
-pub struct Context<R: AsyncRuntime> {
-    inner: Arc<Inner<R>>,
+pub struct Context {
+    inner: Arc<Inner>,
 }
 
-impl<R: AsyncRuntime> Context<R> {
+impl Context {
     /// Creates a new execution context
     #[must_use]
-    pub(super) fn new(parameters: ActorParameters, runtime_context: &RuntimeContext<R>) -> Self {
+    pub(super) fn new(parameters: ActorParameters, runtime_context: &RuntimeContext) -> Self {
         let inner = Inner {
             parameters,
             runtime_context: runtime_context.clone(),
-            ct: CancellationToken::<R>::default(),
-            graceful_ct: CancellationToken::<R>::default(),
+            ct: CancellationToken::default(),
+            graceful_ct: CancellationToken::default(),
             finish_notification: Notifier::default(),
             sent_messages: AtomicUsize::new(0),
             processed_messages: AtomicUsize::new(0),
@@ -77,13 +76,13 @@ impl<R: AsyncRuntime> Context<R> {
 
     /// Return true if graceful cancellation is requested
     #[must_use]
-    pub fn is_graceful_canceled(&self) -> bool {
+    pub fn is_gracefully_cancelled(&self) -> bool {
         self.inner.graceful_ct.is_cancelled()
     }
 
     /// Returns the runtime context
     #[must_use]
-    pub(crate) fn runtime_context(&self) -> &RuntimeContext<R> {
+    pub(crate) fn runtime_context(&self) -> &RuntimeContext {
         &self.inner.runtime_context
     }
 
@@ -97,12 +96,6 @@ impl<R: AsyncRuntime> Context<R> {
     #[must_use]
     pub fn parameters(&self) -> &ActorParameters {
         &self.inner.parameters
-    }
-
-    /// Check if actor is stopped
-    #[must_use]
-    pub(crate) fn is_graceful_stopped(&self) -> bool {
-        self.inner.graceful_ct.is_cancelled()
     }
 
     /// Gracefully shutdowns the actor
@@ -120,7 +113,7 @@ impl<R: AsyncRuntime> Context<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -132,7 +125,7 @@ impl<R: AsyncRuntime> Context<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
+    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -141,7 +134,7 @@ impl<R: AsyncRuntime> Context<R> {
 
     /// Returns weak execution context
     #[must_use]
-    pub fn downgrade(&self) -> WeakContext<R> {
+    pub fn downgrade(&self) -> WeakContext {
         WeakContext {
             inner: Arc::downgrade(&self.inner),
         }
@@ -161,7 +154,7 @@ impl<R: AsyncRuntime> Context<R> {
 
     /// Parent context
     #[must_use]
-    pub fn parent_ctx(&self) -> &RuntimeContext<R> {
+    pub fn parent_ctx(&self) -> &RuntimeContext {
         &self.inner.runtime_context
     }
 
@@ -187,17 +180,17 @@ impl<R: AsyncRuntime> Context<R> {
     }
 }
 
-struct Inner<R: AsyncRuntime> {
+struct Inner {
     parameters: ActorParameters,
-    runtime_context: RuntimeContext<R>,
-    ct: CancellationToken<R>,
-    graceful_ct: CancellationToken<R>,
-    finish_notification: Notifier<R>,
+    runtime_context: RuntimeContext,
+    ct: CancellationToken,
+    graceful_ct: CancellationToken,
+    finish_notification: Notifier,
     sent_messages: AtomicUsize,
     processed_messages: AtomicUsize,
 }
 
-impl<R: AsyncRuntime> Drop for Inner<R> {
+impl Drop for Inner {
     fn drop(&mut self) {
         self.graceful_ct.cancel();
     }

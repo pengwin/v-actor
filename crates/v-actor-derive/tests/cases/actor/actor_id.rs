@@ -11,18 +11,17 @@ pub struct Test {
     id: u16
 }
 
-impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::MessageHandler<R, ()> for Test {
-    async fn handle(&mut self, _: ::v_actor::prelude::MessageContext<R, ()>, _: &::v_actor::prelude::ActorContext<R, VirtualTest>) {
+impl ::v_actor::prelude::MessageHandler< ()> for Test {
+    async fn handle(&mut self, _: ::v_actor::prelude::MessageContext< ()>, _: &::v_actor::prelude::ActorContext< VirtualTest>) {
         
     }
 }
 
 fn main() {
     use ::v_actor::prelude::ActorWithId;
-    use ::v_actor::async_runtime::TokioRuntime;
 
     let test = Test{ id: 42 };
 
-    let id = <Test as ActorWithId<TokioRuntime, u16>>::id(&test);
+    let id = <Test as ActorWithId<u16>>::id(&test);
     assert_eq!(id, &42);
 }

@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::MessageContext,
     message::{FromMessage, Message, MessageEnvelope},
@@ -12,22 +11,22 @@ use v_core::{
 
 use super::internal_client::ReqwestClient;
 
-pub struct ReqwestActorAddr<R: AsyncRuntime, A: VirtualActor> {
+pub struct ReqwestActorAddr<A: VirtualActor> {
     id: A::Id,
-    client: Arc<ReqwestClient<R>>,
+    client: Arc<ReqwestClient>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> ReqwestActorAddr<R, A> {
-    pub(super) fn new(id: &A::Id, client: &Arc<ReqwestClient<R>>) -> Self {
+impl<A: VirtualActor> ReqwestActorAddr<A> {
+    pub(super) fn new(id: &A::Id, client: &Arc<ReqwestClient>) -> Self {
         Self {
             id: id.clone(),
             client: client.clone(),
         }
     }
 
-    async fn dispatch_inner<M>(&self, msg: MessageContext<R, M>) -> Result<(), ActorAddressError>
+    async fn dispatch_inner<M>(&self, msg: MessageContext<M>) -> Result<(), ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     {
         self.client
@@ -39,9 +38,9 @@ impl<R: AsyncRuntime, A: VirtualActor> ReqwestActorAddr<R, A> {
         Ok(())
     }
 
-    async fn send_inner<M>(&self, msg: MessageContext<R, M>) -> Result<M::Result, ActorAddressError>
+    async fn send_inner<M>(&self, msg: MessageContext<M>) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope<R>: v_core::message::FromMessage<R, M>,
+        A::Envelope: v_core::message::FromMessage<M>,
         M: v_core::message::Message
             + Send
             + serde::Serialize
@@ -56,28 +55,28 @@ impl<R: AsyncRuntime, A: VirtualActor> ReqwestActorAddr<R, A> {
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> RemoteActorAddr<R, A> for ReqwestActorAddr<R, A> {
+impl<A: VirtualActor> RemoteActorAddr<A> for ReqwestActorAddr<A> {
     async fn dispatch<M, I>(&self, msg: I) -> Result<(), ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        I: Into<MessageContext<R, M>> + Send,
+        I: Into<MessageContext<M>> + Send,
     {
         self.dispatch_inner(msg.into()).await
     }
 
     async fn send<M, I>(&self, msg: I) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        I: Into<MessageContext<R, M>> + Send,
+        I: Into<MessageContext<M>> + Send,
     {
         self.send_inner(msg.into()).await
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for ReqwestActorAddr<R, A> {
+impl<A: VirtualActor> VirtualActorAddress<A> for ReqwestActorAddr<A> {
     fn name(&self) -> Option<ActorName> {
         Some(A::name())
     }
@@ -86,9 +85,9 @@ impl<R: AsyncRuntime, A: VirtualActor> VirtualActorAddress<R, A> for ReqwestActo
         &self.id
     }
 
-    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a>
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope) -> EnvelopeSendFuture<'a>
     where
-        A::Envelope<R>: 'a,
+        A::Envelope: 'a,
         Self: 'a,
     {
         EnvelopeSendFuture::new(envelope.try_handle_by_remote(self))

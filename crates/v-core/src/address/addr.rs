@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     context::MessageContext,
     message::{EnvelopeTuple, FromMessage, Message},
@@ -10,13 +8,13 @@ use crate::{
 };
 
 /// Actor address.
-pub struct ActorAddress<R: AsyncRuntime, A: VirtualActor> {
-    inner: Arc<dyn VirtualActorAddress<R, A>>,
+pub struct ActorAddress<A: VirtualActor> {
+    inner: Arc<dyn VirtualActorAddress<A>>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
+impl<A: VirtualActor> ActorAddress<A> {
     /// Creates a new actor address.
-    pub fn new<V: VirtualActorAddress<R, A> + 'static>(addr: V) -> Self {
+    pub fn new<V: VirtualActorAddress<A> + 'static>(addr: V) -> Self {
         Self {
             inner: Arc::new(addr),
         }
@@ -39,17 +37,14 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    pub async fn send<M>(
-        &self,
-        message: MessageContext<R, M>,
-    ) -> Result<M::Result, ActorAddressError>
+    pub async fn send<M>(&self, message: MessageContext<M>) -> Result<M::Result, ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
         let (tx, rx) = Promise::new();
-        let tuple: EnvelopeTuple<R, M> = (message, Some(tx.into()));
+        let tuple: EnvelopeTuple<M> = (message, Some(tx.into()));
         self.inner
             .send_envelope(tuple.into())
             .await
@@ -70,12 +65,12 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorAddress<R, A> {
     /// # Errors
     ///
     /// Returns an `ActorAddressError` if the message could not be sent to remote server.
-    pub async fn dispatch<M>(&self, message: MessageContext<R, M>) -> Result<(), ActorAddressError>
+    pub async fn dispatch<M>(&self, message: MessageContext<M>) -> Result<(), ActorAddressError>
     where
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
-        let tuple: EnvelopeTuple<R, M> = (message, None);
+        let tuple: EnvelopeTuple<M> = (message, None);
         self.inner
             .send_envelope(tuple.into())
             .await

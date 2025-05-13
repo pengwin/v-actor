@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     executor::ExecutorName,
     virtual_actor::{ActorName, VirtualActor, name_literal},
@@ -18,5 +16,5 @@ impl VirtualActor for VirtualActorSpawner {
         ACTOR_NAME.clone()
     }
 
-    type Envelope<R: AsyncRuntime> = ActorSpawnerEnvelope<R>;
+    type Envelope = ActorSpawnerEnvelope;
 }

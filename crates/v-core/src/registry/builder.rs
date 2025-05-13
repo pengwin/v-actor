@@ -1,6 +1,4 @@
-use std::{collections::HashMap, marker::PhantomData};
-
-use v_async_runtime::AsyncRuntime;
+use std::collections::HashMap;
 
 use crate::{
     actor::{
@@ -18,21 +16,12 @@ use super::{
 };
 
 /// A builder for [`VirtualActorRegistry`].
-pub struct RegistryBuilder<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
-    actors: HashMap<ActorName, AnyActivator<R>>,
+#[derive(Default)]
+pub struct RegistryBuilder {
+    actors: HashMap<ActorName, AnyActivator>,
 }
 
-impl<R: AsyncRuntime> Default for RegistryBuilder<R> {
-    fn default() -> Self {
-        Self {
-            _r: PhantomData,
-            actors: HashMap::new(),
-        }
-    }
-}
-
-impl<R: AsyncRuntime> RegistryBuilder<R> {
+impl RegistryBuilder {
     /// Registers an actor with a custom factory.
     ///
     /// # Panics
@@ -42,22 +31,22 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
     pub fn register_with_parameters<F, N>(
         mut self,
         executor_name: N,
-        params: ActorRunnerParameters<R, F>,
-        on_activation: OnActorActivation<R, FactoryVirtualActor<R, F>>,
+        params: ActorRunnerParameters<F>,
+        on_activation: OnActorActivation<FactoryVirtualActor<F>>,
     ) -> Self
     where
-        F: ActorFactory<R>,
+        F: ActorFactory,
         N: Into<ExecutorName>,
-        ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+        ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
     {
-        let actor_name = ActorVirtualRef::<R, F::Actor>::name();
+        let actor_name = ActorVirtualRef::<F::Actor>::name();
         assert!(
             !self.actors.contains_key(&actor_name),
             "Actor {actor_name} already registered"
         );
 
-        let bundler = ActorBundlerFactory::<R, F>::new(params);
-        let activator = ActorActivator::<R, ActorVirtualRef<R, F::Actor>>::new(
+        let bundler = ActorBundlerFactory::<F>::new(params);
+        let activator = ActorActivator::<ActorVirtualRef<F::Actor>>::new(
             executor_name.into(),
             bundler,
             on_activation,
@@ -68,7 +57,7 @@ impl<R: AsyncRuntime> RegistryBuilder<R> {
 
     /// Finalizes the builder and returns a [`VirtualActorRegistry`].
     #[must_use]
-    pub fn build(self) -> VirtualActorRegistry<R> {
+    pub fn build(self) -> VirtualActorRegistry {
         VirtualActorRegistry::new(self.actors)
     }
 }

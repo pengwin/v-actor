@@ -14,7 +14,6 @@ pub use errors::MessageProcessingError;
 pub use handler_trait::MessageHandler;
 pub use message_name::name_literal;
 pub use responder::{Responder, ResponderError};
-use v_async_runtime::AsyncRuntime;
 
 use crate::context::{MessageContext, RequestContext};
 
@@ -35,7 +34,7 @@ impl Message for () {
     }
 }
 
-impl<R: AsyncRuntime, M: Message> From<M> for MessageContext<R, M> {
+impl<M: Message> From<M> for MessageContext<M> {
     fn from(msg: M) -> Self {
         Self {
             message: msg,

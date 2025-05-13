@@ -10,7 +10,6 @@ pub struct TokioLocalSetExecutor {
 impl LocalSetExecutor for TokioLocalSetExecutor {
     type Spawner = TokioLocalSpawner;
 
-    #[allow(clippy::future_not_send)]
     async fn run<T, F, Fut>(self, f: F) -> T
     where
         F: FnOnce(Self::Spawner) -> Fut,
@@ -30,7 +29,6 @@ impl LocalSetExecutor for TokioLocalSetExecutor {
         TokioLocalTaskHandle::new(handle)
     }
 
-    #[allow(clippy::future_not_send)]
     async fn wait_all(self) {
         self.local_set.await;
     }

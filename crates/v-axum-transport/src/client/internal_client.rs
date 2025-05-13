@@ -1,7 +1,5 @@
 //! Client side based on reqwest
 
-use std::marker::PhantomData;
-
 use axum::{
     Router,
     body::Body,
@@ -10,7 +8,7 @@ use axum::{
 };
 use http_body_util::BodyExt;
 use tower::{Service, ServiceExt};
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     context::MessageContext,
     message::{FromMessage, Message},
@@ -24,12 +22,11 @@ use crate::{
 
 /// Axum client based on sending messages directly to router.
 /// Used for testing purposes.
-pub struct AxumServiceClient<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
+pub struct AxumServiceClient {
     service: RouterIntoService<Body>,
 }
 
-impl<R: AsyncRuntime> AxumServiceClient<R> {
+impl AxumServiceClient {
     /// Creates a new client transport.
     ///
     /// # Errors
@@ -38,7 +35,6 @@ impl<R: AsyncRuntime> AxumServiceClient<R> {
     #[must_use]
     pub fn new(router: Router) -> Self {
         Self {
-            _r: PhantomData,
             service: router.into_service(),
         }
     }
@@ -51,13 +47,13 @@ impl<R: AsyncRuntime> AxumServiceClient<R> {
     pub async fn send<A, M>(
         &mut self,
         id: &A::Id,
-        message: MessageContext<R, M>,
+        message: MessageContext<M>,
     ) -> Result<M::Result, Box<dyn std::error::Error>>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
         let request_dto = ActorMessageDto {
             id,
@@ -65,7 +61,7 @@ impl<R: AsyncRuntime> AxumServiceClient<R> {
         };
         let request_body = serde_json::to_vec(&request_dto)?;
 
-        let uri = actor_send_uri::<R, A, M>();
+        let uri = actor_send_uri::<A, M>();
         let request = Request::builder()
             .uri(&uri)
             .header(http::header::CONTENT_TYPE, mime::APPLICATION_JSON.as_ref())
@@ -100,12 +96,12 @@ impl<R: AsyncRuntime> AxumServiceClient<R> {
     pub async fn dispatch<A, M>(
         &mut self,
         id: &A::Id,
-        message: MessageContext<R, M>,
+        message: MessageContext<M>,
     ) -> Result<(), Box<dyn std::error::Error>>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
         let request_dto = ActorMessageDto {
             id,
@@ -113,7 +109,7 @@ impl<R: AsyncRuntime> AxumServiceClient<R> {
         };
         let request_body = serde_json::to_vec(&request_dto)?;
 
-        let uri = actor_dispatch_uri::<R, A, M>();
+        let uri = actor_dispatch_uri::<A, M>();
         let request = Request::builder()
             .uri(&uri)
             .header(http::header::CONTENT_TYPE, mime::APPLICATION_JSON.as_ref())

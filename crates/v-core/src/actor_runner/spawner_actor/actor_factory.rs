@@ -3,27 +3,21 @@ use crate::{
     context::Context,
 };
 
-use super::{AsyncRuntime, actor::ActorSpawner, types::Spawner};
+use super::{actor::ActorSpawner, types::Spawner};
 
-pub struct ActorSpawnerFactory<R: AsyncRuntime> {
-    spawner: Spawner<R>,
+pub struct ActorSpawnerFactory {
+    spawner: Spawner,
 }
 
-impl<R> ActorSpawnerFactory<R>
-where
-    R: AsyncRuntime,
-{
-    pub fn new(spawner: &Spawner<R>) -> Self {
+impl ActorSpawnerFactory {
+    pub fn new(spawner: &Spawner) -> Self {
         Self {
             spawner: spawner.clone(),
         }
     }
 }
 
-impl<R> Clone for ActorSpawnerFactory<R>
-where
-    R: AsyncRuntime,
-{
+impl Clone for ActorSpawnerFactory {
     fn clone(&self) -> Self {
         Self {
             spawner: self.spawner.clone(),
@@ -31,16 +25,13 @@ where
     }
 }
 
-impl<R> ActorFactory<R> for ActorSpawnerFactory<R>
-where
-    R: AsyncRuntime,
-{
-    type Actor = ActorSpawner<R>;
+impl ActorFactory for ActorSpawnerFactory {
+    type Actor = ActorSpawner;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId<Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(ActorSpawner::new(&id, &self.spawner))
     }

@@ -2,22 +2,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use v_async_runtime::{AsyncRuntime, Notify};
 
+use crate::DefaultRuntime;
+
 /// Represents a notifier which can be used to notify a task
-pub struct Notifier<R: AsyncRuntime> {
-    notify: R::Notify,
+pub struct Notifier {
+    notify: <DefaultRuntime as AsyncRuntime>::Notify,
     is_notified: AtomicBool,
 }
 
-impl<R: AsyncRuntime> Default for Notifier<R> {
+impl Default for Notifier {
     fn default() -> Self {
         Self {
-            notify: R::new_notify(),
+            notify: DefaultRuntime::new_notify(),
             is_notified: AtomicBool::new(false),
         }
     }
 }
 
-impl<R: AsyncRuntime> Notifier<R> {
+impl Notifier {
     /// Notifies awaiters
     pub fn notify(&self) {
         self.is_notified.store(true, Ordering::Release); // Set the notified flag
@@ -46,18 +48,17 @@ mod tests {
 
     use super::*;
     use futures_lite::FutureExt;
-    use v_tokio_runtime::TokioRuntime;
 
     #[test(tokio::test)]
     async fn test_notifier() {
-        let notifier = Notifier::<TokioRuntime>::default();
+        let notifier = Notifier::default();
         notifier.notify();
         assert!(notifier.is_notified());
     }
 
     #[test(tokio::test)]
     async fn test_wait_notifier() {
-        let notifier = Arc::new(Notifier::<TokioRuntime>::default());
+        let notifier = Arc::new(Notifier::default());
         let notifier_clone = notifier.clone();
         tokio::spawn(async move {
             notifier_clone.notify();
@@ -68,7 +69,7 @@ mod tests {
 
     #[test(tokio::test)]
     async fn test_notifier_wait_after() {
-        let notifier = Arc::new(Notifier::<TokioRuntime>::default());
+        let notifier = Arc::new(Notifier::default());
         let notifier_clone = notifier.clone();
         notifier_clone.notify();
         notifier.wait().await;
@@ -82,7 +83,7 @@ mod tests {
             .enable_time()
             .build()?;
 
-        let notifier = Arc::new(Notifier::<TokioRuntime>::default());
+        let notifier = Arc::new(Notifier::default());
 
         let mut tasks = Vec::new();
 

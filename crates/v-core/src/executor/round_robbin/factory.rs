@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::executor::{Executor, ExecutorFactory, ExecutorName};
 
 use super::{RoundRobbinExecutor, RoundRobbinExecutorParams};
@@ -17,11 +15,8 @@ impl RoundRobbinExecutorFactory {
     }
 }
 
-impl<R> ExecutorFactory<R> for RoundRobbinExecutorFactory
-where
-    R: AsyncRuntime,
-{
-    fn create(&self) -> Box<dyn Executor<R>> {
+impl ExecutorFactory for RoundRobbinExecutorFactory {
+    fn create(&self) -> Box<dyn Executor> {
         Box::new(RoundRobbinExecutor::new(&self.params))
     }
 

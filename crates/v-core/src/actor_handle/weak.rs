@@ -1,40 +1,36 @@
 use std::sync::{Arc, Weak};
 
 use parking_lot::RwLock;
-use v_async_runtime::AsyncRuntime;
 
 use crate::virtual_actor::{ActorName, VirtualActor};
 
 use super::{ActorHandle, inner::Inner};
 
-type WeakInner<R, A> = Weak<Inner<R, A>>;
-type LockOption<R, A> = RwLock<WeakInner<R, A>>;
+type WeakInner<A> = Weak<Inner<A>>;
+type LockOption<A> = RwLock<WeakInner<A>>;
 
 /// Weak reference to an actor handle.
-pub struct WeakActorHandle<R, A>
+pub struct WeakActorHandle<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
-    inner: Arc<LockOption<R, A>>,
+    inner: Arc<LockOption<A>>,
 }
 
-impl<R, A> Default for WeakActorHandle<R, A>
+impl<A> Default for WeakActorHandle<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
     fn default() -> Self {
-        let weak_none: WeakInner<R, A> = Weak::new();
-        let lock_none: LockOption<R, A> = RwLock::new(weak_none);
+        let weak_none: WeakInner<A> = Weak::new();
+        let lock_none: LockOption<A> = RwLock::new(weak_none);
         let inner = Arc::new(lock_none);
         Self { inner }
     }
 }
 
-impl<R, A> Clone for WeakActorHandle<R, A>
+impl<A> Clone for WeakActorHandle<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
     fn clone(&self) -> Self {
@@ -44,21 +40,20 @@ where
     }
 }
 
-impl<R, A> WeakActorHandle<R, A>
+impl<A> WeakActorHandle<A>
 where
-    R: AsyncRuntime,
     A: VirtualActor,
 {
     /// Creates a new weak actor handle.
-    pub(super) fn new(weak: WeakInner<R, A>) -> Self {
-        let lock: LockOption<R, A> = RwLock::new(weak);
+    pub(super) fn new(weak: WeakInner<A>) -> Self {
+        let lock: LockOption<A> = RwLock::new(weak);
         let inner = Arc::new(lock);
         Self { inner }
     }
 
     /// Upgrades the weak reference to a strong reference.
     #[must_use]
-    pub fn upgrade(&self) -> Option<ActorHandle<R, A>> {
+    pub fn upgrade(&self) -> Option<ActorHandle<A>> {
         let inner = {
             let guard = self.inner.read();
             guard.upgrade()

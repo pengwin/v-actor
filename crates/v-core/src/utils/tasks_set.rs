@@ -4,6 +4,8 @@ use futures_lite::FutureExt;
 use parking_lot::Mutex;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, LocalSpawner, LocalTaskHandle};
 
+use crate::DefaultRuntime;
+
 /// Result of waiting for tasks in the local set.
 #[derive(Debug)]
 pub struct TasksLocalSetWaitResult {
@@ -15,21 +17,21 @@ pub struct TasksLocalSetWaitResult {
     pub total: usize,
 }
 
-type TaskJoinHandle<R, T> = <<<R as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<T>;
+type TaskJoinHandle<T> = <<<DefaultRuntime as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<T>;
 
 /// A local set of tasks that can be executed in a single thread.
-pub struct TasksLocalSet<R: AsyncRuntime> {
-    local_set: R::LocalSetExecutor,
-    handlers: Mutex<Vec<TaskJoinHandle<R, bool>>>,
+pub struct TasksLocalSet {
+    local_set: <DefaultRuntime as AsyncRuntime>::LocalSetExecutor,
+    handlers: Mutex<Vec<TaskJoinHandle<bool>>>,
     timeout: Duration,
 }
 
-impl<R: AsyncRuntime> TasksLocalSet<R> {
+impl TasksLocalSet {
     /// Creates a new local set of tasks.
     #[must_use]
     pub fn new(timeout: Duration) -> Self {
         Self {
-            local_set: R::LocalSetExecutor::default(),
+            local_set: <DefaultRuntime as AsyncRuntime>::LocalSetExecutor::default(),
             handlers: Mutex::new(Vec::new()),
             timeout,
         }
@@ -49,7 +51,6 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
     }
 
     /// Adds a task to the local set with a timeout.
-    #[allow(clippy::future_not_send)]
     #[must_use]
     pub async fn wait(self) -> TasksLocalSetWaitResult {
         let total = self.handlers.lock().len();
@@ -58,7 +59,7 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
             true
         };
         let timeout_fut = async {
-            R::sleep(self.timeout).await;
+            DefaultRuntime::sleep(self.timeout).await;
             false
         };
 
@@ -86,7 +87,7 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
                 h.join().await.unwrap_or(false)
             };
             let timeout_fut = async {
-                R::sleep(self.timeout).await;
+                DefaultRuntime::sleep(self.timeout).await;
                 false
             };
             let res = fut.or(timeout_fut).await;
@@ -104,21 +105,18 @@ impl<R: AsyncRuntime> TasksLocalSet<R> {
         }
     }
 
-    #[allow(clippy::future_not_send)]
     async fn wrap_task<F>(timeout: Duration, task: F) -> bool
     where
         F: Future<Output = bool>,
     {
         let timeout = async {
-            R::sleep(timeout).await;
+            DefaultRuntime::sleep(timeout).await;
             false
         };
         task.or(timeout).await
     }
 
-    fn collect_items(
-        handlers: &Mutex<Vec<TaskJoinHandle<R, bool>>>,
-    ) -> Vec<TaskJoinHandle<R, bool>> {
+    fn collect_items(handlers: &Mutex<Vec<TaskJoinHandle<bool>>>) -> Vec<TaskJoinHandle<bool>> {
         let mut lock = handlers.lock();
         let items = lock.drain(..).collect::<Vec<_>>();
         items

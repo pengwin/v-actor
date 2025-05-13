@@ -6,6 +6,7 @@
 // Allow lints
 #![allow(clippy::module_name_repetitions)]
 #![allow(clippy::missing_const_for_fn)]
+#![allow(clippy::future_not_send)]
 
 // Re-exported modules
 pub mod actor;
@@ -23,6 +24,9 @@ pub mod virtual_actor;
 
 // Internal modules
 mod actor_runner;
+
+/// Default async runtime
+pub type DefaultRuntime = v_tokio_runtime::TokioRuntime;
 
 // Re-export modules
 

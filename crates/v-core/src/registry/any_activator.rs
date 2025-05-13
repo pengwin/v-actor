@@ -1,7 +1,5 @@
 use std::{any::Any, time::Duration};
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
@@ -9,15 +7,14 @@ use crate::{
 
 use super::{actor_activator::ActorActivator, any_actor_activator_trait::AnyActorActivator};
 
-pub struct AnyActivator<R: AsyncRuntime> {
+pub struct AnyActivator {
     pub(crate) actor_name: ActorName,
-    pub(crate) inner: Box<dyn AnyActorActivator<R>>,
+    pub(crate) inner: Box<dyn AnyActorActivator>,
 }
 
-impl<R: AsyncRuntime> AnyActivator<R> {
-    pub fn new<A>(activator: ActorActivator<R, A>) -> Self
+impl AnyActivator {
+    pub fn new<A>(activator: ActorActivator<A>) -> Self
     where
-        R: AsyncRuntime,
         A: VirtualActor,
     {
         Self {
@@ -26,20 +23,19 @@ impl<R: AsyncRuntime> AnyActivator<R> {
         }
     }
 
-    pub fn downcast<A>(&self) -> Option<&ActorActivator<R, A>>
+    pub fn downcast<A>(&self) -> Option<&ActorActivator<A>>
     where
-        R: AsyncRuntime,
         A: VirtualActor,
     {
         let inner_dyn: &dyn Any = self.inner.as_ref();
         inner_dyn.downcast_ref()
     }
 
-    pub fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet<R>) {
+    pub fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet) {
         self.inner.shutdown_gracefully(waiters);
     }
 
-    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
         self.inner.wait_shutdown(waiters, timeout);
     }
 }

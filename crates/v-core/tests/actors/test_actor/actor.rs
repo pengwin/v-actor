@@ -4,6 +4,7 @@ use std::sync::atomic::Ordering;
 use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
+    DefaultRuntime,
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
@@ -26,13 +27,13 @@ impl TestActor {
     }
 }
 
-impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
+impl ActorWithId<u8> for TestActor {
     fn id(&self) -> &u8 {
         &self.id
     }
 }
 
-impl<R: AsyncRuntime> Actor<R> for TestActor {
+impl Actor for TestActor {
     type VirtualActor = TestVirtualActor;
 
     fn name() -> ActorName {
@@ -41,52 +42,52 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
+impl MessageHandler<TestMessage> for TestActor {
     async fn handle(
         &mut self,
-        message: MessageContext<R, TestMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        message: MessageContext<TestMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> u8 {
         message.message.value * 2
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, PanicMessage> for TestActor {
+impl MessageHandler<PanicMessage> for TestActor {
     async fn handle(
         &mut self,
-        message: MessageContext<R, PanicMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        message: MessageContext<PanicMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) {
         panic!("PanicMessage: {}", message.message.value);
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
+impl MessageHandler<IncrementMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext<R, IncrementMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        _: MessageContext<IncrementMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> u8 {
         self.state += 1;
         self.state
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, StopMessage> for TestActor {
+impl MessageHandler<StopMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext<R, StopMessage>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        _: MessageContext<StopMessage>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) {
         ctx.graceful_shutdown();
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
+impl MessageHandler<CommunicateMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext<R, CommunicateMessage>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        msg: MessageContext<CommunicateMessage>,
+        ctx: &ActorContext<Self::VirtualActor>,
     ) -> <CommunicateMessage as Message>::Result {
         let addr = ctx.local_addr::<Self::VirtualActor>(&(self.id + 10))?;
 
@@ -99,25 +100,25 @@ impl<R: AsyncRuntime> MessageHandler<R, CommunicateMessage> for TestActor {
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, ExternalCounterMessage> for TestActor {
+impl MessageHandler<ExternalCounterMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext<R, ExternalCounterMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        msg: MessageContext<ExternalCounterMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <ExternalCounterMessage as Message>::Result {
         msg.message.counter.fetch_add(1, Ordering::AcqRel);
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, WaitMessage> for TestActor {
+impl MessageHandler<WaitMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext<R, WaitMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        msg: MessageContext<WaitMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <WaitMessage as Message>::Result {
         let duration = msg.message.timeout;
         let timeout_fut = async {
-            R::sleep(duration).await;
+            DefaultRuntime::sleep(duration).await;
 
             panic!("Timeout after {:?}", duration);
         };
@@ -125,22 +126,22 @@ impl<R: AsyncRuntime> MessageHandler<R, WaitMessage> for TestActor {
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, SignalMessage> for TestActor {
+impl MessageHandler<SignalMessage> for TestActor {
     async fn handle(
         &mut self,
-        msg: MessageContext<R, SignalMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        msg: MessageContext<SignalMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <SignalMessage as Message>::Result {
         msg.message.notify.notify_one();
     }
 }
 
 #[allow(clippy::redundant_closure_for_method_calls)]
-impl<R: AsyncRuntime> MessageHandler<R, GetThreadNameMessage> for TestActor {
+impl MessageHandler<GetThreadNameMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext<R, GetThreadNameMessage>,
-        _: &ActorContext<R, Self::VirtualActor>,
+        _: MessageContext<GetThreadNameMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <GetThreadNameMessage as Message>::Result {
         std::thread::current()
             .name()

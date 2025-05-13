@@ -1,4 +1,3 @@
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     message::DefaultEnvelope,
     virtual_actor::{ActorName, VirtualActor, name_literal},
@@ -14,5 +13,5 @@ impl VirtualActor for DefaultVirtualActor {
         ACTOR_NAME.clone()
     }
 
-    type Envelope<R: AsyncRuntime> = DefaultEnvelope<R>;
+    type Envelope = DefaultEnvelope;
 }

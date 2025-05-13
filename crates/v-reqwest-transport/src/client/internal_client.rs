@@ -1,8 +1,5 @@
 //! Client side based on reqwest
 
-use std::marker::PhantomData;
-
-use v_async_runtime::AsyncRuntime;
 use v_axum_transport::server::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse};
 use v_core::{
     context::MessageContext,
@@ -14,25 +11,20 @@ use crate::utils::{actor_dispatch_uri, actor_send_uri};
 
 /// Axum client based on sending messages directly to router.
 /// Used for testing purposes.
-pub struct ReqwestClient<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
+pub struct ReqwestClient {
     base_url: reqwest::Url,
     client: reqwest::Client,
 }
 
-impl<R: AsyncRuntime> ReqwestClient<R> {
+impl ReqwestClient {
     /// Creates a new client transport.
     ///
     /// # Errors
     ///
     /// Returns an error if the client could not be created.
     #[must_use]
-    pub fn new(base_url: reqwest::Url, client: reqwest::Client) -> Self {
-        Self {
-            _r: PhantomData,
-            base_url,
-            client,
-        }
+    pub const fn new(base_url: reqwest::Url, client: reqwest::Client) -> Self {
+        Self { base_url, client }
     }
     /// Sends a message to the actor.
     ///
@@ -42,19 +34,19 @@ impl<R: AsyncRuntime> ReqwestClient<R> {
     pub async fn send<A, M>(
         &self,
         id: &A::Id,
-        message: MessageContext<R, M>,
+        message: MessageContext<M>,
     ) -> Result<M::Result, Box<dyn std::error::Error>>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
         let request_dto = ActorMessageDto {
             id,
             message: message.message,
         };
-        let url = actor_send_uri::<R, A, M>(&self.base_url);
+        let url = actor_send_uri::<A, M>(&self.base_url);
         let response = self.client.post(url).json(&request_dto).send().await?;
 
         if !response.status().is_success() {
@@ -79,18 +71,18 @@ impl<R: AsyncRuntime> ReqwestClient<R> {
     pub async fn dispatch<A, M>(
         &self,
         id: &A::Id,
-        message: MessageContext<R, M>,
+        message: MessageContext<M>,
     ) -> Result<(), Box<dyn std::error::Error>>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage<M>,
     {
         let request_dto = ActorMessageDto {
             id,
             message: message.message,
         };
-        let url = actor_dispatch_uri::<R, A, M>(&self.base_url);
+        let url = actor_dispatch_uri::<A, M>(&self.base_url);
         let response = self.client.post(url).json(&request_dto).send().await?;
 
         if !response.status().is_success() {

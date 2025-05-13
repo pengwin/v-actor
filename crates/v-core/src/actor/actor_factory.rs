@@ -1,7 +1,5 @@
 use std::{marker::PhantomData, sync::Arc};
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     context::Context, message::HandleBy, utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
@@ -9,20 +7,18 @@ use crate::{
 use super::{Actor, ActorId, ActorParameters, actor_factory_error::ActorFactoryError};
 
 /// Actor factory
-pub trait ActorFactory<R>: Clone + Send + Sync + 'static
+pub trait ActorFactory: Clone + Send + Sync + 'static
 where
-    R: AsyncRuntime,
-    <<Self::Actor as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>:
-        HandleBy<R, Self::Actor>,
+    <<Self::Actor as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<Self::Actor>,
 {
     /// The actor type created by this factory
-    type Actor: Actor<R>;
+    type Actor: Actor;
 
     /// Creates an actor instance for the given actor id
     fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        ctx: &Context<R>,
+        id: ActorId<Self::Actor>,
+        ctx: &Context,
     ) -> impl Future<Output = Result<Self::Actor, ActorFactoryError>>;
 
     /// Returns the parameters for the actor
@@ -32,113 +28,95 @@ where
 }
 
 /// Default actor factory for actors which implement [Default] trait
-pub struct DefaultActorFactory<R, LA>
+pub struct DefaultActorFactory<LA>
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + Default,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor + Default,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     _a: PhantomData<fn(LA) -> LA>,
-    _r: PhantomData<fn(R) -> R>,
 }
 
-impl<R, LA> Default for DefaultActorFactory<R, LA>
+impl<LA> Default for DefaultActorFactory<LA>
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + Default,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor + Default,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     fn default() -> Self {
-        Self {
-            _a: PhantomData,
-            _r: PhantomData,
-        }
+        Self { _a: PhantomData }
     }
 }
 
-impl<R, LA> Clone for DefaultActorFactory<R, LA>
+impl<LA> Clone for DefaultActorFactory<LA>
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + Default,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor + Default,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     fn clone(&self) -> Self {
         Self::default()
     }
 }
 
-impl<R, LA> ActorFactory<R> for DefaultActorFactory<R, LA>
+impl<LA> ActorFactory for DefaultActorFactory<LA>
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + Default,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor + Default,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     type Actor = LA;
 
-    async fn create(
-        &self,
-        _: ActorId<R, Self::Actor>,
-        _: &Context<R>,
-    ) -> Result<LA, ActorFactoryError> {
+    async fn create(&self, _: ActorId<Self::Actor>, _: &Context) -> Result<LA, ActorFactoryError> {
         Ok(LA::default())
     }
 }
 
-impl<R, LA> ActorFactory<R>
+impl<LA> ActorFactory
     for Arc<
-        dyn Fn(
-                ActorId<R, LA>,
-                &Context<R>,
-            ) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+        dyn Fn(ActorId<LA>, &Context) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
             + Send
             + Sync,
     >
 where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     type Actor = LA;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        ctx: &Context<R>,
+        id: ActorId<Self::Actor>,
+        ctx: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         self(id, ctx).await
     }
 }
 
-impl<R, LA> ActorFactory<R>
-    for Arc<dyn Fn(ActorId<R, LA>, &Context<R>) -> Result<LA, ActorFactoryError> + Send + Sync>
+impl<LA> ActorFactory
+    for Arc<dyn Fn(ActorId<LA>, &Context) -> Result<LA, ActorFactoryError> + Send + Sync>
 where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     type Actor = LA;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        ctx: &Context<R>,
+        id: ActorId<Self::Actor>,
+        ctx: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         self(id, ctx)
     }
 }
 
-impl<R, LA> ActorFactory<R> for Arc<dyn Fn(ActorId<R, LA>) -> LA + Send + Sync>
+impl<LA> ActorFactory for Arc<dyn Fn(ActorId<LA>) -> LA + Send + Sync>
 where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
+    LA: Actor,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
 {
     type Actor = LA;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId<Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(self(id))
     }

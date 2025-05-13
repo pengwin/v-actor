@@ -3,14 +3,12 @@ use std::{
     task::{Context, Poll},
 };
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{utils::BoxedSendFuture, virtual_actor::ActorAddressError};
 
 use super::{ActorName, VirtualActor};
 
 /// Trait for [`VirtualActor`] address
-pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
+pub trait VirtualActorAddress<A: VirtualActor>: Send + Sync {
     /// Returns the actor name.
     fn name(&self) -> Option<ActorName>;
 
@@ -18,9 +16,9 @@ pub trait VirtualActorAddress<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
     fn id(&self) -> &A::Id;
 
     /// Sends an envelope to the actor.
-    fn send_envelope<'a>(&'a self, envelope: A::Envelope<R>) -> EnvelopeSendFuture<'a>
+    fn send_envelope<'a>(&'a self, envelope: A::Envelope) -> EnvelopeSendFuture<'a>
     where
-        A::Envelope<R>: 'a,
+        A::Envelope: 'a,
         Self: 'a;
 }
 

@@ -25,7 +25,7 @@ pub fn impl_trait(
                     static ACTOR_NAME: ::v_actor::prelude::ActorName = ::v_actor::prelude::actor_name_literal!(stringify!(#struct_ident));
                     ACTOR_NAME.clone()
                 }
-                type Envelope<R: ::v_actor::prelude::AsyncRuntime> = #envelope_type_path;
+                type Envelope = #envelope_type_path;
             }
 
             #envelope
@@ -39,7 +39,7 @@ fn construct_envelope(
     remote_messages_types: &[Type],
 ) -> (proc_macro2::TokenStream, proc_macro2::TokenStream) {
     if messages_types.is_empty() {
-        return (quote!(::v_actor::prelude::DefaultEnvelope<R>), quote!(()));
+        return (quote!(::v_actor::prelude::DefaultEnvelope), quote!(()));
     }
 
     let envelope_name = format!("{actor_name}Envelope");
@@ -48,7 +48,7 @@ fn construct_envelope(
     let envelope_mod_name = format!("v_actor__generated_{actor_name}Envelope");
     let envelope_mod_name_ident = syn::Ident::new(&envelope_mod_name, actor_name.span());
     (
-        quote!(#envelope_mod_name_ident::#envelope_name_ident<R>),
+        quote!(#envelope_mod_name_ident::#envelope_name_ident),
         envelope_with_messages(
             &envelope_name_ident,
             &envelope_mod_name_ident,
@@ -67,7 +67,7 @@ fn envelope_with_messages(
 ) -> proc_macro2::TokenStream {
     let variants = messages_types.iter().map(|message_type| {
         let (variant_name, message_type) = map_envelope_variant(message_type);
-        quote!(#variant_name(::v_actor::prelude::MessageContext<R, #message_type>, Option<::v_actor::prelude::Responder<R, #message_type>>))
+        quote!(#variant_name(::v_actor::prelude::MessageContext< #message_type>, Option<::v_actor::prelude::Responder< #message_type>>))
     });
 
     let message_name_match = messages_types.iter().map(|message_type| {
@@ -88,16 +88,16 @@ fn envelope_with_messages(
     let from_message = messages_types.iter().map(|message_type| {
         let (variant_name, message_type) = map_envelope_variant(message_type);
         quote!(
-            impl<R: ::v_actor::prelude::AsyncRuntime> From<::v_actor::prelude::EnvelopeTuple<R, #message_type>> for #envelope_name_ident<R> {
-                fn from(value: ::v_actor::prelude::EnvelopeTuple<R, #message_type>) -> Self {
+            impl From<::v_actor::prelude::EnvelopeTuple< #message_type>> for #envelope_name_ident {
+                fn from(value: ::v_actor::prelude::EnvelopeTuple< #message_type>) -> Self {
                     Self::#variant_name(value.0, value.1)
                 }
             }
 
-            impl<R: ::v_actor::prelude::AsyncRuntime> TryInto<::v_actor::prelude::EnvelopeTuple<R, #message_type>> for #envelope_name_ident<R> {
+            impl TryInto<::v_actor::prelude::EnvelopeTuple< #message_type>> for #envelope_name_ident {
                 type Error = Self;
 
-                fn try_into(self) -> Result<::v_actor::prelude::EnvelopeTuple<R, #message_type>, Self::Error> {
+                fn try_into(self) -> Result<::v_actor::prelude::EnvelopeTuple< #message_type>, Self::Error> {
                     match self {
                         Self::#variant_name(message, result) => Ok((message, result)),
                         _ => Err(self),
@@ -109,7 +109,7 @@ fn envelope_with_messages(
 
     let message_handlers_guards = messages_types.iter().map(|message_type| {
         let (_, message_type) = map_envelope_variant(message_type);
-        quote!(::v_actor::prelude::MessageHandler<R, #message_type>)
+        quote!(::v_actor::prelude::MessageHandler< #message_type>)
     });
 
     let message_handlers = messages_types.iter().map(|message_type| {
@@ -135,11 +135,11 @@ fn envelope_with_messages(
 
         #[allow(non_snake_case)]
         mod #envelope_mod_name_ident {
-            pub enum #envelope_name_ident<R: ::v_actor::prelude::AsyncRuntime> {
+            pub enum #envelope_name_ident {
                 #(#variants,)*
             }
 
-            impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::MessageEnvelope<R> for #envelope_name_ident<R> {
+            impl ::v_actor::prelude::MessageEnvelope for #envelope_name_ident {
                 fn message_name(&self) -> ::v_actor::prelude::MessageName {
                     match (self) {
                         #(#message_name_match,)*
@@ -152,7 +152,7 @@ fn envelope_with_messages(
                     result
                 }
 
-                fn request_context(&self) -> &::v_actor::prelude::RequestContext<R> {
+                fn request_context(&self) -> &::v_actor::prelude::RequestContext {
                     match (self) {
                         #(#request_contexts,)*
                     }
@@ -160,8 +160,8 @@ fn envelope_with_messages(
 
                 fn register_remotes<T, A>(t: T) -> T
                 where
-                    T: ::v_actor::prelude::TransportRegistry<R>,
-                    A: ::v_actor::prelude::VirtualActor<Envelope<R> = Self>,
+                    T: ::v_actor::prelude::TransportRegistry,
+                    A: ::v_actor::prelude::VirtualActor<Envelope = Self>,
                 {
                     let mut mut_t = t;
                     #(#remote_registers;)*
@@ -171,8 +171,8 @@ fn envelope_with_messages(
                 #[allow(clippy::match_wildcard_for_single_variants)]
                 async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ::v_actor::prelude::errors::ActorAddressError>>
                 where
-                    A: ::v_actor::prelude::VirtualActor<Envelope<R> = Self>,
-                    T: ::v_actor::prelude::RemoteActorAddr<R, A>,
+                    A: ::v_actor::prelude::VirtualActor<Envelope = Self>,
+                    T: ::v_actor::prelude::RemoteActorAddr< A>,
                 {
                     match self {
                         #(#try_handle_by_remotes,)*
@@ -183,15 +183,14 @@ fn envelope_with_messages(
 
             #(#from_message)*
 
-            impl<R, LA> ::v_actor::prelude::HandleBy<R, LA> for #envelope_name_ident<R>
+            impl<LA> ::v_actor::prelude::HandleBy< LA> for #envelope_name_ident
             where
-                R: ::v_actor::prelude::AsyncRuntime,
-                LA: ::v_actor::prelude::Actor<R> + #( #message_handlers_guards + )*,
-                <LA as ::v_actor::prelude::Actor<R>>::VirtualActor: ::v_actor::prelude::VirtualActor<Envelope<R> = Self>,
+                LA: ::v_actor::prelude::Actor + #( #message_handlers_guards + )*,
+                <LA as ::v_actor::prelude::Actor>::VirtualActor: ::v_actor::prelude::VirtualActor<Envelope = Self>,
             {
                 async fn handle_by(self,
                     actor: &mut LA,
-                    ctx: &::v_actor::prelude::ActorContext<R, LA::VirtualActor>,) -> Result<(), ::v_actor::prelude::errors::MessageProcessingError> {
+                    ctx: &::v_actor::prelude::ActorContext< LA::VirtualActor>,) -> Result<(), ::v_actor::prelude::errors::MessageProcessingError> {
                     use ::v_actor::prelude::MessageHandler;
                     use ::v_actor::prelude::Responder;
                     match self {

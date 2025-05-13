@@ -1,24 +1,22 @@
-use std::{marker::PhantomData, time::Duration};
+use std::time::Duration;
 
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
-use crate::{actor_runner::ActorRunnerError, context::WeakContext};
+use crate::{DefaultRuntime, actor_runner::ActorRunnerError, context::WeakContext};
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 
-type JoinHandle<R> = RuntimeLocalTaskHandle<R, Result<(), ActorRunnerError>>;
+type JoinHandle = RuntimeLocalTaskHandle<DefaultRuntime, Result<(), ActorRunnerError>>;
 
 /// Wrapper for actor task Join handle
-pub struct ActorTaskJoinHandle<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
-    handle: Option<JoinHandle<R>>,
+pub struct ActorTaskJoinHandle {
+    handle: Option<JoinHandle>,
 }
 
-impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
+impl ActorTaskJoinHandle {
     /// Creates a new `ActorTaskJoinHandle`.
-    pub(crate) fn new(join_handle: JoinHandle<R>) -> Self {
+    pub(crate) fn new(join_handle: JoinHandle) -> Self {
         Self {
-            _r: PhantomData,
             handle: Some(join_handle),
         }
     }
@@ -41,7 +39,7 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
         let mut attempts = wait_duration.as_micros() / poll_interval.as_micros();
         loop {
             // at least one wait, because is_finished() can return `true` after thread start
-            R::sleep(poll_interval).await;
+            DefaultRuntime::sleep(poll_interval).await;
             if self.is_finished() {
                 return true;
             }
@@ -58,7 +56,7 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
     ///
     /// * true - finished
     /// * false - not finished
-    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakContext<R>) -> bool {
+    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakContext) -> bool {
         let Some(ctx) = ctx.upgrade() else {
             return true;
         };
@@ -76,7 +74,7 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
     /// * `None` if timeout exceeded and thread is still running
     /// * Some(res) if handle was joined
     pub async fn wait(&mut self, wait_timeout: Duration) -> Option<Result<(), ActorRunnerError>> {
-        R::sleep(wait_timeout).await;
+        DefaultRuntime::sleep(wait_timeout).await;
         if self.is_finished() {
             self.join().await
         } else {

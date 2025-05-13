@@ -1,4 +1,3 @@
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
@@ -19,13 +18,13 @@ impl RemoteActor {
     }
 }
 
-impl<R: AsyncRuntime> ActorWithId<R, u8> for RemoteActor {
+impl ActorWithId<u8> for RemoteActor {
     fn id(&self) -> &u8 {
         &self.id
     }
 }
 
-impl<R: AsyncRuntime> Actor<R> for RemoteActor {
+impl Actor for RemoteActor {
     type VirtualActor = RemoteVirtualActor;
 
     fn name() -> ActorName {
@@ -34,22 +33,22 @@ impl<R: AsyncRuntime> Actor<R> for RemoteActor {
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, CalculateMessage> for RemoteActor {
+impl MessageHandler<CalculateMessage> for RemoteActor {
     async fn handle(
         &mut self,
-        message: MessageContext<R, CalculateMessage>,
-        _: &ActorContext<R, RemoteVirtualActor>,
+        message: MessageContext<CalculateMessage>,
+        _: &ActorContext<RemoteVirtualActor>,
     ) -> u8 {
         self.state *= message.message.value;
         self.state
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, SetStateMessage> for RemoteActor {
+impl MessageHandler<SetStateMessage> for RemoteActor {
     async fn handle(
         &mut self,
-        message: MessageContext<R, SetStateMessage>,
-        _: &ActorContext<R, RemoteVirtualActor>,
+        message: MessageContext<SetStateMessage>,
+        _: &ActorContext<RemoteVirtualActor>,
     ) {
         self.state = message.message.value;
     }

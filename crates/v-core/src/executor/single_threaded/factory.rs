@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::executor::{Executor, ExecutorFactory, ExecutorName};
 
 use super::{SingleThreadedExecutor, SingleThreadedExecutorParams};
@@ -17,11 +15,8 @@ impl SingleThreadedExecutorFactory {
     }
 }
 
-impl<R> ExecutorFactory<R> for SingleThreadedExecutorFactory
-where
-    R: AsyncRuntime,
-{
-    fn create(&self) -> Box<dyn Executor<R>> {
+impl ExecutorFactory for SingleThreadedExecutorFactory {
+    fn create(&self) -> Box<dyn Executor> {
         Box::new(SingleThreadedExecutor::new(&self.params))
     }
 

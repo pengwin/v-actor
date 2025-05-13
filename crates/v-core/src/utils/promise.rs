@@ -3,6 +3,8 @@ use v_async_runtime::{
     RuntimeOneshotReceiver, RuntimeOneshotSender,
 };
 
+use crate::DefaultRuntime;
+
 /// Represents an error which can occur while resolving a promise
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum PromiseError {
@@ -18,15 +20,15 @@ pub enum PromiseError {
 }
 
 /// Represents a value which can be resolved later
-pub struct Promise<R: AsyncRuntime, T: Send> {
-    rx: Option<RuntimeOneshotReceiver<R, T>>,
+pub struct Promise<T: Send> {
+    rx: Option<RuntimeOneshotReceiver<DefaultRuntime, T>>,
 }
 
-impl<R: AsyncRuntime, T: Send> Promise<R, T> {
+impl<T: Send> Promise<T> {
     /// Creates a new promise
     #[must_use]
-    pub fn new() -> (PromiseResolver<R, T>, Self) {
-        let (tx, rx) = R::new_oneshot();
+    pub fn new() -> (PromiseResolver<T>, Self) {
+        let (tx, rx) = DefaultRuntime::new_oneshot();
         (PromiseResolver::new(tx), Self { rx: Some(rx) })
     }
 
@@ -44,13 +46,13 @@ impl<R: AsyncRuntime, T: Send> Promise<R, T> {
 }
 
 /// Represents a resolver for a promise
-pub struct PromiseResolver<R: AsyncRuntime, T: Send> {
-    tx: RuntimeOneshotSender<R, T>,
+pub struct PromiseResolver<T: Send> {
+    tx: RuntimeOneshotSender<DefaultRuntime, T>,
 }
 
-impl<R: AsyncRuntime, T: Send> PromiseResolver<R, T> {
+impl<T: Send> PromiseResolver<T> {
     /// Creates a new promise resolver
-    const fn new(tx: RuntimeOneshotSender<R, T>) -> Self {
+    const fn new(tx: RuntimeOneshotSender<DefaultRuntime, T>) -> Self {
         Self { tx }
     }
 

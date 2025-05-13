@@ -5,7 +5,7 @@ use std::sync::{
 
 use scc::HashMap;
 use tokio::sync::Notify;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
     context::Context,
@@ -34,13 +34,13 @@ impl Default for TestActorFactory {
     }
 }
 
-impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
+impl ActorFactory for TestActorFactory {
     type Actor = TestActor;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId<Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         let counters = self.counters.entry(id).or_default();
         let drop_notify = self

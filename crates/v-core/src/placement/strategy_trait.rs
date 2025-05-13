@@ -1,12 +1,10 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     address::ActorAddress, registry::ActorActivationError, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
 /// Actor placement strategy trait
-pub trait ActorPlacementStrategy<R: AsyncRuntime, A: VirtualActor>: Send + Sync {
+pub trait ActorPlacementStrategy<A: VirtualActor>: Send + Sync {
     /// Activate actor address
     ///
     /// # Errors
@@ -16,7 +14,7 @@ pub trait ActorPlacementStrategy<R: AsyncRuntime, A: VirtualActor>: Send + Sync 
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<A>, ActorActivationError>>
     where
         Self: 'a;
 }

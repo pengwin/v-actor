@@ -4,7 +4,6 @@ mod weak;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
-use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::{MessageContext, RequestContext, RuntimeContext};
@@ -13,7 +12,7 @@ use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor
 
 use crate::actor_handle::ActorHandle;
 
-type SpawnerHandle<R> = ActorHandle<R, VirtualActorSpawner>;
+type SpawnerHandle = ActorHandle<VirtualActorSpawner>;
 
 /// Export
 pub use errors::ActorSpawnError;
@@ -22,17 +21,14 @@ pub use weak::WeakExecutorHandle;
 use super::ExecutorName;
 
 /// Handler for [`Executor`]
-pub struct ExecutorHandle<R: AsyncRuntime> {
-    spawner_handle: SpawnerHandle<R>,
+pub struct ExecutorHandle {
+    spawner_handle: SpawnerHandle,
 }
 
-impl<R> ExecutorHandle<R>
-where
-    R: AsyncRuntime,
-{
+impl ExecutorHandle {
     /// Creates a new [`ExecutorHandler`]
     #[must_use]
-    pub const fn new(spawner_handle: SpawnerHandle<R>) -> Self {
+    pub const fn new(spawner_handle: SpawnerHandle) -> Self {
         Self { spawner_handle }
     }
 
@@ -67,12 +63,12 @@ where
         &self,
         id: &A::Id,
         bundle_factory: &P,
-        request_ctx: &RequestContext<R>,
-        context: &RuntimeContext<R>,
-    ) -> Result<ActorHandle<R, A>, ActorSpawnError>
+        request_ctx: &RequestContext,
+        context: &RuntimeContext,
+    ) -> Result<ActorHandle<A>, ActorSpawnError>
     where
         A: VirtualActor,
-        P: VirtualActorBundleFactory<R, A>,
+        P: VirtualActorBundleFactory<A>,
     {
         let runtime_ct = context.ct();
 
@@ -82,7 +78,7 @@ where
         let runner = bundle.runner;
         let weak_ctx_promise = bundle.ctx_promise;
 
-        let spawn_message = SpawnActorMessage::<R>::new::<A>(runner);
+        let spawn_message = SpawnActorMessage::new::<A>(runner);
         let message_context = MessageContext {
             message: spawn_message,
             request_context: RequestContext {
@@ -153,8 +149,8 @@ where
     /// This function will return an error if actor can't be spawned
     pub async fn send(
         &self,
-        spawn_message: MessageContext<R, SpawnActorMessage<R>>,
-    ) -> Result<<SpawnActorMessage<R> as Message>::Result, ActorSpawnError> {
+        spawn_message: MessageContext<SpawnActorMessage>,
+    ) -> Result<<SpawnActorMessage as Message>::Result, ActorSpawnError> {
         let actor_task = self
             .spawner_handle
             .send_message(spawn_message)
@@ -171,7 +167,7 @@ where
 
     /// Returns a [`WeakExecutorHandler`] for this [`ExecutorHandler`].
     #[must_use]
-    pub fn downgrade(&self) -> WeakExecutorHandle<R> {
+    pub fn downgrade(&self) -> WeakExecutorHandle {
         WeakExecutorHandle::new(self.spawner_handle.downgrade())
     }
 

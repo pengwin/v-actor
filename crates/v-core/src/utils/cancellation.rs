@@ -1,12 +1,14 @@
 use v_async_runtime::{AsyncRuntime, CancellationToken as CancellationTokenTrait};
 
+use crate::DefaultRuntime;
+
 /// Cancellation tokens for runtime
-pub struct CancellationToken<R: AsyncRuntime> {
+pub struct CancellationToken {
     /// The inner cancellation token.
-    token: R::CancellationToken,
+    token: <DefaultRuntime as AsyncRuntime>::CancellationToken,
 }
 
-impl<R: AsyncRuntime> Clone for CancellationToken<R> {
+impl Clone for CancellationToken {
     fn clone(&self) -> Self {
         Self {
             token: self.token.clone(),
@@ -14,21 +16,22 @@ impl<R: AsyncRuntime> Clone for CancellationToken<R> {
     }
 }
 
-impl<R: AsyncRuntime> Default for CancellationToken<R> {
+impl Default for CancellationToken {
     fn default() -> Self {
         Self {
-            token: R::new_cancellation_token(),
+            token: DefaultRuntime::new_cancellation_token(),
         }
     }
 }
 
-impl<R: AsyncRuntime> CancellationToken<R> {
+impl CancellationToken {
     /// Cancels the token.
     pub fn cancel(&self) {
         self.token.cancel();
     }
 
     /// Returns true if the token has been cancelled.
+    #[must_use]
     pub fn is_cancelled(&self) -> bool {
         self.token.is_cancelled()
     }
@@ -41,12 +44,11 @@ impl<R: AsyncRuntime> CancellationToken<R> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use v_tokio_runtime::TokioRuntime;
+    use super::CancellationToken;
 
     #[test]
     fn should_be_canceled_after_cancel() {
-        let token = CancellationToken::<TokioRuntime>::default();
+        let token = CancellationToken::default();
 
         assert!(!token.is_cancelled());
 

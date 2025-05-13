@@ -1,22 +1,14 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::utils::CancellationToken;
 
 /// Request context
-pub struct RequestContext<R>
-where
-    R: AsyncRuntime,
-{
+pub struct RequestContext {
     /// Request span
     pub request_span: tracing::Span,
     /// Request cancellation token
-    pub request_cancellation_token: Option<CancellationToken<R>>,
+    pub request_cancellation_token: Option<CancellationToken>,
 }
 
-impl<R> Default for RequestContext<R>
-where
-    R: AsyncRuntime,
-{
+impl Default for RequestContext {
     fn default() -> Self {
         let span = tracing::info_span!(
             "actor_request",
@@ -34,10 +26,7 @@ where
     }
 }
 
-impl<R> Clone for RequestContext<R>
-where
-    R: AsyncRuntime,
-{
+impl Clone for RequestContext {
     fn clone(&self) -> Self {
         Self {
             request_span: self.request_span.clone(),

@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     actor::ActorParameters,
     actor_handle::WeakActorHandle,
@@ -19,17 +17,17 @@ use crate::{
 use super::{Context, RequestContext, config::RuntimeConfig};
 
 /// Runtime context
-pub struct RuntimeContext<R: AsyncRuntime> {
-    inner: Arc<Inner<R>>,
+pub struct RuntimeContext {
+    inner: Arc<Inner>,
 }
 
-impl<R: AsyncRuntime> RuntimeContext<R> {
+impl RuntimeContext {
     /// Creates a new runtime context
     #[must_use]
     pub fn new(
         span: tracing::Span,
-        actor_registry: &VirtualActorRegistry<R>,
-        executor_registry: &ExecutorRegistry<R>,
+        actor_registry: &VirtualActorRegistry,
+        executor_registry: &ExecutorRegistry,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -56,19 +54,19 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
 
     /// Returns the runtime cancellation token
     #[must_use]
-    pub fn ct(&self) -> &CancellationToken<R> {
+    pub fn ct(&self) -> &CancellationToken {
         &self.inner.ct
     }
 
     /// Returns weak reference to the actor registry
     #[must_use]
-    pub fn weak_actor_registry(&self) -> &WeakVirtualActorRegistry<R> {
+    pub fn weak_actor_registry(&self) -> &WeakVirtualActorRegistry {
         &self.inner.weak_actor_registry
     }
 
     /// Creates a new execution context
     #[must_use]
-    pub fn new_ctx(&self, parameters: &ActorParameters) -> Context<R> {
+    pub fn new_ctx(&self, parameters: &ActorParameters) -> Context {
         Context::new(parameters.clone(), self)
     }
 
@@ -77,7 +75,7 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -94,8 +92,8 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     pub(crate) async fn weak_handle<A: VirtualActor>(
         &self,
         id: &A::Id,
-        request_ctx: &RequestContext<R>,
-    ) -> Result<WeakActorHandle<R, A>, ActorActivationError> {
+        request_ctx: &RequestContext,
+    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
         let Some(actor_registry) = self.inner.weak_actor_registry.upgrade() else {
             return Err(ActorActivationError::RegistryIsDropped);
         };
@@ -107,7 +105,7 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<R, A>, ActorActivationError>
+    pub async fn addr<A>(&self, id: &A::Id) -> Result<ActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -123,8 +121,8 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     pub(crate) async fn get_executor(
         &self,
         name: &ExecutorName,
-        request_ctx: &RequestContext<R>,
-    ) -> Result<WeakExecutorHandle<R>, ExecutorsRegistryError> {
+        request_ctx: &RequestContext,
+    ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
         let Some(executor_registry) = self.inner.executor_registry.upgrade() else {
             return Err(ExecutorsRegistryError::RegistryIsDropped);
         };
@@ -134,7 +132,7 @@ impl<R: AsyncRuntime> RuntimeContext<R> {
     }
 }
 
-impl<R: AsyncRuntime> Clone for RuntimeContext<R> {
+impl Clone for RuntimeContext {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -142,20 +140,20 @@ impl<R: AsyncRuntime> Clone for RuntimeContext<R> {
     }
 }
 
-struct Inner<R: AsyncRuntime> {
+struct Inner {
     /// Tracing span for the runtime
     span: tracing::Span,
     /// Runtime configuration
     config: RuntimeConfig,
     /// Runtime cancellation token
-    ct: CancellationToken<R>,
+    ct: CancellationToken,
     /// Actor registry
-    weak_actor_registry: WeakVirtualActorRegistry<R>,
+    weak_actor_registry: WeakVirtualActorRegistry,
     /// Executor registry
-    executor_registry: WeakExecutorRegistry<R>,
+    executor_registry: WeakExecutorRegistry,
 }
 
-impl<R: AsyncRuntime> Drop for Inner<R> {
+impl Drop for Inner {
     fn drop(&mut self) {
         self.ct.cancel();
     }
