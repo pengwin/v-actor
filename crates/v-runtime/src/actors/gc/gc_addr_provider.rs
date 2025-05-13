@@ -8,25 +8,25 @@ use crate::VRuntime;
 use super::{GcAddr, virtual_actor::GcVirtualActor};
 
 /// Provider trait for [`GcAddrProvider`]
-pub trait GcAddrProvider<R: AsyncRuntime> {
+pub trait GcAddrProvider {
     /// Returns the address of the garbage collector actor.
     ///
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError>;
+    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr< A>, ActorActivationError>;
 }
 
-impl<R: AsyncRuntime> GcAddrProvider<R> for VRuntime<R> {
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
+impl GcAddrProvider for VRuntime {
+    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr< A>, ActorActivationError> {
         let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
-        Ok(GcAddr::<R, A>::new(local_addr))
+        Ok(GcAddr::< A>::new(local_addr))
     }
 }
 
-impl<R: AsyncRuntime> GcAddrProvider<R> for RuntimeContext<R> {
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<R, A>, ActorActivationError> {
+impl GcAddrProvider for RuntimeContext {
+    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr< A>, ActorActivationError> {
         let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
-        Ok(GcAddr::<R, A>::new(local_addr))
+        Ok(GcAddr::< A>::new(local_addr))
     }
 }

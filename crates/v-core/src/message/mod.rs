@@ -35,7 +35,7 @@ impl Message for () {
     }
 }
 
-impl<R: AsyncRuntime, M: Message> From<M> for MessageContext<R, M> {
+impl< M: Message> From<M> for MessageContext< M> {
     fn from(msg: M) -> Self {
         Self {
             message: msg,

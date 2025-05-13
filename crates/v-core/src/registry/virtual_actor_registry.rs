@@ -17,38 +17,38 @@ use crate::{
 use super::{ActorActivationError, actor_activator::ActorActivator, any_activator::AnyActivator};
 
 /// A registry for [`VirtualActor`]s.
-pub struct VirtualActorRegistry<R>
+pub struct VirtualActorRegistry
 where
-    R: AsyncRuntime,
+    
 {
-    inner: Arc<Inner<R>>,
+    inner: Arc<Inner>,
 }
 
 /// A weak reference to the [`VirtualActorRegistry`].
-pub struct WeakVirtualActorRegistry<R>
+pub struct WeakVirtualActorRegistry
 where
-    R: AsyncRuntime,
+    
 {
-    inner: Weak<Inner<R>>,
+    inner: Weak<Inner>,
 }
 
-impl<R> WeakVirtualActorRegistry<R>
+impl WeakVirtualActorRegistry
 where
-    R: AsyncRuntime,
+    
 {
     /// Upgrades the [`WeakVirtualActorRegistry`] to a [`VirtualActorRegistry`] if the inner value
     /// has not been dropped.
     #[must_use]
-    pub fn upgrade(&self) -> Option<VirtualActorRegistry<R>> {
+    pub fn upgrade(&self) -> Option<VirtualActorRegistry> {
         self.inner
             .upgrade()
             .map(|inner| VirtualActorRegistry { inner })
     }
 }
 
-impl<R> Clone for WeakVirtualActorRegistry<R>
+impl Clone for WeakVirtualActorRegistry
 where
-    R: AsyncRuntime,
+    
 {
     fn clone(&self) -> Self {
         Self {
@@ -57,13 +57,13 @@ where
     }
 }
 
-impl<R> VirtualActorRegistry<R>
+impl VirtualActorRegistry
 where
-    R: AsyncRuntime,
+    
 {
     /// Creates a new [`VirtualActorRegistry`].
     #[must_use]
-    pub fn new(actors: HashMap<ActorName, AnyActivator<R>>) -> Self {
+    pub fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
         Self {
             inner: Arc::new(Inner::new(actors)),
         }
@@ -71,7 +71,7 @@ where
 
     /// Downgrades the [`VirtualActorRegistry`] to a [`WeakVirtualActorRegistry`].
     #[must_use]
-    pub fn downgrade(&self) -> WeakVirtualActorRegistry<R> {
+    pub fn downgrade(&self) -> WeakVirtualActorRegistry {
         WeakVirtualActorRegistry {
             inner: Arc::downgrade(&self.inner),
         }
@@ -84,7 +84,7 @@ where
     /// Returns error if actor is known
     pub fn placement_strategy<A: VirtualActor>(
         &self,
-    ) -> Result<Option<Arc<dyn ActorPlacementStrategy<R, A>>>, ActorActivationError> {
+    ) -> Result<Option<Arc<dyn ActorPlacementStrategy< A>>>, ActorActivationError> {
         let activator = self.inner.activator::<A>()?;
         Ok(activator.placement_strategy())
     }
@@ -101,9 +101,9 @@ where
     pub(crate) async fn get<A>(
         &self,
         id: &A::Id,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakActorHandle< A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -123,37 +123,37 @@ where
     }
 
     /// Gracefully shuts down all actors in the registry.
-    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
         self.inner.graceful_shutdown(waiters);
     }
 
     /// Waits for all actors in the registry to shut down.
-    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
         self.inner.wait_shutdown(waiters, timeout);
     }
 }
 
-struct Inner<R>
+struct Inner
 where
-    R: AsyncRuntime,
+    
 {
-    actors: HashMap<ActorName, AnyActivator<R>>,
+    actors: HashMap<ActorName, AnyActivator>,
 }
 
-impl<R> Inner<R>
+impl Inner
 where
-    R: AsyncRuntime,
+    
 {
-    fn new(actors: HashMap<ActorName, AnyActivator<R>>) -> Self {
+    fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
         Self { actors }
     }
 
     pub async fn get<A>(
         &self,
         id: &A::Id,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<WeakActorHandle<R, A>, ActorActivationError>
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakActorHandle< A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -179,19 +179,19 @@ where
         Ok(())
     }
 
-    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet<R>) {
+    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
         for activator in self.actors.values() {
             activator.shutdown_gracefully(waiters);
         }
     }
 
-    fn wait_shutdown(&self, waiters: &mut TasksLocalSet<R>, timeout: Duration) {
+    fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
         for activator in self.actors.values() {
             activator.wait_shutdown(waiters, timeout);
         }
     }
 
-    fn activator<A>(&self) -> Result<&ActorActivator<R, A>, ActorActivationError>
+    fn activator<A>(&self) -> Result<&ActorActivator< A>, ActorActivationError>
     where
         A: VirtualActor,
     {

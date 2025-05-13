@@ -6,19 +6,18 @@ use crate::{actor_runner::ActorRunnerError, context::WeakContext, DefaultRuntime
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 
-type JoinHandle<R> = RuntimeLocalTaskHandle<R, Result<(), ActorRunnerError>>;
+type JoinHandle = RuntimeLocalTaskHandle<DefaultRuntime, Result<(), ActorRunnerError>>;
 
 /// Wrapper for actor task Join handle
-pub struct ActorTaskJoinHandle<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
-    handle: Option<JoinHandle<R>>,
+pub struct ActorTaskJoinHandle {
+    handle: Option<JoinHandle>,
 }
 
-impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
+impl ActorTaskJoinHandle {
     /// Creates a new `ActorTaskJoinHandle`.
-    pub(crate) fn new(join_handle: JoinHandle<R>) -> Self {
+    pub(crate) fn new(join_handle: JoinHandle) -> Self {
         Self {
-            _r: PhantomData,
+            
             handle: Some(join_handle),
         }
     }
@@ -58,7 +57,7 @@ impl<R: AsyncRuntime> ActorTaskJoinHandle<R> {
     ///
     /// * true - finished
     /// * false - not finished
-    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakContext<R>) -> bool {
+    pub async fn wait_for_finish_with_ctx(&self, ctx: &WeakContext) -> bool {
         let Some(ctx) = ctx.upgrade() else {
             return true;
         };

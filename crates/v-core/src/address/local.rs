@@ -14,23 +14,23 @@ use crate::{
 use crate::virtual_actor::ActorAddressError;
 
 /// [`Actor`] address
-pub struct LocalActorAddress<R, A>
+pub struct LocalActorAddress< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     id: A::Id,
-    weak_handle: WeakActorHandle<R, A>,
-    runtime_ctx: RuntimeContext<R>,
+    weak_handle: WeakActorHandle< A>,
+    runtime_ctx: RuntimeContext,
 }
 
-impl<R, A> LocalActorAddress<R, A>
+impl< A> LocalActorAddress< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     /// Creates a new actor address.
-    pub fn new(id: &A::Id, runtime_ctx: &RuntimeContext<R>) -> Self {
+    pub fn new(id: &A::Id, runtime_ctx: &RuntimeContext) -> Self {
         Self {
             id: id.clone(),
             weak_handle: WeakActorHandle::default(),
@@ -39,9 +39,9 @@ where
     }
 }
 
-impl<R, A> VirtualActorAddress<R, A> for LocalActorAddress<R, A>
+impl< A> VirtualActorAddress< A> for LocalActorAddress< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     fn name(&self) -> Option<ActorName> {
@@ -63,7 +63,7 @@ where
     )]
     fn send_envelope<'a>(
         &'a self,
-        envelope: <A as VirtualActor>::Envelope<R>,
+        envelope: <A as VirtualActor>::Envelope,
     ) -> EnvelopeSendFuture<'a>
     where
         Self: 'a,
@@ -88,9 +88,9 @@ where
     }
 }
 
-impl<R, A> LocalActorAddress<R, A>
+impl< A> LocalActorAddress< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     /// Dispatches a message to the local actor.
@@ -111,10 +111,10 @@ where
     )]
     pub async fn dispatch_local<M>(
         &self,
-        msg: MessageContext<R, M>,
+        msg: MessageContext< M>,
     ) -> Result<(), ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage< M>,
         M: Message,
     {
         let handle = self
@@ -152,10 +152,10 @@ where
     )]
     pub async fn send_local<M>(
         &self,
-        msg: MessageContext<R, M>,
+        msg: MessageContext< M>,
     ) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage< M>,
         M: Message,
     {
         let handle = self
@@ -179,11 +179,11 @@ where
 
     async fn handle_error<M>(
         &self,
-        err: ErrWithData<MessageContext<R, M>, MessageSendError>,
-        handle: ActorHandle<R, A>,
+        err: ErrWithData<MessageContext< M>, MessageSendError>,
+        handle: ActorHandle< A>,
     ) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage< M>,
         M: Message,
     {
         if let (
@@ -220,8 +220,8 @@ where
     async fn get_actor_handle(
         &self,
         message_name: MessageName,
-        request_ctx: &RequestContext<R>,
-    ) -> Result<ActorHandle<R, A>, ActorAddressError> {
+        request_ctx: &RequestContext,
+    ) -> Result<ActorHandle< A>, ActorAddressError> {
         if let Some(handle) = self.weak_handle.upgrade() {
             return Ok(handle);
         }
@@ -245,9 +245,9 @@ where
     async fn weak_from_reg(
         id: &A::Id,
         message_name: &MessageName,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<WeakActorHandle<R, A>, ActorAddressError> {
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakActorHandle< A>, ActorAddressError> {
         runtime_ctx
             .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
@@ -256,11 +256,11 @@ where
 
     async fn upgrade_weak_with_retry(
         id: &A::Id,
-        weak_handle: WeakActorHandle<R, A>,
+        weak_handle: WeakActorHandle< A>,
         message_name: &MessageName,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
-    ) -> Result<(WeakActorHandle<R, A>, ActorHandle<R, A>), ActorAddressError> {
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<(WeakActorHandle< A>, ActorHandle< A>), ActorAddressError> {
         if let Some(handle) = weak_handle.upgrade() {
             return Ok((weak_handle, handle));
         }
@@ -273,9 +273,9 @@ where
         Ok((new_weak, handle))
     }
 
-    async fn retry_send<M>(&self, msg: MessageContext<R, M>) -> Result<M::Result, ActorAddressError>
+    async fn retry_send<M>(&self, msg: MessageContext< M>) -> Result<M::Result, ActorAddressError>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage< M>,
         M: Message,
     {
         // get new handle

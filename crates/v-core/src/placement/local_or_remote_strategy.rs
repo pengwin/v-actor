@@ -11,20 +11,20 @@ use crate::{
 use super::{ActorPlacementStrategy, LocalOnlyPlacementStrategy, RemoteOnlyPlacementStrategy};
 
 /// Actor placement strategy that controls where to activate actor
-pub struct LocalOrRemotePlacementStrategy<R: AsyncRuntime, T: ClientTransport<R>> {
-    inner: Or<R, T>,
+pub struct LocalOrRemotePlacementStrategy<T: ClientTransport> {
+    inner: Or<T>,
 }
 
-enum Or<R: AsyncRuntime, T: ClientTransport<R>> {
-    Local(LocalOnlyPlacementStrategy<R>),
-    Remote(RemoteOnlyPlacementStrategy<R, T>),
+enum Or<T: ClientTransport> {
+    Local(LocalOnlyPlacementStrategy),
+    Remote(RemoteOnlyPlacementStrategy<T>),
 }
 
-impl<R: AsyncRuntime, T: ClientTransport<R>> LocalOrRemotePlacementStrategy<R, T> {
+impl< T: ClientTransport> LocalOrRemotePlacementStrategy< T> {
     /// Creates a new [`LocalOrRemotePlacementStrategy`] for actor
     #[must_use]
-    pub fn for_actor<A: VirtualActor>(ctx: RuntimeContext<R>, transport: Arc<T>) -> Self {
-        let has_remotes = <A::Envelope<R> as MessageEnvelope<R>>::has_remote_messages::<A>();
+    pub fn for_actor<A: VirtualActor>(ctx: RuntimeContext, transport: Arc<T>) -> Self {
+        let has_remotes = <A::Envelope as MessageEnvelope>::has_remote_messages::<A>();
         if has_remotes {
             Self::new_remote(transport)
         } else {
@@ -34,7 +34,7 @@ impl<R: AsyncRuntime, T: ClientTransport<R>> LocalOrRemotePlacementStrategy<R, T
 
     /// Creates a new [`LocalOrRemotePlacementStrategy`] for actor
     #[must_use]
-    pub fn new_local(ctx: RuntimeContext<R>) -> Self {
+    pub fn new_local(ctx: RuntimeContext) -> Self {
         let inner = Or::Local(LocalOnlyPlacementStrategy::new(ctx));
         Self { inner }
     }
@@ -47,13 +47,13 @@ impl<R: AsyncRuntime, T: ClientTransport<R>> LocalOrRemotePlacementStrategy<R, T
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor, T: ClientTransport<R>> ActorPlacementStrategy<R, A>
-    for LocalOrRemotePlacementStrategy<R, T>
+impl< A: VirtualActor, T: ClientTransport> ActorPlacementStrategy< A>
+    for LocalOrRemotePlacementStrategy< T>
 {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
     where
         Self: 'a,
     {

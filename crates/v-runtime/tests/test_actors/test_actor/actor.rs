@@ -32,13 +32,13 @@ impl TestActor {
     }
 }
 
-impl<R: AsyncRuntime> ActorWithId<R, u8> for TestActor {
+impl ActorWithId< u8> for TestActor {
     fn id(&self) -> &u8 {
         &self.id
     }
 }
 
-impl<R: AsyncRuntime> Actor<R> for TestActor {
+impl Actor for TestActor {
     type VirtualActor = TestVirtualActor;
 
     fn name() -> ActorName {
@@ -47,21 +47,21 @@ impl<R: AsyncRuntime> Actor<R> for TestActor {
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, TestMessage> for TestActor {
+impl MessageHandler< TestMessage> for TestActor {
     async fn handle(
         &mut self,
-        message: MessageContext<R, TestMessage>,
-        _: &ActorContext<R, TestVirtualActor>,
+        message: MessageContext< TestMessage>,
+        _: &ActorContext< TestVirtualActor>,
     ) -> u8 {
         message.message.value * 2
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, IncrementMessage> for TestActor {
+impl MessageHandler< IncrementMessage> for TestActor {
     async fn handle(
         &mut self,
-        _: MessageContext<R, IncrementMessage>,
-        _: &ActorContext<R, TestVirtualActor>,
+        _: MessageContext< IncrementMessage>,
+        _: &ActorContext< TestVirtualActor>,
     ) -> u8 {
         self.state += 1;
         self.state

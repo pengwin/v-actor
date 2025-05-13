@@ -29,13 +29,13 @@ struct LocalTest {
 #[derive(Clone)]
 struct LocalTestFactory;
 
-impl<R: AsyncRuntime> ::v_actor::prelude::ActorFactory<R> for LocalTestFactory {
+impl ::v_actor::prelude::ActorFactory for LocalTestFactory {
     type Actor = LocalTest;
 
     async fn create(
         &self,
-        _: ::v_actor::prelude::ActorId<R, Self::Actor>,
-        _: &::v_actor::prelude::Context<R>,
+        _: ::v_actor::prelude::ActorId< Self::Actor>,
+        _: &::v_actor::prelude::Context,
     ) -> Result<Self::Actor, ::v_actor::prelude::errors::ActorFactoryError> {
         Ok(Self::Actor{
             state: 0,
@@ -46,21 +46,21 @@ impl<R: AsyncRuntime> ::v_actor::prelude::ActorFactory<R> for LocalTestFactory {
 use v_actor::actor::Actor;
 use v_actor::prelude::MessageHandler;
 
-impl<R: AsyncRuntime> Actor<R> for LocalTest {
+impl Actor for LocalTest {
     type VirtualActor = Test;
     fn name() -> ::v_actor::prelude::ActorName {
         ::v_actor::prelude::actor_name_literal!(stringify!(LocalTest))
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, MessageA> for LocalTest {
-    async fn handle(&mut self, message: ::v_actor::prelude::MessageContext<R, MessageA>, _: &::v_actor::prelude::ActorContext<R, Test>) {
+impl MessageHandler< MessageA> for LocalTest {
+    async fn handle(&mut self, message: ::v_actor::prelude::MessageContext< MessageA>, _: &::v_actor::prelude::ActorContext< Test>) {
         self.state += message.message.a;
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, MessageB> for LocalTest {
-    async fn handle(&mut self, message: ::v_actor::prelude::MessageContext<R, MessageB>, _: &::v_actor::prelude::ActorContext<R, Test>) {
+impl MessageHandler< MessageB> for LocalTest {
+    async fn handle(&mut self, message: ::v_actor::prelude::MessageContext< MessageB>, _: &::v_actor::prelude::ActorContext< Test>) {
         self.state += message.message.b;
     }
 }

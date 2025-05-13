@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use tracing::{Level, span};
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     address::LocalActorAddress,
     context::RuntimeContext,
@@ -14,11 +14,11 @@ use v_core::{
 use crate::NodeName;
 
 /// V-Actor Runtime
-pub struct VRuntime<R: AsyncRuntime> {
-    inner: Arc<InnerRuntime<R>>,
+pub struct VRuntime {
+    inner: Arc<InnerRuntime>,
 }
 
-impl<R: AsyncRuntime> Clone for VRuntime<R> {
+impl Clone for VRuntime {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -26,13 +26,13 @@ impl<R: AsyncRuntime> Clone for VRuntime<R> {
     }
 }
 
-impl<R: AsyncRuntime> VRuntime<R> {
+impl VRuntime {
     /// Create a new [`VRuntime`]
     #[must_use]
     pub fn new(
         node_name: NodeName,
-        executor_registry: ExecutorRegistryBuilder<R>,
-        actor_registry: RegistryBuilder<R>,
+        executor_registry: ExecutorRegistryBuilder,
+        actor_registry: RegistryBuilder,
     ) -> Self {
         let executor_registry = executor_registry.build();
         let actor_registry = actor_registry.build();
@@ -53,7 +53,7 @@ impl<R: AsyncRuntime> VRuntime<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorActivationError>
+    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress< A>, ActorActivationError>
     where
         A: VirtualActor,
     {
@@ -147,9 +147,9 @@ impl<R: AsyncRuntime> VRuntime<R> {
     }
 }
 
-struct InnerRuntime<R: AsyncRuntime> {
+struct InnerRuntime {
     name: NodeName,
-    ctx: RuntimeContext<R>,
-    actor_registry: VirtualActorRegistry<R>,
-    executor_registry: ExecutorRegistry<R>,
+    ctx: RuntimeContext,
+    actor_registry: VirtualActorRegistry,
+    executor_registry: ExecutorRegistry,
 }

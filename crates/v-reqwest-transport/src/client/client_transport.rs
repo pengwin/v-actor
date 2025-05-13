@@ -12,11 +12,11 @@ use super::{internal_client::ReqwestClient, remote_addr::ReqwestActorAddr};
 /// Client transport for Axum.
 /// Use [`axum::Router`] to create a new client transport.
 /// Only for testing purposes.
-pub struct ReqwestClientTransport<R: AsyncRuntime> {
-    inner_client: Arc<ReqwestClient<R>>,
+pub struct ReqwestClientTransport {
+    inner_client: Arc<ReqwestClient>,
 }
 
-impl<R: AsyncRuntime> ReqwestClientTransport<R> {
+impl ReqwestClientTransport {
     /// Creates a new client transport with the given base URL and client.
     #[must_use]
     pub fn new_with_client(base_url: Url, client: reqwest::Client) -> Self {
@@ -51,8 +51,8 @@ impl<R: AsyncRuntime> ReqwestClientTransport<R> {
     }
 }
 
-impl<R: AsyncRuntime> ClientTransport<R> for ReqwestClientTransport<R> {
-    type Addr<A: VirtualActor> = ReqwestActorAddr<R, A>;
+impl ClientTransport for ReqwestClientTransport {
+    type Addr<A: VirtualActor> = ReqwestActorAddr< A>;
 
     fn addr<'a, A: VirtualActor>(
         &'a self,

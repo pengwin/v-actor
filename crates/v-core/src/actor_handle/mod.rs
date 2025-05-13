@@ -18,28 +18,28 @@ use inner::Inner;
 pub use join_handle::ActorTaskJoinHandle;
 pub use weak::WeakActorHandle;
 
-type Envelope<R, A> = <A as VirtualActor>::Envelope<R>;
+type Envelope< A> = <A as VirtualActor>::Envelope;
 
 /// Reference to an actor.
-pub struct ActorHandle<R, A>
+pub struct ActorHandle< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
-    inner: Arc<Inner<R, A>>,
+    inner: Arc<Inner< A>>,
 }
 
-impl<R, A> ActorHandle<R, A>
+impl< A> ActorHandle< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.
     pub(crate) fn new(
         id: A::Id,
         actor_name: ActorName,
-        task: ActorTaskJoinHandle<R>,
-        weak_ctx: WeakActorContext<R, A>,
+        task: ActorTaskJoinHandle,
+        weak_ctx: WeakActorContext< A>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner::new(id, actor_name, weak_ctx, Some(task))),
@@ -50,7 +50,7 @@ where
     pub(crate) fn without_task(
         id: A::Id,
         actor_name: ActorName,
-        weak_ctx: WeakActorContext<R, A>,
+        weak_ctx: WeakActorContext< A>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner::new(id, actor_name, weak_ctx, None)),
@@ -65,9 +65,9 @@ where
     pub async fn send<E>(
         &self,
         envelope: E,
-    ) -> Result<(), ErrWithData<A::Envelope<R>, MessageSendError>>
+    ) -> Result<(), ErrWithData<A::Envelope, MessageSendError>>
     where
-        E: Into<A::Envelope<R>>,
+        E: Into<A::Envelope>,
     {
         self.inner.send(envelope).await
     }
@@ -89,10 +89,10 @@ where
     )]
     pub async fn dispatch_message<M: Message>(
         &self,
-        msg: MessageContext<R, M>,
-    ) -> Result<(), ErrWithData<MessageContext<R, M>, MessageSendError>>
+        msg: MessageContext< M>,
+    ) -> Result<(), ErrWithData<MessageContext< M>, MessageSendError>>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        Envelope< A>: FromMessage< M>,
     {
         self.inner.dispatch_message(msg).await
     }
@@ -114,21 +114,21 @@ where
     )]
     pub async fn send_message<M: Message>(
         &self,
-        msg: MessageContext<R, M>,
-    ) -> Result<M::Result, ErrWithData<MessageContext<R, M>, MessageSendError>>
+        msg: MessageContext< M>,
+    ) -> Result<M::Result, ErrWithData<MessageContext< M>, MessageSendError>>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        Envelope< A>: FromMessage< M>,
     {
         self.inner.send_message(msg).await
     }
 
-    pub(crate) fn weak_ctx(&self) -> &WeakActorContext<R, A> {
+    pub(crate) fn weak_ctx(&self) -> &WeakActorContext< A> {
         self.inner.weak_ctx()
     }
 
     /// Returns weak reference to this actor handle.
     #[must_use]
-    pub fn downgrade(&self) -> WeakActorHandle<R, A> {
+    pub fn downgrade(&self) -> WeakActorHandle< A> {
         let inner = Arc::downgrade(&self.inner);
         WeakActorHandle::new(inner)
     }

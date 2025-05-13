@@ -6,6 +6,7 @@
 // Allow lints
 #![allow(clippy::module_name_repetitions)]
 #![allow(clippy::missing_const_for_fn)]
+#![allow(clippy::future_not_send)]
 
 // Re-exported modules
 pub mod actor;

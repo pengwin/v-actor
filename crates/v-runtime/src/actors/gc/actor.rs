@@ -15,23 +15,23 @@ use super::{
 };
 
 /// Actor that handles garbage collection of virtual actors.
-pub struct GcActor<R: AsyncRuntime, A: VirtualActor> {
+pub struct GcActor< A: VirtualActor> {
     id: ActorName,
-    collector: GarbageCollectorForActor<R, A>,
+    collector: GarbageCollectorForActor< A>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> ActorWithId<R, ActorName> for GcActor<R, A> {
+impl< A: VirtualActor> ActorWithId< ActorName> for GcActor< A> {
     fn id(&self) -> &ActorName {
         &self.id
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> GcActor<R, A> {
+impl< A: VirtualActor> GcActor< A> {
     pub(crate) fn new(
         id: ActorName,
         idle_timeout: Duration,
         gc_period: Duration,
-        actor_registry: &WeakVirtualActorRegistry<R>,
+        actor_registry: &WeakVirtualActorRegistry,
     ) -> Self {
         Self {
             id,
@@ -40,7 +40,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GcActor<R, A> {
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> Actor<R> for GcActor<R, A> {
+impl< A: VirtualActor> Actor for GcActor< A> {
     type VirtualActor = GcVirtualActor<A>;
 
     fn name() -> ActorName {
@@ -48,32 +48,32 @@ impl<R: AsyncRuntime, A: VirtualActor> Actor<R> for GcActor<R, A> {
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, AddActorMessage<R, A>> for GcActor<R, A> {
+impl< A: VirtualActor> MessageHandler< AddActorMessage< A>> for GcActor< A> {
     async fn handle(
         &mut self,
-        msg: MessageContext<R, AddActorMessage<R, A>>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        msg: MessageContext< AddActorMessage< A>>,
+        ctx: &ActorContext< Self::VirtualActor>,
     ) {
         self.collector.add_actor(msg, ctx).await;
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GcActorsMessage> for GcActor<R, A> {
+impl< A: VirtualActor> MessageHandler< GcActorsMessage> for GcActor< A> {
     async fn handle(
         &mut self,
-        msg: MessageContext<R, GcActorsMessage>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        msg: MessageContext< GcActorsMessage>,
+        ctx: &ActorContext< Self::VirtualActor>,
     ) {
         self.collector.gc_actors(&msg, ctx);
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> MessageHandler<R, GetStatsMessage<R, A>> for GcActor<R, A> {
+impl< A: VirtualActor> MessageHandler< GetStatsMessage< A>> for GcActor< A> {
     async fn handle(
         &mut self,
-        _: MessageContext<R, GetStatsMessage<R, A>>,
-        _: &ActorContext<R, Self::VirtualActor>,
-    ) -> <GetStatsMessage<R, A> as Message>::Result {
+        _: MessageContext< GetStatsMessage< A>>,
+        _: &ActorContext< Self::VirtualActor>,
+    ) -> <GetStatsMessage< A> as Message>::Result {
         self.collector.collect_stats()
     }
 }

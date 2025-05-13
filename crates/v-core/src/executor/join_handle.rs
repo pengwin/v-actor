@@ -11,16 +11,15 @@ type TaskResult = Result<(), ExecutorError>;
 type RuntimeJoinHandle = JoinHandle<Result<TaskResult, ThreadExecutorError>>;
 
 /// Wrapper for thread Join handle
-pub struct ExecutorJoinHandle<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
+pub struct ExecutorJoinHandle {
     handle: Option<RuntimeJoinHandle>,
 }
 
-impl<R: AsyncRuntime> ExecutorJoinHandle<R> {
+impl ExecutorJoinHandle {
     /// Creates a new `ExecutorJoinHandle`.
     pub(crate) fn new(join_handle: RuntimeJoinHandle) -> Self {
         Self {
-            _r: PhantomData,
+            
             handle: Some(join_handle),
         }
     }

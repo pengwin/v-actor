@@ -5,37 +5,37 @@ use v_core::{
     context::{RequestContext, RuntimeContext, WeakContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
     utils::BoxedSendFuture,
-    virtual_actor::VirtualActor,
+    virtual_actor::VirtualActor, DefaultRuntime,
 };
 
 use crate::actors::gc::{GcAddr, GcAddrProvider};
 
-pub struct RegisterGcCallback<R: AsyncRuntime, A: VirtualActor> {
-    addr: DefaultRuntime::OnceCellAsync<Option<GcAddr<R, A>>>,
+pub struct RegisterGcCallback< A: VirtualActor> {
+    addr: <DefaultRuntime as AsyncRuntime>::OnceCellAsync<Option<GcAddr< A>>>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> Default for RegisterGcCallback<R, A> {
+impl< A: VirtualActor> Default for RegisterGcCallback< A> {
     fn default() -> Self {
         Self {
-            addr: DefaultRuntime::OnceCellAsync::default(),
+            addr: <DefaultRuntime as AsyncRuntime>::OnceCellAsync::default(),
         }
     }
 }
 
 #[allow(clippy::from_over_into)]
-impl<R: AsyncRuntime, A: VirtualActor> Into<OnActorActivation<R, A>> for RegisterGcCallback<R, A> {
-    fn into(self) -> OnActorActivation<R, A> {
+impl< A: VirtualActor> Into<OnActorActivation< A>> for RegisterGcCallback< A> {
+    fn into(self) -> OnActorActivation< A> {
         Some(Arc::new(self))
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
+impl< A: VirtualActor> RegisterGcCallback< A> {
     async fn call_inner(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakContext<R>,
-        request_ctx: &RequestContext<R>,
-        runtime_ctx: &RuntimeContext<R>,
+        weak_ctx: &WeakContext,
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
     ) {
         let ctx = runtime_ctx.clone();
         let addr = self
@@ -51,7 +51,7 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
         }
     }
 
-    fn init_addr(runtime_ctx: &RuntimeContext<R>) -> Option<GcAddr<R, A>> {
+    fn init_addr(runtime_ctx: &RuntimeContext) -> Option<GcAddr< A>> {
         match runtime_ctx.gc_addr::<A>() {
             Ok(addr) => Some(addr),
             Err(ActorActivationError::ActorNotFound(_)) => None,
@@ -60,15 +60,15 @@ impl<R: AsyncRuntime, A: VirtualActor> RegisterGcCallback<R, A> {
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> OnActorActivationCallback<R, A>
-    for RegisterGcCallback<R, A>
+impl< A: VirtualActor> OnActorActivationCallback< A>
+    for RegisterGcCallback< A>
 {
     fn call<'async_trait>(
         &'async_trait self,
         id: &'async_trait A::Id,
-        weak_ctx: &'async_trait WeakContext<R>,
-        request_ctx: &'async_trait RequestContext<R>,
-        runtime_ctx: &'async_trait RuntimeContext<R>,
+        weak_ctx: &'async_trait WeakContext,
+        request_ctx: &'async_trait RequestContext,
+        runtime_ctx: &'async_trait RuntimeContext,
     ) -> BoxedSendFuture<'async_trait, ()>
     where
         Self: 'async_trait,

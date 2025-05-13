@@ -15,24 +15,24 @@ use super::MessageProcessingError;
 use super::Responder;
 
 /// Trait for message handler.
-pub trait MessageHandler<R: AsyncRuntime, M: Message>: Actor<R>
+pub trait MessageHandler< M: Message>: Actor
 where
-    <<Self as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>:
-        FromMessage<R, M> + HandleBy<R, Self>,
+    <<Self as Actor>::VirtualActor as VirtualActor>::Envelope:
+        FromMessage< M> + HandleBy< Self>,
 {
     /// Handles the message.
     fn handle(
         &mut self,
-        message: MessageContext<R, M>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        message: MessageContext< M>,
+        ctx: &ActorContext< Self::VirtualActor>,
     ) -> impl Future<Output = M::Result>;
 
     /// Handles the message and sends the response back to the sender.
     fn handle_with_response(
         &mut self,
-        message: MessageContext<R, M>,
-        responder: Option<Responder<R, M>>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        message: MessageContext< M>,
+        responder: Option<Responder< M>>,
+        ctx: &ActorContext< Self::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         self.handle_with_response_catch_panic(message, responder, ctx)
     }
@@ -44,23 +44,23 @@ where
         name = "handle_message",
         skip_all,
         fields(
-            actor = ?<Self as Actor<R>>::name(),
-            virtual_actor = ?<Self as Actor<R>>::VirtualActor::name(),
+            actor = ?<Self as Actor>::name(),
+            virtual_actor = ?<Self as Actor>::VirtualActor::name(),
             message = ?M::name(),
             actor_id = ?ctx.self_id(),
         )
     )]
     fn handle_with_response_catch_panic(
         &mut self,
-        message: MessageContext<R, M>,
-        responder: Option<Responder<R, M>>,
-        ctx: &ActorContext<R, Self::VirtualActor>,
+        message: MessageContext< M>,
+        responder: Option<Responder< M>>,
+        ctx: &ActorContext< Self::VirtualActor>,
     ) -> impl Future<Output = Result<(), MessageProcessingError>> {
         async {
             tracing::trace!(
                 "Handling message {} for actor {}",
                 M::name(),
-                <Self as Actor<R>>::name()
+                <Self as Actor>::name()
             );
             let fut = AssertUnwindSafe(self.handle(message, ctx));
             let res = fut

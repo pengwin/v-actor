@@ -5,12 +5,12 @@ use v_runtime::VRuntime;
 use super::errors::ActorRuntimeError;
 
 /// The state of the transport layer.
-pub struct TransportState<R: AsyncRuntime> {
+pub struct TransportState {
     /// The runtime used by the transport layer.
-    runtime: VRuntime<R>,
+    runtime: VRuntime,
 }
 
-impl<R: AsyncRuntime> Clone for TransportState<R> {
+impl Clone for TransportState {
     fn clone(&self) -> Self {
         Self {
             runtime: self.runtime.clone(),
@@ -18,10 +18,10 @@ impl<R: AsyncRuntime> Clone for TransportState<R> {
     }
 }
 
-impl<R: AsyncRuntime> TransportState<R> {
+impl TransportState {
     /// Creates a new [`TransportState`] with the given runtime.
     #[must_use]
-    pub fn new(runtime: &VRuntime<R>) -> Self {
+    pub fn new(runtime: &VRuntime) -> Self {
         Self {
             runtime: runtime.clone(),
         }
@@ -32,7 +32,7 @@ impl<R: AsyncRuntime> TransportState<R> {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<R, A>, ActorRuntimeError>
+    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress< A>, ActorRuntimeError>
     where
         A: VirtualActor,
     {

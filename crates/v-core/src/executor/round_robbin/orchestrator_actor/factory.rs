@@ -10,24 +10,24 @@ use crate::{
 
 use super::actor::RoundRobbinOrchestrator;
 
-pub struct RoundRobbinOrchestratorFactory<R: AsyncRuntime> {
-    executors: Arc<[ExecutorHandle<R>]>,
+pub struct RoundRobbinOrchestratorFactory {
+    executors: Arc<[ExecutorHandle]>,
 }
 
-impl<R> RoundRobbinOrchestratorFactory<R>
+impl RoundRobbinOrchestratorFactory
 where
-    R: AsyncRuntime,
+    
 {
-    pub fn new(executors: Vec<ExecutorHandle<R>>) -> Self {
+    pub fn new(executors: Vec<ExecutorHandle>) -> Self {
         Self {
             executors: executors.into(),
         }
     }
 }
 
-impl<R> Clone for RoundRobbinOrchestratorFactory<R>
+impl Clone for RoundRobbinOrchestratorFactory
 where
-    R: AsyncRuntime,
+    
 {
     fn clone(&self) -> Self {
         Self {
@@ -36,16 +36,16 @@ where
     }
 }
 
-impl<R> ActorFactory<R> for RoundRobbinOrchestratorFactory<R>
+impl ActorFactory for RoundRobbinOrchestratorFactory
 where
-    R: AsyncRuntime,
+    
 {
-    type Actor = RoundRobbinOrchestrator<R>;
+    type Actor = RoundRobbinOrchestrator;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId< Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(RoundRobbinOrchestrator::new(&id, &self.executors))
     }

@@ -8,16 +8,16 @@ use v_core::{
 };
 
 /// Message adds actor to gc list.
-pub struct AddActorMessage<R: AsyncRuntime, A: VirtualActor> {
+pub struct AddActorMessage< A: VirtualActor> {
     /// Actor id.
     pub id: A::Id,
     /// Actor context
-    pub weak_ctx: WeakContext<R>,
+    pub weak_ctx: WeakContext,
     /// Start gc flag. Message will start garbage collection
     pub start_gc: bool,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> Message for AddActorMessage<R, A> {
+impl< A: VirtualActor> Message for AddActorMessage< A> {
     type Result = ();
 
     fn name() -> MessageName {

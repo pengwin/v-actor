@@ -14,12 +14,12 @@ use v_core::{
 
 use super::{IncrementMessage, TestMessage};
 
-pub enum TestEnvelope<R: AsyncRuntime> {
-    Test(EnvelopeTuple<R, TestMessage>),
-    Increment(EnvelopeTuple<R, IncrementMessage>),
+pub enum TestEnvelope {
+    Test(EnvelopeTuple< TestMessage>),
+    Increment(EnvelopeTuple< IncrementMessage>),
 }
 
-impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
+impl MessageEnvelope for TestEnvelope {
     fn message_name(&self) -> MessageName {
         match self {
             Self::Test(_) => TestMessage::name(),
@@ -27,7 +27,7 @@ impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
         }
     }
 
-    fn request_context(&self) -> &v_core::context::RequestContext<R> {
+    fn request_context(&self) -> &v_core::context::RequestContext {
         match self {
             Self::Test((message, _)) => &message.request_context,
             Self::Increment((message, _)) => &message.request_context,
@@ -44,13 +44,13 @@ impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
 
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R>,
-        A: VirtualActor<Envelope<R> = Self>,
+        T: TransportRegistry,
+        A: VirtualActor<Envelope = Self>,
     {
         t
     }
 
-    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr< A>>(
         self,
         _: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> {
@@ -58,16 +58,16 @@ impl<R: AsyncRuntime> MessageEnvelope<R> for TestEnvelope<R> {
     }
 }
 
-impl<R, LA> HandleBy<R, LA> for TestEnvelope<R>
+impl< LA> HandleBy< LA> for TestEnvelope
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + MessageHandler<R, TestMessage> + MessageHandler<R, IncrementMessage>,
-    <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
+    
+    LA: Actor + MessageHandler< TestMessage> + MessageHandler< IncrementMessage>,
+    <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext<R, LA::VirtualActor>,
+        ctx: &ActorContext< LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         match self {
             Self::Test((message, responder)) => {
@@ -80,16 +80,16 @@ where
     }
 }
 
-impl<R: AsyncRuntime> From<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
-    fn from(value: EnvelopeTuple<R, TestMessage>) -> Self {
+impl From<EnvelopeTuple< TestMessage>> for TestEnvelope {
+    fn from(value: EnvelopeTuple< TestMessage>) -> Self {
         Self::Test((value.0, value.1))
     }
 }
 
-impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R> {
+impl TryInto<EnvelopeTuple< TestMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple<R, TestMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple< TestMessage>, Self::Error> {
         match self {
             Self::Test((message, result)) => Ok((message, result)),
             Self::Increment((_, _)) => Err(self),
@@ -97,16 +97,16 @@ impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, TestMessage>> for TestEnvelope<R>
     }
 }
 
-impl<R: AsyncRuntime> From<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
-    fn from(value: EnvelopeTuple<R, IncrementMessage>) -> Self {
+impl From<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
+    fn from(value: EnvelopeTuple< IncrementMessage>) -> Self {
         Self::Increment((value.0, value.1))
     }
 }
 
-impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, IncrementMessage>> for TestEnvelope<R> {
+impl TryInto<EnvelopeTuple< IncrementMessage>> for TestEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple<R, IncrementMessage>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple< IncrementMessage>, Self::Error> {
         match self {
             Self::Increment((message, result)) => Ok((message, result)),
             Self::Test((_, _)) => Err(self),

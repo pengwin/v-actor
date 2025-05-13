@@ -26,7 +26,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let (_guard, otlp_tracer) = init_tracing(&node_name)?;
 
-    let runtime = v_actor::prelude::VRuntimeBuilder::<TokioRuntime>::default()
+    let runtime = v_actor::prelude::VRuntimeBuilder::default()
         .with_executor("test_executor", |builder| builder.register(TestActor::new))
         .build(node_name);
 

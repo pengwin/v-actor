@@ -12,15 +12,15 @@ use crate::{
     virtual_actor::{ActorName, name_literal},
 };
 
-pub struct RoundRobbinOrchestrator<R: AsyncRuntime> {
+pub struct RoundRobbinOrchestrator {
     executor_name: ExecutorName,
-    executors: Arc<[ExecutorHandle<R>]>,
+    executors: Arc<[ExecutorHandle]>,
     next_index: usize,
 }
 
-impl<R> Actor<R> for RoundRobbinOrchestrator<R>
+impl Actor for RoundRobbinOrchestrator
 where
-    R: AsyncRuntime,
+    
 {
     type VirtualActor = VirtualActorSpawner;
 
@@ -31,7 +31,7 @@ where
 
     #[tracing::instrument(skip(self))]
     async fn on_shutdown(&mut self) {
-        let mut local_set = TasksLocalSet::<R>::new(Duration::from_secs(1));
+        let mut local_set = TasksLocalSet::new(Duration::from_secs(1));
         for executor in self.executors.iter() {
             if executor.name() == &self.executor_name {
                 executor.shutdown_gracefully(false).await;
@@ -57,20 +57,20 @@ where
     }
 }
 
-impl<R> ActorWithId<R, ExecutorName> for RoundRobbinOrchestrator<R>
+impl ActorWithId< ExecutorName> for RoundRobbinOrchestrator
 where
-    R: AsyncRuntime,
+    
 {
     fn id(&self) -> &ExecutorName {
         &self.executor_name
     }
 }
 
-impl<R> RoundRobbinOrchestrator<R>
+impl RoundRobbinOrchestrator
 where
-    R: AsyncRuntime,
+    
 {
-    pub(super) fn new(executor_name: &ExecutorName, executors: &Arc<[ExecutorHandle<R>]>) -> Self {
+    pub(super) fn new(executor_name: &ExecutorName, executors: &Arc<[ExecutorHandle]>) -> Self {
         Self {
             executor_name: executor_name.clone(),
             executors: executors.clone(),
@@ -79,15 +79,15 @@ where
     }
 }
 
-impl<R> MessageHandler<R, SpawnActorMessage<R>> for RoundRobbinOrchestrator<R>
+impl MessageHandler< SpawnActorMessage> for RoundRobbinOrchestrator
 where
-    R: AsyncRuntime,
+    
 {
     async fn handle(
         &mut self,
-        message: MessageContext<R, SpawnActorMessage<R>>,
-        _: &ActorContext<R, Self::VirtualActor>,
-    ) -> <SpawnActorMessage<R> as Message>::Result {
+        message: MessageContext< SpawnActorMessage>,
+        _: &ActorContext< Self::VirtualActor>,
+    ) -> <SpawnActorMessage as Message>::Result {
         let executor = &self.executors[self.next_index];
         let actor_task = executor.send(message).await??;
         self.next_index = if self.next_index == self.executors.len() - 1 {

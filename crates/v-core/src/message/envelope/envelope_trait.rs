@@ -11,7 +11,7 @@ use crate::{
 use super::super::{MessageName, Responder};
 
 /// Envelope for messages for an actor.
-pub trait MessageEnvelope<R: AsyncRuntime>: Send {
+pub trait MessageEnvelope: Send {
     /// The name of the message
     fn message_name(&self) -> MessageName;
 
@@ -19,13 +19,13 @@ pub trait MessageEnvelope<R: AsyncRuntime>: Send {
     fn supported_messages() -> HashSet<MessageName>;
 
     /// Request context
-    fn request_context(&self) -> &RequestContext<R>;
+    fn request_context(&self) -> &RequestContext;
 
     /// Register remote available messages in the transport
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R>,
-        A: VirtualActor<Envelope<R> = Self>;
+        T: TransportRegistry,
+        A: VirtualActor<Envelope = Self>;
 
     /// Try to handle the envelope by the transport.
     ///
@@ -37,17 +37,17 @@ pub trait MessageEnvelope<R: AsyncRuntime>: Send {
         remote: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>> + Send
     where
-        A: VirtualActor<Envelope<R> = Self>,
-        T: RemoteActorAddr<R, A>;
+        A: VirtualActor<Envelope = Self>,
+        T: RemoteActorAddr< A>;
 
     /// Check if envelope has any remote messages.
     #[must_use]
-    fn has_remote_messages<A: VirtualActor<Envelope<R> = Self>>() -> bool {
-        let mut marker = MarkerTransportRegistry::<R>::default();
+    fn has_remote_messages<A: VirtualActor<Envelope = Self>>() -> bool {
+        let mut marker = MarkerTransportRegistry::default();
         marker = Self::register_remotes::<_, A>(marker);
         marker.registrations_count > 0
     }
 }
 
 /// Envelope tuple for messages and responder.
-pub type EnvelopeTuple<R, M> = (MessageContext<R, M>, Option<Responder<R, M>>);
+pub type EnvelopeTuple< M> = (MessageContext< M>, Option<Responder< M>>);

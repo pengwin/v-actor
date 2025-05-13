@@ -1,4 +1,4 @@
-use crate::{context::ActorContext, virtual_actor::VirtualActor};
+use crate::{context::ActorContext, virtual_actor::VirtualActor, DefaultRuntime};
 
 use futures_lite::FutureExt;
 use v_async_runtime::{AsyncRuntime, MpscReceiver, RuntimeMpscReceiver};
@@ -10,17 +10,17 @@ enum ReceiveResult<T> {
 }
 
 /// Receiver for the mailbox.
-pub struct MailboxRx<R, A>
+pub struct MailboxRx< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
-    receiver: RuntimeMpscReceiver<R, A::Envelope<R>>,
+    receiver: RuntimeMpscReceiver<DefaultRuntime, A::Envelope>,
 }
 
-impl<R, A> MailboxRx<R, A>
+impl< A> MailboxRx< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     /// Creates a new mailbox receiver from receiver channel.
@@ -28,7 +28,8 @@ where
     /// # Arguments
     ///
     /// * `receiver` - The receiver channel to receive the envelope from the mailbox.
-    pub const fn new(receiver: RuntimeMpscReceiver<R, A::Envelope<R>>) -> Self {
+    #[must_use]
+    pub const fn new(receiver: RuntimeMpscReceiver<DefaultRuntime, A::Envelope>) -> Self {
         Self { receiver }
     }
 
@@ -37,7 +38,7 @@ where
     /// # Returns
     ///
     /// * The envelope received from the mailbox or `None` if the mailbox is closed.
-    pub async fn recv(&mut self, ctx: &ActorContext<R, A>) -> Option<A::Envelope<R>> {
+    pub async fn recv(&mut self, ctx: &ActorContext< A>) -> Option<A::Envelope> {
         let result = self.recv_inner(ctx).await;
         match result {
             ReceiveResult::Cancelled => None,
@@ -46,7 +47,7 @@ where
         }
     }
 
-    async fn recv_inner(&mut self, ctx: &ActorContext<R, A>) -> ReceiveResult<A::Envelope<R>> {
+    async fn recv_inner(&mut self, ctx: &ActorContext< A>) -> ReceiveResult<A::Envelope> {
         let cancel = async {
             ctx.cancellation().await;
             ReceiveResult::Cancelled

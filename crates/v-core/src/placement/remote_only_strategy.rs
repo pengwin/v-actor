@@ -10,29 +10,28 @@ use crate::{
 use super::ActorPlacementStrategy;
 
 /// Actor placement strategy that only spawns actors on the remote node
-pub struct RemoteOnlyPlacementStrategy<R: AsyncRuntime, T: ClientTransport<R>> {
-    _r: PhantomData<fn(R) -> R>,
+pub struct RemoteOnlyPlacementStrategy< T: ClientTransport> {
     remote: Arc<T>,
 }
 
-impl<R: AsyncRuntime, T: ClientTransport<R>> RemoteOnlyPlacementStrategy<R, T> {
+impl< T: ClientTransport> RemoteOnlyPlacementStrategy< T> {
     /// Creates a new [`RemoteOnlyPlacementStrategy`]
     #[must_use]
     pub fn new(remote: Arc<T>) -> Self {
         Self {
-            _r: PhantomData,
+            
             remote,
         }
     }
 }
 
-impl<R: AsyncRuntime, T: ClientTransport<R>, A: VirtualActor> ActorPlacementStrategy<R, A>
-    for RemoteOnlyPlacementStrategy<R, T>
+impl< T: ClientTransport, A: VirtualActor> ActorPlacementStrategy< A>
+    for RemoteOnlyPlacementStrategy< T>
 {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
     where
         Self: 'a,
     {

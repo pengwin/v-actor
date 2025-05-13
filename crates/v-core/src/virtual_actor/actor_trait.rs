@@ -11,5 +11,5 @@ pub trait VirtualActor: 'static {
     fn name() -> ActorName;
     /// The type of the envelope
     /// which can be used to send messages to the actor.
-    type Envelope<R: AsyncRuntime>: MessageEnvelope<R>;
+    type Envelope: MessageEnvelope;
 }

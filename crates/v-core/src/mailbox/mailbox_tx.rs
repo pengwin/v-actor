@@ -5,22 +5,23 @@ use crate::context::{MessageContext, WeakActorContext};
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
+use crate::DefaultRuntime;
 
 use super::errors::ActorStoppedReasons;
 use super::errors::MailboxSenderError;
 
 /// Sender for the mailbox.
-pub struct MailboxTx<R, A>
+pub struct MailboxTx< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
-    sender: RuntimeMpscSender<R, A::Envelope<R>>,
+    sender: RuntimeMpscSender<DefaultRuntime, A::Envelope>,
 }
 
-impl<R, A> Clone for MailboxTx<R, A>
+impl< A> Clone for MailboxTx< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     fn clone(&self) -> Self {
@@ -30,13 +31,14 @@ where
     }
 }
 
-impl<R, A> MailboxTx<R, A>
+impl< A> MailboxTx< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     /// Creates a new mailbox sender from sender channel.
-    pub const fn new(sender: RuntimeMpscSender<R, A::Envelope<R>>) -> Self {
+    #[must_use]
+    pub const fn new(sender: RuntimeMpscSender<DefaultRuntime, A::Envelope>) -> Self {
         Self { sender }
     }
 
@@ -52,10 +54,10 @@ where
     pub async fn send<E>(
         &self,
         envelope: E,
-        weak_ctx: &WeakActorContext<R, A>,
-    ) -> Result<(), ErrWithData<A::Envelope<R>, MailboxSenderError>>
+        weak_ctx: &WeakActorContext< A>,
+    ) -> Result<(), ErrWithData<A::Envelope, MailboxSenderError>>
     where
-        E: Into<A::Envelope<R>>,
+        E: Into<A::Envelope>,
     {
         let envelope = envelope.into();
         let Some(ctx) = weak_ctx.upgrade() else {
@@ -98,16 +100,16 @@ where
     /// * `MailboxSenderError` - Underlying error from the sender channel.
     pub async fn send_message<M: Message>(
         &self,
-        msg: MessageContext<R, M>,
-        responder: Option<Responder<R, M>>,
-        weak_ctx: &WeakActorContext<R, A>,
-    ) -> Result<(), ErrWithData<MessageContext<R, M>, MailboxSenderError>>
+        msg: MessageContext< M>,
+        responder: Option<Responder< M>>,
+        weak_ctx: &WeakActorContext< A>,
+    ) -> Result<(), ErrWithData<MessageContext< M>, MailboxSenderError>>
     where
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage< M>,
     {
         self.send((msg, responder), weak_ctx)
             .await
-            .map_err(MailboxSenderError::map_with_data::<R, A, M>)?;
+            .map_err(MailboxSenderError::map_with_data::< A, M>)?;
         Ok(())
     }
 }

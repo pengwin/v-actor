@@ -8,8 +8,8 @@ pub struct VirtualTest;
 #[virtual_actor(VirtualTest)]
 pub struct Test;
 
-impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::MessageHandler<R, ()> for Test {
-    async fn handle(&mut self, _: ::v_actor::prelude::MessageContext<R, ()>, _: &::v_actor::prelude::ActorContext<R, VirtualTest>) {
+impl ::v_actor::prelude::MessageHandler< ()> for Test {
+    async fn handle(&mut self, _: ::v_actor::prelude::MessageContext< ()>, _: &::v_actor::prelude::ActorContext< VirtualTest>) {
         
     }
 }

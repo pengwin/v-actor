@@ -13,5 +13,5 @@ impl VirtualActor for RemoteVirtualActor {
         ACTOR_NAME.clone()
     }
 
-    type Envelope<R: AsyncRuntime> = TestEnvelope<R>;
+    type Envelope = TestEnvelope;
 }

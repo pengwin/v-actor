@@ -2,7 +2,6 @@ mod actor_registry_builder;
 
 use crate::{NodeName, v_runtime::VRuntime};
 pub use actor_registry_builder::ActorRegistryBuilder;
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     executor::{
         BoxedExecutorFactory, ExecutorName, name_literal, registry::ExecutorRegistryBuilder,
@@ -13,15 +12,15 @@ use v_core::{
 pub static RUNTIME_EXECUTOR_NAME: ExecutorName = name_literal!("V-Runtime::Executor");
 
 /// V Runtime Builder
-pub struct VRuntimeBuilder<R>
+pub struct VRuntimeBuilder
 where
-    R: AsyncRuntime,
+    
 {
-    executor_registry: ExecutorRegistryBuilder<R>,
-    actor_registry: RegistryBuilder<R>,
+    executor_registry: ExecutorRegistryBuilder,
+    actor_registry: RegistryBuilder,
 }
 
-impl<R: AsyncRuntime> Default for VRuntimeBuilder<R> {
+impl Default for VRuntimeBuilder {
     fn default() -> Self {
         Self {
             executor_registry: ExecutorRegistryBuilder::default()
@@ -31,16 +30,16 @@ impl<R: AsyncRuntime> Default for VRuntimeBuilder<R> {
     }
 }
 
-impl<R> VRuntimeBuilder<R>
+impl VRuntimeBuilder
 where
-    R: AsyncRuntime,
+    
 {
     /// Registers actors for the given executor factory
     #[must_use]
     pub fn with_executor<F, C>(self, executor_factory: F, configurator: C) -> Self
     where
-        F: Into<BoxedExecutorFactory<R>>,
-        C: FnOnce(ActorRegistryBuilder<R>) -> ActorRegistryBuilder<R>,
+        F: Into<BoxedExecutorFactory>,
+        C: FnOnce(ActorRegistryBuilder) -> ActorRegistryBuilder,
     {
         let factory = executor_factory.into();
         let executor_name = factory.name();
@@ -53,7 +52,7 @@ where
 
     /// Build the [`VRuntime`]
     #[must_use]
-    pub fn build<N>(self, name: N) -> VRuntime<R>
+    pub fn build<N>(self, name: N) -> VRuntime
     where
         N: Into<NodeName>,
     {

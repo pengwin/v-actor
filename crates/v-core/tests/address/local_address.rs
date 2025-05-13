@@ -466,10 +466,10 @@ async fn should_process_dispatched_messages_after_graceful_shutdown()
     Ok(())
 }
 
-async fn cleanup<R: AsyncRuntime>(
-    registry: &VirtualActorRegistry<R>,
-    executors: &ExecutorRegistry<R>,
-    ctx: &RuntimeContext<R>,
+async fn cleanup(
+    registry: &VirtualActorRegistry,
+    executors: &ExecutorRegistry,
+    ctx: &RuntimeContext,
 ) {
     let timeout = Duration::from_secs(1);
     let mut waiters = TasksLocalSet::new(timeout);

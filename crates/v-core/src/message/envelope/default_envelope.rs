@@ -13,9 +13,9 @@ use crate::{
 use v_async_runtime::AsyncRuntime;
 
 /// Default envelope for actors which process `()` message.
-pub struct DefaultEnvelope<R: AsyncRuntime>(pub EnvelopeTuple<R, ()>);
+pub struct DefaultEnvelope(pub EnvelopeTuple< ()>);
 
-impl<R: AsyncRuntime> MessageEnvelope<R> for DefaultEnvelope<R> {
+impl MessageEnvelope for DefaultEnvelope {
     fn message_name(&self) -> MessageName {
         <() as Message>::name()
     }
@@ -26,52 +26,52 @@ impl<R: AsyncRuntime> MessageEnvelope<R> for DefaultEnvelope<R> {
         messages
     }
 
-    fn request_context(&self) -> &RequestContext<R> {
+    fn request_context(&self) -> &RequestContext {
         &self.0.0.request_context
     }
 
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R>,
-        A: VirtualActor<Envelope<R> = Self>,
+        T: TransportRegistry,
+        A: VirtualActor<Envelope = Self>,
     {
         t.register::<A, ()>()
     }
 
     async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ActorAddressError>>
     where
-        A: VirtualActor<Envelope<R> = Self>,
-        T: RemoteActorAddr<R, A>,
+        A: VirtualActor<Envelope = Self>,
+        T: RemoteActorAddr< A>,
     {
         Some(remote.send_tuple::<()>(self.0).await)
     }
 }
 
-impl<R: AsyncRuntime> From<EnvelopeTuple<R, ()>> for DefaultEnvelope<R> {
-    fn from(value: EnvelopeTuple<R, ()>) -> Self {
+impl From<EnvelopeTuple< ()>> for DefaultEnvelope {
+    fn from(value: EnvelopeTuple< ()>) -> Self {
         Self(value)
     }
 }
 
-impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, ()>> for DefaultEnvelope<R> {
+impl TryInto<EnvelopeTuple< ()>> for DefaultEnvelope {
     type Error = Self;
 
     #[allow(clippy::match_wildcard_for_single_variants)]
-    fn try_into(self) -> Result<EnvelopeTuple<R, ()>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple< ()>, Self::Error> {
         Ok(self.0)
     }
 }
 
-impl<R, LA> HandleBy<R, LA> for DefaultEnvelope<R>
+impl< LA> HandleBy< LA> for DefaultEnvelope
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + MessageHandler<R, ()>,
-    <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
+    
+    LA: Actor + MessageHandler< ()>,
+    <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext<R, LA::VirtualActor>,
+        ctx: &ActorContext< LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor.handle_with_response(self.0.0, self.0.1, ctx).await
     }

@@ -17,11 +17,11 @@ impl RoundRobbinExecutorFactory {
     }
 }
 
-impl<R> ExecutorFactory<R> for RoundRobbinExecutorFactory
+impl ExecutorFactory for RoundRobbinExecutorFactory
 where
-    R: AsyncRuntime,
+    
 {
-    fn create(&self) -> Box<dyn Executor<R>> {
+    fn create(&self) -> Box<dyn Executor> {
         Box::new(RoundRobbinExecutor::new(&self.params))
     }
 

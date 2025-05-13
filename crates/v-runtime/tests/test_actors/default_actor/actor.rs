@@ -11,7 +11,7 @@ use super::virtual_actor::DefaultVirtualActor;
 #[derive(Default)]
 pub struct DefaultActor;
 
-impl<R: AsyncRuntime> Actor<R> for DefaultActor {
+impl Actor for DefaultActor {
     type VirtualActor = DefaultVirtualActor;
 
     fn name() -> ActorName {
@@ -20,7 +20,7 @@ impl<R: AsyncRuntime> Actor<R> for DefaultActor {
     }
 }
 
-impl<R: AsyncRuntime> MessageHandler<R, ()> for DefaultActor {
-    async fn handle(&mut self, _: MessageContext<R, ()>, _: &ActorContext<R, DefaultVirtualActor>) {
+impl MessageHandler< ()> for DefaultActor {
+    async fn handle(&mut self, _: MessageContext< ()>, _: &ActorContext< DefaultVirtualActor>) {
     }
 }

@@ -17,11 +17,11 @@ impl SingleThreadedExecutorFactory {
     }
 }
 
-impl<R> ExecutorFactory<R> for SingleThreadedExecutorFactory
+impl ExecutorFactory for SingleThreadedExecutorFactory
 where
-    R: AsyncRuntime,
+    
 {
-    fn create(&self) -> Box<dyn Executor<R>> {
+    fn create(&self) -> Box<dyn Executor> {
         Box::new(SingleThreadedExecutor::new(&self.params))
     }
 

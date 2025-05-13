@@ -17,15 +17,15 @@ use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallba
 use super::RUNTIME_EXECUTOR_NAME;
 
 /// Registry builder for an actor
-pub struct ActorRegistryBuilder<R: AsyncRuntime> {
+pub struct ActorRegistryBuilder {
     executor_name: ExecutorName,
-    registry: RegistryBuilder<R>,
+    registry: RegistryBuilder,
 }
 
-impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
+impl ActorRegistryBuilder {
     /// Create a new [`ActorRegistryBuilder`]
     #[must_use]
-    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder<R>) -> Self {
+    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder) -> Self {
         Self {
             executor_name,
             registry,
@@ -40,9 +40,9 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     #[must_use]
     pub fn register<T, F>(self, registration: T) -> Self
     where
-        T: Into<ActorRunnerParameters<R, F>>,
-        F: ActorFactory<R>,
-        ActorEnvelope<R, FactoryActor<R, F>>: HandleBy<R, FactoryActor<R, F>>,
+        T: Into<ActorRunnerParameters< F>>,
+        F: ActorFactory,
+        ActorEnvelope< FactoryActor< F>>: HandleBy< FactoryActor< F>>,
     {
         self.register_with_parameters(registration.into())
     }
@@ -56,9 +56,9 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     #[must_use]
     pub fn register_async_factory<LA, F, FA>(self, factory: F) -> Self
     where
-        LA: Actor<R>,
-        <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
-        F: Fn(ActorId<R, LA>, &Context<R>) -> FA + Send + Sync + 'static,
+        LA: Actor,
+        <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy< LA>,
+        F: Fn(ActorId< LA>, &Context) -> FA + Send + Sync + 'static,
         FA: Future<Output = Result<LA, ActorFactoryError>> + Send + 'static,
     {
         self.register_with_parameters(factory.into())
@@ -72,12 +72,12 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     #[must_use]
     pub fn register_with_placement<T, F, P>(self, registration: T, placement: P) -> Self
     where
-        T: Into<ActorRunnerParameters<R, F>>,
-        F: ActorFactory<R>,
-        P: ActorPlacementStrategy<R, FactoryVirtualActor<R, F>> + 'static,
-        ActorEnvelope<R, FactoryActor<R, F>>: HandleBy<R, FactoryActor<R, F>>,
+        T: Into<ActorRunnerParameters< F>>,
+        F: ActorFactory,
+        P: ActorPlacementStrategy< FactoryVirtualActor< F>> + 'static,
+        ActorEnvelope< FactoryActor< F>>: HandleBy< FactoryActor< F>>,
     {
-        let params: ActorRunnerParameters<R, F> = registration.into();
+        let params: ActorRunnerParameters< F> = registration.into();
         let params = params.with_placement_strategy(placement);
         self.register_with_parameters(params)
     }
@@ -90,11 +90,11 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     #[must_use]
     pub fn register_without_placement<T, F>(self, registration: T) -> Self
     where
-        T: Into<ActorRunnerParameters<R, F>>,
-        F: ActorFactory<R>,
-        ActorEnvelope<R, FactoryActor<R, F>>: HandleBy<R, FactoryActor<R, F>>,
+        T: Into<ActorRunnerParameters< F>>,
+        F: ActorFactory,
+        ActorEnvelope< FactoryActor< F>>: HandleBy< FactoryActor< F>>,
     {
-        let params: ActorRunnerParameters<R, F> = registration.into();
+        let params: ActorRunnerParameters< F> = registration.into();
         let params = params.without_placement_strategy();
         self.register_with_parameters(params)
     }
@@ -105,12 +105,12 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
     ///
     /// Panics if the actor is already registered.
     #[must_use]
-    fn register_with_parameters<F>(mut self, params: ActorRunnerParameters<R, F>) -> Self
+    fn register_with_parameters<F>(mut self, params: ActorRunnerParameters< F>) -> Self
     where
-        F: ActorFactory<R>,
-        ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+        F: ActorFactory,
+        ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
     {
-        let on_activation = RegisterGcCallback::<R, FactoryVirtualActor<R, F>>::default();
+        let on_activation = RegisterGcCallback::< FactoryVirtualActor< F>>::default();
         self.registry = self
             .registry
             .register_gc(RUNTIME_EXECUTOR_NAME.clone(), &params)
@@ -125,8 +125,8 @@ impl<R: AsyncRuntime> ActorRegistryBuilder<R> {
 }
 
 #[allow(clippy::from_over_into)]
-impl<R: AsyncRuntime> Into<RegistryBuilder<R>> for ActorRegistryBuilder<R> {
-    fn into(self) -> RegistryBuilder<R> {
+impl Into<RegistryBuilder> for ActorRegistryBuilder {
+    fn into(self) -> RegistryBuilder {
         self.registry
     }
 }

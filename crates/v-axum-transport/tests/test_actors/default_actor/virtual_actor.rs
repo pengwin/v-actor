@@ -14,5 +14,5 @@ impl VirtualActor for DefaultVirtualActor {
         ACTOR_NAME.clone()
     }
 
-    type Envelope<R: AsyncRuntime> = DefaultEnvelope<R>;
+    type Envelope = DefaultEnvelope;
 }

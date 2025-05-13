@@ -5,24 +5,24 @@ use crate::{
 
 use super::{AsyncRuntime, actor::ActorSpawner, types::Spawner};
 
-pub struct ActorSpawnerFactory<R: AsyncRuntime> {
-    spawner: Spawner<R>,
+pub struct ActorSpawnerFactory {
+    spawner: Spawner,
 }
 
-impl<R> ActorSpawnerFactory<R>
+impl ActorSpawnerFactory
 where
-    R: AsyncRuntime,
+    
 {
-    pub fn new(spawner: &Spawner<R>) -> Self {
+    pub fn new(spawner: &Spawner) -> Self {
         Self {
             spawner: spawner.clone(),
         }
     }
 }
 
-impl<R> Clone for ActorSpawnerFactory<R>
+impl Clone for ActorSpawnerFactory
 where
-    R: AsyncRuntime,
+    
 {
     fn clone(&self) -> Self {
         Self {
@@ -31,16 +31,16 @@ where
     }
 }
 
-impl<R> ActorFactory<R> for ActorSpawnerFactory<R>
+impl ActorFactory for ActorSpawnerFactory
 where
-    R: AsyncRuntime,
+    
 {
-    type Actor = ActorSpawner<R>;
+    type Actor = ActorSpawner;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId< Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(ActorSpawner::new(&id, &self.spawner))
     }

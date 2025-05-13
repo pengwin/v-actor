@@ -153,10 +153,10 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
     Ok(())
 }
 
-async fn cleanup<R: AsyncRuntime>(
-    registry: &VirtualActorRegistry<R>,
-    executors: &ExecutorRegistry<R>,
-    ctx: &RuntimeContext<R>,
+async fn cleanup(
+    registry: &VirtualActorRegistry,
+    executors: &ExecutorRegistry,
+    ctx: &RuntimeContext,
 ) {
     let timeout = Duration::from_secs(1);
     let mut waiters = TasksLocalSet::new(timeout);

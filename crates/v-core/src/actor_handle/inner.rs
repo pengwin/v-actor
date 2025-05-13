@@ -12,29 +12,29 @@ use crate::{
 
 use super::{ActorTaskJoinHandle, Envelope};
 
-pub struct Inner<R, A>
+pub struct Inner< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     pub id: A::Id,
     // Underlying local actor name for which handle was created
     pub actor_name: ActorName,
-    weak_ctx: WeakActorContext<R, A>,
-    task: Option<ActorTaskJoinHandle<R>>,
+    weak_ctx: WeakActorContext< A>,
+    task: Option<ActorTaskJoinHandle>,
 }
 
-impl<R, A> Inner<R, A>
+impl< A> Inner< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     /// Creates a new actor handle from the mailbox sender.
     pub const fn new(
         id: A::Id,
         actor_name: ActorName,
-        ctx: WeakActorContext<R, A>,
-        task: Option<ActorTaskJoinHandle<R>>,
+        ctx: WeakActorContext< A>,
+        task: Option<ActorTaskJoinHandle>,
     ) -> Self {
         Self {
             id,
@@ -47,9 +47,9 @@ where
     pub async fn send<E>(
         &self,
         envelope: E,
-    ) -> Result<(), ErrWithData<A::Envelope<R>, MessageSendError>>
+    ) -> Result<(), ErrWithData<A::Envelope, MessageSendError>>
     where
-        E: Into<A::Envelope<R>>,
+        E: Into<A::Envelope>,
     {
         let Some(ctx) = self.weak_ctx.upgrade() else {
             let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
@@ -66,28 +66,28 @@ where
 
     pub async fn dispatch_message<M: Message>(
         &self,
-        msg: MessageContext<R, M>,
-    ) -> Result<(), ErrWithData<MessageContext<R, M>, MessageSendError>>
+        msg: MessageContext< M>,
+    ) -> Result<(), ErrWithData<MessageContext< M>, MessageSendError>>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        Envelope< A>: FromMessage< M>,
     {
         self.send((msg, None))
             .await
-            .map_err(MessageSendError::map_with_data::<R, A, M>)?;
+            .map_err(MessageSendError::map_with_data::< A, M>)?;
         Ok(())
     }
 
     pub async fn send_message<M: Message>(
         &self,
-        msg: MessageContext<R, M>,
-    ) -> Result<M::Result, ErrWithData<MessageContext<R, M>, MessageSendError>>
+        msg: MessageContext< M>,
+    ) -> Result<M::Result, ErrWithData<MessageContext< M>, MessageSendError>>
     where
-        Envelope<R, A>: FromMessage<R, M>,
+        Envelope< A>: FromMessage< M>,
     {
         let (tx, rx) = Promise::new();
         self.send((msg, Some(tx.into())))
             .await
-            .map_err(MessageSendError::map_with_data::<R, A, M>)?;
+            .map_err(MessageSendError::map_with_data::< A, M>)?;
         let response = rx
             .wait()
             .await
@@ -117,7 +117,7 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
-    pub fn weak_ctx(&self) -> &WeakActorContext<R, A> {
+    pub fn weak_ctx(&self) -> &WeakActorContext< A> {
         &self.weak_ctx
     }
 
@@ -146,9 +146,9 @@ where
     }
 }
 
-impl<R, A> Drop for Inner<R, A>
+impl< A> Drop for Inner< A>
 where
-    R: AsyncRuntime,
+    
     A: VirtualActor,
 {
     fn drop(&mut self) {

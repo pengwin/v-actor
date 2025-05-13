@@ -27,17 +27,17 @@ use crate::{
 };
 
 /// Type alias for the result of starting an executor.
-pub type ResultFuture<'a, R> =
-    BoxedSendFuture<'a, Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError>>;
+pub type ResultFuture<'a> =
+    BoxedSendFuture<'a, Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError>>;
 
 /// Actor executor trait.
-pub trait Executor<R: AsyncRuntime>: Send {
+pub trait Executor: Send {
     /// Starts the executor.
     fn start<'async_trait>(
         &'async_trait self,
-        request_context: &'async_trait RequestContext<R>,
-        context: &'async_trait RuntimeContext<R>,
-    ) -> ResultFuture<'async_trait, R>
+        request_context: &'async_trait RequestContext,
+        context: &'async_trait RuntimeContext,
+    ) -> ResultFuture<'async_trait>
     where
         Self: 'async_trait;
 }

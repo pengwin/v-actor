@@ -7,24 +7,22 @@ use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 use crate::{
     actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
-    actor_runner::{ActorSpawner, new_actor_spawner_bundle},
+    actor_runner::{new_actor_spawner_bundle, ActorSpawner},
     context::{Context, RequestContext, RuntimeContext},
     executor::{
-        Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
-        types::SpawnerContextPromise,
+        types::SpawnerContextPromise, Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture
     },
-    utils::{Promise, PromiseResolver},
+    utils::{Promise, PromiseResolver}, DefaultRuntime,
 };
 
 use super::params::SingleThreadedExecutorParams;
 
 /// A single-threaded executor for running virtual actors.
-pub struct SingleThreadedExecutor<R: AsyncRuntime> {
-    _r: PhantomData<fn(R) -> R>,
+pub struct SingleThreadedExecutor {
     params: SingleThreadedExecutorParams,
 }
 
-impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
+impl SingleThreadedExecutor {
     /// Creates a new single-threaded executor.
     ///
     /// # Arguments
@@ -35,7 +33,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
     #[must_use]
     pub fn new(params: &SingleThreadedExecutorParams) -> Self {
         Self {
-            _r: PhantomData,
+            
             params: params.clone(),
         }
     }
@@ -53,18 +51,18 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 
     async fn start_inner(
         &self,
-        request_context: &RequestContext<R>,
-        runtime_context: &RuntimeContext<R>,
-    ) -> Result<(ExecutorHandle<R>, ExecutorJoinHandle<R>), ExecutorError> {
+        request_context: &RequestContext,
+        runtime_context: &RuntimeContext,
+    ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
         // promise of promise, because we need to wait for thread to start and then actor task to start
-        let (promise_resolver, promise) = Promise::<R, SpawnerContextPromise<R>>::new();
+        let (promise_resolver, promise) = Promise::< SpawnerContextPromise>::new();
 
         let spawner_parameters = self.create_spawner_params();
         let spawner_context = runtime_context.new_ctx(&spawner_parameters);
 
         let thread_executor = DefaultRuntime::new_thread_executor(&self.params.name.0, self.params.stack_size);
 
-        let spawner_loop = SpawnerLoop::<R> {
+        let spawner_loop = SpawnerLoop{
             executor_name: self.params.name.clone(),
             spawner_context,
             spawner_parameters,
@@ -108,7 +106,7 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
 
         let spawner_handle = ActorHandle::without_task(
             self.params.name.clone(),
-            ActorSpawner::<R>::name(),
+            ActorSpawner::name(),
             weak_ctx,
         );
         let handle = ExecutorHandle::new(spawner_handle);
@@ -117,12 +115,12 @@ impl<R: AsyncRuntime> SingleThreadedExecutor<R> {
     }
 }
 
-impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
+impl Executor for SingleThreadedExecutor {
     fn start<'async_trait>(
         &'async_trait self,
-        request_context: &'async_trait RequestContext<R>,
-        context: &'async_trait RuntimeContext<R>,
-    ) -> ResultFuture<'async_trait, R>
+        request_context: &'async_trait RequestContext,
+        context: &'async_trait RuntimeContext,
+    ) -> ResultFuture<'async_trait>
     where
         Self: 'async_trait,
     {
@@ -130,21 +128,21 @@ impl<R: AsyncRuntime> Executor<R> for SingleThreadedExecutor<R> {
     }
 }
 
-struct SpawnerLoop<R: AsyncRuntime> {
+struct SpawnerLoop {
     executor_name: ExecutorName,
-    spawner_context: Context<R>,
+    spawner_context: Context,
     spawner_parameters: ActorParameters,
-    request_context: RequestContext<R>,
-    promise_resolver: PromiseResolver<R, SpawnerContextPromise<R>>,
+    request_context: RequestContext,
+    promise_resolver: PromiseResolver< SpawnerContextPromise>,
 }
 
-impl<R: AsyncRuntime> SpawnerLoop<R> {
+impl SpawnerLoop {
     async fn run(self) -> Result<(), ExecutorError> {
-        let lt_executor = DefaultRuntime::LocalSetExecutor::default();
+        let lt_executor = <DefaultRuntime as AsyncRuntime>::LocalSetExecutor::default();
         // start local set executor on the executor's thread
         lt_executor
             .run(async move |spawner| {
-                let mut spawner_bundle = new_actor_spawner_bundle::<R>(
+                let mut spawner_bundle = new_actor_spawner_bundle(
                     &self.executor_name,
                     &spawner,
                     self.spawner_parameters,

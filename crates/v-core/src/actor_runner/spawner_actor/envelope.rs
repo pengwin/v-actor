@@ -15,41 +15,41 @@ use crate::{
 
 use super::messages::SpawnActorMessage;
 
-pub struct ActorSpawnerEnvelope<R>
+pub struct ActorSpawnerEnvelope
 where
-    R: AsyncRuntime,
+    
 {
-    message: MessageContext<R, SpawnActorMessage<R>>,
-    responder: Option<Responder<R, SpawnActorMessage<R>>>,
+    message: MessageContext< SpawnActorMessage>,
+    responder: Option<Responder< SpawnActorMessage>>,
 }
 
-impl<R> MessageEnvelope<R> for ActorSpawnerEnvelope<R>
+impl MessageEnvelope for ActorSpawnerEnvelope
 where
-    R: AsyncRuntime,
+    
 {
     fn message_name(&self) -> MessageName {
-        <SpawnActorMessage<R> as Message>::name()
+        <SpawnActorMessage as Message>::name()
     }
 
     fn supported_messages() -> HashSet<MessageName> {
         let mut messages = HashSet::new();
-        messages.insert(<SpawnActorMessage<R> as Message>::name());
+        messages.insert(<SpawnActorMessage as Message>::name());
         messages
     }
 
-    fn request_context(&self) -> &RequestContext<R> {
+    fn request_context(&self) -> &RequestContext {
         &self.message.request_context
     }
 
     fn register_remotes<T, A>(t: T) -> T
     where
-        T: TransportRegistry<R>,
-        A: VirtualActor<Envelope<R> = Self>,
+        T: TransportRegistry,
+        A: VirtualActor<Envelope = Self>,
     {
         t
     }
 
-    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<R, A>>(
+    fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr< A>>(
         self,
         _: &T,
     ) -> impl Future<Output = Option<Result<(), ActorAddressError>>>
@@ -60,8 +60,8 @@ where
     }
 }
 
-impl<R: AsyncRuntime> From<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorSpawnerEnvelope<R> {
-    fn from(value: EnvelopeTuple<R, SpawnActorMessage<R>>) -> Self {
+impl From<EnvelopeTuple< SpawnActorMessage>> for ActorSpawnerEnvelope {
+    fn from(value: EnvelopeTuple< SpawnActorMessage>) -> Self {
         Self {
             message: value.0,
             responder: value.1,
@@ -69,24 +69,24 @@ impl<R: AsyncRuntime> From<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorSpaw
     }
 }
 
-impl<R: AsyncRuntime> TryInto<EnvelopeTuple<R, SpawnActorMessage<R>>> for ActorSpawnerEnvelope<R> {
+impl TryInto<EnvelopeTuple< SpawnActorMessage>> for ActorSpawnerEnvelope {
     type Error = Self;
 
-    fn try_into(self) -> Result<EnvelopeTuple<R, SpawnActorMessage<R>>, Self::Error> {
+    fn try_into(self) -> Result<EnvelopeTuple< SpawnActorMessage>, Self::Error> {
         Ok((self.message, self.responder))
     }
 }
 
-impl<R, LA> HandleBy<R, LA> for ActorSpawnerEnvelope<R>
+impl< LA> HandleBy< LA> for ActorSpawnerEnvelope
 where
-    R: AsyncRuntime,
-    LA: Actor<R> + MessageHandler<R, SpawnActorMessage<R>>,
-    <LA as Actor<R>>::VirtualActor: VirtualActor<Envelope<R> = Self>,
+    
+    LA: Actor + MessageHandler< SpawnActorMessage>,
+    <LA as Actor>::VirtualActor: VirtualActor<Envelope = Self>,
 {
     async fn handle_by(
         self,
         actor: &mut LA,
-        ctx: &ActorContext<R, LA::VirtualActor>,
+        ctx: &ActorContext< LA::VirtualActor>,
     ) -> Result<(), MessageProcessingError> {
         actor
             .handle_with_response(self.message, self.responder, ctx)

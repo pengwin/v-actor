@@ -53,31 +53,30 @@ impl Default for ActorParameters {
 }
 
 /// Parameters for an actor runner.
-pub struct ActorRunnerParameters<R, F>
+pub struct ActorRunnerParameters< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
-    _r: PhantomData<fn(R) -> R>,
     /// The parameters for the actor.
     pub parameters: ActorParameters,
     /// Placement strategy
-    pub placement_strategy: Option<Arc<dyn ActorPlacementStrategy<R, FactoryVirtualActor<R, F>>>>,
+    pub placement_strategy: Option<Arc<dyn ActorPlacementStrategy< FactoryVirtualActor< F>>>>,
     /// The factory used to create the actor.
     pub factory: F,
 }
 
-impl<R, F> ActorRunnerParameters<R, F>
+impl< F> ActorRunnerParameters< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
     /// Create a new [`ActorRunnerParameters`]
     pub fn new(parameters: ActorParameters, factory: F) -> Self {
         Self {
-            _r: PhantomData,
+            
             parameters,
             placement_strategy: None,
             factory,
@@ -88,7 +87,7 @@ where
     #[must_use]
     pub fn with_placement_strategy<S>(mut self, placement_strategy: S) -> Self
     where
-        S: ActorPlacementStrategy<R, FactoryVirtualActor<R, F>> + 'static,
+        S: ActorPlacementStrategy< FactoryVirtualActor< F>> + 'static,
     {
         self.placement_strategy = Some(Arc::new(placement_strategy));
         self
@@ -106,15 +105,15 @@ where
     }
 }
 
-impl<R, F> Clone for ActorRunnerParameters<R, F>
+impl< F> Clone for ActorRunnerParameters< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
     fn clone(&self) -> Self {
         Self {
-            _r: PhantomData,
+            
             placement_strategy: self.placement_strategy.clone(),
             parameters: self.parameters.clone(),
             factory: self.factory.clone(),
@@ -122,50 +121,50 @@ where
     }
 }
 
-impl<R, F> From<F> for ActorRunnerParameters<R, F>
+impl< F> From<F> for ActorRunnerParameters< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
     fn from(value: F) -> Self {
         Self::new(value.parameters(), value)
     }
 }
 
-type ArcDynAsyncResultFactory<R, LA> = Arc<
-    dyn Fn(ActorId<R, LA>, &Context<R>) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+type ArcDynAsyncResultFactory< LA> = Arc<
+    dyn Fn(ActorId< LA>, &Context) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
         + Send
         + Sync
         + 'static,
 >;
 
-impl<R, LA, F, FA> From<F> for ActorRunnerParameters<R, ArcDynAsyncResultFactory<R, LA>>
+impl< LA, F, FA> From<F> for ActorRunnerParameters< ArcDynAsyncResultFactory< LA>>
 where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
-    F: Fn(ActorId<R, LA>, &Context<R>) -> FA + Send + Sync + 'static,
+    
+    LA: Actor,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy< LA>,
+    F: Fn(ActorId< LA>, &Context) -> FA + Send + Sync + 'static,
     FA: Future<Output = Result<LA, ActorFactoryError>> + Send + 'static,
 {
     fn from(value: F) -> Self {
-        let factory: ArcDynAsyncResultFactory<R, LA> =
+        let factory: ArcDynAsyncResultFactory< LA> =
             Arc::new(move |id, ctx| Box::pin(value(id, ctx)));
         Self::new(factory.parameters(), factory)
     }
 }
 
-type ArcDynFactory<R, LA> = Arc<dyn Fn(ActorId<R, LA>) -> LA + Send + Sync>;
+type ArcDynFactory< LA> = Arc<dyn Fn(ActorId< LA>) -> LA + Send + Sync>;
 
-impl<R, LA, F> From<F> for ActorRunnerParameters<R, ArcDynFactory<R, LA>>
+impl< LA, F> From<F> for ActorRunnerParameters< ArcDynFactory< LA>>
 where
-    R: AsyncRuntime,
-    LA: Actor<R>,
-    <<LA as Actor<R>>::VirtualActor as VirtualActor>::Envelope<R>: HandleBy<R, LA>,
-    F: Fn(ActorId<R, LA>) -> LA + Send + Sync + 'static,
+    
+    LA: Actor,
+    <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy< LA>,
+    F: Fn(ActorId< LA>) -> LA + Send + Sync + 'static,
 {
     fn from(value: F) -> Self {
-        let factory: ArcDynFactory<R, LA> = Arc::new(value);
+        let factory: ArcDynFactory< LA> = Arc::new(value);
         Self::new(factory.parameters(), factory)
     }
 }

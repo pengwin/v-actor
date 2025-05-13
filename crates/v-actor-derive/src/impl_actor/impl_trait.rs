@@ -23,7 +23,7 @@ pub fn impl_trait(
     let impl_actor_with_id = match actor_id_type {
         None => quote!(),
         Some((actor_id_type, actor_id_field)) => quote!(
-            impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::ActorWithId<R, #actor_id_type> for #name {
+            impl ::v_actor::prelude::ActorWithId< #actor_id_type> for #name {
                 fn id(&self) -> &#actor_id_type {
                     &self.#actor_id_field
                 }
@@ -32,7 +32,7 @@ pub fn impl_trait(
     };
 
     quote!(
-            impl<R: ::v_actor::prelude::AsyncRuntime> ::v_actor::prelude::Actor<R> for #name {
+            impl ::v_actor::prelude::Actor for #name {
                 type VirtualActor = #actor_type;
 
                 fn name() -> ::v_actor::prelude::ActorName {

@@ -17,5 +17,5 @@ impl<A: VirtualActor> VirtualActor for GcVirtualActor<A> {
         ActorName::from(format!("{}<{}>", stringify!(GcVirtualActor), A::name()))
     }
 
-    type Envelope<R: AsyncRuntime> = GcActorEnvelope<R, A>;
+    type Envelope = GcActorEnvelope< A>;
 }

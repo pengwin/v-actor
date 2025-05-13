@@ -9,13 +9,13 @@ use super::TestActor;
 #[derive(Clone)]
 pub struct TestActorFactory;
 
-impl<R: AsyncRuntime> ActorFactory<R> for TestActorFactory {
+impl ActorFactory for TestActorFactory {
     type Actor = TestActor;
 
     async fn create(
         &self,
-        id: ActorId<R, Self::Actor>,
-        _: &Context<R>,
+        id: ActorId< Self::Actor>,
+        _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(TestActor::new(id))
     }

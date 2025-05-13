@@ -27,14 +27,14 @@ pub enum MessageSendError {
 }
 
 impl MessageSendError {
-    pub(crate) fn map_with_data<R, A, M>(
-        e: ErrWithData<A::Envelope<R>, Self>,
-    ) -> ErrWithData<MessageContext<R, M>, Self>
+    pub(crate) fn map_with_data< A, M>(
+        e: ErrWithData<A::Envelope, Self>,
+    ) -> ErrWithData<MessageContext< M>, Self>
     where
-        R: AsyncRuntime,
+        
         A: VirtualActor,
         M: Message,
-        A::Envelope<R>: FromMessage<R, M>,
+        A::Envelope: FromMessage< M>,
     {
         let msg = e
             .data

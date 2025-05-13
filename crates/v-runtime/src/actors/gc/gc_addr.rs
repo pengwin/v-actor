@@ -14,15 +14,15 @@ use super::{
 };
 
 /// Address for Garbage collector actor
-pub struct GcAddr<R: AsyncRuntime, A: VirtualActor> {
+pub struct GcAddr< A: VirtualActor> {
     _a: PhantomData<fn(A) -> A>,
-    inner: LocalActorAddress<R, GcVirtualActor<A>>,
+    inner: LocalActorAddress< GcVirtualActor<A>>,
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
+impl< A: VirtualActor> GcAddr< A> {
     /// Creates a new address for the garbage collector actor
     #[must_use]
-    pub fn new(inner: LocalActorAddress<R, GcVirtualActor<A>>) -> Self {
+    pub fn new(inner: LocalActorAddress< GcVirtualActor<A>>) -> Self {
         Self {
             _a: PhantomData,
             inner,
@@ -37,11 +37,11 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     pub async fn add_actor(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakContext<R>,
-        request_ctx: &RequestContext<R>,
+        weak_ctx: &WeakContext,
+        request_ctx: &RequestContext,
     ) -> Result<(), ActorAddressError> {
         let msg = MessageContext {
-            message: AddActorMessage::<R, A> {
+            message: AddActorMessage::< A> {
                 id: id.clone(),
                 weak_ctx: weak_ctx.clone(),
                 start_gc: true,
@@ -61,10 +61,10 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     /// Returns an error if the actor was not activated
     pub async fn get_stats(
         &self,
-        request_ctx: &RequestContext<R>,
+        request_ctx: &RequestContext,
     ) -> Result<HashMap<A::Id, ActorStatsView>, ActorAddressError> {
         let msg = MessageContext {
-            message: GetStatsMessage::<R, A>::default(),
+            message: GetStatsMessage::< A>::default(),
             request_context: RequestContext {
                 request_span: tracing::Span::current(),
                 request_cancellation_token: request_ctx.request_cancellation_token.clone(),
@@ -80,7 +80,7 @@ impl<R: AsyncRuntime, A: VirtualActor> GcAddr<R, A> {
     /// Returns an error if the actor was not activated
     pub async fn gc_actors(
         &self,
-        request_ctx: &RequestContext<R>,
+        request_ctx: &RequestContext,
     ) -> Result<(), ActorAddressError> {
         let msg = MessageContext {
             message: GcActorsMessage { start_gc: true },

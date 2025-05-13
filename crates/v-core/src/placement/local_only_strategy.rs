@@ -8,25 +8,25 @@ use crate::{
 use super::ActorPlacementStrategy;
 
 /// Actor placement strategy that only spawns actors on the local node
-pub struct LocalOnlyPlacementStrategy<R: AsyncRuntime> {
-    ctx: RuntimeContext<R>,
+pub struct LocalOnlyPlacementStrategy {
+    ctx: RuntimeContext,
 }
 
-impl<R: AsyncRuntime> LocalOnlyPlacementStrategy<R> {
+impl LocalOnlyPlacementStrategy {
     /// Creates a new [`LocalOnlyPlacementStrategy`]
     #[must_use]
-    pub fn new(ctx: RuntimeContext<R>) -> Self {
+    pub fn new(ctx: RuntimeContext) -> Self {
         Self { ctx }
     }
 }
 
-impl<R: AsyncRuntime, A: VirtualActor> ActorPlacementStrategy<R, A>
-    for LocalOnlyPlacementStrategy<R>
+impl< A: VirtualActor> ActorPlacementStrategy< A>
+    for LocalOnlyPlacementStrategy
 {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress<R, A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
     where
         Self: 'a,
     {

@@ -23,7 +23,7 @@ use v_runtime::VRuntime;
 use crate::utils::{actor_dispatch_uri, actor_send_uri};
 
 /// This trait provides an extension for the [`axum::Router`] to register virtual actors.
-pub trait VTransportRouterExt<R: AsyncRuntime> {
+pub trait VTransportRouterExt {
     /// Registers a virtual actor with the router.
     /// This method is used to expose the actor to the transport layer.
     /// It is a no-op if the actor is already registered.
@@ -32,49 +32,49 @@ pub trait VTransportRouterExt<R: AsyncRuntime> {
 }
 
 /// This trait provides an extension for the [`axum::Router`] to register virtual actors.
-pub trait VTransportRouterStateExt<R: AsyncRuntime, S>: VTransportRouterExt<R> {
+pub trait VTransportRouterStateExt< S>: VTransportRouterExt {
     /// Registers state for the router with the given runtime.
-    fn with_runtime(self, runtime: &VRuntime<R>) -> S;
+    fn with_runtime(self, runtime: &VRuntime) -> S;
 }
 
-impl<R: AsyncRuntime> VTransportRouterExt<R> for axum::Router<TransportState<R>> {
+impl VTransportRouterExt for axum::Router<TransportState> {
     fn expose_actor<A: VirtualActor>(self) -> Self {
         let registry = RouterTransportRegistry { router: self };
-        A::Envelope::<R>::register_remotes::<_, A>(registry).router
+        A::Envelope::register_remotes::<_, A>(registry).router
     }
 }
 
-struct RouterTransportRegistry<R: AsyncRuntime> {
-    router: axum::Router<TransportState<R>>,
+struct RouterTransportRegistry {
+    router: axum::Router<TransportState>,
 }
 
-impl<R: AsyncRuntime> TransportRegistry<R> for RouterTransportRegistry<R> {
+impl TransportRegistry for RouterTransportRegistry {
     fn register<A, M>(self) -> Self
     where
         A: VirtualActor,
         M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
-        <A as VirtualActor>::Envelope<R>: FromMessage<R, M>,
+        <A as VirtualActor>::Envelope: FromMessage< M>,
     {
         let router = self
             .router
             .route(
-                &actor_send_uri::<R, A, M>(),
-                post(send_message_handler::<R, A, M>),
+                &actor_send_uri::< A, M>(),
+                post(send_message_handler::< A, M>),
             )
             .route(
-                &actor_dispatch_uri::<R, A, M>(),
-                post(dispatch_message_handler::<R, A, M>),
+                &actor_dispatch_uri::< A, M>(),
+                post(dispatch_message_handler::< A, M>),
             );
 
         Self { router }
     }
 }
 
-impl<R: AsyncRuntime> VTransportRouterStateExt<R, axum::Router<()>>
-    for axum::Router<TransportState<R>>
+impl VTransportRouterStateExt< axum::Router<()>>
+    for axum::Router<TransportState>
 {
-    fn with_runtime(self, runtime: &VRuntime<R>) -> axum::Router<()> {
+    fn with_runtime(self, runtime: &VRuntime) -> axum::Router<()> {
         let state = TransportState::new(runtime);
         self.with_state(state)
     }

@@ -13,11 +13,11 @@ use super::{internal_client::AxumServiceClient, remote_addr::AxumActorAddr};
 /// Client transport for Axum.
 /// Use [`axum::Router`] to create a new client transport.
 /// Only for testing purposes.
-pub struct AxumClientTransport<R: AsyncRuntime> {
-    inner_client: Arc<Mutex<AxumServiceClient<R>>>,
+pub struct AxumClientTransport {
+    inner_client: Arc<Mutex<AxumServiceClient>>,
 }
 
-impl<R: AsyncRuntime> AxumClientTransport<R> {
+impl AxumClientTransport {
     /// Creates a new client transport.
     ///
     /// # Errors
@@ -31,8 +31,8 @@ impl<R: AsyncRuntime> AxumClientTransport<R> {
     }
 }
 
-impl<R: AsyncRuntime> ClientTransport<R> for AxumClientTransport<R> {
-    type Addr<A: VirtualActor> = AxumActorAddr<R, A>;
+impl ClientTransport for AxumClientTransport {
+    type Addr<A: VirtualActor> = AxumActorAddr< A>;
 
     fn addr<'a, A: VirtualActor>(
         &'a self,

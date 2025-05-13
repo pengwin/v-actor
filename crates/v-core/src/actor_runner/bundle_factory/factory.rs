@@ -17,50 +17,50 @@ use crate::{
     virtual_actor::ActorName,
 };
 
-pub struct ActorBundlerFactory<R, F>
+pub struct ActorBundlerFactory< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
-    parameters: ActorRunnerParameters<R, F>,
+    parameters: ActorRunnerParameters< F>,
 }
 
-impl<R, F> ActorBundlerFactory<R, F>
+impl< F> ActorBundlerFactory< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
-    pub fn new(parameters: ActorRunnerParameters<R, F>) -> Self {
+    pub fn new(parameters: ActorRunnerParameters< F>) -> Self {
         Self { parameters }
     }
 
     pub fn package_with_context(
         &self,
-        id: &ActorId<R, F::Actor>,
-        request_ctx: &RequestContext<R>,
-        ctx: Context<R>,
-    ) -> VirtualActorBundle<R, ActorVirtualRef<R, F::Actor>> {
-        let (rx, runner) = ActorRunner::<R, F>::new(id, self.parameters.clone(), ctx);
+        id: &ActorId< F::Actor>,
+        request_ctx: &RequestContext,
+        ctx: Context,
+    ) -> VirtualActorBundle< ActorVirtualRef< F::Actor>> {
+        let (rx, runner) = ActorRunner::< F>::new(id, self.parameters.clone(), ctx);
         VirtualActorBundle::new(rx, request_ctx, Box::new(runner))
     }
 }
 
-impl<R, F> VirtualActorBundleFactory<R, ActorVirtualRef<R, F::Actor>> for ActorBundlerFactory<R, F>
+impl< F> VirtualActorBundleFactory< ActorVirtualRef< F::Actor>> for ActorBundlerFactory< F>
 where
-    R: AsyncRuntime,
-    F: ActorFactory<R>,
-    ActorEnvelope<R, F::Actor>: HandleBy<R, F::Actor>,
+    
+    F: ActorFactory,
+    ActorEnvelope< F::Actor>: HandleBy< F::Actor>,
 {
     fn create(
         &self,
-        id: &ActorId<R, F::Actor>,
-        request_ctx: &RequestContext<R>,
-        ctx: &RuntimeContext<R>,
+        id: &ActorId< F::Actor>,
+        request_ctx: &RequestContext,
+        ctx: &RuntimeContext,
     ) -> (
-        WeakContext<R>,
-        VirtualActorBundle<R, ActorVirtualRef<R, F::Actor>>,
+        WeakContext,
+        VirtualActorBundle< ActorVirtualRef< F::Actor>>,
     ) {
         let ctx = ctx.new_ctx(&self.parameters.parameters);
         let weak_ctx = ctx.downgrade();
@@ -73,7 +73,7 @@ where
 
     fn placement_strategy(
         &self,
-    ) -> Option<Arc<dyn ActorPlacementStrategy<R, ActorVirtualRef<R, F::Actor>>>> {
+    ) -> Option<Arc<dyn ActorPlacementStrategy< ActorVirtualRef< F::Actor>>>> {
         self.parameters.placement_strategy.clone()
     }
 

@@ -18,5 +18,5 @@ impl VirtualActor for VirtualActorSpawner {
         ACTOR_NAME.clone()
     }
 
-    type Envelope<R: AsyncRuntime> = ActorSpawnerEnvelope<R>;
+    type Envelope = ActorSpawnerEnvelope;
 }
