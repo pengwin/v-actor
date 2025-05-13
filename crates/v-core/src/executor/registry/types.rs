@@ -1,9 +1,12 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
+use v_async_runtime::RuntimeOnceCellAsync;
 
-use crate::{executor::{ExecutorHandle, ExecutorJoinHandle}, DefaultRuntime};
+use crate::{
+    DefaultRuntime,
+    executor::{ExecutorHandle, ExecutorJoinHandle},
+};
 
 pub type ExecutorTuple = (ExecutorHandle, ExecutorJoinHandle);
-pub type CellTuple = <DefaultRuntime as AsyncRuntime>::OnceCellAsync<ExecutorTuple>;
+pub type CellTuple = RuntimeOnceCellAsync<DefaultRuntime, ExecutorTuple>;
 pub type ArcCellTuple = Arc<CellTuple>;

@@ -2,33 +2,32 @@ use std::{sync::Arc, time::Duration};
 
 use scc::HashMap as SccHashMap;
 
-use v_async_runtime::{AsyncRuntime, OnceCellAsync};
+use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 
 use crate::{
+    DefaultRuntime,
     actor_handle::{ActorHandle, WeakActorHandle},
     utils::TasksLocalSet,
-    virtual_actor::VirtualActor, DefaultRuntime,
+    virtual_actor::VirtualActor,
 };
 
 use super::ActorActivationError;
 
 #[allow(type_alias_bounds)]
-type ArcCell<T> = Arc<<DefaultRuntime as AsyncRuntime>::OnceCellAsync<T>>;
+type ArcCell<T> = Arc<RuntimeOnceCellAsync<DefaultRuntime, T>>;
 
 #[allow(type_alias_bounds)]
-type ArcCellHandler<A> = ArcCell< ActorHandle< A>>;
+type ArcCellHandler<A> = ArcCell<ActorHandle<A>>;
 
-pub struct ActorRegistry< A>
+pub struct ActorRegistry<A>
 where
-    
     A: VirtualActor,
 {
-    actors: SccHashMap<A::Id, ArcCellHandler< A>>,
+    actors: SccHashMap<A::Id, ArcCellHandler<A>>,
 }
 
-impl< A> ActorRegistry< A>
+impl<A> ActorRegistry<A>
 where
-    
     A: VirtualActor,
 {
     pub fn new() -> Self {
@@ -41,10 +40,10 @@ where
         &self,
         id: &A::Id,
         activator: F,
-    ) -> Result<WeakActorHandle< A>, ActorActivationError>
+    ) -> Result<WeakActorHandle<A>, ActorActivationError>
     where
         F: FnOnce(A::Id) -> Fut + Send,
-        Fut: Future<Output = Result<ActorHandle< A>, ActorActivationError>> + Send,
+        Fut: Future<Output = Result<ActorHandle<A>, ActorActivationError>> + Send,
     {
         let result = self.get(id);
         if let Some(handle) = result {
@@ -59,7 +58,7 @@ where
         Ok(res)
     }
 
-    fn get_or_create_cell(&self, id: &A::Id) -> ArcCellHandler< A> {
+    fn get_or_create_cell(&self, id: &A::Id) -> ArcCellHandler<A> {
         let cell = self
             .actors
             .entry(id.clone())
@@ -67,7 +66,7 @@ where
                 if let Some(handle) = cell.get() {
                     if handle.is_finished() {
                         // If the actor is finished, we need to replace the cell
-                        *cell = ArcCellHandler::< A>::default();
+                        *cell = ArcCellHandler::<A>::default();
                     }
                 }
             })
@@ -76,7 +75,7 @@ where
     }
 
     #[allow(clippy::significant_drop_tightening)]
-    fn get(&self, id: &A::Id) -> Option<WeakActorHandle< A>> {
+    fn get(&self, id: &A::Id) -> Option<WeakActorHandle<A>> {
         let cell = self.actors.get(id)?;
         let handle = cell.as_ref().get()?;
         if handle.is_finished() {
@@ -86,7 +85,7 @@ where
         Some(handle.downgrade())
     }
 
-    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle< A>> {
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {
         let (_, arc) = self.actors.remove_if(id, |a| {
             let Some(handle) = a.get() else {
                 return true;
@@ -121,8 +120,8 @@ where
     }
 }
 
-fn add_wait_shutdown< A: VirtualActor>(
-    cell: ArcCellHandler< A>,
+fn add_wait_shutdown<A: VirtualActor>(
+    cell: ArcCellHandler<A>,
     waiters: &mut TasksLocalSet,
     timeout: Duration,
 ) {
@@ -135,10 +134,7 @@ fn add_wait_shutdown< A: VirtualActor>(
     waiters.add_fut(fut);
 }
 
-fn add_graceful_shutdown< A: VirtualActor>(
-    cell: ArcCellHandler< A>,
-    waiters: &mut TasksLocalSet,
-) {
+fn add_graceful_shutdown<A: VirtualActor>(cell: ArcCellHandler<A>, waiters: &mut TasksLocalSet) {
     let fut = async move {
         if let Some(handle) = cell.get() {
             handle.shutdown_gracefully(true).await;

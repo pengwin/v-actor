@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use v_async_runtime::{AsyncRuntime, OnceCellAsync};
+use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 use v_core::{
     context::{RequestContext, RuntimeContext, WeakContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
@@ -11,13 +11,13 @@ use v_core::{
 use crate::actors::gc::{GcAddr, GcAddrProvider};
 
 pub struct RegisterGcCallback< A: VirtualActor> {
-    addr: <DefaultRuntime as AsyncRuntime>::OnceCellAsync<Option<GcAddr< A>>>,
+    addr: RuntimeOnceCellAsync<DefaultRuntime, Option<GcAddr<A>>>,
 }
 
 impl< A: VirtualActor> Default for RegisterGcCallback< A> {
     fn default() -> Self {
         Self {
-            addr: <DefaultRuntime as AsyncRuntime>::OnceCellAsync::default(),
+            addr: RuntimeOnceCellAsync::<DefaultRuntime, Option<GcAddr<A>>>::default(),
         }
     }
 }
