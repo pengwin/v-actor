@@ -1,4 +1,3 @@
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::RuntimeContext, registry::ActorActivationError, virtual_actor::VirtualActor,
 };

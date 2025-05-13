@@ -10,7 +10,6 @@ use crate::{
     transport::{RemoteActorAddr, TransportRegistry},
     virtual_actor::{ActorAddressError, VirtualActor},
 };
-use v_async_runtime::AsyncRuntime;
 
 /// Default envelope for actors which process `()` message.
 pub struct DefaultEnvelope(pub EnvelopeTuple< ()>);

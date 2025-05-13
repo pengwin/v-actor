@@ -3,8 +3,6 @@ use std::{
     task::{Context, Poll},
 };
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{utils::BoxedSendFuture, virtual_actor::ActorAddressError};
 
 use super::{ActorName, VirtualActor};

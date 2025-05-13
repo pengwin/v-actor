@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     actor::ActorParameters,
     actor_handle::WeakActorHandle,

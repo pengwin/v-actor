@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use chrono::DateTime;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::context::WeakContext;
 
 /// Struct that holds the stats of the actor.

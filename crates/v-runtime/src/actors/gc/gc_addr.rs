@@ -1,6 +1,5 @@
 use std::{collections::HashMap, marker::PhantomData};
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     address::LocalActorAddress,
     context::{MessageContext, RequestContext, WeakContext},

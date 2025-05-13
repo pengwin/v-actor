@@ -11,7 +11,6 @@ use crate::context::{MessageContext, WeakActorContext};
 use crate::message::{FromMessage, Message};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
-use v_async_runtime::AsyncRuntime;
 
 use inner::Inner;
 

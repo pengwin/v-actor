@@ -1,7 +1,5 @@
 use std::{marker::PhantomData, sync::Arc};
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     context::Context, message::HandleBy, utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };

@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     address::ActorAddress, registry::ActorActivationError, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

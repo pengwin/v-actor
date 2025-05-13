@@ -1,7 +1,5 @@
 use std::future::Future;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::actor::Actor;
 use crate::context::ActorContext;
 use crate::message::MessageProcessingError;

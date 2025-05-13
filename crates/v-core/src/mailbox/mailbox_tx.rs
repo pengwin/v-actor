@@ -1,5 +1,5 @@
 use futures_lite::FutureExt;
-use v_async_runtime::{AsyncRuntime, MpscSender, RuntimeMpscSender};
+use v_async_runtime::{MpscSender, RuntimeMpscSender};
 
 use crate::context::{MessageContext, WeakActorContext};
 use crate::message::{FromMessage, Message, Responder};

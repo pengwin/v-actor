@@ -1,7 +1,5 @@
 use std::time::Duration;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     context::{MessageContext, WeakActorContext},
     mailbox::{ActorStoppedReasons, MailboxSenderError},

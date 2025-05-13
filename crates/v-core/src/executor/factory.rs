@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use super::{
     Executor, ExecutorName,
     round_robbin::{RoundRobbinExecutorFactory, RoundRobbinExecutorParams},

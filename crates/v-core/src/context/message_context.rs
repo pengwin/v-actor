@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::message::Message;
 
 use super::RequestContext;

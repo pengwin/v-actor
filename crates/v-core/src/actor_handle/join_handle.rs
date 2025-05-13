@@ -1,8 +1,8 @@
-use std::{marker::PhantomData, time::Duration};
+use std::time::Duration;
 
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
-use crate::{actor_runner::ActorRunnerError, context::WeakContext, DefaultRuntime};
+use crate::{DefaultRuntime, actor_runner::ActorRunnerError, context::WeakContext};
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 
@@ -17,7 +17,6 @@ impl ActorTaskJoinHandle {
     /// Creates a new `ActorTaskJoinHandle`.
     pub(crate) fn new(join_handle: JoinHandle) -> Self {
         Self {
-            
             handle: Some(join_handle),
         }
     }

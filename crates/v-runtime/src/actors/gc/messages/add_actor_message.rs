@@ -1,6 +1,5 @@
 use std::sync::OnceLock;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::WeakContext,
     message::{Message, MessageName},

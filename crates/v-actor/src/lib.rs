@@ -9,7 +9,7 @@ pub use v_runtime as runtime;
 /// Async runtime
 pub mod async_runtime {
     pub use v_async_runtime::AsyncRuntime;
-    pub use v_tokio_runtime::TokioRuntime;
+    pub use v_core::DefaultRuntime;
 }
 
 /// Actor transport
@@ -32,6 +32,7 @@ pub mod transport {
 pub mod prelude {
     // async runtime
     pub use v_async_runtime::AsyncRuntime;
+    pub use v_core::DefaultRuntime;
 
     // derive marco
     pub use v_actor_derive::Actor;

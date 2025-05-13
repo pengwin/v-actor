@@ -11,7 +11,6 @@ use axum::Router;
 use tokio::net::TcpListener;
 use tokio::signal;
 
-use v_actor::async_runtime::TokioRuntime;
 use v_actor::transport::servers::axum_server::{VTransportRouterExt, VTransportRouterStateExt};
 
 use actors::test_actor::TestActor;

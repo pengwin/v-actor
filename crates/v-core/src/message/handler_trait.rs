@@ -6,7 +6,6 @@ use crate::message::FromMessage;
 use crate::message::HandleBy;
 use crate::message::Message;
 use futures_lite::FutureExt;
-use v_async_runtime::AsyncRuntime;
 
 use crate::actor::Actor;
 use crate::virtual_actor::VirtualActor;

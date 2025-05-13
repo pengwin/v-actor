@@ -22,7 +22,6 @@ pub use virtual_actor::GcVirtualActor;
 
 use factory::GcActorFactory;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::{ActorFactory, ActorParameters, ActorRunnerParameters, FactoryVirtualActor},
     executor::ExecutorName,

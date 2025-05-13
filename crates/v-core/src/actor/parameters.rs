@@ -1,6 +1,4 @@
-use std::{marker::PhantomData, sync::Arc, time::Duration};
-
-use v_async_runtime::AsyncRuntime;
+use std::{sync::Arc, time::Duration};
 
 use crate::{
     actor::ActorEnvelope, context::Context, message::HandleBy, placement::ActorPlacementStrategy,

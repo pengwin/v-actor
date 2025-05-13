@@ -1,8 +1,5 @@
 //! Client side based on reqwest
 
-use std::marker::PhantomData;
-
-use v_async_runtime::AsyncRuntime;
 use v_axum_transport::server::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse};
 use v_core::{
     context::MessageContext,

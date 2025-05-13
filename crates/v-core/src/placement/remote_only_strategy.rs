@@ -1,6 +1,4 @@
-use std::{marker::PhantomData, sync::Arc};
-
-use v_async_runtime::AsyncRuntime;
+use std::sync::Arc;
 
 use crate::{
     address::ActorAddress, registry::ActorActivationError, transport::ClientTransport,
@@ -10,28 +8,25 @@ use crate::{
 use super::ActorPlacementStrategy;
 
 /// Actor placement strategy that only spawns actors on the remote node
-pub struct RemoteOnlyPlacementStrategy< T: ClientTransport> {
+pub struct RemoteOnlyPlacementStrategy<T: ClientTransport> {
     remote: Arc<T>,
 }
 
-impl< T: ClientTransport> RemoteOnlyPlacementStrategy< T> {
+impl<T: ClientTransport> RemoteOnlyPlacementStrategy<T> {
     /// Creates a new [`RemoteOnlyPlacementStrategy`]
     #[must_use]
     pub fn new(remote: Arc<T>) -> Self {
-        Self {
-            
-            remote,
-        }
+        Self { remote }
     }
 }
 
-impl< T: ClientTransport, A: VirtualActor> ActorPlacementStrategy< A>
-    for RemoteOnlyPlacementStrategy< T>
+impl<T: ClientTransport, A: VirtualActor> ActorPlacementStrategy<A>
+    for RemoteOnlyPlacementStrategy<T>
 {
     fn activate_actor<'a>(
         &'a self,
         id: &'a A::Id,
-    ) -> BoxedSendFuture<'a, Result<ActorAddress< A>, ActorActivationError>>
+    ) -> BoxedSendFuture<'a, Result<ActorAddress<A>, ActorActivationError>>
     where
         Self: 'a,
     {

@@ -1,6 +1,5 @@
 //! This module contains utility functions for generating URLs for sending and dispatching messages
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     message::{FromMessage, Message},
     virtual_actor::VirtualActor,

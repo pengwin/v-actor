@@ -1,4 +1,4 @@
-use v_async_runtime::{AsyncRuntime, LocalSpawner};
+use v_async_runtime::LocalSpawner;
 
 use crate::{
     actor::{Actor, ActorWithId},
@@ -16,10 +16,7 @@ pub struct ActorSpawner {
     spawner: Spawner,
 }
 
-impl Actor for ActorSpawner
-where
-    
-{
+impl Actor for ActorSpawner {
     type VirtualActor = VirtualActorSpawner;
 
     fn name() -> ActorName {
@@ -28,19 +25,13 @@ where
     }
 }
 
-impl ActorWithId< ExecutorName> for ActorSpawner
-where
-    
-{
+impl ActorWithId<ExecutorName> for ActorSpawner {
     fn id(&self) -> &ExecutorName {
         &self.executor_name
     }
 }
 
-impl ActorSpawner
-where
-    
-{
+impl ActorSpawner {
     pub(super) fn new(executor_name: &ExecutorName, spawner: &Spawner) -> Self {
         Self {
             executor_name: executor_name.clone(),
@@ -49,14 +40,11 @@ where
     }
 }
 
-impl MessageHandler< SpawnActorMessage> for ActorSpawner
-where
-    
-{
+impl MessageHandler<SpawnActorMessage> for ActorSpawner {
     async fn handle(
         &mut self,
-        message: MessageContext< SpawnActorMessage>,
-        _: &ActorContext< Self::VirtualActor>,
+        message: MessageContext<SpawnActorMessage>,
+        _: &ActorContext<Self::VirtualActor>,
     ) -> <SpawnActorMessage as crate::message::Message>::Result {
         let task_handle = self.spawner.spawn_local(async move {
             let mut runner = message.message.runner;

@@ -1,4 +1,4 @@
-use std::{marker::PhantomData, thread::JoinHandle, time::Duration};
+use std::{thread::JoinHandle, time::Duration};
 
 use v_async_runtime::{AsyncRuntime, ThreadExecutorError};
 

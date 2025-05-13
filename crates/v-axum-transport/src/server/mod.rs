@@ -12,7 +12,7 @@ pub use state::TransportState;
 
 use axum::routing::post;
 use handler::{dispatch_message_handler, send_message_handler};
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     message::{FromMessage, Message, MessageEnvelope},
     transport::TransportRegistry,

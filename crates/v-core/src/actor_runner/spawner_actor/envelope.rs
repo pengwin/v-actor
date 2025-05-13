@@ -1,7 +1,5 @@
 use std::{collections::HashSet, future};
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     actor::Actor,
     context::{ActorContext, MessageContext, RequestContext},

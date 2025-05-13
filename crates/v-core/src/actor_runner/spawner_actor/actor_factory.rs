@@ -3,7 +3,7 @@ use crate::{
     context::Context,
 };
 
-use super::{AsyncRuntime, actor::ActorSpawner, types::Spawner};
+use super::{actor::ActorSpawner, types::Spawner};
 
 pub struct ActorSpawnerFactory {
     spawner: Spawner,

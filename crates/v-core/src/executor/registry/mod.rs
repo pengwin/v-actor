@@ -6,7 +6,7 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use scc::HashMap as SccHashMap;
 use types::{ArcCellTuple, ExecutorTuple};
-use v_async_runtime::{AsyncRuntime, OnceCellAsync};
+use v_async_runtime::OnceCellAsync;
 
 use crate::{
     context::{RequestContext, RuntimeContext},

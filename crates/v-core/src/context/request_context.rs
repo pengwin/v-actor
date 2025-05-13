@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::utils::CancellationToken;
 
 /// Request context

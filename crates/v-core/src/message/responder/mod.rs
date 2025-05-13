@@ -1,7 +1,5 @@
 mod error;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::utils::PromiseResolver;
 
 use super::{Message, MessageProcessingError};

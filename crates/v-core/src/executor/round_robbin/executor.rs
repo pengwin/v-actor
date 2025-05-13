@@ -1,6 +1,4 @@
-use std::{marker::PhantomData, time::Duration};
-
-use v_async_runtime::AsyncRuntime;
+use std::time::Duration;
 
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
@@ -47,7 +45,6 @@ impl RoundRobbinExecutor {
             factories.push(factory);
         }
         Self {
-            
             name: params.name.clone(),
             factories,
             spawner_params: Self::create_spawner_params(params),
@@ -59,13 +56,12 @@ impl RoundRobbinExecutor {
         executors: Vec<ExecutorHandle>,
         request_context: &RequestContext,
         runtime_context: &RuntimeContext,
-    ) -> ActorBundlerFactory< RoundRobbinOrchestratorFactory> {
+    ) -> ActorBundlerFactory<RoundRobbinOrchestratorFactory> {
         let spawner_parameters = self.spawner_params.clone();
         let spawner_context = runtime_context.new_ctx(&spawner_parameters);
         let factory = RoundRobbinOrchestratorFactory::new(executors);
         let params = ActorRunnerParameters::new(spawner_parameters, factory);
-        let bundle_factory =
-            ActorBundlerFactory::< RoundRobbinOrchestratorFactory>::new(params);
+        let bundle_factory = ActorBundlerFactory::<RoundRobbinOrchestratorFactory>::new(params);
         bundle_factory.package_with_context(&self.name, request_context, spawner_context);
         bundle_factory
     }

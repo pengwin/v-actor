@@ -1,7 +1,3 @@
-use std::marker::PhantomData;
-
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     message::{FromMessage, Message},
     virtual_actor::VirtualActor,

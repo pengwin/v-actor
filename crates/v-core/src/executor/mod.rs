@@ -12,8 +12,6 @@ pub mod registry;
 pub mod round_robbin;
 pub mod single_threaded;
 
-use v_async_runtime::AsyncRuntime;
-
 pub use error::ExecutorError;
 
 pub use factory::{BoxedExecutorFactory, ExecutorFactory};

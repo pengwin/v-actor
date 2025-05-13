@@ -1,7 +1,5 @@
 use std::{any::Any, time::Duration};
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},

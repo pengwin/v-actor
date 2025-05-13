@@ -5,7 +5,7 @@ use std::sync::{
 
 use scc::HashMap;
 use tokio::sync::Notify;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
     context::Context,

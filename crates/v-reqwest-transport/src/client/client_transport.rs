@@ -1,7 +1,7 @@
 use std::{future, sync::Arc};
 
 use reqwest::Url;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

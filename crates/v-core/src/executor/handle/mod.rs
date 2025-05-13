@@ -4,7 +4,6 @@ mod weak;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
-use v_async_runtime::AsyncRuntime;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::{MessageContext, RequestContext, RuntimeContext};

@@ -1,6 +1,5 @@
 use std::marker::PhantomData;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::virtual_actor::{ActorName, VirtualActor};
 
 use super::envelope::GcActorEnvelope;

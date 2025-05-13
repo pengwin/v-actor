@@ -1,7 +1,6 @@
 use std::panic::AssertUnwindSafe;
 
 use futures_lite::FutureExt;
-use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor::{

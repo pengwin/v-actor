@@ -1,7 +1,7 @@
 use crate::{context::ActorContext, virtual_actor::VirtualActor, DefaultRuntime};
 
 use futures_lite::FutureExt;
-use v_async_runtime::{AsyncRuntime, MpscReceiver, RuntimeMpscReceiver};
+use v_async_runtime::{MpscReceiver, RuntimeMpscReceiver};
 
 enum ReceiveResult<T> {
     Cancelled,

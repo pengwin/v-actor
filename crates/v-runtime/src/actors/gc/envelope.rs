@@ -1,6 +1,5 @@
 use std::{collections::HashSet, future};
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::ActorContext,
     message::{

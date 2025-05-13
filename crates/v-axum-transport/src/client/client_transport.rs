@@ -2,7 +2,7 @@ use std::{future, sync::Arc};
 
 use axum::Router;
 use tokio::sync::Mutex;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

@@ -1,7 +1,5 @@
 use std::{sync::Arc, time::Duration};
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     actor::{Actor, ActorWithId},
     actor_runner::{SpawnActorMessage, VirtualActorSpawner},

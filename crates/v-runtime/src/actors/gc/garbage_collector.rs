@@ -4,7 +4,7 @@ use std::{
 };
 
 use chrono::Utc;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     context::{ActorContext, MessageContext, RequestContext},
     registry::WeakVirtualActorRegistry,

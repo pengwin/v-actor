@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     message::HandleBy,
     virtual_actor::{ActorId, VirtualActor},

@@ -1,7 +1,6 @@
 use std::sync::{Arc, Weak};
 
 use parking_lot::RwLock;
-use v_async_runtime::AsyncRuntime;
 
 use crate::virtual_actor::{ActorName, VirtualActor};
 

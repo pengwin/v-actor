@@ -1,7 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
 use tracing::Instrument;
-use v_async_runtime::AsyncRuntime;
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},

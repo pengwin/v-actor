@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{actor_handle::WeakActorHandle, actor_runner::VirtualActorSpawner};
 
 use super::ExecutorHandle;

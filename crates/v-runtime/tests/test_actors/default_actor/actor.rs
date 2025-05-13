@@ -1,4 +1,3 @@
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     actor::Actor,
     context::{ActorContext, MessageContext},

@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{registry::ActorActivationError, utils::BoxedSendFuture, virtual_actor::VirtualActor};
 
 use super::RemoteActorAddr;

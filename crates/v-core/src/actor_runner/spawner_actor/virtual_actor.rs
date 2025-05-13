@@ -1,5 +1,3 @@
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     executor::ExecutorName,
     virtual_actor::{ActorName, VirtualActor, name_literal},

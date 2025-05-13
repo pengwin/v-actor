@@ -4,7 +4,6 @@ use googletest::assert_that;
 use googletest::prelude::eq;
 use test_log::test;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::address::ActorAddress;

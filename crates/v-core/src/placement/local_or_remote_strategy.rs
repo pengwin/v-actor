@@ -1,7 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
-
 use crate::{
     address::ActorAddress, context::RuntimeContext, message::MessageEnvelope,
     registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,

@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use v_async_runtime::AsyncRuntime;
 use v_core::{
     context::MessageContext,
     message::{FromMessage, Message, MessageEnvelope},

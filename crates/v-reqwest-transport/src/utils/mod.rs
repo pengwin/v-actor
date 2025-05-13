@@ -1,5 +1,5 @@
 use reqwest::Url;
-use v_async_runtime::AsyncRuntime;
+
 use v_core::{
     message::{FromMessage, Message},
     virtual_actor::VirtualActor,
