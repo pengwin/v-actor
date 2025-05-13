@@ -3,6 +3,8 @@ use v_async_runtime::{
     RuntimeOneshotReceiver, RuntimeOneshotSender,
 };
 
+use crate::DefaultRuntime;
+
 /// Represents an error which can occur while resolving a promise
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum PromiseError {
@@ -26,7 +28,7 @@ impl<R: AsyncRuntime, T: Send> Promise<R, T> {
     /// Creates a new promise
     #[must_use]
     pub fn new() -> (PromiseResolver<R, T>, Self) {
-        let (tx, rx) = R::new_oneshot();
+        let (tx, rx) = DefaultRuntime::new_oneshot();
         (PromiseResolver::new(tx), Self { rx: Some(rx) })
     }
 

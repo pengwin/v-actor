@@ -11,7 +11,7 @@ use crate::{
     mailbox::{MailboxSenderError, MailboxTx},
     message::{FromMessage, Message},
     registry::ActorActivationError,
-    virtual_actor::VirtualActor,
+    virtual_actor::VirtualActor, DefaultRuntime,
 };
 
 use super::{Context, MessageContext};
@@ -182,8 +182,8 @@ impl<R: AsyncRuntime, A: VirtualActor> ActorContext<R, A> {
     {
         let tx = self.inner.mailbox_tx.clone();
         let weak_ctx = self.downgrade();
-        R::schedule_local_task(move || async move {
-            R::sleep(delay).await;
+        DefaultRuntime::schedule_local_task(move || async move {
+            DefaultRuntime::sleep(delay).await;
             let res = tx.send((msg, None), &weak_ctx).await.map_err(|e| e.error);
             if let Err(e) = res {
                 tracing::error!("Failed to dispatch message: {e:?}");

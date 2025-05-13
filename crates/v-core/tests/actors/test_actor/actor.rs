@@ -7,7 +7,7 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    virtual_actor::{ActorName, name_literal},
+    virtual_actor::{name_literal, ActorName}, DefaultRuntime,
 };
 
 use super::{
@@ -117,7 +117,7 @@ impl<R: AsyncRuntime> MessageHandler<R, WaitMessage> for TestActor {
     ) -> <WaitMessage as Message>::Result {
         let duration = msg.message.timeout;
         let timeout_fut = async {
-            R::sleep(duration).await;
+            DefaultRuntime::sleep(duration).await;
 
             panic!("Timeout after {:?}", duration);
         };

@@ -36,6 +36,6 @@ where
 fn channel<R: AsyncRuntime, T: Send>(
     size: usize,
 ) -> (RuntimeMpscSender<R, T>, RuntimeMpscReceiver<R, T>) {
-    let (sender, receiver) = <R::MpscChannel<T> as MpscChannel<T>>::channel(size);
+    let (sender, receiver) = <DefaultRuntime::MpscChannel<T> as MpscChannel<T>>::channel(size);
     (sender, receiver)
 }

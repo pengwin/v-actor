@@ -11,13 +11,13 @@ use v_core::{
 use crate::actors::gc::{GcAddr, GcAddrProvider};
 
 pub struct RegisterGcCallback<R: AsyncRuntime, A: VirtualActor> {
-    addr: R::OnceCellAsync<Option<GcAddr<R, A>>>,
+    addr: DefaultRuntime::OnceCellAsync<Option<GcAddr<R, A>>>,
 }
 
 impl<R: AsyncRuntime, A: VirtualActor> Default for RegisterGcCallback<R, A> {
     fn default() -> Self {
         Self {
-            addr: R::OnceCellAsync::default(),
+            addr: DefaultRuntime::OnceCellAsync::default(),
         }
     }
 }

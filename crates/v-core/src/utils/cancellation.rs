@@ -1,9 +1,11 @@
 use v_async_runtime::{AsyncRuntime, CancellationToken as CancellationTokenTrait};
 
+use crate::DefaultRuntime;
+
 /// Cancellation tokens for runtime
 pub struct CancellationToken<R: AsyncRuntime> {
     /// The inner cancellation token.
-    token: R::CancellationToken,
+    token: <DefaultRuntime as AsyncRuntime>::CancellationToken,
 }
 
 impl<R: AsyncRuntime> Clone for CancellationToken<R> {
@@ -17,7 +19,7 @@ impl<R: AsyncRuntime> Clone for CancellationToken<R> {
 impl<R: AsyncRuntime> Default for CancellationToken<R> {
     fn default() -> Self {
         Self {
-            token: R::new_cancellation_token(),
+            token: DefaultRuntime::new_cancellation_token(),
         }
     }
 }

@@ -2,6 +2,8 @@ use std::{marker::PhantomData, thread::JoinHandle, time::Duration};
 
 use v_async_runtime::{AsyncRuntime, ThreadExecutorError};
 
+use crate::DefaultRuntime;
+
 use super::ExecutorError;
 
 type TaskResult = Result<(), ExecutorError>;
@@ -36,7 +38,7 @@ impl<R: AsyncRuntime> ExecutorJoinHandle<R> {
     /// * `None` if timeout exceeded and thread is still running
     /// * Some(res) if handle was joined
     pub async fn wait(&mut self, wait_timeout: Duration) -> Option<Result<(), ExecutorError>> {
-        R::sleep(wait_timeout).await;
+        DefaultRuntime::sleep(wait_timeout).await;
         if self.is_finished() {
             self.join()
         } else {
@@ -66,7 +68,7 @@ impl<R: AsyncRuntime> ExecutorJoinHandle<R> {
         let mut attempts = wait_duration.as_micros() / poll_interval.as_micros();
         loop {
             // at least one wait, because is_finished() can return `true` after thread start
-            R::sleep(poll_interval).await;
+            DefaultRuntime::sleep(poll_interval).await;
             if self.is_finished() {
                 return true;
             }

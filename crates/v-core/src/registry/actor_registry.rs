@@ -7,16 +7,16 @@ use v_async_runtime::{AsyncRuntime, OnceCellAsync};
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     utils::TasksLocalSet,
-    virtual_actor::VirtualActor,
+    virtual_actor::VirtualActor, DefaultRuntime,
 };
 
 use super::ActorActivationError;
 
 #[allow(type_alias_bounds)]
-type ArcCell<R: AsyncRuntime, T> = Arc<R::OnceCellAsync<T>>;
+type ArcCell<T> = Arc<<DefaultRuntime as AsyncRuntime>::OnceCellAsync<T>>;
 
 #[allow(type_alias_bounds)]
-type ArcCellHandler<R: AsyncRuntime, A> = ArcCell<R, ActorHandle<R, A>>;
+type ArcCellHandler<A> = ArcCell<R, ActorHandle<R, A>>;
 
 pub struct ActorRegistry<R, A>
 where

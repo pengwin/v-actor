@@ -2,16 +2,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use v_async_runtime::{AsyncRuntime, Notify};
 
+use crate::DefaultRuntime;
+
 /// Represents a notifier which can be used to notify a task
 pub struct Notifier<R: AsyncRuntime> {
-    notify: R::Notify,
+    notify: <DefaultRuntime as AsyncRuntime>::Notify,
     is_notified: AtomicBool,
 }
 
 impl<R: AsyncRuntime> Default for Notifier<R> {
     fn default() -> Self {
         Self {
-            notify: R::new_notify(),
+            notify: DefaultRuntime::new_notify(),
             is_notified: AtomicBool::new(false),
         }
     }
