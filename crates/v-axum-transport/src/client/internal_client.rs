@@ -56,10 +56,7 @@ impl AxumServiceClient {
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
         A::Envelope: FromMessage<M>,
     {
-        let request_dto = ActorMessageDto {
-            id,
-            message: message.message,
-        };
+        let request_dto = ActorMessageDto::<&A::Id, M>::new_send::<A, M>(id, message.message);
         let request_body = serde_json::to_vec(&request_dto)
             .map_err(|e| AxumClientTransportError::RequestBodySerialization(format!("{e:?}")))?;
 
@@ -124,10 +121,7 @@ impl AxumServiceClient {
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         A::Envelope: FromMessage<M>,
     {
-        let request_dto = ActorMessageDto {
-            id,
-            message: message.message,
-        };
+        let request_dto = ActorMessageDto::<&A::Id, M>::new_dispatch::<A, M>(id, message.message);
         let request_body = serde_json::to_vec(&request_dto)
             .map_err(|e| AxumClientTransportError::RequestBodySerialization(format!("{e:?}")))?;
 

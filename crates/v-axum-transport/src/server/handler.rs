@@ -63,9 +63,10 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope: FromMessage<M>,
 {
-    let addr = state.addr::<A>(&actor_message.id, &M::name())?;
+    let (id, message) = actor_message.to_tuple();
+    let addr = state.addr::<A>(&id, &M::name())?;
     let msg = MessageContext {
-        message: actor_message.message,
+        message,
         request_context: request_ctx,
     };
     let response = addr.send_local(msg).await?;
@@ -83,9 +84,10 @@ where
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope: FromMessage<M>,
 {
-    let addr = state.addr::<A>(&actor_message.id, &M::name())?;
+    let (id, message) = actor_message.to_tuple();
+    let addr = state.addr::<A>(&id, &M::name())?;
     let msg = MessageContext {
-        message: actor_message.message,
+        message,
         request_context: request_ctx,
     };
     addr.dispatch_local(msg).await?;

@@ -1,0 +1,25 @@
+[package]
+name = "goose-load-test"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+description = "Example of load testing using Goose for axum server with v-actor"
+readme = "../../README.md"
+
+[dependencies]
+goose = "0.18"
+tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread"] }
+tracing = { workspace = true }
+serde_json = { workspace = true }
+
+v-actor = { path = "../../crates/v-actor" }
+shared-actors = { path = "../shared-actors" }
+
+[lints]
+workspace = true
+

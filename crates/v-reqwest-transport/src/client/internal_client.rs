@@ -45,10 +45,7 @@ impl ReqwestClient {
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
         A::Envelope: FromMessage<M>,
     {
-        let request_dto = ActorMessageDto {
-            id,
-            message: message.message,
-        };
+        let request_dto = ActorMessageDto::<&A::Id, M>::new_send::<A, M>(id, message.message);
         let url = actor_send_uri::<A, M>(&self.base_url);
         let response = self
             .client
@@ -98,10 +95,7 @@ impl ReqwestClient {
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
         A::Envelope: FromMessage<M>,
     {
-        let request_dto = ActorMessageDto {
-            id,
-            message: message.message,
-        };
+        let request_dto = ActorMessageDto::<&A::Id, M>::new_dispatch::<A, M>(id, message.message);
         let url = actor_dispatch_uri::<A, M>(&self.base_url);
         let response = self
             .client

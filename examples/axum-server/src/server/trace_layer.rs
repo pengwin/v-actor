@@ -12,11 +12,14 @@ use tower_http::{classify::ServerErrorsFailureClass, trace::TraceLayer};
 use tracing::Span;
 
 pub trait RouterTraceLayerExt {
-    fn add_trace_layer(self) -> Self;
+    fn add_trace_layer(self, enabled: bool) -> Self;
 }
 
 impl RouterTraceLayerExt for Router {
-    fn add_trace_layer(self) -> Self {
+    fn add_trace_layer(self, enabled: bool) -> Self {
+        if !enabled {
+            return self;
+        }
         add_trace_layer(self)
     }
 }

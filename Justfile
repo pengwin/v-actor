@@ -77,3 +77,6 @@ example-axum-server:
 
 example-reqwest-client:
     cargo run --bin reqwest-client --release
+
+example-goose-load-test:
+    cargo run --bin goose-load-test --release -- -u 100 -t 2m --report-file ./.artifacts/report.html

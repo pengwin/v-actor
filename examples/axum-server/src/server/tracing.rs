@@ -1,3 +1,5 @@
+use std::env;
+
 use tracing_appender::non_blocking::{NonBlockingBuilder, WorkerGuard};
 
 use opentelemetry::KeyValue;
@@ -14,19 +16,22 @@ use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 pub fn init_tracing(
     node_name: &str,
-) -> Result<(WorkerGuard, SdkTracerProvider), Box<dyn std::error::Error>> {
-    global::set_text_map_propagator(JaegerPropagator::default());
+    tracing_enabled: bool,
+) -> Result<(WorkerGuard, Option<SdkTracerProvider>), Box<dyn std::error::Error>> {
+    let provider = if tracing_enabled {
+        global::set_text_map_propagator(JaegerPropagator::default());
 
-    let otlp_exporter = opentelemetry_otlp::SpanExporter::builder().with_tonic();
+        let otlp_exporter = opentelemetry_otlp::SpanExporter::builder().with_tonic();
 
-    let provider = SdkTracerProvider::builder()
-        .with_batch_exporter(otlp_exporter.build()?)
-        .with_resource(resource(node_name))
-        .build();
-    let tracer = provider.tracer(node_name.to_string());
-
-    // Create a tracing layer with the configured tracer
-    let telemetry = tracing_opentelemetry::layer().with_tracer(tracer);
+        let provider = SdkTracerProvider::builder()
+            .with_batch_exporter(otlp_exporter.build()?)
+            .with_resource(resource(node_name))
+            .build();
+        
+        Some(provider)
+    } else {
+        None
+    };
 
     let (non_blocking, guard) = NonBlockingBuilder::default()
         .buffered_lines_limit(128_000)
@@ -35,15 +40,28 @@ pub fn init_tracing(
 
     let tracing_filter = "info,tower_http=debug,axum::rejection=trace";
 
-    let multiplexed_layer = fmt::layer().with_writer(non_blocking).and_then(telemetry);
+    let fmt_layer = fmt::layer().with_writer(non_blocking);
+    let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| tracing_filter.into());
 
-    tracing_subscriber::registry()
-        .with(multiplexed_layer)
-        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| tracing_filter.into()))
-        .try_init()?;
+    if let Some(ref provider) = provider {
+        let tracer = provider.tracer(node_name.to_string());
+        let telemetry = tracing_opentelemetry::layer().with_tracer(tracer);
+        
+        tracing_subscriber::registry()
+            .with(fmt_layer.and_then(telemetry))
+            .with(env_filter)
+            .try_init()?;
+    } else {
+        tracing_subscriber::registry()
+            .with(fmt_layer)
+            .with(env_filter)
+            .try_init()?;
+    }
 
     Ok((guard, provider))
 }
+
+
 
 // Create a Resource that captures information about the entity for which telemetry is recorded.
 pub fn resource(node_name: &str) -> Resource {

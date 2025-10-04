@@ -8,6 +8,11 @@ mod state;
 pub use models::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse};
 pub use state::TransportState;
 
+/// Utility functions for the axum transport layer
+pub mod utils {
+    pub use crate::utils::{actor_dispatch_uri, actor_send_uri};
+}
+
 use axum::routing::post;
 use handler::{dispatch_message_handler, send_message_handler};
 
