@@ -1,5 +1,8 @@
+use serde::Serialize;
+
 use crate::context::MessageContext;
 use crate::message::{FromMessage, Message, MessageName, ResponderError};
+use crate::transport::TransportErrorTrait;
 use crate::utils::ErrWithData;
 use crate::{mailbox::MailboxSenderError, message::MessageProcessingError, utils::PromiseError};
 
@@ -45,8 +48,8 @@ impl MessageSendError {
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ActorAddressInnerError {
     /// Message send error
-    #[error("Unable to send message. Error: {0}")]
-    SendError(#[from] MessageSendError),
+    #[error("Unable to send message. Error: '{0}'")]
+    LocalError(#[from] MessageSendError),
     /// Actor handle was dropped
     #[error("Actor handle was unexpectedly dropped")]
     ActorHandleDropped,
@@ -54,8 +57,11 @@ pub enum ActorAddressInnerError {
     #[error("Actor activation error: {0}")]
     ActorActivationError(#[from] ActorActivationError),
     /// Send error message
-    #[error("Unable to send message to remote server. Error: {0}")]
-    RemoteSendError(String),
+    #[error("Unable to send message to remote server. Transport Error: '{0:?}'")]
+    TransportError(serde_json::Value),
+    /// Send error message
+    #[error("Unable to send message to remote server. Remote Error: '{0:?}'")]
+    RemoteError(Box<ActorAddressError>),
     /// Message is not supported by actor
     #[error("Message is not supported by actor")]
     MessageNotSupported,
@@ -63,10 +69,12 @@ pub enum ActorAddressInnerError {
 
 /// Actor communication error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
-#[error("Actor address error: {error} [{message}] Actor[{actor}] id:`{actor_id}` error: {error}")]
+#[error("Actor address error: Message[{message}] Actor[{actor}] id:`{actor_id}` error: '{error}'")]
 pub struct ActorAddressError {
     /// Actor name
     pub actor: ActorName,
+    /// Local actor name
+    pub local_actor: Option<ActorName>,
     /// Message name
     pub message: MessageName,
     /// Actor id
@@ -77,30 +85,67 @@ pub struct ActorAddressError {
 
 impl ActorAddressError {
     /// Creates a new actor address error from a message send error
-    pub fn from_send_err<A: VirtualActor>(
+    pub fn from_local_err<A: VirtualActor>(
         actor_id: &A::Id,
         message_name: &MessageName,
+        local_actor: Option<ActorName>,
         error: MessageSendError,
     ) -> Self {
         Self {
             actor: A::name(),
+            local_actor,
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
-            error: ActorAddressInnerError::SendError(error),
+            error: ActorAddressInnerError::LocalError(error),
         }
     }
 
-    /// Creates a new actor address error from a remote send error
-    pub fn from_remote_send_err<A: VirtualActor>(
+    /// Creates a new actor address error from a transport error
+    pub fn from_transport_err<A: VirtualActor, E: TransportErrorTrait>(
+        id: &A::Id,
+        message_name: &MessageName,
+        transport_err: E,
+    ) -> Self
+    {
+        match transport_err.try_as_remote_error(){
+            Ok(remote_err) => Self::from_remote_err::<A>(id, message_name, remote_err),
+            Err(e) => Self::from_serialized_transport_err::<A, _>(id, message_name, e)
+        }
+    }
+
+    /// Creates a new actor address error from a  serialized transport error
+    fn from_serialized_transport_err<A: VirtualActor, E: Serialize>(
         actor_id: &A::Id,
         message_name: &MessageName,
-        error: String,
+        error: E,
+    ) -> Self {
+        let error = serde_json::to_value(error).unwrap_or_else(|e| {
+            serde_json::json!({
+                "error": "Failed to serialize error",
+                "details": e.to_string()
+            })
+        });
+        Self {
+            actor: A::name(),
+            local_actor: None,
+            message: message_name.clone(),
+            actor_id: format!("{actor_id:?}"),
+            error: ActorAddressInnerError::TransportError(error),
+        }
+    }
+
+    /// Creates a new actor address error from a remote error
+    pub fn from_remote_err<A: VirtualActor>(
+        actor_id: &A::Id,
+        message_name: &MessageName,
+        remote_error: Self,
     ) -> Self {
         Self {
             actor: A::name(),
+            local_actor: None,
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
-            error: ActorAddressInnerError::RemoteSendError(error),
+            error: ActorAddressInnerError::RemoteError(Box::new(remote_error)),
         }
     }
 
@@ -112,6 +157,7 @@ impl ActorAddressError {
     ) -> Self {
         Self {
             actor: A::name(),
+            local_actor: None,
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::ActorActivationError(error),
@@ -125,6 +171,7 @@ impl ActorAddressError {
     ) -> Self {
         Self {
             actor: A::name(),
+            local_actor: None,
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
             error: ActorAddressInnerError::MessageNotSupported,
@@ -138,7 +185,7 @@ impl ActorAddressError {
     ) -> Self {
         let processing_err = MessageProcessingError::from(err);
         let send_err = MessageSendError::from(processing_err);
-        Self::from_send_err::<A>(id, &M::name(), send_err)
+        Self::from_local_err::<A>(id, &M::name(), None, send_err)
     }
 
     /// Creates a new actor address error from a promise error
@@ -148,20 +195,29 @@ impl ActorAddressError {
     }
 
     /// Creates a new actor address error from a message processing error
-    pub fn from_message_processing_error<A: VirtualActor, M: Message>(
-        id: &A::Id,
-        err: MessageProcessingError,
-    ) -> Self {
+    pub fn from_message_processing_error<A, M>(id: &A::Id, err: MessageProcessingError) -> Self
+    where
+        A: VirtualActor,
+        M: Message,
+    {
         let send_error = MessageSendError::from(err);
-        Self::from_send_err::<A>(id, &M::name(), send_error)
+        Self::from_local_err::<A>(id, &M::name(), None, send_error)
     }
 
     /// Converts a message send error for a dropped actor handle
-    pub fn handle_dropped<A: VirtualActor>(actor_id: &A::Id, message_name: &MessageName) -> Self {
+    pub fn handle_dropped<A>(
+        actor_id: &A::Id,
+        message_name: &MessageName,
+        local_actor: Option<ActorName>,
+    ) -> Self
+    where
+        A: VirtualActor,
+    {
         Self {
             actor: A::name(),
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
+            local_actor,
             error: ActorAddressInnerError::ActorHandleDropped,
         }
     }
@@ -173,6 +229,7 @@ impl ActorAddressError {
             actor: A::name(),
             message: message_name.clone(),
             actor_id: format!("{actor_id:?}"),
+            local_actor: None,
             error: ActorAddressInnerError::from(err),
         }
     }

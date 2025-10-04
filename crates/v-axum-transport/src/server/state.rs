@@ -1,7 +1,9 @@
-use v_core::{address::LocalActorAddress, virtual_actor::VirtualActor};
+use v_core::{
+    address::LocalActorAddress,
+    message::MessageName,
+    virtual_actor::{ActorAddressError, VirtualActor},
+};
 use v_runtime::VRuntime;
-
-use super::errors::ActorRuntimeError;
 
 /// The state of the transport layer.
 pub struct TransportState {
@@ -31,11 +33,18 @@ impl TransportState {
     /// # Errors
     ///
     /// Returns an error if the actor was not activated
-    pub fn addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorRuntimeError>
+    pub fn addr<A>(
+        &self,
+        id: &A::Id,
+        message_name: &MessageName,
+    ) -> Result<LocalActorAddress<A>, ActorAddressError>
     where
         A: VirtualActor,
     {
-        let res = self.runtime.local_addr::<A>(id)?;
+        let res = self
+            .runtime
+            .local_addr::<A>(id)
+            .map_err(|e| ActorAddressError::from_activation_err::<A>(id, message_name, e))?;
         Ok(res)
     }
 }

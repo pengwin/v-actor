@@ -1,6 +1,9 @@
 # v-actor Justfile
 # Usage: just <recipe>
 
+set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
+set shell := ["bash", "-c"]
+
 # Set the default recipe
 default: lint test
 

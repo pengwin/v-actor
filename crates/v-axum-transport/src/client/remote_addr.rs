@@ -39,10 +39,10 @@ impl<A: VirtualActor> AxumActorAddr<A> {
             .await;
         match result {
             Ok(()) => Ok(()),
-            Err(e) => Err(ActorAddressError::from_remote_send_err::<A>(
+            Err(e) => Err(ActorAddressError::from_transport_err::<A, _>(
                 &self.id,
                 &M::name(),
-                e.to_string(),
+                e,
             )),
         }
     }
@@ -60,10 +60,10 @@ impl<A: VirtualActor> AxumActorAddr<A> {
         let result = self.client.lock().await.send::<A, M>(&self.id, msg).await;
         match result {
             Ok(res) => Ok(res),
-            Err(e) => Err(ActorAddressError::from_remote_send_err::<A>(
+            Err(e) => Err(ActorAddressError::from_transport_err::<A, _>(
                 &self.id,
                 &M::name(),
-                e.to_string(),
+                e,
             )),
         }
     }

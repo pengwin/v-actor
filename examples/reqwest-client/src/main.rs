@@ -29,7 +29,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .await;
 
-    println!("Response [PanicMessage]: {panic:?}");
+    println!("Response Debug [PanicMessage]: {panic:?}");
+    let data = serde_json::to_string_pretty(&panic)?;
+    println!("Serialized panic: {data}");
 
     Ok(())
 }

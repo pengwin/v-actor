@@ -17,6 +17,7 @@ workspace = true
 
 [dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
@@ -24,4 +25,4 @@ v-core = { path = "../v-core" }
 v-runtime = { path = "../v-runtime" }
 v-axum-transport = { path = "../v-axum-transport" }
 
-reqwest = { version = "0.12.15", features = ["json"] }
+reqwest = { version = "0.12", features = ["json"] }

@@ -61,13 +61,13 @@ where
     fn get_or_create_cell(&self, id: &A::Id) -> ArcCellHandler<A> {
         let cell = self
             .actors
-            .entry(id.clone())
+            .entry_sync(id.clone())
             .and_modify(|cell| {
-                if let Some(handle) = cell.get() {
-                    if handle.is_finished() {
-                        // If the actor is finished, we need to replace the cell
-                        *cell = ArcCellHandler::<A>::default();
-                    }
+                if let Some(handle) = cell.get()
+                    && handle.is_finished()
+                {
+                    // If the actor is finished, we need to replace the cell
+                    *cell = ArcCellHandler::<A>::default();
                 }
             })
             .or_default();
@@ -76,7 +76,7 @@ where
 
     #[allow(clippy::significant_drop_tightening)]
     fn get(&self, id: &A::Id) -> Option<WeakActorHandle<A>> {
-        let cell = self.actors.get(id)?;
+        let cell = self.actors.get_sync(id)?;
         let handle = cell.as_ref().get()?;
         if handle.is_finished() {
             return None;
@@ -86,7 +86,7 @@ where
     }
 
     pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {
-        let (_, arc) = self.actors.remove_if(id, |a| {
+        let (_, arc) = self.actors.remove_if_sync(id, |a| {
             let Some(handle) = a.get() else {
                 return true;
             };
@@ -98,22 +98,22 @@ where
     }
 
     pub fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet) {
-        let Some(mut next_entry) = self.actors.first_entry() else {
+        let Some(mut next_entry) = self.actors.begin_sync() else {
             return;
         };
         add_graceful_shutdown(next_entry.clone(), waiters);
-        while let Some(entry) = next_entry.next() {
+        while let Some(entry) = next_entry.next_sync() {
             add_graceful_shutdown(entry.clone(), waiters);
             next_entry = entry;
         }
     }
 
     pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
-        let Some(mut next_entry) = self.actors.first_entry() else {
+        let Some(mut next_entry) = self.actors.begin_sync() else {
             return;
         };
         add_wait_shutdown(next_entry.clone(), waiters, timeout);
-        while let Some(entry) = next_entry.next() {
+        while let Some(entry) = next_entry.next_sync() {
             add_wait_shutdown(entry.clone(), waiters, timeout);
             next_entry = entry;
         }

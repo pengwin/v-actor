@@ -44,7 +44,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
         .expose_actor::<DefaultVirtualActor>()
         .with_runtime(&runtime);
 
-    let listener = TcpListener::bind("0.0.0.0:0").await?;
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
     let server_addr = listener.local_addr()?;
 
     let url = format!("http://{server_addr}");

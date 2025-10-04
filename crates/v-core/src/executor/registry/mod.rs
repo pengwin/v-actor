@@ -78,7 +78,7 @@ impl ExecutorRegistry {
         let cell = self
             .inner
             .executors
-            .entry(name.clone())
+            .entry_sync(name.clone())
             .or_default()
             .clone();
         let name = name.clone();
@@ -141,11 +141,11 @@ impl Inner {
 
     pub async fn wait_shutdown(&self, timeout: Duration) -> TasksLocalSetWaitResult {
         let mut waiters = TasksLocalSet::new(timeout);
-        let Some(mut next_entry) = self.executors.first_entry() else {
+        let Some(mut next_entry) = self.executors.begin_async().await else {
             return waiters.wait().await;
         };
 
-        while let Some(entry) = next_entry.next() {
+        while let Some(entry) = next_entry.next_async().await {
             let cell_clone = entry.clone();
             waiters.add_fut(async move {
                 let Some(handle) = cell_clone.get() else {
@@ -161,11 +161,11 @@ impl Inner {
 
     /// Gracefully shuts down all executors in the registry.
     pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
-        let Some(mut next_entry) = self.executors.first_entry() else {
+        let Some(mut next_entry) = self.executors.begin_sync() else {
             return;
         };
         add_cell_to_waiters(next_entry.clone(), waiters);
-        while let Some(entry) = next_entry.next() {
+        while let Some(entry) = next_entry.next_sync() {
             add_cell_to_waiters(entry.clone(), waiters);
             next_entry = entry;
         }

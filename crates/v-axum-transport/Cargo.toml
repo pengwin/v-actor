@@ -25,10 +25,10 @@ v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
 v-runtime = { path = "../v-runtime" }
 
-serde_json = "1.0.140"
-tower = "0.5.2"
+serde_json = "1.0"
+tower = "0.5"
 mime = "0.3"
-http-body-util = "0.1.0"
+http-body-util = "0.1.3"
 
 tokio = { workspace = true, default-features = false, features = ["macros", "net"]}
 

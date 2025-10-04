@@ -16,6 +16,7 @@ use v_core::{
 };
 
 use crate::{
+    client::error::AxumClientTransportError,
     server::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse},
     utils::{actor_dispatch_uri, actor_send_uri},
 };
@@ -48,7 +49,7 @@ impl AxumServiceClient {
         &mut self,
         id: &A::Id,
         message: MessageContext<M>,
-    ) -> Result<M::Result, Box<dyn std::error::Error>>
+    ) -> Result<M::Result, AxumClientTransportError>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -59,33 +60,53 @@ impl AxumServiceClient {
             id,
             message: message.message,
         };
-        let request_body = serde_json::to_vec(&request_dto)?;
+        let request_body = serde_json::to_vec(&request_dto)
+            .map_err(|e| AxumClientTransportError::RequestBodySerialization(format!("{e:?}")))?;
 
         let uri = actor_send_uri::<A, M>();
         let request = Request::builder()
             .uri(&uri)
             .header(http::header::CONTENT_TYPE, mime::APPLICATION_JSON.as_ref())
             .method(http::Method::POST)
-            .body(Body::from(request_body))?;
+            .body(Body::from(request_body))
+            .map_err(|e| AxumClientTransportError::RequestBuildError(format!("{e:?}")))?;
 
         let response = ServiceExt::<Request<Body>>::ready(&mut self.service)
-            .await?
+            .await
+            .map_err(|e| AxumClientTransportError::ServiceNotReady(format!("{e:?}")))?
             .call(request)
-            .await?;
+            .await
+            .map_err(|e| AxumClientTransportError::ResponseReceiveError(format!("{e:?}")))?;
 
         if !response.status().is_success() {
-            return Err(format!(
-                "Failed to send message: StatusCode: {}",
-                response.status().as_u16(),
-            )
-            .into());
+            let status_code = response.status().as_u16();
+            let body = response
+                .into_body()
+                .collect()
+                .await
+                .map_err(|e| AxumClientTransportError::BodyCollectError(format!("{e:?}")))?
+                .to_bytes();
+            let message = String::from_utf8_lossy(&body).to_string();
+
+            return Err(AxumClientTransportError::HttpError {
+                status_code,
+                message,
+            });
         }
 
-        let body = response.into_body().collect().await?.to_bytes();
-        let body: SendMessageResponse<M::Result> = serde_json::from_slice(&body)?;
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .map_err(|e| AxumClientTransportError::BodyCollectError(format!("{e:?}")))?
+            .to_bytes();
+        let body: SendMessageResponse<M::Result> = serde_json::from_slice(&body)
+            .map_err(|e| AxumClientTransportError::ResponseDeserialization(format!("{e:?}")))?;
 
-        let result = body.payload?;
-        Ok(result)
+        match body.payload {
+            Ok(payload) => Ok(payload),
+            Err(err) => Err(AxumClientTransportError::RemoteError(err)),
+        }
     }
 
     /// Dispatches a message to the actor.
@@ -97,7 +118,7 @@ impl AxumServiceClient {
         &mut self,
         id: &A::Id,
         message: MessageContext<M>,
-    ) -> Result<(), Box<dyn std::error::Error>>
+    ) -> Result<(), AxumClientTransportError>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -107,33 +128,51 @@ impl AxumServiceClient {
             id,
             message: message.message,
         };
-        let request_body = serde_json::to_vec(&request_dto)?;
+        let request_body = serde_json::to_vec(&request_dto)
+            .map_err(|e| AxumClientTransportError::RequestBodySerialization(format!("{e:?}")))?;
 
         let uri = actor_dispatch_uri::<A, M>();
         let request = Request::builder()
             .uri(&uri)
             .header(http::header::CONTENT_TYPE, mime::APPLICATION_JSON.as_ref())
             .method(http::Method::POST)
-            .body(Body::from(request_body))?;
+            .body(Body::from(request_body))
+            .map_err(|e| AxumClientTransportError::RequestBuildError(format!("{e:?}")))?;
 
         let response = ServiceExt::<Request<Body>>::ready(&mut self.service)
-            .await?
+            .await
+            .map_err(|e| AxumClientTransportError::ServiceNotReady(format!("{e:?}")))?
             .call(request)
-            .await?;
+            .await
+            .map_err(|e| AxumClientTransportError::ResponseReceiveError(format!("{e:?}")))?;
 
         if !response.status().is_success() {
-            return Err(format!(
-                "Failed to send message: StatusCode: {}",
-                response.status().as_u16(),
-            )
-            .into());
+            let status_code = response.status().as_u16();
+            let body = response
+                .into_body()
+                .collect()
+                .await
+                .map_err(|e| AxumClientTransportError::BodyCollectError(format!("{e:?}")))?
+                .to_bytes();
+            let message = String::from_utf8_lossy(&body).to_string();
+
+            return Err(AxumClientTransportError::HttpError {
+                status_code,
+                message,
+            });
         }
 
-        let body = response.into_body().collect().await?.to_bytes();
-        let body: DispatchMessageResponse = serde_json::from_slice(&body)?;
+        let body = response
+            .into_body()
+            .collect()
+            .await
+            .map_err(|e| AxumClientTransportError::BodyCollectError(format!("{e:?}")))?
+            .to_bytes();
+        let body: DispatchMessageResponse = serde_json::from_slice(&body)
+            .map_err(|e| AxumClientTransportError::ResponseDeserialization(format!("{e:?}")))?;
 
         if let Some(error) = body.error {
-            return Err(Box::new(error));
+            return Err(AxumClientTransportError::RemoteError(error));
         }
 
         Ok(())

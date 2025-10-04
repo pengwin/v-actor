@@ -3,11 +3,10 @@ use axum::{Json, extract::State, http::StatusCode};
 use v_core::{
     context::{MessageContext, RequestContext},
     message::{FromMessage, Message},
-    virtual_actor::VirtualActor,
+    virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{
-    errors::ActorRuntimeError,
     models::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse},
     state::TransportState,
 };
@@ -57,22 +56,19 @@ async fn send<A, M>(
     state: &TransportState,
     actor_message: ActorMessageDto<A::Id, M>,
     request_ctx: RequestContext,
-) -> Result<M::Result, ActorRuntimeError>
+) -> Result<M::Result, ActorAddressError>
 where
     A: VirtualActor,
     M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope: FromMessage<M>,
 {
-    let addr = state.addr::<A>(&actor_message.id)?;
+    let addr = state.addr::<A>(&actor_message.id, &M::name())?;
     let msg = MessageContext {
         message: actor_message.message,
         request_context: request_ctx,
     };
-    let response = addr
-        .send_local(msg)
-        .await
-        .map_err(ActorRuntimeError::ActorAddressError)?;
+    let response = addr.send_local(msg).await?;
     Ok(response)
 }
 
@@ -80,20 +76,18 @@ async fn dispatch<A, M>(
     state: &TransportState,
     actor_message: ActorMessageDto<A::Id, M>,
     request_ctx: RequestContext,
-) -> Result<(), ActorRuntimeError>
+) -> Result<(), ActorAddressError>
 where
     A: VirtualActor,
     M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
     M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     A::Envelope: FromMessage<M>,
 {
-    let addr = state.addr::<A>(&actor_message.id)?;
+    let addr = state.addr::<A>(&actor_message.id, &M::name())?;
     let msg = MessageContext {
         message: actor_message.message,
         request_context: request_ctx,
     };
-    addr.dispatch_local(msg)
-        .await
-        .map_err(ActorRuntimeError::ActorAddressError)?;
+    addr.dispatch_local(msg).await?;
     Ok(())
 }

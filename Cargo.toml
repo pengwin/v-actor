@@ -26,7 +26,7 @@ print_stdout = "deny"
 [workspace.package]
 version = "0.0.1"
 edition = "2024"
-rust-version = "1.86.0"
+rust-version = "1.90.0"
 authors = ["Ivan Kruchkov <820839+pengwin@users.noreply.github.com>"]
 license = "MIT"
 keywords = ["rust", "actors"]
@@ -36,19 +36,20 @@ repository = "https://github.com/pengwin/v-actor"
 
 [workspace.dependencies]
 serde = { version = "1.0" }
+serde_json = "1.0"
 thiserror = "2.0"
-futures-lite = "2.6.0"
+futures-lite = "2.6"
 chrono = { version = "0.4", features = ["serde"] }
-scc = "2.3.4"
+scc = "3.3"
 
 tracing = "0.1"
 tracing-subscriber = "0.3"
-tokio = { version = "1.44", default-features = false, features = ["rt", "time", "sync"] }
+tokio = { version = "1.47", default-features = false, features = ["rt", "time", "sync"] }
 
 axum = "0.8"
 
 # dev-dependencies
-test-log = { version = "0.2.17", default-features = false, features = ["trace"] }
-criterion = "0.5"
+test-log = { version = "0.2", default-features = false, features = ["trace"] }
+criterion = "0.7"
 mockall = "0.13"
-googletest = "0.14.0"
+googletest = "0.14.2"

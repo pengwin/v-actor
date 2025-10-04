@@ -1,4 +1,4 @@
-use super::errors::ActorRuntimeError;
+use v_core::virtual_actor::ActorAddressError;
 
 /// The message used for communication with the actor.
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -13,12 +13,12 @@ pub struct ActorMessageDto<Id, M> {
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct SendMessageResponse<R> {
     /// Actor response payload.
-    pub payload: Result<R, ActorRuntimeError>,
+    pub payload: Result<R, ActorAddressError>,
 }
 
 /// The response from the actor.
 #[derive(serde::Serialize, serde::Deserialize)]
 pub struct DispatchMessageResponse {
     /// Error on dispatch.
-    pub error: Option<ActorRuntimeError>,
+    pub error: Option<ActorAddressError>,
 }

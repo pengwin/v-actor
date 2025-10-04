@@ -35,14 +35,6 @@ pub enum MailboxSenderError {
     PromiseError(#[from] PromiseError),
 }
 
-/// Mailbox receiver error
-#[derive(Debug, Clone, thiserror::Error, serde::Serialize, serde::Deserialize)]
-pub enum MailboxReceiverError {
-    /// Underlying receiver error
-    #[error("Channel error: {0}")]
-    ReceiverError(#[from] MpscSenderError),
-}
-
 impl MailboxSenderError {
     pub(crate) fn map_with_data<A, M>(
         e: ErrWithData<A::Envelope, Self>,

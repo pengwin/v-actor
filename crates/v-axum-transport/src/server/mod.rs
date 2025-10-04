@@ -1,12 +1,10 @@
 //! Server side based on axum
 
-mod errors;
 mod handler;
 mod models;
 mod state;
 
 // re-export
-pub use errors::ActorRuntimeError;
 pub use models::{ActorMessageDto, DispatchMessageResponse, SendMessageResponse};
 pub use state::TransportState;
 

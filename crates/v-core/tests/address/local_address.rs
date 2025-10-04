@@ -209,8 +209,9 @@ async fn should_return_panic() -> Result<(), Box<dyn std::error::Error>> {
             actor: _,
             message: _,
             actor_id: _,
+            local_actor: _,
             error:
-                ActorAddressInnerError::SendError(MessageSendError::MessageProcessingError(
+                ActorAddressInnerError::LocalError(MessageSendError::MessageProcessingError(
                     MessageProcessingError::HandlerPanic(panic_msg),
                 )),
         }) => {

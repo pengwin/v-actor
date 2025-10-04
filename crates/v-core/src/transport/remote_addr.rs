@@ -78,7 +78,8 @@ fn map_response<M: Message>(res: Result<M::Result, ActorAddressError>) -> Result
             actor: _,
             message: _,
             actor_id: _,
-            error: ActorAddressInnerError::SendError(MessageSendError::MessageProcessingError(e)),
+            local_actor: _,
+            error: ActorAddressInnerError::LocalError(MessageSendError::MessageProcessingError(e)),
         }) => Ok(Err(e)),
         Err(e) => Err(e),
     }

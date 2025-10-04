@@ -15,6 +15,7 @@ readme = "../../README.md"
 axum = { workspace = true }
 tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread"] }
 serde = { workspace = true, features = ["derive", "rc"] }
+serde_json = { workspace = true }
 
 v-actor = { path = "../../crates/v-actor" }
 

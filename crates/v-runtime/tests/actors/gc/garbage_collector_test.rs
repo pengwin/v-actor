@@ -132,11 +132,12 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
 
     // collect stats again
     let stats = gc.collect_stats();
-    let keys_after = stats.keys().copied().collect::<Vec<_>>();
+    let keys_after = stats.keys().copied().collect::<Vec<u8>>();
 
     // assert
     assert_that!(keys_before, contains_each![&42]);
-    assert_that!(keys_after, eq(&vec![]));
+    let empty_vec: Vec<u8> = vec![];
+    assert_that!(keys_after, eq(&empty_vec));
 
     // cleanup
     drop(ctx);

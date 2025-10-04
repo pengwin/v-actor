@@ -1,5 +1,6 @@
 //! V-Runtime crate. Contains actor runtime and related actors.
 
+#![recursion_limit = "256"]
 // Lints
 #![allow(clippy::missing_const_for_fn)]
 #![allow(clippy::future_not_send)]

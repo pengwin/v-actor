@@ -8,13 +8,13 @@ use super::ResponderError;
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum MessageProcessingError {
     /// Response send error
-    #[error("Response send error: {0}")]
+    #[error("Response send error: '{0}'")]
     ResponseSendError(#[from] ResponderError),
     /// Handler panics
-    #[error("Handler panics: {0}")]
+    #[error("Handler panics: '{0}'")]
     HandlerPanic(String),
     /// Other error
-    #[error("InvalidMessage: {0}")]
+    #[error("InvalidMessage: '{0}'")]
     InvalidMessage(String),
 }
 

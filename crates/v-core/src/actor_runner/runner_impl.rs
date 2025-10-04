@@ -9,7 +9,7 @@ use crate::{
     },
     actor_runner::runner_trait::VirtualActorRunner,
     context::{ActorContext, Context},
-    mailbox::new_mailbox,
+    mailbox::{MailboxRx, new_mailbox},
     message::{HandleBy, MessageEnvelope},
     utils::{BoxedFuture, Promise, PromiseResolver},
     virtual_actor::VirtualActor,
@@ -123,7 +123,7 @@ where
             .create(self.id.clone(), &ctx)
             .await?;
 
-        let (mbox_tx, mut mbox_rx) =
+        let (mbox_tx, mbox_rx) =
             new_mailbox::<ActorVirtualRef<F::Actor>>(self.parameters.mailbox_size());
 
         let actor_ctx = ActorContext::new(&self.id, ctx, &mbox_tx);
@@ -135,10 +135,22 @@ where
 
         tracing::debug!("Actor starting processing messages");
 
+        Self::process_envelopes(&mut local_actor, mbox_rx, actor_ctx).await?;
+
+        local_actor.on_shutdown().await;
+
+        Ok(())
+    }
+
+    async fn process_envelopes(
+        actor: &mut F::Actor,
+        mut mbox_rx: MailboxRx<ActorVirtualRef<F::Actor>>,
+        actor_ctx: ActorContext<ActorVirtualRef<F::Actor>>,
+    ) -> Result<(), ActorRunnerError> {
         while let Some(envelope) = mbox_rx.recv(&actor_ctx).await {
             let message_name = envelope.message_name();
             tracing::trace!("Actor start processing message {}", message_name,);
-            let handle_res = envelope.handle_by(&mut local_actor, &actor_ctx).await;
+            let handle_res = envelope.handle_by(actor, &actor_ctx).await;
             if let Err(err) = handle_res {
                 tracing::error!(
                     "Actor error processing message {}: {:?}",
@@ -149,9 +161,6 @@ where
             }
             actor_ctx.ctx().increment_processed_count();
         }
-
-        local_actor.on_shutdown().await;
-
         Ok(())
     }
 }

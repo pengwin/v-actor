@@ -42,10 +42,10 @@ impl ActorFactory for TestActorFactory {
         id: ActorId<Self::Actor>,
         _: &Context,
     ) -> Result<Self::Actor, ActorFactoryError> {
-        let counters = self.counters.entry(id).or_default();
+        let counters = self.counters.entry_sync(id).or_default();
         let drop_notify = self
             .drop_notifies
-            .entry(id)
+            .entry_sync(id)
             .and_modify(|n| {
                 *n = Arc::new(Notify::new());
             })

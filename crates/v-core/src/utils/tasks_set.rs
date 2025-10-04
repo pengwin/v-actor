@@ -118,7 +118,6 @@ impl TasksLocalSet {
 
     fn collect_items(handlers: &Mutex<Vec<TaskJoinHandle<bool>>>) -> Vec<TaskJoinHandle<bool>> {
         let mut lock = handlers.lock();
-        let items = lock.drain(..).collect::<Vec<_>>();
-        items
+        lock.drain(..).collect::<Vec<_>>()
     }
 }

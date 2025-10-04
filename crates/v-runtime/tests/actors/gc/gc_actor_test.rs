@@ -300,32 +300,32 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let state_2_before = test_addr_2.send_local(IncrementMessage.into()).await?; // prepare state for actor 2
 
     drop_notifies
-        .get(&1)
+        .get_sync(&1)
         .ok_or("Missing notify 1")?
         .notified()
         .await; // wait for actor 1 to drop
     drop_notifies
-        .get(&2)
+        .get_sync(&2)
         .ok_or("Missing notify 2")?
         .notified()
         .await; // wait for actor 2 to drop
     let drop_count_1 = counters
-        .get(&1)
+        .get_sync(&1)
         .ok_or("Missing counters 1")?
         .drop_counter
         .load(Ordering::Relaxed);
     let create_count_1 = counters
-        .get(&1)
+        .get_sync(&1)
         .ok_or("Missing counters 1")?
         .created_counter
         .load(Ordering::Relaxed);
     let drop_count_2 = counters
-        .get(&2)
+        .get_sync(&2)
         .ok_or("Missing drop counter 2")?
         .drop_counter
         .load(Ordering::Relaxed);
     let create_count_2 = counters
-        .get(&2)
+        .get_sync(&2)
         .ok_or("Missing counters 1")?
         .created_counter
         .load(Ordering::Relaxed);
@@ -335,17 +335,17 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let val_2_after = test_addr_2.send_local(IncrementMessage.into()).await?; // actor 2 should be recreated
 
     drop_notifies
-        .get(&2)
+        .get_sync(&2)
         .ok_or("Missing notify 2")?
         .notified()
         .await; // wait for actor 2 to drop
     let drop_count_2_after = counters
-        .get(&2)
+        .get_sync(&2)
         .ok_or("Missing counters 2")?
         .drop_counter
         .load(Ordering::Relaxed);
     let create_count_2_after = counters
-        .get(&2)
+        .get_sync(&2)
         .ok_or("Missing counters 2")?
         .created_counter
         .load(Ordering::Relaxed);

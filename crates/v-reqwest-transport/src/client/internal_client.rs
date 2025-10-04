@@ -7,7 +7,10 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
-use crate::utils::{actor_dispatch_uri, actor_send_uri};
+use crate::{
+    client::error::ReqwestClientTransportError,
+    utils::{actor_dispatch_uri, actor_send_uri},
+};
 
 /// Axum client based on sending messages directly to router.
 /// Used for testing purposes.
@@ -35,7 +38,7 @@ impl ReqwestClient {
         &self,
         id: &A::Id,
         message: MessageContext<M>,
-    ) -> Result<M::Result, Box<dyn std::error::Error>>
+    ) -> Result<M::Result, ReqwestClientTransportError>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -47,20 +50,37 @@ impl ReqwestClient {
             message: message.message,
         };
         let url = actor_send_uri::<A, M>(&self.base_url);
-        let response = self.client.post(url).json(&request_dto).send().await?;
+        let response = self
+            .client
+            .post(url)
+            .json(&request_dto)
+            .send()
+            .await
+            .map_err(|e| ReqwestClientTransportError::ReqwestError(format!("{e:?}")))?;
 
         if !response.status().is_success() {
-            return Err(format!(
-                "Failed to send message: StatusCode: {}",
-                response.status().as_u16(),
-            )
-            .into());
+            let status_code = response.status().as_u16();
+            let body = response
+                .bytes()
+                .await
+                .map_err(|e| ReqwestClientTransportError::BodyCollectError(format!("{e:?}")))?;
+            let message = String::from_utf8_lossy(&body).to_string();
+
+            return Err(ReqwestClientTransportError::HttpError {
+                status_code,
+                message,
+            });
         }
 
-        let body: SendMessageResponse<M::Result> = response.json().await?;
+        let body: SendMessageResponse<M::Result> = response
+            .json()
+            .await
+            .map_err(|e| ReqwestClientTransportError::ResponseDeserialization(format!("{e:?}")))?;
 
-        let result = body.payload?;
-        Ok(result)
+        match body.payload {
+            Ok(payload) => Ok(payload),
+            Err(err) => Err(ReqwestClientTransportError::RemoteError(err)),
+        }
     }
 
     /// Dispatches a message to the actor.
@@ -72,7 +92,7 @@ impl ReqwestClient {
         &self,
         id: &A::Id,
         message: MessageContext<M>,
-    ) -> Result<(), Box<dyn std::error::Error>>
+    ) -> Result<(), ReqwestClientTransportError>
     where
         A: VirtualActor,
         M: Message + Send + serde::Serialize + serde::de::DeserializeOwned + 'static,
@@ -83,20 +103,35 @@ impl ReqwestClient {
             message: message.message,
         };
         let url = actor_dispatch_uri::<A, M>(&self.base_url);
-        let response = self.client.post(url).json(&request_dto).send().await?;
+        let response = self
+            .client
+            .post(url)
+            .json(&request_dto)
+            .send()
+            .await
+            .map_err(|e| ReqwestClientTransportError::ReqwestError(format!("{e:?}")))?;
 
         if !response.status().is_success() {
-            return Err(format!(
-                "Failed to send message: StatusCode: {}",
-                response.status().as_u16(),
-            )
-            .into());
+            let status_code = response.status().as_u16();
+            let body = response
+                .bytes()
+                .await
+                .map_err(|e| ReqwestClientTransportError::BodyCollectError(format!("{e:?}")))?;
+            let message = String::from_utf8_lossy(&body).to_string();
+
+            return Err(ReqwestClientTransportError::HttpError {
+                status_code,
+                message,
+            });
         }
 
-        let body: DispatchMessageResponse = response.json().await?;
+        let body: DispatchMessageResponse = response
+            .json()
+            .await
+            .map_err(|e| ReqwestClientTransportError::ResponseDeserialization(format!("{e:?}")))?;
 
         if let Some(error) = body.error {
-            return Err(Box::new(error));
+            return Err(ReqwestClientTransportError::RemoteError(error));
         }
 
         Ok(())

@@ -73,7 +73,12 @@ where
             let message_name = envelope.message_name();
 
             handle.send(envelope).await.map_err(|err| {
-                ActorAddressError::from_send_err::<A>(&self.id, &message_name, err.error)
+                ActorAddressError::from_local_err::<A>(
+                    &self.id,
+                    &message_name,
+                    self.name(),
+                    err.error,
+                )
             })?;
             Result::<(), ActorAddressError>::Ok(())
         };
@@ -120,7 +125,7 @@ where
             },
         };
         handle.dispatch_message(message).await.map_err(|err| {
-            ActorAddressError::from_send_err::<A>(&self.id, &M::name(), err.error)
+            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), err.error)
         })?;
         Ok(())
     }
@@ -191,9 +196,10 @@ where
             return self.retry_send(msg).await;
         }
 
-        Err(ActorAddressError::from_send_err::<A>(
+        Err(ActorAddressError::from_local_err::<A>(
             &self.id,
             &M::name(),
+            self.name(),
             err.error,
         ))
     }
@@ -258,7 +264,11 @@ where
         // actor handle is dropped, need to re-create it
         let new_weak = Self::weak_from_reg(id, message_name, request_ctx, runtime_ctx).await?;
         let Some(handle) = new_weak.upgrade() else {
-            return Err(ActorAddressError::handle_dropped::<A>(id, message_name));
+            return Err(ActorAddressError::handle_dropped::<A>(
+                id,
+                message_name,
+                new_weak.name(),
+            ));
         };
 
         Ok((new_weak, handle))
@@ -273,9 +283,8 @@ where
         let handle = self
             .get_actor_handle(M::name(), &msg.request_context)
             .await?;
-        handle
-            .send_message(msg)
-            .await
-            .map_err(|e| ActorAddressError::from_send_err::<A>(&self.id, &M::name(), e.error))
+        handle.send_message(msg).await.map_err(|e| {
+            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), e.error)
+        })
     }
 }
