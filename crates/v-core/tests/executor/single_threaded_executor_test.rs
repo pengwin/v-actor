@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use test_log::test;
@@ -7,6 +8,7 @@ use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::{SingleThreadedExecutor, SingleThreadedExecutorParams};
 use v_core::executor::{Executor, ExecutorName, name_literal};
 use v_core::registry::RegistryBuilder;
+use crate::test_handle::TestRuntimeHandle;
 
 static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
 
@@ -15,11 +17,8 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
     // arrange
     let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_registry, executor_registry));
+    let ctx = RuntimeContext::new(&runtime_handle);
     let params = SingleThreadedExecutorParams {
         name: EXECUTOR_NAME.clone(),
         ..Default::default()
@@ -48,11 +47,8 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
     // arrange
     let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_registry, executor_registry));
+    let ctx = RuntimeContext::new(&runtime_handle);
     let params = SingleThreadedExecutorParams {
         name: EXECUTOR_NAME.clone(),
         ..Default::default()
@@ -63,7 +59,7 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
     assert!(!join_handle.is_finished());
 
     // act
-    ctx.ct().cancel();
+    runtime_handle.cancel();
 
     // assert
     let is_finished = join_handle

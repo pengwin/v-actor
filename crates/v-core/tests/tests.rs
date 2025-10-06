@@ -1,8 +1,10 @@
+#![cfg(test)]
 #![allow(missing_docs)]
 #![recursion_limit = "256"]
 #![allow(clippy::future_not_send)]
 
 mod actors;
+mod test_handle;
 
 #[path = "executor/round_robbin_executor_test.rs"]
 mod round_robbin_executor_test;

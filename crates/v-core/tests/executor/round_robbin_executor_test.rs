@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use test_log::test;
@@ -6,14 +7,14 @@ use googletest::prelude::{assert_that, container_eq};
 
 use v_core::actor::{ActorParameters, ActorRunnerParameters};
 use v_core::context::{RequestContext, RuntimeContext};
-use v_core::executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder};
+use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::round_robbin::{RoundRobbinExecutor, RoundRobbinExecutorParams};
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::executor::{Executor, ExecutorName, name_literal};
-use v_core::registry::{RegistryBuilder, VirtualActorRegistry};
-use v_core::utils::TasksLocalSet;
+use v_core::registry::RegistryBuilder;
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
+use crate::test_handle::TestRuntimeHandle;
 
 static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
 
@@ -44,7 +45,8 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let ctx = RuntimeContext::new(&runtime_handle);
 
     // act
     let mut thread_names = Vec::new();
@@ -70,7 +72,7 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
     assert_that!(&thread_names, container_eq(expected_thread_names));
 
     // cleanup
-    cleanup(&registry, &executor_registry, &ctx).await;
+    runtime_handle.cleanup().await;
     drop(ctx);
     Ok(())
 }
@@ -80,11 +82,8 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
     // arrange
     let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_registry, executor_registry));
+    let ctx = RuntimeContext::new(&runtime_handle);
     let params = RoundRobbinExecutorParams {
         name: EXECUTOR_NAME.clone(),
         count: 2,
@@ -114,11 +113,8 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
     // arrange
     let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_registry, executor_registry));
+    let ctx = RuntimeContext::new(&runtime_handle);
     let params = RoundRobbinExecutorParams {
         name: EXECUTOR_NAME.clone(),
         count: 2,
@@ -130,7 +126,7 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
     assert!(!join_handle.is_finished());
 
     // act
-    ctx.ct().cancel();
+    runtime_handle.cancel();
 
     // assert
     let is_finished = join_handle
@@ -144,23 +140,4 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
     drop(executor_handle);
     drop(ctx); // prevent ctx from dropping before
     Ok(())
-}
-
-async fn cleanup(
-    registry: &VirtualActorRegistry,
-    executors: &ExecutorRegistry,
-    ctx: &RuntimeContext,
-) {
-    let timeout = Duration::from_secs(1);
-    let mut waiters = TasksLocalSet::new(timeout);
-    registry.graceful_shutdown(&mut waiters);
-    let res = waiters.wait().await;
-    assert!(
-        res.timed_out == 0,
-        "Timed out actors graceful shutdown {res:?}"
-    );
-    ctx.ct().cancel();
-
-    let res = executors.wait_shutdown(timeout).await;
-    assert!(res.timed_out == 0, "Timed out executors shutdown {res:?}");
 }

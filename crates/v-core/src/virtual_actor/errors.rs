@@ -105,11 +105,10 @@ impl ActorAddressError {
         id: &A::Id,
         message_name: &MessageName,
         transport_err: E,
-    ) -> Self
-    {
-        match transport_err.try_as_remote_error(){
+    ) -> Self {
+        match transport_err.try_as_remote_error() {
             Ok(remote_err) => Self::from_remote_err::<A>(id, message_name, remote_err),
-            Err(e) => Self::from_serialized_transport_err::<A, _>(id, message_name, e)
+            Err(e) => Self::from_serialized_transport_err::<A, _>(id, message_name, e),
         }
     }
 

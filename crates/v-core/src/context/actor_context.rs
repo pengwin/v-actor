@@ -15,7 +15,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::{Context, MessageContext};
+use super::{ActorExecutionContext, MessageContext};
 
 /// A weak reference to an `ActorContext`
 pub struct WeakActorContext<A: VirtualActor> {
@@ -50,7 +50,7 @@ pub struct ActorContext<A: VirtualActor> {
 
 impl<A: VirtualActor> ActorContext<A> {
     /// Creates a new [`ActorContext`]
-    pub fn new(id: &A::Id, ctx: Context, mailbox_tx: &MailboxTx<A>) -> Self {
+    pub fn new(id: &A::Id, ctx: ActorExecutionContext, mailbox_tx: &MailboxTx<A>) -> Self {
         Self {
             inner: Arc::new(Inner {
                 id: id.clone(),
@@ -68,7 +68,7 @@ impl<A: VirtualActor> ActorContext<A> {
         }
     }
 
-    pub(crate) fn ctx(&self) -> &Context {
+    pub(crate) fn ctx(&self) -> &ActorExecutionContext {
         &self.inner.ctx
     }
 
@@ -197,6 +197,6 @@ impl<A: VirtualActor> Clone for ActorContext<A> {
 
 struct Inner<A: VirtualActor> {
     id: A::Id,
-    ctx: Context,
+    ctx: ActorExecutionContext,
     mailbox_tx: MailboxTx<A>,
 }

@@ -46,11 +46,10 @@ impl<A: VirtualActor> ReqwestActorAddr<A> {
             + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
     {
-        let res = self
-            .client
-            .send::<A, M>(&self.id, msg)
-            .await
-            .map_err(|e| ActorAddressError::from_transport_err::<A, _>(&self.id, &M::name(), e))?;
+        let res =
+            self.client.send::<A, M>(&self.id, msg).await.map_err(|e| {
+                ActorAddressError::from_transport_err::<A, _>(&self.id, &M::name(), e)
+            })?;
         Ok(res)
     }
 }
@@ -93,5 +92,3 @@ impl<A: VirtualActor> VirtualActorAddress<A> for ReqwestActorAddr<A> {
         EnvelopeSendFuture::new(envelope.try_handle_by_remote(self))
     }
 }
-
-

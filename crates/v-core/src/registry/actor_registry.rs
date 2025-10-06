@@ -13,10 +13,8 @@ use crate::{
 
 use super::ActorActivationError;
 
-#[allow(type_alias_bounds)]
 type ArcCell<T> = Arc<RuntimeOnceCellAsync<DefaultRuntime, T>>;
 
-#[allow(type_alias_bounds)]
 type ArcCellHandler<A> = ArcCell<ActorHandle<A>>;
 
 pub struct ActorRegistry<A>

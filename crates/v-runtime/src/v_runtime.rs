@@ -3,12 +3,10 @@ use std::{sync::Arc, time::Duration};
 use tracing::{Level, span};
 
 use v_core::{
-    address::LocalActorAddress,
-    context::RuntimeContext,
+    context::{Handle, RuntimeConfig, RuntimeContext, RuntimeHandle},
     executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder},
-    registry::{ActorActivationError, RegistryBuilder, VirtualActorRegistry},
-    utils::TasksLocalSet,
-    virtual_actor::VirtualActor,
+    registry::{RegistryBuilder, VirtualActorRegistry},
+    utils::{CancellationHandle, CancellationToken, TasksLocalSet},
 };
 
 use crate::NodeName;
@@ -37,42 +35,34 @@ impl VRuntime {
         let executor_registry = executor_registry.build();
         let actor_registry = actor_registry.build();
         let span = span!(Level::INFO, "v_runtime", node = node_name.as_str());
-        let ctx = RuntimeContext::new(span, &actor_registry, &executor_registry);
+        let ch = CancellationHandle::default();
+        let ct = ch.cancellation_token();
         Self {
             inner: Arc::new(InnerRuntime {
+                span,
+                ch,
+                ct,
                 name: node_name,
-                ctx,
+                config: RuntimeConfig::default(),
                 actor_registry,
                 executor_registry,
             }),
         }
     }
 
-    /// Returns a locally activated actor address for the given actor id.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorActivationError>
-    where
-        A: VirtualActor,
-    {
-        self.inner.ctx.local_addr::<A>(id)
-    }
-
     /// Shutdown the runtime
-    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    #[tracing::instrument(parent = self.inner.span(), skip(self))]
     pub async fn shutdown(&self, timeout: Duration) {
         self.graceful_shutdown_actors(timeout).await;
         self.graceful_shutdown_executors(timeout).await;
 
-        self.inner.ctx.ct().cancel();
+        self.inner.ch.cancel();
         self.wait_shutdown(timeout).await;
         self.wait_executor_shutdown(timeout).await;
     }
 
     /// Gracefully shuts down all actors
-    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    #[tracing::instrument(parent = self.inner.span(), skip(self))]
     async fn graceful_shutdown_actors(&self, timeout: Duration) -> bool {
         let mut local_set = TasksLocalSet::new(timeout);
         self.inner.actor_registry.graceful_shutdown(&mut local_set);
@@ -89,7 +79,7 @@ impl VRuntime {
         true
     }
 
-    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
+    #[tracing::instrument(parent = self.inner.span(), skip(self))]
     async fn graceful_shutdown_executors(&self, timeout: Duration) -> bool {
         let mut local_set = TasksLocalSet::new(timeout);
         self.inner
@@ -147,9 +137,42 @@ impl VRuntime {
     }
 }
 
+impl Handle for VRuntime {
+    type Context = RuntimeContext;
+    
+    fn create_context(&self) -> Self::Context {
+        RuntimeContext::new(&self.inner)
+    }
+}
+
 struct InnerRuntime {
+    span: tracing::Span,
     name: NodeName,
-    ctx: RuntimeContext,
+    config: RuntimeConfig,
     actor_registry: VirtualActorRegistry,
     executor_registry: ExecutorRegistry,
+    ch: CancellationHandle,
+    ct: CancellationToken,
+}  
+
+impl RuntimeHandle for InnerRuntime {
+    fn span(&self) -> &tracing::Span {
+        &self.span
+    }
+
+    fn ct(&self) -> &CancellationToken {
+        &self.ct
+    }
+
+    fn config(&self) -> &v_core::context::RuntimeConfig {
+        &self.config
+    }
+
+    fn actor_registry(&self) -> &VirtualActorRegistry {
+        &self.actor_registry
+    }
+
+    fn executor_registry(&self) -> &ExecutorRegistry {
+        &self.executor_registry
+    }
 }

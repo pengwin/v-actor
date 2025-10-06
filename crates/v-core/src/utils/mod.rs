@@ -10,7 +10,7 @@ mod promise;
 mod tasks_set;
 
 pub use boxed_future::{BoxedFuture, BoxedSendFuture};
-pub use cancellation::CancellationToken;
+pub use cancellation::{CancellationToken, CancellationHandle};
 pub use error_with_data::ErrWithData;
 pub use notifier::Notifier;
 pub use panic_utils::unwrap_panic_message;

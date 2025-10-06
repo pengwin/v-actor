@@ -9,7 +9,7 @@ use crate::{
     actor::ActorParameters,
     address::{ActorAddress, LocalActorAddress},
     registry::ActorActivationError,
-    utils::{CancellationToken, Notifier},
+    utils::{CancellationHandle, CancellationToken, Notifier},
     virtual_actor::VirtualActor,
 };
 
@@ -31,25 +31,31 @@ impl Clone for WeakContext {
 impl WeakContext {
     /// Upgrades the weak execution context to a strong execution context
     #[must_use]
-    pub fn upgrade(&self) -> Option<Context> {
-        self.inner.upgrade().map(|inner| Context { inner })
+    pub fn upgrade(&self) -> Option<ActorExecutionContext> {
+        self.inner.upgrade().map(|inner| ActorExecutionContext { inner })
     }
 }
 
 /// Actor execution context
-pub struct Context {
+pub struct ActorExecutionContext {
     inner: Arc<Inner>,
 }
 
-impl Context {
+impl ActorExecutionContext {
     /// Creates a new execution context
     #[must_use]
     pub(super) fn new(parameters: ActorParameters, runtime_context: &RuntimeContext) -> Self {
+        let ch = CancellationHandle::default();
+        let graceful_handle = CancellationHandle::default();
+        let ct = ch.cancellation_token();
+        let graceful_ct = graceful_handle.cancellation_token();
         let inner = Inner {
             parameters,
             runtime_context: runtime_context.clone(),
-            ct: CancellationToken::default(),
-            graceful_ct: CancellationToken::default(),
+            ch,
+            ct,
+            graceful_handle,
+            graceful_ct,
             finish_notification: Notifier::default(),
             sent_messages: AtomicUsize::new(0),
             processed_messages: AtomicUsize::new(0),
@@ -100,12 +106,12 @@ impl Context {
 
     /// Gracefully shutdowns the actor
     pub fn graceful_shutdown(&self) {
-        self.inner.graceful_ct.cancel();
+        self.inner.graceful_handle.cancel();
     }
 
     /// Stops the actor, without waiting for pending messages
     pub fn stop(&self) {
-        self.inner.ct.cancel();
+        self.inner.ch.cancel();
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -183,7 +189,9 @@ impl Context {
 struct Inner {
     parameters: ActorParameters,
     runtime_context: RuntimeContext,
+    ch: CancellationHandle,
     ct: CancellationToken,
+    graceful_handle: CancellationHandle,
     graceful_ct: CancellationToken,
     finish_notification: Notifier,
     sent_messages: AtomicUsize,
@@ -192,6 +200,6 @@ struct Inner {
 
 impl Drop for Inner {
     fn drop(&mut self) {
-        self.graceful_ct.cancel();
+        self.graceful_handle.cancel();
     }
 }

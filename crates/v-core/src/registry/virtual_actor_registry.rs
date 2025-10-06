@@ -24,6 +24,14 @@ pub struct WeakVirtualActorRegistry {
     inner: Weak<Inner>,
 }
 
+impl Default for WeakVirtualActorRegistry {
+    fn default() -> Self {
+        Self {
+            inner: Weak::new(),
+        }
+    }
+}
+
 impl WeakVirtualActorRegistry {
     /// Upgrades the [`WeakVirtualActorRegistry`] to a [`VirtualActorRegistry`] if the inner value
     /// has not been dropped.

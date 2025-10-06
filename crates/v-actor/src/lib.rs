@@ -63,7 +63,7 @@ pub mod prelude {
 
     // actor context
     pub use v_core::context::ActorContext;
-    pub use v_core::context::Context;
+    pub use v_core::context::ActorExecutionContext;
     pub use v_core::context::MessageContext;
     pub use v_core::context::RequestContext;
 

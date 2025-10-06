@@ -6,6 +6,9 @@ pub enum ActorSpawnError {
     /// Cancelled
     #[error("Cancelled")]
     Cancelled,
+    /// Cancelled
+    #[error("Runtime is dropped")]
+    RuntimeIsDropped,
     /// Unable to get spawner mailbox
     #[error("Unable to get spawner mailbox: {0}")]
     ResolveSpawnerMailbox(String),

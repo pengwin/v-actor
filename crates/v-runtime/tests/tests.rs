@@ -2,6 +2,7 @@
 #![recursion_limit = "256"]
 
 mod test_actors;
+mod test_handle;
 
 #[path = "builder/builder_test.rs"]
 mod builder;

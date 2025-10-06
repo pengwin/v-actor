@@ -9,7 +9,7 @@ use crate::{
         bundle::{VirtualActorBundle, VirtualActorBundleFactory},
         runner_impl::ActorRunner,
     },
-    context::{Context, RequestContext, RuntimeContext, WeakContext},
+    context::{ActorExecutionContext, RequestContext, RuntimeContext, WeakContext},
     message::HandleBy,
     placement::ActorPlacementStrategy,
     virtual_actor::ActorName,
@@ -36,7 +36,7 @@ where
         &self,
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
-        ctx: Context,
+        ctx: ActorExecutionContext,
     ) -> VirtualActorBundle<ActorVirtualRef<F::Actor>> {
         let (rx, runner) = ActorRunner::<F>::new(id, self.parameters.clone(), ctx);
         VirtualActorBundle::new(rx, request_ctx, Box::new(runner))

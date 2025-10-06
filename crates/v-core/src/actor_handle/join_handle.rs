@@ -62,7 +62,7 @@ impl ActorTaskJoinHandle {
         };
 
         let poll_interval = Duration::from_millis(5);
-        let timeout = ctx.runtime_context().config().actor_shutdown_timeout;
+        let timeout = ctx.runtime_context().actor_shutdown_timeout();
 
         self.wait_for_finish(poll_interval, timeout).await
     }

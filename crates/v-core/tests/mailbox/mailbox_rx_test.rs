@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
@@ -9,13 +10,15 @@ use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::mailbox::new_mailbox;
+use v_core::registry::RegistryBuilder;
 
 use v_core::context::RuntimeContext;
 
 use crate::actors::test_actor::TestEnvelope;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
-use v_core::registry::RegistryBuilder;
+use crate::test_handle::TestRuntimeHandle;
+
 
 #[test(tokio::test)]
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
@@ -23,8 +26,8 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     // arrange
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx =
-        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&runtime_handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
@@ -80,8 +83,8 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     // arrange
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx =
-        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&runtime_handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);

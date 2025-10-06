@@ -20,6 +20,7 @@ use test_actors::{
 use v_axum_transport::server::{VTransportRouterExt, VTransportRouterStateExt};
 
 use v_core::{
+    context::Handle,
     actor::DefaultActorFactory,
     transport::{ClientTransport, RemoteActorAddr},
 };
@@ -37,6 +38,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build("test_node");
+    let ctx = runtime.create_context();
 
     let router = Router::new()
         .expose_actor::<TestVirtualActor>()
@@ -50,10 +52,10 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     let url = format!("http://{server_addr}");
 
     // set state of actors
-    let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let local_addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     local_addr.dispatch_local(IncrementMessage.into()).await?;
 
-    let remote_addr = runtime.local_addr::<RemoteVirtualActor>(&42)?;
+    let remote_addr = ctx.local_addr::<RemoteVirtualActor>(&42)?;
     remote_addr
         .dispatch_local(SetStateMessage { value: 42 }.into())
         .await?;
@@ -80,6 +82,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())

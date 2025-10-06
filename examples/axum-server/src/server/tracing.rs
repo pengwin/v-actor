@@ -16,9 +16,9 @@ use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 pub fn init_tracing(
     node_name: &str,
-    tracing_enabled: bool,
+    enable_jaeger: bool,
 ) -> Result<(WorkerGuard, Option<SdkTracerProvider>), Box<dyn std::error::Error>> {
-    let provider = if tracing_enabled {
+    let provider = if enable_jaeger {
         global::set_text_map_propagator(JaegerPropagator::default());
 
         let otlp_exporter = opentelemetry_otlp::SpanExporter::builder().with_tonic();
@@ -27,7 +27,7 @@ pub fn init_tracing(
             .with_batch_exporter(otlp_exporter.build()?)
             .with_resource(resource(node_name))
             .build();
-        
+
         Some(provider)
     } else {
         None
@@ -46,7 +46,7 @@ pub fn init_tracing(
     if let Some(ref provider) = provider {
         let tracer = provider.tracer(node_name.to_string());
         let telemetry = tracing_opentelemetry::layer().with_tracer(tracer);
-        
+
         tracing_subscriber::registry()
             .with(fmt_layer.and_then(telemetry))
             .with(env_filter)
@@ -60,8 +60,6 @@ pub fn init_tracing(
 
     Ok((guard, provider))
 }
-
-
 
 // Create a Resource that captures information about the entity for which telemetry is recorded.
 pub fn resource(node_name: &str) -> Resource {

@@ -9,7 +9,7 @@ use crate::{
     actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
     actor_runner::{ActorSpawner, new_actor_spawner_bundle},
-    context::{Context, RequestContext, RuntimeContext},
+    context::{ActorExecutionContext, RequestContext, RuntimeContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
         types::SpawnerContextPromise,
@@ -55,6 +55,9 @@ impl SingleThreadedExecutor {
         request_context: &RequestContext,
         runtime_context: &RuntimeContext,
     ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
+
+        let timeout = runtime_context.task_start_timeout();
+
         // promise of promise, because we need to wait for thread to start and then actor task to start
         let (promise_resolver, promise) = Promise::<SpawnerContextPromise>::new();
 
@@ -83,7 +86,6 @@ impl SingleThreadedExecutor {
         };
 
         let poll_interval = Duration::from_millis(5);
-        let timeout = runtime_context.config().task_start_timeout;
 
         let wait_thread = async {
             // Wait for the executor to finish to ensure that it's started without errors
@@ -129,7 +131,7 @@ impl Executor for SingleThreadedExecutor {
 
 struct SpawnerLoop {
     executor_name: ExecutorName,
-    spawner_context: Context,
+    spawner_context: ActorExecutionContext,
     spawner_parameters: ActorParameters,
     request_context: RequestContext,
     promise_resolver: PromiseResolver<SpawnerContextPromise>,

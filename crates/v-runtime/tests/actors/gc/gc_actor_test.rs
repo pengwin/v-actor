@@ -5,7 +5,7 @@ use test_log::test;
 
 use v_core::{
     actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory},
-    context::RequestContext,
+    context::{RequestContext, Handle},
     registry::ActorActivationError,
 };
 use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};
@@ -25,16 +25,18 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
             builder.register(TestActorFactory::default())
         })
         .build("test_node");
+    let ctx = runtime.create_context();
 
     let request_ctx = RequestContext::default();
 
     // assert
-    let addr = runtime.gc_addr::<TestVirtualActor>()?;
+    let addr = ctx.gc_addr::<TestVirtualActor>()?;
     let res = addr.get_stats(&request_ctx).await?;
     assert!(res.is_empty());
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -58,9 +60,10 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
             ))
         })
         .build("test_node");
+    let ctx = runtime.create_context();
 
     // assert
-    let res = runtime.gc_addr::<TestVirtualActor>();
+    let res = ctx.gc_addr::<TestVirtualActor>();
     match res {
         Err(ActorActivationError::ActorNotFound(_)) => {}
         _ => panic!("Expected ActorNotActivated error"),
@@ -68,6 +71,7 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -91,9 +95,10 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
             ))
         })
         .build("test_node");
+    let ctx = runtime.create_context();
 
     // assert
-    let res = runtime.gc_addr::<TestVirtualActor>();
+    let res = ctx.gc_addr::<TestVirtualActor>();
     match res {
         Err(ActorActivationError::ActorNotFound(_)) => {}
         _ => panic!("Expected ActorNotActivated error"),
@@ -101,6 +106,7 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -115,8 +121,9 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
             builder.register(TestActorFactory::default())
         })
         .build("test_node");
+    let ctx = runtime.create_context();
 
-    let tets_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let tets_addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     tets_addr
         .send_local(TestMessage { value: 10 }.into())
         .await?;
@@ -124,7 +131,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     let request_ctx = RequestContext::default();
 
     // act
-    let addr = runtime.gc_addr::<TestVirtualActor>()?;
+    let addr = ctx.gc_addr::<TestVirtualActor>()?;
     let res = addr.get_stats(&request_ctx).await?;
     let keys = res.keys().copied().collect::<Vec<_>>();
 
@@ -133,6 +140,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -154,12 +162,13 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| builder.register(parameters))
         .build("test_node");
+    let ctx = runtime.create_context();
 
-    let addr = runtime.gc_addr::<TestVirtualActor>()?;
+    let addr = ctx.gc_addr::<TestVirtualActor>()?;
 
     let request_ctx = RequestContext::default();
 
-    let test_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let test_addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     test_addr
         .send_local(TestMessage { value: 10 }.into())
         .await?;
@@ -189,6 +198,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -215,11 +225,12 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build("test_node");
+    let ctx = runtime.create_context();
 
-    let gc_test = runtime.gc_addr::<TestVirtualActor>()?;
-    let gc_default = runtime.gc_addr::<DefaultVirtualActor>()?;
+    let gc_test = ctx.gc_addr::<TestVirtualActor>()?;
+    let gc_default = ctx.gc_addr::<DefaultVirtualActor>()?;
 
-    let test_addr_1 = runtime.local_addr::<TestVirtualActor>(&1)?;
+    let test_addr_1 = ctx.local_addr::<TestVirtualActor>(&1)?;
     test_addr_1
         .send_local(TestMessage { value: 10 }.into())
         .await?;
@@ -232,7 +243,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     test_addr_1
         .send_local(TestMessage { value: 10 }.into())
         .await?;
-    let test_addr_2 = runtime.local_addr::<TestVirtualActor>(&2)?;
+    let test_addr_2 = ctx.local_addr::<TestVirtualActor>(&2)?;
     test_addr_2
         .send_local(TestMessage { value: 10 }.into())
         .await?;
@@ -243,7 +254,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
         .send_local(TestMessage { value: 10 }.into())
         .await?;
 
-    let def_addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
+    let def_addr = ctx.local_addr::<DefaultVirtualActor>(&())?;
     def_addr.send_local(().into()).await?;
     def_addr.send_local(().into()).await?;
     tokio::time::sleep(gc_period * 2).await;
@@ -259,6 +270,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -286,9 +298,10 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| builder.register(parameters))
         .build("test_node");
+    let ctx = runtime.create_context();
 
-    let test_addr_1 = runtime.local_addr::<TestVirtualActor>(&1)?;
-    let test_addr_2 = runtime.local_addr::<TestVirtualActor>(&2)?;
+    let test_addr_1 = ctx.local_addr::<TestVirtualActor>(&1)?;
+    let test_addr_2 = ctx.local_addr::<TestVirtualActor>(&2)?;
 
     // act
     test_addr_1.send_local(IncrementMessage.into()).await?;
@@ -361,6 +374,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())

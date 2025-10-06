@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::sync::Arc;
 
 use googletest::assert_that;
 use googletest::prelude::eq;
@@ -7,12 +7,9 @@ use test_log::test;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::address::ActorAddress;
-use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::executor::{ExecutorName, name_literal};
-use v_core::registry::VirtualActorRegistry;
-use v_core::utils::TasksLocalSet;
 
 use v_core::actor::ActorRunnerParameters;
 use v_core::context::RuntimeContext;
@@ -21,6 +18,7 @@ use v_core::registry::RegistryBuilder;
 
 use crate::actors::test_actor::{IncrementMessage, TestMessage};
 use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
+use crate::test_handle::TestRuntimeHandle;
 
 static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
 
@@ -47,7 +45,8 @@ async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::err
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let ctx = RuntimeContext::new(&handle);
 
     // setup instance
     let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
@@ -61,8 +60,8 @@ async fn should_be_created_from_runtime_context() -> Result<(), Box<dyn std::err
     assert_that!(res, eq(2));
 
     // cleanup
-    cleanup(&registry, &executor_registry, &ctx).await;
     drop(ctx);
+    handle.cleanup().await;
     Ok(())
 }
 
@@ -90,7 +89,8 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
         .register_with_parameters(executor_name, params, None)
         .build();
 
-    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let ctx = RuntimeContext::new(&handle);
 
     // act
     let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
@@ -100,7 +100,7 @@ async fn should_return_name_of_actor() -> Result<(), Box<dyn std::error::Error>>
     assert_eq!(addr.name(), Some(<TestActor as Actor>::name()));
 
     // cleanup
-    cleanup(&registry, &executor_registry, &ctx).await;
+    handle.cleanup().await;
     drop(ctx);
     Ok(())
 }
@@ -129,7 +129,8 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(executor_name, params, None)
         .build();
 
-    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let ctx = RuntimeContext::new(&handle);
 
     // act
     let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
@@ -144,7 +145,7 @@ async fn should_send_message() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(res, eq(10));
 
     // cleanup
-    cleanup(&registry, &executor_registry, &ctx).await;
+    handle.cleanup().await;
     drop(ctx);
     Ok(())
 }
@@ -172,7 +173,8 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
         .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
         .build();
 
-    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let ctx = RuntimeContext::new(&handle);
 
     // act
     let addr = ActorAddress::new(ctx.local_addr::<TestVirtualActor>(&42)?);
@@ -185,26 +187,7 @@ async fn should_dispatch_message() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(state, 3);
 
     // cleanup
-    cleanup(&registry, &executor_registry, &ctx).await;
+    handle.cleanup().await;
     drop(ctx);
     Ok(())
-}
-
-async fn cleanup(
-    registry: &VirtualActorRegistry,
-    executors: &ExecutorRegistry,
-    ctx: &RuntimeContext,
-) {
-    let timeout = Duration::from_secs(1);
-    let mut waiters = TasksLocalSet::new(timeout);
-    registry.graceful_shutdown(&mut waiters);
-    let res = waiters.wait().await;
-    assert!(
-        res.timed_out == 0,
-        "Timed out actors graceful shutdown {res:?}"
-    );
-    ctx.ct().cancel();
-
-    let res = executors.wait_shutdown(timeout).await;
-    assert!(res.timed_out == 0, "Timed out executors shutdown {res:?}");
 }

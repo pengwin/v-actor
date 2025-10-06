@@ -8,7 +8,7 @@ use crate::{
         LocalWeakActorContext,
     },
     actor_runner::runner_trait::VirtualActorRunner,
-    context::{ActorContext, Context},
+    context::{ActorContext, ActorExecutionContext},
     mailbox::{MailboxRx, new_mailbox},
     message::{HandleBy, MessageEnvelope},
     utils::{BoxedFuture, Promise, PromiseResolver},
@@ -27,7 +27,7 @@ where
     id: ActorId<F::Actor>,
     parameters: ActorRunnerParameters<F>,
     ctx_promise_resolver: OptionResolver<F::Actor>,
-    ctx: Option<Context>,
+    ctx: Option<ActorExecutionContext>,
     span: tracing::Span,
 }
 
@@ -39,7 +39,7 @@ where
     pub fn new(
         id: &ActorId<F::Actor>,
         parameters: ActorRunnerParameters<F>,
-        ctx: Context,
+        ctx: ActorExecutionContext,
     ) -> (Promise<LocalWeakActorContext<F::Actor>>, Self) {
         let span = tracing::info_span!(
             parent: ctx.runtime_context().span(),
@@ -108,7 +108,7 @@ where
         Ok(())
     }
 
-    async fn run_inner(&mut self, ctx: Context) -> Result<(), ActorRunnerError> {
+    async fn run_inner(&mut self, ctx: ActorExecutionContext) -> Result<(), ActorRunnerError> {
         let Some(ctx_resolver) = self.ctx_promise_resolver.take() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",

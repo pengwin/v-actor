@@ -1,6 +1,6 @@
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
-    context::Context,
+    context::ActorExecutionContext,
 };
 
 use super::TestActor;
@@ -14,7 +14,7 @@ impl ActorFactory for TestActorFactory {
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        _: &Context,
+        _: &ActorExecutionContext,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(TestActor::new(id))
     }

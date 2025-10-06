@@ -29,6 +29,14 @@ pub struct WeakExecutorRegistry {
     inner: std::sync::Weak<Inner>,
 }
 
+impl Default for WeakExecutorRegistry {
+    fn default() -> Self {
+        Self {
+            inner: std::sync::Weak::new(),
+        }
+    }
+}
+
 impl WeakExecutorRegistry {
     /// Attempts to upgrade the [`WeakExecutorRegistry`] to a strong [`ExecutorRegistry`].
     ///

@@ -21,7 +21,7 @@ use v_axum_transport::{
     server::{TransportState, VTransportRouterExt, VTransportRouterStateExt},
 };
 
-use v_core::{actor::DefaultActorFactory, placement::RemoteOnlyPlacementStrategy};
+use v_core::{actor::DefaultActorFactory, placement::RemoteOnlyPlacementStrategy, context::Handle};
 use v_core::{
     placement::{ActorPlacementStrategy, RoundRobbinPlacement},
     transport::{ClientTransport, RemoteActorAddr},
@@ -43,8 +43,9 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
                 .expose_actor::<DefaultVirtualActor>()
         },
     );
+    let ctx = runtime.create_context();
 
-    let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let local_addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
     local_addr.dispatch_local(IncrementMessage.into()).await?;
     local_addr.dispatch_local(IncrementMessage.into()).await?;
@@ -92,8 +93,9 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
         },
         |router| router,
     );
+    let local_ctx = local_runtime.create_context();
 
-    let local_addr = local_runtime.local_addr::<TestVirtualActor>(&42)?;
+    let local_addr = local_ctx.local_addr::<TestVirtualActor>(&42)?;
 
     let remote_addr = remote.addr::<RemoteVirtualActor>(&42).await?;
     remote_addr.dispatch(SetStateMessage { value: 5 }).await?;
@@ -149,7 +151,8 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     // set state for actors on all remote nodes
     for i in 0..NUM_NODES {
         let id = i as u8;
-        let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
+        let ctx = runtimes[i].create_context();
+        let local_addr = ctx.local_addr::<RemoteVirtualActor>(&id)?;
         local_addr
             .dispatch_local(SetStateMessage { value: id }.into())
             .await?;
@@ -159,7 +162,8 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     // update state of remote actors
     for i in 0..NUM_NODES {
         let id = i as u8;
-        let local_addr = local_runtime.local_addr::<TestVirtualActor>(&id)?;
+        let ctx = local_runtime.create_context();
+        let local_addr = ctx.local_addr::<TestVirtualActor>(&id)?;
         local_addr
             .send_local(SendRemoteMessage { value: id }.into())
             .await??;
@@ -171,7 +175,8 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     // collect state of actors
     for i in 0..NUM_NODES {
         let id = i as u8;
-        let local_addr = runtimes[i].local_addr::<RemoteVirtualActor>(&id)?;
+        let ctx = runtimes[i].create_context();
+        let local_addr = ctx.local_addr::<RemoteVirtualActor>(&id)?;
         let result = local_addr
             .send_local(CalculateMessage { value: 1 }.into())
             .await?;

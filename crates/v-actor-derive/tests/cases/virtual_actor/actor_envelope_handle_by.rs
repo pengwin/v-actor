@@ -34,7 +34,7 @@ impl ::v_actor::prelude::ActorFactory for LocalTestFactory {
     async fn create(
         &self,
         _: ::v_actor::prelude::ActorId< Self::Actor>,
-        _: &::v_actor::prelude::Context,
+        _: &::v_actor::prelude::ActorExecutionContext,
     ) -> Result<Self::Actor, ::v_actor::prelude::errors::ActorFactoryError> {
         Ok(Self::Actor{
             state: 0,
@@ -65,6 +65,7 @@ impl MessageHandler< MessageB> for LocalTest {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    use std::sync::Arc;
     use ::v_actor::message::HandleBy;
     use ::v_actor::executor::registry::ExecutorRegistryBuilder;
     use ::v_actor::context::RuntimeContext;
@@ -76,7 +77,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&runtime_handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, _) = new_mailbox::<Test>(10);

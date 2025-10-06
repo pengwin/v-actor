@@ -72,7 +72,7 @@ impl ExecutorHandle {
     {
         let runtime_ct = context.ct();
 
-        let timeout = context.config().task_start_timeout;
+        let timeout = context.task_start_timeout();
 
         let (weak_ctx, bundle) = bundle_factory.create(id, request_ctx, context);
         let runner = bundle.runner;

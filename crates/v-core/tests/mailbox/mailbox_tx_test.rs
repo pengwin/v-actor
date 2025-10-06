@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
@@ -19,6 +20,7 @@ use v_core::registry::RegistryBuilder;
 
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
+use crate::test_handle::TestRuntimeHandle;
 
 #[test(tokio::test)]
 async fn should_not_send_messages_if_actor_context_canceled()
@@ -26,8 +28,8 @@ async fn should_not_send_messages_if_actor_context_canceled()
     // arrange
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx =
-        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -67,8 +69,8 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     // arrange
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx =
-        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&runtime_handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -76,7 +78,7 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    runtime_ctx.ct().cancel();
+    runtime_handle.cancel();
 
     let res = tx
         .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
@@ -107,8 +109,8 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     // arrange
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx =
-        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -153,8 +155,8 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     // arrange
     let registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_ctx =
-        RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
+    let runtime_ctx = RuntimeContext::new(&handle);
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);

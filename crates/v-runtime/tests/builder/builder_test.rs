@@ -3,6 +3,7 @@ use std::time::Duration;
 use test_log::test;
 
 use v_core::actor::DefaultActorFactory;
+use v_core::context::Handle;
 use v_runtime::{NodeName, VRuntimeBuilder, name_literal};
 
 use crate::test_actors::{
@@ -41,13 +42,15 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
             builder.register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build(TEST_NODE_NAME.clone());
+    let ctx = runtime.create_context();
 
     // assert
-    let addr = runtime.local_addr::<DefaultVirtualActor>(&())?;
+    let addr = ctx.local_addr::<DefaultVirtualActor>(&())?;
     addr.send_local(().into()).await?;
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -63,14 +66,16 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
             builder.register(TestActorFactory::default())
         })
         .build(TEST_NODE_NAME.clone());
+    let ctx = runtime.create_context();
 
     // assert
-    let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -86,14 +91,16 @@ async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::
             builder.register(SimpleActor::new)
         })
         .build(TEST_NODE_NAME.clone());
+    let ctx = runtime.create_context();
 
     // assert
-    let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -109,14 +116,16 @@ async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::e
             builder.register_async_factory(|id, _| async move { Ok(SimpleActor::new(id)) })
         })
         .build(TEST_NODE_NAME.clone());
+    let ctx = runtime.create_context();
 
     // assert
-    let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
     let res = addr.send_local(TestMessage { value: 10 }.into()).await?;
     assert_eq!(res, 20);
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await;
+    drop(ctx);
     drop(runtime);
 
     Ok(())
@@ -140,8 +149,9 @@ fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 builder.register(TestActorFactory::default())
             })
             .build(TEST_NODE_NAME.clone());
+        let ctx = runtime.create_context();
 
-        let addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+        let addr = ctx.local_addr::<TestVirtualActor>(&42)?;
 
         let task = tokio::spawn(async move {
             let res = addr.send_local(TestMessage { value: 10 }.into()).await?;

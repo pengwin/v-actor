@@ -29,6 +29,7 @@ impl ReqwestClient {
     pub const fn new(base_url: reqwest::Url, client: reqwest::Client) -> Self {
         Self { base_url, client }
     }
+
     /// Sends a message to the actor.
     ///
     /// # Errors
@@ -56,17 +57,7 @@ impl ReqwestClient {
             .map_err(|e| ReqwestClientTransportError::ReqwestError(format!("{e:?}")))?;
 
         if !response.status().is_success() {
-            let status_code = response.status().as_u16();
-            let body = response
-                .bytes()
-                .await
-                .map_err(|e| ReqwestClientTransportError::BodyCollectError(format!("{e:?}")))?;
-            let message = String::from_utf8_lossy(&body).to_string();
-
-            return Err(ReqwestClientTransportError::HttpError {
-                status_code,
-                message,
-            });
+            return Err(Self::handle_response_error(response).await);
         }
 
         let body: SendMessageResponse<M::Result> = response
@@ -106,17 +97,7 @@ impl ReqwestClient {
             .map_err(|e| ReqwestClientTransportError::ReqwestError(format!("{e:?}")))?;
 
         if !response.status().is_success() {
-            let status_code = response.status().as_u16();
-            let body = response
-                .bytes()
-                .await
-                .map_err(|e| ReqwestClientTransportError::BodyCollectError(format!("{e:?}")))?;
-            let message = String::from_utf8_lossy(&body).to_string();
-
-            return Err(ReqwestClientTransportError::HttpError {
-                status_code,
-                message,
-            });
+            return Err(Self::handle_response_error(response).await);
         }
 
         let body: DispatchMessageResponse = response
@@ -129,5 +110,25 @@ impl ReqwestClient {
         }
 
         Ok(())
+    }
+
+    /// Handles HTTP response errors by extracting status and body.
+    async fn handle_response_error(response: reqwest::Response) -> ReqwestClientTransportError {
+        let status_code = response.status().as_u16();
+        let body = response
+            .bytes()
+            .await
+            .map_err(|e| ReqwestClientTransportError::BodyCollectError(format!("{e:?}")));
+
+        match body {
+            Ok(bytes) => {
+                let message = String::from_utf8_lossy(&bytes).to_string();
+                ReqwestClientTransportError::HttpError {
+                    status_code,
+                    message,
+                }
+            }
+            Err(err) => err,
+        }
     }
 }

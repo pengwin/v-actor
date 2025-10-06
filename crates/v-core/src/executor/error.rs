@@ -11,6 +11,9 @@ use crate::{
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ExecutorError {
     /// Error starting a thread.
+    #[error("Runtime was dropped")]
+    RuntimeIsDropped,
+    /// Error starting a thread.
     #[error("Thread start error: {0}")]
     ThreadExecutorError(#[from] ThreadExecutorError),
     /// Callback send error.

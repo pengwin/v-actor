@@ -733,6 +733,7 @@ name = "goose-load-test"
 version = "0.0.1"
 dependencies = [
  "goose",
+ "serde",
  "serde_json",
  "shared-actors",
  "tokio",
