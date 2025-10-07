@@ -1,7 +1,7 @@
 use std::time::Duration;
 
-use test_log::test;
 use rstest::{fixture, rstest};
+use test_log::test;
 
 use v_core::context::{Handle, RequestContext};
 use v_core::executor::single_threaded::{SingleThreadedExecutor, SingleThreadedExecutorParams};

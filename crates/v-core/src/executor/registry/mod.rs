@@ -9,7 +9,7 @@ use types::{ArcCellTuple, ExecutorTuple};
 use v_async_runtime::OnceCellAsync;
 
 use crate::{
-    context::{RequestContext},
+    context::RequestContext,
     executor::WeakExecutorHandle,
     runtime::RuntimeContext,
     utils::{TasksLocalSet, TasksLocalSetWaitResult},

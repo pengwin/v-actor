@@ -9,9 +9,9 @@ use crate::{
     actor::ActorParameters,
     address::{ActorAddress, LocalActorAddress},
     registry::ActorActivationError,
+    runtime::RuntimeContext,
     utils::{CancellationHandle, CancellationToken, Notifier},
     virtual_actor::VirtualActor,
-    runtime::RuntimeContext,
 };
 
 /// Weak execution context
@@ -31,7 +31,9 @@ impl WeakContext {
     /// Upgrades the weak execution context to a strong execution context
     #[must_use]
     pub fn upgrade(&self) -> Option<ActorExecutionContext> {
-        self.inner.upgrade().map(|inner| ActorExecutionContext { inner })
+        self.inner
+            .upgrade()
+            .map(|inner| ActorExecutionContext { inner })
     }
 }
 

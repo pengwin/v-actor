@@ -1,8 +1,8 @@
 use std::{sync::Arc, time::Duration};
 
 use crate::{
-    actor::ActorEnvelope, context::ActorExecutionContext, message::HandleBy, placement::ActorPlacementStrategy,
-    utils::BoxedSendFuture, virtual_actor::VirtualActor,
+    actor::ActorEnvelope, context::ActorExecutionContext, message::HandleBy,
+    placement::ActorPlacementStrategy, utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
 
 use super::{Actor, ActorFactory, ActorFactoryError, ActorId, FactoryVirtualActor};
@@ -125,7 +125,10 @@ where
 }
 
 type ArcDynAsyncResultFactory<LA> = Arc<
-    dyn Fn(ActorId<LA>, &ActorExecutionContext) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+    dyn Fn(
+            ActorId<LA>,
+            &ActorExecutionContext,
+        ) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
         + Send
         + Sync
         + 'static,

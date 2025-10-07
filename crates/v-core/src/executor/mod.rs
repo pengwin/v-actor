@@ -19,11 +19,7 @@ pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
 pub use name_type::{ExecutorName, name_literal};
 
-use crate::{
-    context::{RequestContext},
-    runtime::RuntimeContext,
-    utils::BoxedSendFuture,
-};
+use crate::{context::RequestContext, runtime::RuntimeContext, utils::BoxedSendFuture};
 
 /// Type alias for the result of starting an executor.
 pub type ResultFuture<'a> =

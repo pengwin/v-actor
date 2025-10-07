@@ -12,10 +12,10 @@ use test_log::test;
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::context::Handle;
+use v_core::executor::ExecutorName;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
-use v_core::executor::ExecutorName;
 use v_core::registry::VirtualActorRegistry;
 use v_core::runtime::RuntimeConfig;
 use v_core::virtual_actor::ActorAddressError;
@@ -24,8 +24,8 @@ use v_core::virtual_actor::MessageSendError;
 use v_core::virtual_actor::VirtualActorAddress;
 
 use v_core::actor::ActorRunnerParameters;
-use v_core::runtime::RuntimeHandle;
 use v_core::message::MessageProcessingError;
+use v_core::runtime::RuntimeHandle;
 
 use v_core::registry::RegistryBuilder;
 
@@ -66,7 +66,9 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
         },
         TestActorFactory,
     );
-    RegistryBuilder::default().register_with_parameters(executor_name, params, None).build()
+    RegistryBuilder::default()
+        .register_with_parameters(executor_name, params, None)
+        .build()
 }
 
 #[fixture]
@@ -298,7 +300,6 @@ async fn should_process_dispatched_messages_after_graceful_shutdown(
     let runtime_ctx = runtime_handle.create_context();
 
     let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
-
 
     let counter = Arc::new(AtomicU8::new(0));
 

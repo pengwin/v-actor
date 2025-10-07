@@ -7,8 +7,8 @@ use futures_lite::FutureExt;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::{MessageContext, RequestContext};
-use crate::runtime::RuntimeContext;
 use crate::message::Message;
+use crate::runtime::RuntimeContext;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
 use crate::actor_handle::ActorHandle;

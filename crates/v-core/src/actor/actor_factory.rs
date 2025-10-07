@@ -1,7 +1,8 @@
 use std::{marker::PhantomData, sync::Arc};
 
 use crate::{
-    context::ActorExecutionContext, message::HandleBy, utils::BoxedSendFuture, virtual_actor::VirtualActor,
+    context::ActorExecutionContext, message::HandleBy, utils::BoxedSendFuture,
+    virtual_actor::VirtualActor,
 };
 
 use super::{Actor, ActorId, ActorParameters, actor_factory_error::ActorFactoryError};
@@ -63,14 +64,21 @@ where
 {
     type Actor = LA;
 
-    async fn create(&self, _: ActorId<Self::Actor>, _: &ActorExecutionContext) -> Result<LA, ActorFactoryError> {
+    async fn create(
+        &self,
+        _: ActorId<Self::Actor>,
+        _: &ActorExecutionContext,
+    ) -> Result<LA, ActorFactoryError> {
         Ok(LA::default())
     }
 }
 
 impl<LA> ActorFactory
     for Arc<
-        dyn Fn(ActorId<LA>, &ActorExecutionContext) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+        dyn Fn(
+                ActorId<LA>,
+                &ActorExecutionContext,
+            ) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
             + Send
             + Sync,
     >
@@ -90,7 +98,9 @@ where
 }
 
 impl<LA> ActorFactory
-    for Arc<dyn Fn(ActorId<LA>, &ActorExecutionContext) -> Result<LA, ActorFactoryError> + Send + Sync>
+    for Arc<
+        dyn Fn(ActorId<LA>, &ActorExecutionContext) -> Result<LA, ActorFactoryError> + Send + Sync,
+    >
 where
     LA: Actor,
     <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,

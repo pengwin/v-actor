@@ -21,7 +21,7 @@ use v_axum_transport::{
     server::{TransportState, VTransportRouterExt, VTransportRouterStateExt},
 };
 
-use v_core::{actor::DefaultActorFactory, placement::RemoteOnlyPlacementStrategy, context::Handle};
+use v_core::{actor::DefaultActorFactory, context::Handle, placement::RemoteOnlyPlacementStrategy};
 use v_core::{
     placement::{ActorPlacementStrategy, RoundRobbinPlacement},
     transport::{ClientTransport, RemoteActorAddr},

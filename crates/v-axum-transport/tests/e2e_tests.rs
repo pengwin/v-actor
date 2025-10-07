@@ -20,8 +20,8 @@ use test_actors::{
 use v_axum_transport::server::{VTransportRouterExt, VTransportRouterStateExt};
 
 use v_core::{
-    context::Handle,
     actor::DefaultActorFactory,
+    context::Handle,
     transport::{ClientTransport, RemoteActorAddr},
 };
 use v_reqwest_transport::client::ReqwestClientTransport;

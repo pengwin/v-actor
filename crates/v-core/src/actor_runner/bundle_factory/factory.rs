@@ -10,9 +10,9 @@ use crate::{
         runner_impl::ActorRunner,
     },
     context::{ActorExecutionContext, RequestContext, WeakContext},
-    runtime::RuntimeContext,
     message::HandleBy,
     placement::ActorPlacementStrategy,
+    runtime::RuntimeContext,
     virtual_actor::ActorName,
 };
 

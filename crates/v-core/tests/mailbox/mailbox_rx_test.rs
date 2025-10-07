@@ -16,7 +16,6 @@ use crate::actors::test_actor::TestEnvelope;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 
-
 #[test(tokio::test)]
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {

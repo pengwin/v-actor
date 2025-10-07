@@ -1,9 +1,8 @@
 use std::sync::Arc;
 
 use crate::{
-    address::ActorAddress,  message::MessageEnvelope,
-    runtime::RuntimeContext,
-    registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
+    address::ActorAddress, message::MessageEnvelope, registry::ActorActivationError,
+    runtime::RuntimeContext, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 

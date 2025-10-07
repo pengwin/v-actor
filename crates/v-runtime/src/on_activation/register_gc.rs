@@ -4,8 +4,8 @@ use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 use v_core::{
     DefaultRuntime,
     context::{RequestContext, WeakContext},
-    runtime::RuntimeContext,
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
+    runtime::RuntimeContext,
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };

@@ -7,8 +7,8 @@ use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
 use v_core::address::ActorAddress;
 use v_core::context::Handle;
-use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::ExecutorName;
+use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 
@@ -46,7 +46,9 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
         },
         TestActorFactory,
     );
-    RegistryBuilder::default().register_with_parameters(executor_name, params, None).build()
+    RegistryBuilder::default()
+        .register_with_parameters(executor_name, params, None)
+        .build()
 }
 
 #[fixture]

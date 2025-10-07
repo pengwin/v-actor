@@ -3,7 +3,10 @@ use std::time::Duration;
 use tracing::{Level, span};
 
 use v_core::{
-    context::Handle, executor::registry::ExecutorRegistryBuilder, registry::RegistryBuilder, runtime::{RuntimeConfig, RuntimeContext, RuntimeHandle}
+    context::Handle,
+    executor::registry::ExecutorRegistryBuilder,
+    registry::RegistryBuilder,
+    runtime::{RuntimeConfig, RuntimeContext, RuntimeHandle},
 };
 
 use crate::NodeName;
@@ -26,7 +29,12 @@ impl VRuntime {
         let config = RuntimeConfig::default();
         Self {
             node_name,
-            inner: RuntimeHandle::new(span, config, actor_registry.build(), executor_registry.build()),
+            inner: RuntimeHandle::new(
+                span,
+                config,
+                actor_registry.build(),
+                executor_registry.build(),
+            ),
         }
     }
 

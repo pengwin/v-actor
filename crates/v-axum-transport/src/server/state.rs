@@ -1,8 +1,8 @@
 use v_core::{
     address::LocalActorAddress,
-    context::{Handle},
-    runtime::RuntimeContext,
+    context::Handle,
     message::MessageName,
+    runtime::RuntimeContext,
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 

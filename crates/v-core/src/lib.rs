@@ -18,10 +18,10 @@ pub mod mailbox;
 pub mod message;
 pub mod placement;
 pub mod registry;
+pub mod runtime;
 pub mod transport;
 pub mod utils;
 pub mod virtual_actor;
-pub mod runtime;
 
 // Internal modules
 mod actor_runner;

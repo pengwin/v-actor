@@ -1,11 +1,10 @@
 //! Contains primitives for runtime
 
-mod inner;
 mod config;
 mod context;
 mod handle;
+mod inner;
 
 pub use config::RuntimeConfig;
 pub use context::RuntimeContext;
 pub use handle::RuntimeHandle;
-

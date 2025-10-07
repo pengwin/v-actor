@@ -21,7 +21,6 @@ impl CancellationHandle for TokioCancellationHandle {
     }
 }
 
-
 impl Default for TokioCancellationHandle {
     fn default() -> Self {
         let inner = CancellationToken::new();

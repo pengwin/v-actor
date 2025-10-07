@@ -1,6 +1,5 @@
 use v_core::{
-    registry::ActorActivationError, virtual_actor::VirtualActor,
-    runtime::RuntimeContext,
+    registry::ActorActivationError, runtime::RuntimeContext, virtual_actor::VirtualActor,
 };
 
 use super::{GcAddr, virtual_actor::GcVirtualActor};

@@ -5,10 +5,10 @@ use tracing::Instrument;
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     actor_runner::VirtualActorBundleFactory,
-    context::{RequestContext},
-    runtime::RuntimeContext,
+    context::RequestContext,
     executor::{ExecutorName, WeakExecutorHandle},
     placement::ActorPlacementStrategy,
+    runtime::RuntimeContext,
     utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };

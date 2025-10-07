@@ -3,7 +3,7 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    cancellation_token::{TokioCancellationHandle},
+    cancellation_token::TokioCancellationHandle,
     local_set_executor::{TokioLocalSetExecutor, TokioLocalTaskHandle},
     mpsc_channel::TokioMpscChannel,
     notify::TokioNotify,

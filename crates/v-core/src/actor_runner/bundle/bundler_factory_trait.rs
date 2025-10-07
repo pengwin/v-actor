@@ -4,8 +4,8 @@ use super::VirtualActorBundle;
 use crate::{
     actor::ActorParameters,
     context::{RequestContext, WeakContext},
-    runtime::RuntimeContext,
     placement::ActorPlacementStrategy,
+    runtime::RuntimeContext,
     virtual_actor::{ActorName, VirtualActor},
 };
 
