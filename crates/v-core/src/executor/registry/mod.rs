@@ -25,51 +25,12 @@ pub struct ExecutorRegistry {
     inner: Arc<Inner>,
 }
 
-/// A weak reference to the `ExecutorRegistry`.
-pub struct WeakExecutorRegistry {
-    inner: std::sync::Weak<Inner>,
-}
-
-impl Default for WeakExecutorRegistry {
-    fn default() -> Self {
-        Self {
-            inner: std::sync::Weak::new(),
-        }
-    }
-}
-
-impl WeakExecutorRegistry {
-    /// Attempts to upgrade the [`WeakExecutorRegistry`] to a strong [`ExecutorRegistry`].
-    ///
-    /// Returns `None` if the inner [`ExecutorRegistry`] has been dropped.
-    #[must_use]
-    pub fn upgrade(&self) -> Option<ExecutorRegistry> {
-        self.inner.upgrade().map(|inner| ExecutorRegistry { inner })
-    }
-}
-
-impl Clone for WeakExecutorRegistry {
-    fn clone(&self) -> Self {
-        Self {
-            inner: self.inner.clone(),
-        }
-    }
-}
-
 impl ExecutorRegistry {
     /// Creates a new executor registry
     #[must_use]
     pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>) -> Self {
         Self {
             inner: Arc::new(Inner::new(executor_factories)),
-        }
-    }
-
-    /// Downgrades the [`ExecutorRegistry`] to a [`WeakExecutorRegistry`].
-    #[must_use]
-    pub fn downgrade(&self) -> WeakExecutorRegistry {
-        WeakExecutorRegistry {
-            inner: Arc::downgrade(&self.inner),
         }
     }
 

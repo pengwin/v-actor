@@ -1,12 +1,21 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use crate::{
-    executor::registry::ExecutorRegistry,
-    registry::VirtualActorRegistry,
+    actor_handle::WeakActorHandle,
+    address::{ActorAddress, LocalActorAddress},
+    context::RequestContext,
+    executor::{
+        ExecutorName, WeakExecutorHandle,
+        registry::{ExecutorRegistry, ExecutorsRegistryError},
+    },
+    placement::LocalOnlyPlacementStrategy,
+    registry::{ActorActivationError, VirtualActorRegistry},
     utils::{CancellationHandle, CancellationToken, TasksLocalSet},
+    virtual_actor::VirtualActor,
 };
 
 use super::config::RuntimeConfig;
+use super::context::RuntimeContext;
 
 /// Runtime handle
 pub struct Inner {
@@ -50,12 +59,82 @@ impl Inner {
         &self.config
     }
 
-    pub fn actor_registry(&self) -> &VirtualActorRegistry {
-        &self.actor_registry
+    /// Removes the actor with the given id from the registry.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not found
+    pub fn remove_if_stopped<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        self.actor_registry.remove_if_stopped::<A>(id)
     }
 
-    pub fn executor_registry(&self) -> &ExecutorRegistry {
-        &self.executor_registry
+    pub async fn get_executor(
+        &self,
+        name: &ExecutorName,
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
+        self.executor_registry
+            .get_executor(name, request_ctx, runtime_ctx)
+            .await
+    }
+
+    /// Returns a locally activated actor handle for the given actor id.
+    pub async fn weak_handle<A: VirtualActor>(
+        &self,
+        id: &A::Id,
+        request_ctx: &RequestContext,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
+        let reg = &self.actor_registry;
+        if !reg.contains::<A>() {
+            return Err(ActorActivationError::ActorNotFound(A::name()));
+        }
+
+        reg.get::<A>(id, request_ctx, runtime_ctx).await
+    }
+
+    /// Returns a locally activated actor address for the given actor id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not activated
+    pub async fn addr<A>(
+        &self,
+        id: &A::Id,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<ActorAddress<A>, ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        let placement = self
+            .actor_registry
+            .placement_strategy::<A>()?
+            .unwrap_or_else(|| Arc::new(LocalOnlyPlacementStrategy::new(runtime_ctx.clone())));
+        placement.activate_actor(id).await
+    }
+
+    /// Returns a locally activated actor address for the given actor id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not activated
+    pub fn local_addr<A>(
+        &self,
+        id: &A::Id,
+        runtime_ctx: &RuntimeContext,
+    ) -> Result<LocalActorAddress<A>, ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        let actor_registry = &self.actor_registry;
+        if !actor_registry.contains::<A>() {
+            return Err(ActorActivationError::ActorNotFound(A::name()));
+        }
+        Ok(LocalActorAddress::new(id, runtime_ctx))
     }
 
     /// Shutdown the runtime
