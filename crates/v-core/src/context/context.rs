@@ -11,9 +11,8 @@ use crate::{
     registry::ActorActivationError,
     utils::{CancellationHandle, CancellationToken, Notifier},
     virtual_actor::VirtualActor,
+    runtime::RuntimeContext,
 };
-
-use super::RuntimeContext;
 
 /// Weak execution context
 pub struct WeakContext {
@@ -44,7 +43,7 @@ pub struct ActorExecutionContext {
 impl ActorExecutionContext {
     /// Creates a new execution context
     #[must_use]
-    pub(super) fn new(parameters: ActorParameters, runtime_context: &RuntimeContext) -> Self {
+    pub fn new(parameters: ActorParameters, runtime_context: &RuntimeContext) -> Self {
         let ch = CancellationHandle::default();
         let graceful_handle = CancellationHandle::default();
         let ct = ch.cancellation_token();
@@ -88,7 +87,7 @@ impl ActorExecutionContext {
 
     /// Returns the runtime context
     #[must_use]
-    pub(crate) fn runtime_context(&self) -> &RuntimeContext {
+    pub fn runtime_context(&self) -> &RuntimeContext {
         &self.inner.runtime_context
     }
 

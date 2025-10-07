@@ -10,7 +10,7 @@ use crate::{
     actor_handle::WeakActorHandle,
     address::{ActorAddress, LocalActorAddress},
     context::{
-        ActorExecutionContext, Context, RequestContext, runtime::handle_trait::RuntimeHandle,
+        ActorExecutionContext, Context, RequestContext,
     },
     executor::{
         ExecutorName, WeakExecutorHandle,
@@ -22,11 +22,13 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
+use super::inner::Inner;
+
 /// Runtime context
 pub struct RuntimeContext {
     span: tracing::Span,
     token: CancellationToken,
-    inner: Weak<dyn RuntimeHandle + Send + Sync>,
+    inner: Weak<Inner>,
 }
 
 impl Context for RuntimeContext {
@@ -42,9 +44,9 @@ impl Context for RuntimeContext {
 impl RuntimeContext {
     /// Creates a new runtime context
     #[must_use]
-    pub fn new<T: RuntimeHandle + 'static>(handle: &Arc<T>) -> Self {
+    pub fn new(handle: &Arc<Inner>) -> Self {
         let token = handle.ct().clone();
-        let weak = Arc::downgrade(handle) as Weak<dyn RuntimeHandle>;
+        let weak = Arc::downgrade(handle);
         Self {
             span: handle.span().clone(),
             token,
@@ -170,10 +172,25 @@ impl RuntimeContext {
         reg.get_executor(name, request_ctx, self).await
     }
 
+    /// Removes the actor with the given id from the registry.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the actor was not found
+    pub fn remove_if_stopped<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        self.weak_actor_registry()
+            .upgrade()
+            .ok_or(ActorActivationError::RegistryIsDropped)?
+            .remove_if_stopped::<A>(id)
+    }
+
     /// Executes an action with the runtime handle if it's still valid.
     fn with<T, F>(&self, action: F) -> Option<T>
     where
-        F: FnOnce(&Self, &dyn RuntimeHandle) -> T,
+        F: FnOnce(&Self, &Inner) -> T,
     {
         let inner = self.inner.upgrade()?;
         Some(action(self, inner.as_ref()))

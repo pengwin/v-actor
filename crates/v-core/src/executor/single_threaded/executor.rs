@@ -9,7 +9,8 @@ use crate::{
     actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
     actor_runner::{ActorSpawner, new_actor_spawner_bundle},
-    context::{ActorExecutionContext, RequestContext, RuntimeContext},
+    context::{ActorExecutionContext, RequestContext},
+    runtime::RuntimeContext,
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
         types::SpawnerContextPromise,

@@ -3,7 +3,8 @@ use std::time::Duration;
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
     actor_runner::ActorBundlerFactory,
-    context::{RequestContext, RuntimeContext},
+    context::{RequestContext},
+    runtime::RuntimeContext,
     executor::{
         Executor, ExecutorError, ExecutorFactory, ExecutorHandle, ExecutorJoinHandle, ExecutorName,
         ResultFuture, WeakExecutorHandle,

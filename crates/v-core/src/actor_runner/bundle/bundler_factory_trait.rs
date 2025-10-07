@@ -3,7 +3,8 @@ use std::sync::Arc;
 use super::VirtualActorBundle;
 use crate::{
     actor::ActorParameters,
-    context::{RequestContext, RuntimeContext, WeakContext},
+    context::{RequestContext, WeakContext},
+    runtime::RuntimeContext,
     placement::ActorPlacementStrategy,
     virtual_actor::{ActorName, VirtualActor},
 };

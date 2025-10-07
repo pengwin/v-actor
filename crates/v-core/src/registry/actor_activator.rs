@@ -5,7 +5,8 @@ use tracing::Instrument;
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
     actor_runner::VirtualActorBundleFactory,
-    context::{RequestContext, RuntimeContext},
+    context::{RequestContext},
+    runtime::RuntimeContext,
     executor::{ExecutorName, WeakExecutorHandle},
     placement::ActorPlacementStrategy,
     utils::TasksLocalSet,

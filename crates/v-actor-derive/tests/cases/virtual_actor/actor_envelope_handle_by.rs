@@ -1,5 +1,3 @@
-use v_actor::prelude::AsyncRuntime;
-
 use v_actor_derive::Message;
 use v_actor_derive::VirtualActor;
 
@@ -65,20 +63,15 @@ impl MessageHandler< MessageB> for LocalTest {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    use std::sync::Arc;
     use ::v_actor::message::HandleBy;
-    use ::v_actor::executor::registry::ExecutorRegistryBuilder;
-    use ::v_actor::context::RuntimeContext;
-    use ::v_actor::registry::RegistryBuilder;
+    use ::v_actor::runtime::RuntimeHandle;
     use ::v_actor::actor::ActorParameters;
-    use ::v_actor::context::ActorContext;
+    use ::v_actor::context::{Handle, ActorContext};
     use ::v_actor::mailbox::new_mailbox;
     use ::v_actor::context::MessageContext;
 
-    let registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
-    let runtime_ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, _) = new_mailbox::<Test>(10);
@@ -99,6 +92,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     futures_lite::future::block_on(envelope_b.handle_by(&mut local, &actor_ctx))?;
 
     assert_eq!(local.state, 42);
+
+    drop(actor_ctx);
+    drop(runtime_handle);
 
     Ok(())
 }

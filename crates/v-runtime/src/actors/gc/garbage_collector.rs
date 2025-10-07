@@ -7,7 +7,6 @@ use chrono::Utc;
 
 use v_core::{
     context::{ActorContext, MessageContext, RequestContext},
-    registry::WeakVirtualActorRegistry,
     virtual_actor::VirtualActor,
 };
 
@@ -21,7 +20,6 @@ use super::{
 pub struct GarbageCollectorForActor<A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
-    actor_registry: WeakVirtualActorRegistry,
     actors: HashMap<A::Id, ActorStats>,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
@@ -35,14 +33,9 @@ pub struct GarbageCollectorForActor<A: VirtualActor> {
 impl<A: VirtualActor> GarbageCollectorForActor<A> {
     /// Creates a new garbage collector for actor.
     #[must_use]
-    pub fn new(
-        idle_timeout: Duration,
-        gc_period: Duration,
-        actor_registry: &WeakVirtualActorRegistry,
-    ) -> Self {
+    pub fn new(idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
             collection_started: false,
-            actor_registry: actor_registry.clone(),
             actors: HashMap::new(),
             gc_period,
             idle_timeout,
@@ -140,14 +133,14 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
             let Some(ctx) = state.weak_ctx.upgrade() else {
                 // Actor is dead, remove it from the list
                 self.actors.remove(&id);
-                self.remove_actor(&id);
+                Self::remove_actor(self_ctx, &id);
                 continue;
             };
 
             if ctx.is_finished() {
                 // Actor is finished, remove it from the list
                 self.actors.remove(&id);
-                self.remove_actor(&id);
+                Self::remove_actor(self_ctx, &id);
                 continue;
             }
 
@@ -194,13 +187,9 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         res
     }
 
-    fn remove_actor(&self, id: &A::Id) {
-        let Some(actor_registry) = self.actor_registry.upgrade() else {
-            tracing::error!("Actor registry dropped");
-            return;
-        };
-
-        if let Err(err) = actor_registry.remove_if_stopped::<A>(id) {
+    fn remove_actor(self_ctx: &ActorContext<GcVirtualActor<A>>, id: &A::Id) {
+        let runtime_ctx = self_ctx.ctx().runtime_context();
+        if let Err(err) = runtime_ctx.remove_if_stopped::<A>(id) {
             tracing::error!("Failed to remove actor {id:?}: {err}");
         }
     }

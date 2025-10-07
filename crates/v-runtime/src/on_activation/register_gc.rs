@@ -3,7 +3,8 @@ use std::sync::Arc;
 use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 use v_core::{
     DefaultRuntime,
-    context::{RequestContext, RuntimeContext, WeakContext},
+    context::{RequestContext, WeakContext},
+    runtime::RuntimeContext,
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

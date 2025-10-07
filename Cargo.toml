@@ -53,3 +53,4 @@ test-log = { version = "0.2", default-features = false, features = ["trace"] }
 criterion = "0.7"
 mockall = "0.13"
 googletest = "0.14.2"
+rstest = "0.26.1"

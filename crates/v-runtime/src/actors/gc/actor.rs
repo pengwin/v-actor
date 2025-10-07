@@ -4,7 +4,6 @@ use v_core::{
     actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    registry::WeakVirtualActorRegistry,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -26,15 +25,10 @@ impl<A: VirtualActor> ActorWithId<ActorName> for GcActor<A> {
 }
 
 impl<A: VirtualActor> GcActor<A> {
-    pub(crate) fn new(
-        id: ActorName,
-        idle_timeout: Duration,
-        gc_period: Duration,
-        actor_registry: &WeakVirtualActorRegistry,
-    ) -> Self {
+    pub(crate) fn new(id: ActorName, idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
             id,
-            collector: GarbageCollectorForActor::new(idle_timeout, gc_period, actor_registry),
+            collector: GarbageCollectorForActor::new(idle_timeout, gc_period),
         }
     }
 }

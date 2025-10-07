@@ -20,7 +20,8 @@ pub use join_handle::ExecutorJoinHandle;
 pub use name_type::{ExecutorName, name_literal};
 
 use crate::{
-    context::{RequestContext, RuntimeContext},
+    context::{RequestContext},
+    runtime::RuntimeContext,
     utils::BoxedSendFuture,
 };
 

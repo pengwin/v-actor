@@ -5,7 +5,7 @@ use test_log::test;
 
 use v_core::{
     actor::{ActorParameters, ActorRunnerParameters, DefaultActorFactory},
-    context::{RequestContext, Handle},
+    context::{Handle, RequestContext},
     registry::ActorActivationError,
 };
 use v_runtime::{VRuntimeBuilder, actors::gc::GcAddrProvider};

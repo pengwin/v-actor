@@ -1,7 +1,5 @@
 //! Contexts
 
-mod runtime;
-
 mod actor_context;
 #[allow(clippy::module_inception)]
 mod context;
@@ -16,5 +14,3 @@ pub use message_context::MessageContext;
 pub use request_context::RequestContext;
 pub use handle_trait::Handle;
 pub use context_trait::Context;
-
-pub use runtime::*;

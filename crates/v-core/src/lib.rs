@@ -21,6 +21,7 @@ pub mod registry;
 pub mod transport;
 pub mod utils;
 pub mod virtual_actor;
+pub mod runtime;
 
 // Internal modules
 mod actor_runner;

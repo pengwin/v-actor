@@ -6,7 +6,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
-use crate::context::{MessageContext, RequestContext, RuntimeContext};
+use crate::context::{MessageContext, RequestContext};
+use crate::runtime::RuntimeContext;
 use crate::message::Message;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 

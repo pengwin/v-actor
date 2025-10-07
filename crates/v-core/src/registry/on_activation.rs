@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use crate::{
-    context::{RequestContext, RuntimeContext, WeakContext},
+    context::{RequestContext, WeakContext},
+    runtime::RuntimeContext,
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };

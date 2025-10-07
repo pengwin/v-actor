@@ -1,14 +1,13 @@
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
 use googletest::prelude::{assert_that, contains_each, eq};
 use test_log::test;
 
 use v_core::{
     actor::{Actor, ActorId, ActorParameters},
-    context::{ActorContext, RuntimeContext, RuntimeHandle, WeakContext},
-    executor::registry::ExecutorRegistryBuilder,
+    context::{ActorContext, Handle, WeakContext},
     mailbox::new_mailbox,
-    registry::RegistryBuilder,
+    runtime::{RuntimeContext, RuntimeHandle},
     virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
@@ -16,15 +15,13 @@ use v_runtime::actors::gc::{
     GcVirtualActor,
 };
 
-use crate::{test_actors::test_actor::{TestActor, TestVirtualActor}, test_handle::TestRuntimeHandle};
+use crate::test_actors::test_actor::{TestActor, TestVirtualActor};
 
 #[test(tokio::test)]
 async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_reg = RegistryBuilder::default().build();
-    let executor_reg = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_reg, executor_reg));
-    let ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let ctx = runtime_handle.create_context();
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
@@ -38,7 +35,6 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &runtime_handle.actor_registry().downgrade(),
     );
 
     // act
@@ -62,10 +58,8 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
 #[test(tokio::test)]
 async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_reg = RegistryBuilder::default().build();
-    let executor_reg = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_reg, executor_reg));
-    let ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let ctx = runtime_handle.create_context();
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
     let weak_ctx = actor_ctx.downgrade();
@@ -81,7 +75,6 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &runtime_handle.actor_registry().downgrade(),
     );
 
     // act
@@ -103,10 +96,8 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
 #[test(tokio::test)]
 async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_reg = RegistryBuilder::default().build();
-    let executor_reg = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_reg, executor_reg));
-    let ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let ctx = runtime_handle.create_context();
 
     let actor_ctx = ctx.new_ctx(&ActorParameters::default());
 
@@ -120,7 +111,6 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &runtime_handle.actor_registry().downgrade(),
     );
 
     // act
@@ -154,11 +144,8 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
 #[test(tokio::test)]
 async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let executor_reg = ExecutorRegistryBuilder::default().build();
-    let actor_reg = RegistryBuilder::default().build();
-
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_reg, executor_reg));
-    let runtime_ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
     let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ctx);
 
     let actor_context = weak_ctx.upgrade().ok_or("Failed to upgrade weak context")?;
@@ -171,11 +158,8 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
 
     let idle_timeout = Duration::from_millis(1);
     let gc_ctx = create_gc_ctx::<TestVirtualActor>(&runtime_ctx);
-    let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
-        idle_timeout,
-        Duration::from_secs(1),
-        &runtime_handle.actor_registry().downgrade(),
-    );
+    let mut gc =
+        GarbageCollectorForActor::<TestVirtualActor>::new(idle_timeout, Duration::from_secs(1));
 
     gc.add_actor(add_msg.into(), &gc_ctx).await;
 
@@ -210,10 +194,8 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
 #[test(tokio::test)]
 async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_reg = RegistryBuilder::default().build();
-    let executor_reg = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(actor_reg, executor_reg));
-    let runtime_ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
 
     let actor_ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
@@ -234,7 +216,6 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
         Duration::from_secs(1),
         Duration::from_secs(1),
-        &runtime_handle.actor_registry().downgrade(),
     );
 
     // act

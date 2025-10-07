@@ -68,7 +68,9 @@ impl<A: VirtualActor> ActorContext<A> {
         }
     }
 
-    pub(crate) fn ctx(&self) -> &ActorExecutionContext {
+    /// Returns the actor execution context
+    #[must_use]
+    pub fn ctx(&self) -> &ActorExecutionContext {
         &self.inner.ctx
     }
 

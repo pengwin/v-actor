@@ -1,6 +1,7 @@
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
-    context::{MessageContext, RequestContext, RuntimeContext},
+    context::{MessageContext, RequestContext},
+    runtime::RuntimeContext,
     mailbox::{ActorStoppedReasons, MailboxSenderError},
     message::{FromMessage, Message, MessageEnvelope, MessageName},
     utils::ErrWithData,

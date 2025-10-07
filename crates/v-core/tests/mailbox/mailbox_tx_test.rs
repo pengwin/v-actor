@@ -1,4 +1,3 @@
-use std::sync::Arc;
 use std::time::Duration;
 
 use futures_lite::FutureExt;
@@ -10,26 +9,21 @@ use googletest::prelude::{assert_that, eq};
 
 use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
-use v_core::executor::registry::ExecutorRegistryBuilder;
+use v_core::context::Handle;
 use v_core::mailbox::MailboxSenderError;
 use v_core::mailbox::new_mailbox;
 
-use v_core::context::RuntimeContext;
-
-use v_core::registry::RegistryBuilder;
+use v_core::runtime::RuntimeHandle;
 
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
-use crate::test_handle::TestRuntimeHandle;
 
 #[test(tokio::test)]
 async fn should_not_send_messages_if_actor_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
-    let runtime_ctx = RuntimeContext::new(&handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -67,10 +61,8 @@ async fn should_not_send_messages_if_actor_context_canceled()
 async fn should_not_send_messages_if_runtime_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
-    let runtime_ctx = RuntimeContext::new(&runtime_handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -78,7 +70,7 @@ async fn should_not_send_messages_if_runtime_context_canceled()
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    runtime_handle.cancel();
+    drop(runtime_handle); // drop runtime handle to cancel context
 
     let res = tx
         .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
@@ -107,10 +99,8 @@ async fn should_not_send_messages_if_runtime_context_canceled()
 #[test(tokio::test)]
 async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
-    let runtime_ctx = RuntimeContext::new(&handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -145,7 +135,8 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     // cleanup
     drop(tx);
     drop(rx);
-
+    drop(runtime_ctx);
+    drop(runtime_handle);
     Ok(())
 }
 
@@ -153,10 +144,8 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
 async fn should_not_send_messages_if_graceful_cancellation_requested()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let handle = Arc::new(TestRuntimeHandle::new(registry, executor_registry));
-    let runtime_ctx = RuntimeContext::new(&handle);
+    let runtime_handle = RuntimeHandle::default();
+    let runtime_ctx = runtime_handle.create_context();
     let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -191,6 +180,7 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     // cleanup
     drop(tx);
     drop(rx);
-
+    drop(runtime_ctx);
+    drop(runtime_handle);
     Ok(())
 }

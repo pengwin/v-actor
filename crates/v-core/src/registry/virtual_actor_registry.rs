@@ -6,7 +6,8 @@ use std::{
 
 use crate::{
     actor_handle::WeakActorHandle,
-    context::{RequestContext, RuntimeContext},
+    context::{RequestContext},
+    runtime::RuntimeContext,
     placement::ActorPlacementStrategy,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},

@@ -1,5 +1,6 @@
 use crate::{
-    address::ActorAddress, context::RuntimeContext, registry::ActorActivationError,
+    address::ActorAddress, registry::ActorActivationError,
+    runtime::RuntimeContext,
     utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
 

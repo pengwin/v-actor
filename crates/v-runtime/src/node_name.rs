@@ -1,8 +1,8 @@
 use v_core::utils::name_type;
 
-name_type!(NodeName);
-
 pub use v_core::utils::acr_str_literal;
+
+name_type!(NodeName);
 
 /// Creates a `const` [`NodeName`] from a string literal.
 #[macro_export]
