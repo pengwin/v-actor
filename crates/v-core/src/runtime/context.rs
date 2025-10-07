@@ -91,7 +91,7 @@ impl RuntimeContext {
     {
         self.inner
             .upgrade()
-            .ok_or(ActorActivationError::RegistryIsDropped)?
+            .ok_or(ActorActivationError::RuntimeIsDropped)?
             .local_addr::<A>(id, self)
     }
 
@@ -103,7 +103,7 @@ impl RuntimeContext {
     ) -> Result<WeakActorHandle<A>, ActorActivationError> {
         self.inner
             .upgrade()
-            .ok_or(ActorActivationError::RegistryIsDropped)?
+            .ok_or(ActorActivationError::RuntimeIsDropped)?
             .weak_handle::<A>(id, request_ctx, self)
             .await
     }
@@ -119,7 +119,7 @@ impl RuntimeContext {
     {
         self.inner
             .upgrade()
-            .ok_or(ActorActivationError::RegistryIsDropped)?
+            .ok_or(ActorActivationError::RuntimeIsDropped)?
             .addr::<A>(id, self)
             .await
     }
@@ -131,7 +131,7 @@ impl RuntimeContext {
     ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
         self.inner
             .upgrade()
-            .ok_or(ExecutorsRegistryError::RegistryIsDropped)?
+            .ok_or(ExecutorsRegistryError::RuntimeIsDropped)?
             .get_executor(name, request_ctx, self)
             .await
     }
@@ -147,7 +147,7 @@ impl RuntimeContext {
     {
         self.inner
             .upgrade()
-            .ok_or(ActorActivationError::RegistryIsDropped)?
+            .ok_or(ActorActivationError::RuntimeIsDropped)?
             .remove_if_stopped::<A>(id)
     }
 

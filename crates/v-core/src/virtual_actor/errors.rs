@@ -223,7 +223,7 @@ impl ActorAddressError {
 
     /// Converts a message send error for a dropped actor handle
     pub fn registry_dropped<A: VirtualActor>(actor_id: &A::Id, message_name: &MessageName) -> Self {
-        let err = ActorActivationError::RegistryIsDropped;
+        let err = ActorActivationError::RuntimeIsDropped;
         Self {
             actor: A::name(),
             message: message_name.clone(),
