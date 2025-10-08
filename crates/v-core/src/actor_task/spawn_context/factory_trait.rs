@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::VirtualActorBundle;
+use super::ActorSpawnContext;
 use crate::{
     actor::ActorParameters,
     context::{RequestContext, WeakContext},
@@ -9,24 +9,24 @@ use crate::{
     virtual_actor::{ActorName, VirtualActor},
 };
 
-/// Creates [`VirtualActorBundle`] for [`VirtualActor`]s.
-pub trait VirtualActorBundleFactory<A: VirtualActor>: Send + Sync + 'static {
-    /// Name of local actor created by bundler
+/// Creates [`ActorSpawnContext`] for [`VirtualActor`]s.
+pub trait SpawnContextFactory<A: VirtualActor>: Send + Sync + 'static {
+    /// Name of local actor created by factory.
     fn name(&self) -> ActorName;
     /// Returns the parameters of the actor.
     fn parameters(&self) -> &ActorParameters;
     /// Returns the placement strategy of the actor.
     fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<A>>>;
-    /// Creates a bundle for the given actor id.
+    /// Creates a context for the given actor id.
     fn create(
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
         ctx: &RuntimeRef,
-    ) -> (WeakContext, VirtualActorBundle<A>);
+    ) -> (WeakContext, ActorSpawnContext<A>);
 }
 
-impl<A> VirtualActorBundleFactory<A> for Box<dyn VirtualActorBundleFactory<A>>
+impl<A> SpawnContextFactory<A> for Box<dyn SpawnContextFactory<A>>
 where
     A: VirtualActor,
 {
@@ -41,7 +41,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         ctx: &RuntimeRef,
-    ) -> (WeakContext, VirtualActorBundle<A>) {
+    ) -> (WeakContext, ActorSpawnContext<A>) {
         self.as_ref().create(id, request_ctx, ctx)
     }
 

@@ -3,7 +3,7 @@ use std::any::Any;
 use v_async_runtime::ThreadExecutorError;
 
 use crate::{
-    actor_runner::ActorRunnerError,
+    actor_task::ActorRunnerError,
     utils::{PromiseError, unwrap_panic_message},
 };
 

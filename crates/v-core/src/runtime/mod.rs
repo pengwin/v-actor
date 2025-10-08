@@ -1,8 +1,8 @@
 //! Contains primitives for runtime
 
 mod config;
-mod weak;
 mod inner;
+mod weak;
 
 use std::{sync::Arc, time::Duration};
 

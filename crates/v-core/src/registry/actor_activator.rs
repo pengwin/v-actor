@@ -4,7 +4,7 @@ use tracing::Instrument;
 
 use crate::{
     actor_handle::{ActorHandle, WeakActorHandle},
-    actor_runner::VirtualActorBundleFactory,
+    actor_task::SpawnContextFactory,
     context::RequestContext,
     executor::{ExecutorName, WeakExecutorHandle},
     placement::ActorPlacementStrategy,
@@ -25,21 +25,21 @@ where
     registry: ActorRegistry<A>,
     executor_name: ExecutorName,
     on_activation: OnActorActivation<A>,
-    bundle_factory: Box<dyn VirtualActorBundleFactory<A>>,
+    ctx_factory: Box<dyn SpawnContextFactory<A>>,
 }
 
 impl<A> ActorActivator<A>
 where
     A: VirtualActor,
 {
-    pub fn new<P: VirtualActorBundleFactory<A>>(
+    pub fn new<P: SpawnContextFactory<A>>(
         executor_name: ExecutorName,
-        bundle_factory: P,
+        factory: P,
         on_activation: OnActorActivation<A>,
     ) -> Self {
         Self {
             executor_name,
-            bundle_factory: Box::new(bundle_factory),
+            ctx_factory: Box::new(factory),
             registry: ActorRegistry::new(),
             on_activation,
         }
@@ -74,7 +74,7 @@ where
     }
 
     pub fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<A>>> {
-        self.bundle_factory.placement_strategy()
+        self.ctx_factory.placement_strategy()
     }
 
     #[tracing::instrument(skip(
@@ -102,7 +102,7 @@ where
             self.executor_name,
         );
         let handle = executor
-            .spawn(&id, &self.bundle_factory, request_ctx, runtime_ref)
+            .spawn(&id, &self.ctx_factory, request_ctx, runtime_ref)
             .await?;
         if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
             on_activation

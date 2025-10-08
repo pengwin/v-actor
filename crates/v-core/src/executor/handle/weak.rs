@@ -1,4 +1,4 @@
-use crate::{actor_handle::WeakActorHandle, actor_runner::VirtualActorSpawner};
+use crate::{actor_handle::WeakActorHandle, actor_task::VirtualActorSpawner};
 
 use super::ExecutorHandle;
 

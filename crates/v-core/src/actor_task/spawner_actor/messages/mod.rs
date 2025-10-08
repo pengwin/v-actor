@@ -2,7 +2,7 @@ use std::fmt::Debug;
 
 use crate::{
     actor_handle::ActorTaskJoinHandle,
-    actor_runner::runner_trait::VirtualActorRunner,
+    actor_task::task_trait::VirtualActorTask,
     executor::ActorSpawnError,
     message::{Message, MessageName, name_literal},
     virtual_actor::{ActorName, VirtualActor},
@@ -10,11 +10,11 @@ use crate::{
 
 pub struct SpawnActorMessage {
     pub(super) actor_name: ActorName,
-    pub(super) runner: Box<dyn VirtualActorRunner>,
+    pub(super) runner: Box<dyn VirtualActorTask>,
 }
 
 impl SpawnActorMessage {
-    pub fn new<A: VirtualActor>(runner: Box<dyn VirtualActorRunner>) -> Self {
+    pub fn new<A: VirtualActor>(runner: Box<dyn VirtualActorTask>) -> Self {
         Self {
             actor_name: A::name(),
             runner,

@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
-use crate::{DefaultRuntime, actor_runner::ActorRunnerError, context::WeakContext};
+use crate::{DefaultRuntime, actor_task::ActorRunnerError, context::WeakContext};
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 

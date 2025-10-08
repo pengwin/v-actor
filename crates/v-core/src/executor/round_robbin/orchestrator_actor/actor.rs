@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use crate::{
     actor::{Actor, ActorWithId},
-    actor_runner::{SpawnActorMessage, VirtualActorSpawner},
+    actor_task::{SpawnActorMessage, VirtualActorSpawner},
     context::{ActorContext, MessageContext},
     executor::{ExecutorHandle, ExecutorName},
     message::{Message, MessageHandler},

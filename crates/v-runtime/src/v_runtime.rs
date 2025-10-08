@@ -5,7 +5,7 @@ use tracing::{Level, span};
 use v_core::{
     executor::registry::ExecutorRegistryBuilder,
     registry::RegistryBuilder,
-    runtime::{RuntimeConfig, RuntimeRef, Runtime},
+    runtime::{Runtime, RuntimeConfig, RuntimeRef},
 };
 
 use crate::NodeName;
@@ -54,4 +54,3 @@ impl VRuntime {
         self.inner.weak()
     }
 }
-

@@ -7,7 +7,7 @@ use v_core::{
     actor::{Actor, ActorId, ActorParameters},
     context::{ActorContext, WeakContext},
     mailbox::new_mailbox,
-    runtime::{RuntimeRef, Runtime},
+    runtime::{Runtime, RuntimeRef},
     virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
@@ -49,7 +49,7 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
 
     // cleanup
     drop(actor_ctx);
-    
+
     Ok(())
 }
 
@@ -127,7 +127,6 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     assert_that!(keys_before, contains_each![&42]);
     let empty_vec: Vec<u8> = vec![];
     assert_that!(keys_after, eq(&empty_vec));
-
 
     Ok(())
 }

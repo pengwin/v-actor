@@ -71,10 +71,7 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
 }
 
 #[fixture]
-fn runtime(
-    executor_registry: ExecutorRegistry,
-    actor_registry: VirtualActorRegistry,
-) -> Runtime {
+fn runtime(executor_registry: ExecutorRegistry, actor_registry: VirtualActorRegistry) -> Runtime {
     Runtime::new(
         tracing::Span::none(),
         RuntimeConfig::default(),
@@ -103,9 +100,7 @@ async fn should_return_name_of_local_actor(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_send_message(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_send_message(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 
@@ -126,9 +121,7 @@ async fn should_send_message(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_dispatch_message(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_dispatch_message(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 
@@ -147,9 +140,7 @@ async fn should_dispatch_message(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_return_panic(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_return_panic(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 
@@ -190,9 +181,7 @@ async fn should_return_panic(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_restart_stopped_actor(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_restart_stopped_actor(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 

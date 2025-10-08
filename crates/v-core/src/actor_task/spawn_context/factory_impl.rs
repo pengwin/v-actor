@@ -5,9 +5,9 @@ use crate::{
         Actor, ActorEnvelope, ActorFactory, ActorId, ActorParameters, ActorRunnerParameters,
         ActorVirtualRef,
     },
-    actor_runner::{
-        bundle::{VirtualActorBundle, VirtualActorBundleFactory},
-        runner_impl::ActorRunner,
+    actor_task::{
+        spawn_context::{ActorSpawnContext, SpawnContextFactory},
+        task_impl::ActorTask,
     },
     context::{ActorExecutionContext, RequestContext, WeakContext},
     message::HandleBy,
@@ -16,7 +16,7 @@ use crate::{
     virtual_actor::ActorName,
 };
 
-pub struct ActorBundlerFactory<F>
+pub struct SpawnContextBuilder<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -24,7 +24,7 @@ where
     parameters: ActorRunnerParameters<F>,
 }
 
-impl<F> ActorBundlerFactory<F>
+impl<F> SpawnContextBuilder<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -38,13 +38,13 @@ where
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
         ctx: ActorExecutionContext,
-    ) -> VirtualActorBundle<ActorVirtualRef<F::Actor>> {
-        let (rx, runner) = ActorRunner::<F>::new(id, self.parameters.clone(), ctx);
-        VirtualActorBundle::new(rx, request_ctx, Box::new(runner))
+    ) -> ActorSpawnContext<ActorVirtualRef<F::Actor>> {
+        let (rx, runner) = ActorTask::<F>::new(id, self.parameters.clone(), ctx);
+        ActorSpawnContext::new(rx, request_ctx, Box::new(runner))
     }
 }
 
-impl<F> VirtualActorBundleFactory<ActorVirtualRef<F::Actor>> for ActorBundlerFactory<F>
+impl<F> SpawnContextFactory<ActorVirtualRef<F::Actor>> for SpawnContextBuilder<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -54,7 +54,7 @@ where
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
         ctx: &RuntimeRef,
-    ) -> (WeakContext, VirtualActorBundle<ActorVirtualRef<F::Actor>>) {
+    ) -> (WeakContext, ActorSpawnContext<ActorVirtualRef<F::Actor>>) {
         let ctx = ctx.new_ctx(&self.parameters.parameters);
         let weak_ctx = ctx.downgrade();
         (weak_ctx, self.package_with_context(id, request_ctx, ctx))

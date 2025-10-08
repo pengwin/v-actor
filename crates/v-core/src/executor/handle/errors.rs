@@ -1,4 +1,4 @@
-use crate::{actor_runner::ActorRunnerError, utils::PromiseError, virtual_actor::MessageSendError};
+use crate::{actor_task::ActorRunnerError, utils::PromiseError, virtual_actor::MessageSendError};
 
 /// [`Actor`] spawn errors
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]

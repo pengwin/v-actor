@@ -24,7 +24,7 @@ pub mod utils;
 pub mod virtual_actor;
 
 // Internal modules
-mod actor_runner;
+mod actor_task;
 
 /// Default async runtime
 pub type DefaultRuntime = v_tokio_runtime::TokioRuntime;

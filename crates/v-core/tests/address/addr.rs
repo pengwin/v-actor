@@ -14,8 +14,8 @@ use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::actor::ActorRunnerParameters;
 use v_core::registry::RegistryBuilder;
 use v_core::registry::VirtualActorRegistry;
-use v_core::runtime::RuntimeConfig;
 use v_core::runtime::Runtime;
+use v_core::runtime::RuntimeConfig;
 
 use crate::actors::test_actor::{IncrementMessage, TestMessage};
 use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
@@ -51,10 +51,7 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
 }
 
 #[fixture]
-fn runtime(
-    executor_registry: ExecutorRegistry,
-    actor_registry: VirtualActorRegistry,
-) -> Runtime {
+fn runtime(executor_registry: ExecutorRegistry, actor_registry: VirtualActorRegistry) -> Runtime {
     Runtime::new(
         tracing::Span::none(),
         RuntimeConfig::default(),
@@ -87,9 +84,7 @@ async fn should_be_created_from_runtime_ref(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_return_name_of_actor(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_return_name_of_actor(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 
@@ -105,9 +100,7 @@ async fn should_return_name_of_actor(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_send_message(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_send_message(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 
@@ -128,9 +121,7 @@ async fn should_send_message(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_dispatch_message(
-    runtime: Runtime,
-) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_dispatch_message(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 

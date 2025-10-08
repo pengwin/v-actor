@@ -7,7 +7,7 @@ use crate::{
         Actor, ActorEnvelope, ActorFactory, ActorId, ActorRunnerParameters, ActorVirtualRef,
         LocalWeakActorContext,
     },
-    actor_runner::runner_trait::VirtualActorRunner,
+    actor_task::task_trait::VirtualActorTask,
     context::{ActorContext, ActorExecutionContext},
     mailbox::{MailboxRx, new_mailbox},
     message::{HandleBy, MessageEnvelope},
@@ -19,7 +19,8 @@ use super::error::ActorRunnerError;
 
 type OptionResolver<LA> = Option<PromiseResolver<LocalWeakActorContext<LA>>>;
 
-pub struct ActorRunner<F>
+/// Implementation of `VirtualActorTask` which is used to run virtual actor on the executor.
+pub struct ActorTask<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -31,7 +32,7 @@ where
     span: tracing::Span,
 }
 
-impl<F> ActorRunner<F>
+impl<F> ActorTask<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -165,7 +166,7 @@ where
     }
 }
 
-impl<F> VirtualActorRunner for ActorRunner<F>
+impl<F> VirtualActorTask for ActorTask<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,

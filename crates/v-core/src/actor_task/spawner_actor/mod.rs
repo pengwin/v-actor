@@ -21,18 +21,18 @@ use crate::{
     executor::ExecutorName,
 };
 
-use super::{bundle::VirtualActorBundle, bundle_factory::ActorBundlerFactory};
+use super::spawn_context::{ActorSpawnContext, SpawnContextBuilder};
 
-/// Creates a bundle for [`ActorSpawner`] actor.
-pub fn new_actor_spawner_bundle(
+/// Creates a spawn context for [`ActorSpawner`] actor.
+pub fn new_actor_spawner_ctx(
     executor_name: &ExecutorName,
     spawner: &Spawner,
     spawner_parameters: ActorParameters,
     spawner_request_context: &RequestContext,
     spawner_context: ActorExecutionContext,
-) -> VirtualActorBundle<VirtualActorSpawner> {
+) -> ActorSpawnContext<VirtualActorSpawner> {
     let factory = ActorSpawnerFactory::new(spawner);
     let params = ActorRunnerParameters::new(spawner_parameters, factory);
-    let packager = ActorBundlerFactory::<ActorSpawnerFactory>::new(params);
+    let packager = SpawnContextBuilder::<ActorSpawnerFactory>::new(params);
     packager.package_with_context(executor_name, spawner_request_context, spawner_context)
 }

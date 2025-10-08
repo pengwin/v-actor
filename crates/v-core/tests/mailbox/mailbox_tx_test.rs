@@ -57,8 +57,8 @@ async fn should_not_send_messages_if_actor_context_canceled()
 }
 
 #[test(tokio::test)]
-async fn should_not_send_messages_if_runtime_ref_canceled()
--> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_send_messages_if_runtime_ref_canceled() -> Result<(), Box<dyn std::error::Error>>
+{
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();

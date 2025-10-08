@@ -8,7 +8,7 @@ use crate::{
     DefaultRuntime,
     actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
-    actor_runner::{ActorSpawner, new_actor_spawner_bundle},
+    actor_task::{ActorSpawner, new_actor_spawner_ctx},
     context::{ActorExecutionContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
@@ -143,7 +143,7 @@ impl SpawnerLoop {
         // start local set executor on the executor's thread
         lt_executor
             .run(async move |spawner| {
-                let mut spawner_bundle = new_actor_spawner_bundle(
+                let mut spawner_ctx = new_actor_spawner_ctx(
                     &self.executor_name,
                     &spawner,
                     self.spawner_parameters,
@@ -152,10 +152,10 @@ impl SpawnerLoop {
                 );
 
                 // return mailbox callback to the caller
-                self.promise_resolver.resolve(spawner_bundle.ctx_promise)?;
+                self.promise_resolver.resolve(spawner_ctx.ctx_promise)?;
 
                 // start the [`ActorSpawner`] actor, this will block thread on the actor loop
-                spawner_bundle.runner.run().await?;
+                spawner_ctx.runner.run().await?;
 
                 Result::<(), ExecutorError>::Ok(())
             })

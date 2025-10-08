@@ -39,8 +39,9 @@ async fn test_single_threaded_executor_drop_handle(
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
-    let (executor_handle, mut join_handle) =
-        executor.start(&RequestContext::default(), &runtime_ref).await?;
+    let (executor_handle, mut join_handle) = executor
+        .start(&RequestContext::default(), &runtime_ref)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
@@ -65,7 +66,9 @@ async fn test_single_threaded_executor_cancel_token(
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
-    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &runtime_ref).await?;
+    let (executor_handle, join_handle) = executor
+        .start(&RequestContext::default(), &runtime_ref)
+        .await?;
 
     assert!(!join_handle.is_finished());
 

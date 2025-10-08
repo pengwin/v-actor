@@ -14,8 +14,8 @@ use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::executor::{Executor, ExecutorName};
 use v_core::registry::RegistryBuilder;
 use v_core::registry::VirtualActorRegistry;
-use v_core::runtime::RuntimeConfig;
 use v_core::runtime::Runtime;
+use v_core::runtime::RuntimeConfig;
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
 
@@ -74,10 +74,7 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
 }
 
 #[fixture]
-fn runtime(
-    executor_registry: ExecutorRegistry,
-    actor_registry: VirtualActorRegistry,
-) -> Runtime {
+fn runtime(executor_registry: ExecutorRegistry, actor_registry: VirtualActorRegistry) -> Runtime {
     Runtime::new(
         tracing::Span::none(),
         RuntimeConfig::default(),

@@ -5,11 +5,11 @@ use std::time::Duration;
 
 use futures_lite::FutureExt;
 
-use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
+use crate::actor_task::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::{MessageContext, RequestContext};
 use crate::message::Message;
 use crate::runtime::RuntimeRef;
-use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
+use crate::{actor_task::SpawnContextFactory, virtual_actor::VirtualActor};
 
 use crate::actor_handle::ActorHandle;
 
@@ -39,7 +39,7 @@ impl ExecutorHandle {
         self.spawner_handle.id()
     }
 
-    /// Spawns a new actor with the given id and bundle factory.
+    /// Spawns a new actor with the given id and spawn context builder.
     ///
     /// # Errors
     ///
@@ -52,32 +52,32 @@ impl ExecutorHandle {
     /// - The mailbox promise times out
     #[tracing::instrument(
         name = "spawn_actor",
-        skip(self, bundle_factory, request_ctx, context),
+        skip(self, factory, request_ctx, context),
         fields(
             executor = ?self.name(),
             actor_id = ?id,
             virtual_actor = ?A::name(),
-            actor = ?bundle_factory.name(),
+            actor = ?factory.name(),
         )
     )]
-    pub async fn spawn<A, P>(
+    pub async fn spawn<A, F>(
         &self,
         id: &A::Id,
-        bundle_factory: &P,
+        factory: &F,
         request_ctx: &RequestContext,
         context: &RuntimeRef,
     ) -> Result<ActorHandle<A>, ActorSpawnError>
     where
         A: VirtualActor,
-        P: VirtualActorBundleFactory<A>,
+        F: SpawnContextFactory<A>,
     {
         let runtime_ct = context.ct();
 
         let timeout = context.task_start_timeout();
 
-        let (weak_ctx, bundle) = bundle_factory.create(id, request_ctx, context);
-        let runner = bundle.runner;
-        let weak_ctx_promise = bundle.ctx_promise;
+        let (weak_ctx, spawn_ctx) = factory.create(id, request_ctx, context);
+        let runner = spawn_ctx.runner;
+        let weak_ctx_promise = spawn_ctx.ctx_promise;
 
         let spawn_message = SpawnActorMessage::new::<A>(runner);
         let message_context = MessageContext {
@@ -137,7 +137,7 @@ impl ExecutorHandle {
 
         Ok(ActorHandle::new(
             id.clone(),
-            bundle_factory.name(),
+            factory.name(),
             actor_task,
             weak_ctx,
         ))

@@ -4,7 +4,7 @@ use crate::{
     actor::{
         ActorEnvelope, ActorFactory, ActorRunnerParameters, ActorVirtualRef, FactoryVirtualActor,
     },
-    actor_runner::ActorBundlerFactory,
+    actor_task::SpawnContextBuilder,
     executor::ExecutorName,
     message::HandleBy,
     virtual_actor::{ActorName, VirtualActor},
@@ -45,10 +45,10 @@ impl RegistryBuilder {
             "Actor {actor_name} already registered"
         );
 
-        let bundler = ActorBundlerFactory::<F>::new(params);
+        let builder = SpawnContextBuilder::<F>::new(params);
         let activator = ActorActivator::<ActorVirtualRef<F::Actor>>::new(
             executor_name.into(),
-            bundler,
+            builder,
             on_activation,
         );
         self.actors.insert(actor_name, AnyActivator::new(activator));

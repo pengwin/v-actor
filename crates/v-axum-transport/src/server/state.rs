@@ -17,9 +17,7 @@ impl TransportState {
     /// Creates a new [`TransportState`] with the given runtime.
     #[must_use]
     pub fn new(handle: &VRuntime) -> Self {
-        Self {
-            ctx: handle.weak(),
-        }
+        Self { ctx: handle.weak() }
     }
 
     /// Returns an actor address for the given actor id.

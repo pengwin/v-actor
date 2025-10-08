@@ -1,14 +1,14 @@
 use crate::{
-    actor_runner::runner_trait::VirtualActorRunner,
+    actor_task::task_trait::VirtualActorTask,
     context::{RequestContext, WeakActorContext},
     utils::Promise,
     virtual_actor::VirtualActor,
 };
 
-/// Represents a bundle which can be used to run virtual actor on the executor.
+/// Represents a context which can be used to run virtual actor on the executor.
 /// It contains the mailbox callback which can be resolved to get mailbox sender
 /// and actor runner.
-pub struct VirtualActorBundle<A>
+pub struct ActorSpawnContext<A>
 where
     A: VirtualActor,
 {
@@ -17,14 +17,14 @@ where
     /// Request ctx
     pub request_ctx: RequestContext,
     /// The run package to run the actual actor on the executor.
-    pub runner: Box<dyn VirtualActorRunner>,
+    pub runner: Box<dyn VirtualActorTask>,
 }
 
-impl<A> VirtualActorBundle<A>
+impl<A> ActorSpawnContext<A>
 where
     A: VirtualActor,
 {
-    /// Creates a new virtual actor bundle.
+    /// Creates a new [`ActorSpawnContext`].
     ///
     /// # Arguments
     ///
@@ -33,7 +33,7 @@ where
     pub fn new(
         ctx_promise: Promise<WeakActorContext<A>>,
         request_ctx: &RequestContext,
-        runner: Box<dyn VirtualActorRunner>,
+        runner: Box<dyn VirtualActorTask>,
     ) -> Self {
         Self {
             request_ctx: request_ctx.clone(),
