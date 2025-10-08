@@ -32,7 +32,7 @@ impl ::v_actor::prelude::ActorFactory for LocalTestFactory {
     async fn create(
         &self,
         _: ::v_actor::prelude::ActorId<Self::Actor>,
-        _: &::v_actor::prelude::ActorExecutionContext,
+        _: &::v_actor::prelude::RuntimeRef,
     ) -> Result<Self::Actor, ::v_actor::prelude::errors::ActorFactoryError> {
         Ok(Self::Actor { state: 0 })
     }
@@ -72,17 +72,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     use ::v_actor::actor::ActorParameters;
     use ::v_actor::context::ActorContext;
     use ::v_actor::context::MessageContext;
-    use ::v_actor::mailbox::new_mailbox;
     use ::v_actor::message::HandleBy;
     use ::v_actor::runtime::Runtime;
 
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
-    let (tx, _) = new_mailbox::<Test>(10);
-
-    let actor_ctx = ActorContext::<Test>::new(&(), ctx, &tx);
+    let actor_ctx = ActorContext::<Test>::new(&(), &ActorParameters::default(), &runtime_ref);
 
     let message_a: MessageContext<MessageA> = MessageA { a: 10 }.into();
     let envelope_a = <Test as v_actor::prelude::VirtualActor>::Envelope::from((message_a, None));

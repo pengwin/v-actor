@@ -3,7 +3,7 @@ use v_core::{
         Actor, ActorEnvelope, ActorFactory, ActorFactoryError, ActorId, ActorRunnerParameters,
         FactoryActor, FactoryVirtualActor,
     },
-    context::ActorExecutionContext,
+    runtime::RuntimeRef,
     executor::ExecutorName,
     message::HandleBy,
     placement::ActorPlacementStrategy,
@@ -57,7 +57,7 @@ impl ActorRegistryBuilder {
     where
         LA: Actor,
         <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
-        F: Fn(ActorId<LA>, &ActorExecutionContext) -> FA + Send + Sync + 'static,
+        F: Fn(ActorId<LA>, &RuntimeRef) -> FA + Send + Sync + 'static,
         FA: Future<Output = Result<LA, ActorFactoryError>> + Send + 'static,
     {
         self.register_with_parameters(factory.into())

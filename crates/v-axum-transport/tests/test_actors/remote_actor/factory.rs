@@ -1,6 +1,6 @@
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
-    context::ActorExecutionContext,
+    runtime::RuntimeRef,
 };
 
 use super::RemoteActor;
@@ -14,7 +14,7 @@ impl ActorFactory for RemoteActorFactory {
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        _: &ActorExecutionContext,
+        _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(Self::Actor::new(id))
     }

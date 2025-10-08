@@ -9,12 +9,15 @@ use crate::{
         spawn_context::{ActorSpawnContext, SpawnContextFactory},
         task_impl::ActorTask,
     },
-    context::{ActorExecutionContext, RequestContext, WeakContext},
+    context::{ActorContext, RequestContext, WeakActorContext},
     message::HandleBy,
     placement::ActorPlacementStrategy,
     runtime::RuntimeRef,
     virtual_actor::ActorName,
 };
+
+/// Alias for [`ActorVirtualRef`] of the actor created by the factory
+type FactoryA<F> = ActorVirtualRef<<F as ActorFactory>::Actor>;
 
 pub struct SpawnContextBuilder<F>
 where
@@ -37,14 +40,14 @@ where
         &self,
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
-        ctx: ActorExecutionContext,
-    ) -> ActorSpawnContext<ActorVirtualRef<F::Actor>> {
+        ctx: ActorContext<FactoryA<F>>,
+    ) -> ActorSpawnContext<FactoryA<F>> {
         let (rx, runner) = ActorTask::<F>::new(id, self.parameters.clone(), ctx);
         ActorSpawnContext::new(rx, request_ctx, Box::new(runner))
     }
 }
 
-impl<F> SpawnContextFactory<ActorVirtualRef<F::Actor>> for SpawnContextBuilder<F>
+impl<F> SpawnContextFactory<FactoryA<F>> for SpawnContextBuilder<F>
 where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -53,9 +56,9 @@ where
         &self,
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
-        ctx: &RuntimeRef,
-    ) -> (WeakContext, ActorSpawnContext<ActorVirtualRef<F::Actor>>) {
-        let ctx = ctx.new_ctx(&self.parameters.parameters);
+        runtime_ref: &RuntimeRef,
+    ) -> (WeakActorContext<FactoryA<F>>, ActorSpawnContext<FactoryA<F>>) {
+        let ctx = ActorContext::new(id, self.parameters(), runtime_ref);
         let weak_ctx = ctx.downgrade();
         (weak_ctx, self.package_with_context(id, request_ctx, ctx))
     }
@@ -64,9 +67,7 @@ where
         &self.parameters.parameters
     }
 
-    fn placement_strategy(
-        &self,
-    ) -> Option<Arc<dyn ActorPlacementStrategy<ActorVirtualRef<F::Actor>>>> {
+    fn placement_strategy(&self) -> Option<Arc<dyn ActorPlacementStrategy<FactoryA<F>>>> {
         self.parameters.placement_strategy.clone()
     }
 

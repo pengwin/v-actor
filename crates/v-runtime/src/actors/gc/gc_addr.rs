@@ -2,7 +2,7 @@ use std::{collections::HashMap, marker::PhantomData};
 
 use v_core::{
     address::LocalActorAddress,
-    context::{MessageContext, RequestContext, WeakContext},
+    context::{MessageContext, RequestContext, WeakActorContext},
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
@@ -36,7 +36,7 @@ impl<A: VirtualActor> GcAddr<A> {
     pub async fn add_actor(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakContext,
+        weak_ctx: &WeakActorContext<A>,
         request_ctx: &RequestContext,
     ) -> Result<(), ActorAddressError> {
         let msg = MessageContext {

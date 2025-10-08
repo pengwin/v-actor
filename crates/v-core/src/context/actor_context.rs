@@ -3,19 +3,23 @@ use std::{
     time::Duration,
 };
 
+use parking_lot::Mutex;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
     DefaultRuntime,
     actor::ActorParameters,
     address::{ActorAddress, LocalActorAddress},
-    mailbox::{MailboxSenderError, MailboxTx},
+    mailbox::{MailboxRx, MailboxSenderError, MailboxTx, new_mailbox},
     message::{FromMessage, Message},
     registry::ActorActivationError,
+    runtime::RuntimeRef,
     virtual_actor::VirtualActor,
 };
 
-use super::{ActorExecutionContext, MessageContext};
+use super::context::ActorExecutionContext;
+
+use super::MessageContext;
 
 /// A weak reference to an `ActorContext`
 pub struct WeakActorContext<A: VirtualActor> {
@@ -50,14 +54,25 @@ pub struct ActorContext<A: VirtualActor> {
 
 impl<A: VirtualActor> ActorContext<A> {
     /// Creates a new [`ActorContext`]
-    pub fn new(id: &A::Id, ctx: ActorExecutionContext, mailbox_tx: &MailboxTx<A>) -> Self {
+    pub fn new(id: &A::Id, parameters: &ActorParameters, runtime_ref: &RuntimeRef) -> Self {
+        let mbox_size = parameters.mailbox_size;
+        let (mailbox_tx, mailbox_rx) = new_mailbox::<A>(mbox_size);
+        let mailbox_rx = RxTakeContainer::new(mailbox_rx);
+        let execution_ctx = ActorExecutionContext::new(parameters.clone(), runtime_ref);
         Self {
             inner: Arc::new(Inner {
                 id: id.clone(),
-                ctx,
-                mailbox_tx: mailbox_tx.clone(),
+                execution_ctx,
+                mailbox_tx,
+                mailbox_rx,
             }),
         }
+    }
+
+    /// Actor id
+    #[must_use]
+    pub fn id(&self) -> &A::Id {
+        &self.inner.id
     }
 
     /// Downgrades the `ActorContext` to a `WeakActorContext`.
@@ -68,41 +83,87 @@ impl<A: VirtualActor> ActorContext<A> {
         }
     }
 
-    /// Returns the actor execution context
-    #[must_use]
-    pub fn ctx(&self) -> &ActorExecutionContext {
-        &self.inner.ctx
+    /// Notifies that the actor has finished processing
+    pub fn notify_finish(&self) {
+        self.inner.execution_ctx.notify_finish();
     }
 
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
-        self.inner.ctx.cancellation().await;
+        self.inner.execution_ctx.cancellation().await;
+    }
+
+    /// Runtime reference
+    #[must_use]
+    pub fn runtime_ref(&self) -> &RuntimeRef {
+        self.inner.execution_ctx.runtime_ref()
     }
 
     /// Return future to wait for graceful cancellation
     pub async fn graceful_cancellation(&self) {
-        self.inner.ctx.graceful_cancellation().await;
+        self.inner.execution_ctx.graceful_cancellation().await;
+    }
+
+    /// Return true if graceful cancellation is requested
+    #[must_use]
+    pub fn is_gracefully_cancelled(&self) -> bool {
+        self.inner.execution_ctx.is_gracefully_cancelled()
+    }
+
+    /// Takes the mailbox receiver, returning `None` if it has already been taken.
+    /// This is typically called once when starting the actor's message processing loop.
+    #[must_use]
+    pub fn take_mailbox_rx(&self) -> Option<MailboxRx<A>> {
+        self.inner.mailbox_rx.take()
+    }
+
+    /// Check if actor is finished
+    #[must_use]
+    pub fn is_finished(&self) -> bool {
+        self.inner.execution_ctx.is_finished()
+    }
+
+    /// Increments the sent message count
+    pub fn increment_sent_count(&self) {
+        self.inner.execution_ctx.increment_sent_count();
+    }
+
+    /// Increments the processed message count
+    pub fn increment_processed_count(&self) {
+        self.inner.execution_ctx.increment_processed_count();
+    }
+
+    /// Returns the number of sent messages
+    #[must_use]
+    pub fn sent_count(&self) -> usize {
+        self.inner.execution_ctx.sent_count()
+    }
+
+    /// Returns the number of processed messages
+    #[must_use]
+    pub fn processed_count(&self) -> usize {
+        self.inner.execution_ctx.processed_count()
     }
 
     /// Gracefully shutdowns the actor
     pub fn graceful_shutdown(&self) {
-        self.inner.ctx.graceful_shutdown();
+        self.inner.execution_ctx.graceful_shutdown();
     }
 
     /// stops the actor without waiting for the messages to be processed
     pub fn stop(&self) {
-        self.inner.ctx.stop();
+        self.inner.execution_ctx.stop();
     }
 
     /// Waits for the actor to finish
     pub async fn wait_for_finish(&self) {
-        self.inner.ctx.wait_for_finish().await;
+        self.inner.execution_ctx.wait_for_finish().await;
     }
 
     /// Returns the actor parameters
     #[must_use]
     pub fn parameters(&self) -> &ActorParameters {
-        self.inner.ctx.parameters()
+        self.inner.execution_ctx.parameters()
     }
 
     pub(crate) fn mailbox(&self) -> &MailboxTx<A> {
@@ -124,7 +185,7 @@ impl<A: VirtualActor> ActorContext<A> {
     where
         A2: VirtualActor,
     {
-        self.inner.ctx.local_addr::<A2>(id)
+        self.inner.execution_ctx.local_addr::<A2>(id)
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -136,7 +197,7 @@ impl<A: VirtualActor> ActorContext<A> {
     where
         A2: VirtualActor,
     {
-        self.inner.ctx.addr::<A2>(id).await
+        self.inner.execution_ctx.addr::<A2>(id).await
     }
 
     /// Dispatches a message to the current actor
@@ -199,6 +260,24 @@ impl<A: VirtualActor> Clone for ActorContext<A> {
 
 struct Inner<A: VirtualActor> {
     id: A::Id,
-    ctx: ActorExecutionContext,
+    execution_ctx: ActorExecutionContext,
     mailbox_tx: MailboxTx<A>,
+    mailbox_rx: RxTakeContainer<A>,
+}
+
+/// Thread-safe container for taking the mailbox receiver
+struct RxTakeContainer<A: VirtualActor> {
+    mailbox_rx: Mutex<Option<MailboxRx<A>>>,
+}
+
+impl<A: VirtualActor> RxTakeContainer<A> {
+    fn new(mailbox_rx: MailboxRx<A>) -> Self {
+        Self {
+            mailbox_rx: Mutex::new(Some(mailbox_rx)),
+        }
+    }
+
+    fn take(&self) -> Option<MailboxRx<A>> {
+        self.mailbox_rx.lock().take()
+    }
 }

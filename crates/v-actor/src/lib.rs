@@ -63,7 +63,6 @@ pub mod prelude {
 
     // actor context
     pub use v_core::context::ActorContext;
-    pub use v_core::context::ActorExecutionContext;
     pub use v_core::context::MessageContext;
     pub use v_core::context::RequestContext;
 
@@ -73,6 +72,7 @@ pub mod prelude {
 
     // runtime
     pub use v_runtime::VRuntimeBuilder;
+    pub use v_core::runtime::RuntimeRef;
 
     /// Actor errors
     pub mod errors {

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 use v_core::{
     DefaultRuntime,
-    context::{RequestContext, WeakContext},
+    context::{RequestContext, WeakActorContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
     runtime::RuntimeRef,
     utils::BoxedSendFuture,
@@ -35,7 +35,7 @@ impl<A: VirtualActor> RegisterGcCallback<A> {
     async fn call_inner(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakContext,
+        weak_ctx: &WeakActorContext<A>,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
     ) {
@@ -66,7 +66,7 @@ impl<A: VirtualActor> OnActorActivationCallback<A> for RegisterGcCallback<A> {
     fn call<'async_trait>(
         &'async_trait self,
         id: &'async_trait A::Id,
-        weak_ctx: &'async_trait WeakContext,
+        weak_ctx: &'async_trait WeakActorContext<A>,
         request_ctx: &'async_trait RequestContext,
         runtime_ref: &'async_trait RuntimeRef,
     ) -> BoxedSendFuture<'async_trait, ()>

@@ -6,10 +6,9 @@ use std::{
 use tracing::Span;
 
 use crate::{
-    actor::ActorParameters,
     actor_handle::WeakActorHandle,
     address::{ActorAddress, LocalActorAddress},
-    context::{ActorExecutionContext, RequestContext},
+    context::RequestContext,
     executor::{ExecutorName, WeakExecutorHandle, registry::ExecutorsRegistryError},
     registry::ActorActivationError,
     utils::CancellationToken,
@@ -62,12 +61,6 @@ impl RuntimeRef {
     pub fn actor_shutdown_timeout(&self) -> Duration {
         self.with(move |runtime| runtime.config().actor_shutdown_timeout)
             .unwrap_or_else(|| Duration::from_millis(0)) // If runtime is dropped, return 0 duration
-    }
-
-    /// Creates a new execution context
-    #[must_use]
-    pub fn new_ctx(&self, parameters: &ActorParameters) -> ActorExecutionContext {
-        ActorExecutionContext::new(parameters.clone(), self)
     }
 
     /// Returns a locally activated actor address for the given actor id.

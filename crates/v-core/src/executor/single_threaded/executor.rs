@@ -8,8 +8,8 @@ use crate::{
     DefaultRuntime,
     actor::{Actor, ActorParameters},
     actor_handle::ActorHandle,
-    actor_task::{ActorSpawner, new_actor_spawner_ctx},
-    context::{ActorExecutionContext, RequestContext},
+    actor_task::{ActorSpawner, VirtualActorSpawner, new_actor_spawner_ctx},
+    context::{ActorContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
         types::SpawnerContextPromise,
@@ -62,7 +62,11 @@ impl SingleThreadedExecutor {
         let (promise_resolver, promise) = Promise::<SpawnerContextPromise>::new();
 
         let spawner_parameters = self.create_spawner_params();
-        let spawner_context = runtime_ref.new_ctx(&spawner_parameters);
+        let spawner_context = ActorContext::<VirtualActorSpawner>::new(
+            &self.params.name,
+            &spawner_parameters,
+            runtime_ref,
+        );
 
         let thread_executor =
             DefaultRuntime::new_thread_executor(&self.params.name.0, self.params.stack_size);
@@ -131,7 +135,7 @@ impl Executor for SingleThreadedExecutor {
 
 struct SpawnerLoop {
     executor_name: ExecutorName,
-    spawner_context: ActorExecutionContext,
+    spawner_context: ActorContext<VirtualActorSpawner>,
     spawner_parameters: ActorParameters,
     request_context: RequestContext,
     promise_resolver: PromiseResolver<SpawnerContextPromise>,

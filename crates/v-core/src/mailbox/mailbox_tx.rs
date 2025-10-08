@@ -62,13 +62,13 @@ where
             return Err((Some(envelope), err).into());
         };
 
-        if ctx.ctx().is_gracefully_cancelled() {
+        if ctx.is_gracefully_cancelled() {
             let err = MailboxSenderError::ActorStopped(
                 ActorStoppedReasons::GracefulCancellationRequested,
             );
             return Err((Some(envelope), err).into());
         }
-        if ctx.ctx().is_finished() {
+        if ctx.is_finished() {
             let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
             return Err((Some(envelope), err).into());
         }
@@ -79,7 +79,7 @@ where
         };
         let data = async {
             self.sender.send(envelope).await?;
-            ctx.ctx().increment_sent_count();
+            ctx.increment_sent_count();
             Ok(())
         };
         cancel.or(data).await

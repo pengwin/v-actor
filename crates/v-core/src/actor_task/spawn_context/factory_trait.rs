@@ -3,7 +3,7 @@ use std::sync::Arc;
 use super::ActorSpawnContext;
 use crate::{
     actor::ActorParameters,
-    context::{RequestContext, WeakContext},
+    context::{RequestContext, WeakActorContext},
     placement::ActorPlacementStrategy,
     runtime::RuntimeRef,
     virtual_actor::{ActorName, VirtualActor},
@@ -23,7 +23,7 @@ pub trait SpawnContextFactory<A: VirtualActor>: Send + Sync + 'static {
         id: &A::Id,
         request_ctx: &RequestContext,
         ctx: &RuntimeRef,
-    ) -> (WeakContext, ActorSpawnContext<A>);
+    ) -> (WeakActorContext<A>, ActorSpawnContext<A>);
 }
 
 impl<A> SpawnContextFactory<A> for Box<dyn SpawnContextFactory<A>>
@@ -41,7 +41,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         ctx: &RuntimeRef,
-    ) -> (WeakContext, ActorSpawnContext<A>) {
+    ) -> (WeakActorContext<A>, ActorSpawnContext<A>) {
         self.as_ref().create(id, request_ctx, ctx)
     }
 

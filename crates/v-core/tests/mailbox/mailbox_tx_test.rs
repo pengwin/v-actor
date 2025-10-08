@@ -23,11 +23,14 @@ async fn should_not_send_messages_if_actor_context_canceled()
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
-
-    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
-    let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
+    
+    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
 
     // act
     actor_ctx.stop();
@@ -62,11 +65,14 @@ async fn should_not_send_messages_if_runtime_ref_canceled() -> Result<(), Box<dy
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
-
-    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
-    let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
+    
+    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
 
     // act
     drop(runtime); // drop runtime handle to cancel context
@@ -100,11 +106,14 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
-
-    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
-    let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
+    
+    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
 
     // act
     drop(actor_ctx);
@@ -142,11 +151,14 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
-
-    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
-    let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
+    
+    let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
 
     // act
     actor_ctx.graceful_shutdown();

@@ -106,7 +106,7 @@ where
             .await?;
         if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
             on_activation
-                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ref)
+                .call(&id, &ctx.downgrade(), request_ctx, runtime_ref)
                 .instrument(
                     tracing::info_span!("on_actor_activation", virtual_actor = ?A::name(),
                         actor_id = ?id,

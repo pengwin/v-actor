@@ -20,7 +20,7 @@ use super::{
 pub struct GarbageCollectorForActor<A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
-    actors: HashMap<A::Id, ActorStats>,
+    actors: HashMap<A::Id, ActorStats<A>>,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
     idle_timeout: Duration,
@@ -59,7 +59,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         self.actors.insert(
             msg.message.id,
             ActorStats {
-                weak_ctx: msg.message.weak_ctx,
+                weak_ctx: msg.message.weak_ctx.clone(),
                 sent_counter,
                 processed_counter,
                 last_activity_timestamp: Instant::now(),
@@ -188,7 +188,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
     }
 
     fn remove_actor(self_ctx: &ActorContext<GcVirtualActor<A>>, id: &A::Id) {
-        let runtime_ref = self_ctx.ctx().runtime_ref();
+        let runtime_ref = self_ctx.runtime_ref();
         if let Err(err) = runtime_ref.remove_if_stopped::<A>(id) {
             tracing::error!("Failed to remove actor {id:?}: {err}");
         }

@@ -1,6 +1,5 @@
 use crate::{
-    actor::{ActorFactory, ActorFactoryError, ActorId},
-    context::ActorExecutionContext,
+    actor::{ActorFactory, ActorFactoryError, ActorId}, runtime::RuntimeRef,
 };
 
 use super::{actor::ActorSpawner, types::Spawner};
@@ -31,7 +30,7 @@ impl ActorFactory for ActorSpawnerFactory {
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        _: &ActorExecutionContext,
+        _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(ActorSpawner::new(&id, &self.spawner))
     }

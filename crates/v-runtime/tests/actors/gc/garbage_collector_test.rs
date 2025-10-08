@@ -5,8 +5,7 @@ use test_log::test;
 
 use v_core::{
     actor::{Actor, ActorId, ActorParameters},
-    context::{ActorContext, WeakContext},
-    mailbox::new_mailbox,
+    context::{ActorContext, WeakActorContext},
     runtime::{Runtime, RuntimeRef},
     virtual_actor::VirtualActor,
 };
@@ -23,11 +22,11 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let actor_ctx = runtime_ref.new_ctx(&ActorParameters::default());
+    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx: actor_ctx.downgrade(),
+        weak_ctx,
         start_gc: false,
     };
 
@@ -59,8 +58,7 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let actor_ctx = runtime_ref.new_ctx(&ActorParameters::default());
-    let weak_ctx = actor_ctx.downgrade();
+   let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
     drop(actor_ctx);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
@@ -93,11 +91,11 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let actor_ctx = runtime_ref.new_ctx(&ActorParameters::default());
+    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx: actor_ctx.downgrade(),
+        weak_ctx,
         start_gc: false,
     };
 
@@ -183,21 +181,15 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let actor_ctx = runtime_ref.new_ctx(&ActorParameters::default());
+    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx: actor_ctx.downgrade(),
+        weak_ctx,
         start_gc: true,
     };
 
-    let gc_ctx = runtime_ref.new_ctx(&ActorParameters::default());
-    let (tx, mut rx) = new_mailbox::<GcVirtualActor<TestVirtualActor>>(10);
-    let gc_ctx = ActorContext::<GcVirtualActor<TestVirtualActor>>::new(
-        &TestVirtualActor::name(),
-        gc_ctx,
-        &tx,
-    );
+    let gc_ctx = create_gc_ctx(&runtime_ref);
 
     let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
         Duration::from_secs(1),
@@ -209,7 +201,9 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
 
     // assert
     assert_that!(gc.collection_started, eq(true));
-    let env = rx
+    let env = gc_ctx
+        .take_mailbox_rx()
+        .ok_or("Failed to take mailbox rx")?
         .recv(&gc_ctx)
         .await
         .ok_or("Failed to receive GcActorsMessage")?;
@@ -236,9 +230,12 @@ fn create_gc_ctx<A: VirtualActor>(runtime_ref: &RuntimeRef) -> ActorContext<GcVi
 fn create_actor_ctx<A: Actor>(
     id: &ActorId<A>,
     runtime_ref: &RuntimeRef,
-) -> (WeakContext, ActorContext<A::VirtualActor>) {
-    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
-    let (tx, _) = new_mailbox::<A::VirtualActor>(10);
+) -> (WeakActorContext<A::VirtualActor>, ActorContext<A::VirtualActor>) {
+    let ctx = ActorContext::<A::VirtualActor>::new(
+        id,
+        &ActorParameters::default(),
+        runtime_ref,
+    );
     let weak = ctx.downgrade();
-    (weak, ActorContext::<A::VirtualActor>::new(id, ctx, &tx))
+    (weak, ctx)
 }

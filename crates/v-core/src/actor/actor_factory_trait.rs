@@ -1,8 +1,7 @@
 use std::{marker::PhantomData, sync::Arc};
 
 use crate::{
-    context::ActorExecutionContext, message::HandleBy, utils::BoxedSendFuture,
-    virtual_actor::VirtualActor,
+    message::HandleBy, runtime::RuntimeRef, utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
 
 use super::{Actor, ActorId, ActorParameters, actor_factory_error::ActorFactoryError};
@@ -19,7 +18,7 @@ where
     fn create(
         &self,
         id: ActorId<Self::Actor>,
-        ctx: &ActorExecutionContext,
+        runtime_ref: &RuntimeRef,
     ) -> impl Future<Output = Result<Self::Actor, ActorFactoryError>>;
 
     /// Returns the parameters for the actor
@@ -67,7 +66,7 @@ where
     async fn create(
         &self,
         _: ActorId<Self::Actor>,
-        _: &ActorExecutionContext,
+        _: &RuntimeRef,
     ) -> Result<LA, ActorFactoryError> {
         Ok(LA::default())
     }
@@ -75,10 +74,7 @@ where
 
 impl<LA> ActorFactory
     for Arc<
-        dyn Fn(
-                ActorId<LA>,
-                &ActorExecutionContext,
-            ) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
+        dyn Fn(ActorId<LA>, &RuntimeRef) -> BoxedSendFuture<'static, Result<LA, ActorFactoryError>>
             + Send
             + Sync,
     >
@@ -91,16 +87,14 @@ where
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        ctx: &ActorExecutionContext,
+        ctx: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
         self(id, ctx).await
     }
 }
 
 impl<LA> ActorFactory
-    for Arc<
-        dyn Fn(ActorId<LA>, &ActorExecutionContext) -> Result<LA, ActorFactoryError> + Send + Sync,
-    >
+    for Arc<dyn Fn(ActorId<LA>, &RuntimeRef) -> Result<LA, ActorFactoryError> + Send + Sync>
 where
     LA: Actor,
     <<LA as Actor>::VirtualActor as VirtualActor>::Envelope: HandleBy<LA>,
@@ -110,7 +104,7 @@ where
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        ctx: &ActorExecutionContext,
+        ctx: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
         self(id, ctx)
     }
@@ -126,7 +120,7 @@ where
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        _: &ActorExecutionContext,
+        _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(self(id))
     }
