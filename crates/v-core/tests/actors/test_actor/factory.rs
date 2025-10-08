@@ -1,5 +1,6 @@
 use v_core::{
-    actor::{ActorFactory, ActorFactoryError, ActorId}, runtime::RuntimeRef,
+    actor::{ActorFactory, ActorFactoryError, ActorId},
+    runtime::RuntimeRef,
 };
 
 use super::TestActor;

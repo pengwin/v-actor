@@ -58,7 +58,7 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-   let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
+    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
     drop(actor_ctx);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
@@ -230,12 +230,11 @@ fn create_gc_ctx<A: VirtualActor>(runtime_ref: &RuntimeRef) -> ActorContext<GcVi
 fn create_actor_ctx<A: Actor>(
     id: &ActorId<A>,
     runtime_ref: &RuntimeRef,
-) -> (WeakActorContext<A::VirtualActor>, ActorContext<A::VirtualActor>) {
-    let ctx = ActorContext::<A::VirtualActor>::new(
-        id,
-        &ActorParameters::default(),
-        runtime_ref,
-    );
+) -> (
+    WeakActorContext<A::VirtualActor>,
+    ActorContext<A::VirtualActor>,
+) {
+    let ctx = ActorContext::<A::VirtualActor>::new(id, &ActorParameters::default(), runtime_ref);
     let weak = ctx.downgrade();
     (weak, ctx)
 }

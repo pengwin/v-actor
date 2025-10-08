@@ -1,5 +1,6 @@
 use crate::{
-    actor::{ActorFactory, ActorFactoryError, ActorId}, runtime::RuntimeRef,
+    actor::{ActorFactory, ActorFactoryError, ActorId},
+    runtime::RuntimeRef,
 };
 
 use super::{actor::ActorSpawner, types::Spawner};

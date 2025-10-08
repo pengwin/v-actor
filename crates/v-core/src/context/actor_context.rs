@@ -1,8 +1,12 @@
 use std::{
-    sync::{Arc, Weak},
+    sync::{
+        Arc, Weak,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::Duration,
 };
 
+use futures_lite::FutureExt;
 use parking_lot::Mutex;
 use v_async_runtime::AsyncRuntime;
 
@@ -14,10 +18,9 @@ use crate::{
     message::{FromMessage, Message},
     registry::ActorActivationError,
     runtime::RuntimeRef,
+    utils::{CancellationHandle, CancellationToken, Notifier},
     virtual_actor::VirtualActor,
 };
-
-use super::context::ActorExecutionContext;
 
 use super::MessageContext;
 
@@ -58,11 +61,22 @@ impl<A: VirtualActor> ActorContext<A> {
         let mbox_size = parameters.mailbox_size;
         let (mailbox_tx, mailbox_rx) = new_mailbox::<A>(mbox_size);
         let mailbox_rx = RxTakeContainer::new(mailbox_rx);
-        let execution_ctx = ActorExecutionContext::new(parameters.clone(), runtime_ref);
+        let ch = CancellationHandle::default();
+        let graceful_handle = CancellationHandle::default();
+        let ct = ch.cancellation_token();
+        let graceful_ct = graceful_handle.cancellation_token();
         Self {
             inner: Arc::new(Inner {
                 id: id.clone(),
-                execution_ctx,
+                parameters: parameters.clone(),
+                runtime_ref: runtime_ref.clone(),
+                ch,
+                ct,
+                graceful_handle,
+                graceful_ct,
+                finish_notification: Notifier::default(),
+                sent_messages: AtomicUsize::new(0),
+                processed_messages: AtomicUsize::new(0),
                 mailbox_tx,
                 mailbox_rx,
             }),
@@ -85,29 +99,34 @@ impl<A: VirtualActor> ActorContext<A> {
 
     /// Notifies that the actor has finished processing
     pub fn notify_finish(&self) {
-        self.inner.execution_ctx.notify_finish();
+        self.inner.finish_notification.notify();
     }
 
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
-        self.inner.execution_ctx.cancellation().await;
+        self.inner
+            .runtime_ref
+            .ct()
+            .wait()
+            .or(self.inner.ct.wait())
+            .await;
     }
 
     /// Runtime reference
     #[must_use]
     pub fn runtime_ref(&self) -> &RuntimeRef {
-        self.inner.execution_ctx.runtime_ref()
+        &self.inner.runtime_ref
     }
 
     /// Return future to wait for graceful cancellation
     pub async fn graceful_cancellation(&self) {
-        self.inner.execution_ctx.graceful_cancellation().await;
+        self.inner.graceful_ct.wait().await;
     }
 
     /// Return true if graceful cancellation is requested
     #[must_use]
     pub fn is_gracefully_cancelled(&self) -> bool {
-        self.inner.execution_ctx.is_gracefully_cancelled()
+        self.inner.graceful_ct.is_cancelled()
     }
 
     /// Takes the mailbox receiver, returning `None` if it has already been taken.
@@ -120,50 +139,52 @@ impl<A: VirtualActor> ActorContext<A> {
     /// Check if actor is finished
     #[must_use]
     pub fn is_finished(&self) -> bool {
-        self.inner.execution_ctx.is_finished()
+        self.inner.finish_notification.is_notified()
     }
 
     /// Increments the sent message count
     pub fn increment_sent_count(&self) {
-        self.inner.execution_ctx.increment_sent_count();
+        self.inner.sent_messages.fetch_add(1, Ordering::Release);
     }
 
     /// Increments the processed message count
     pub fn increment_processed_count(&self) {
-        self.inner.execution_ctx.increment_processed_count();
+        self.inner
+            .processed_messages
+            .fetch_add(1, Ordering::Release);
     }
 
     /// Returns the number of sent messages
     #[must_use]
     pub fn sent_count(&self) -> usize {
-        self.inner.execution_ctx.sent_count()
+        self.inner.sent_messages.load(Ordering::Acquire)
     }
 
     /// Returns the number of processed messages
     #[must_use]
     pub fn processed_count(&self) -> usize {
-        self.inner.execution_ctx.processed_count()
+        self.inner.processed_messages.load(Ordering::Acquire)
     }
 
     /// Gracefully shutdowns the actor
     pub fn graceful_shutdown(&self) {
-        self.inner.execution_ctx.graceful_shutdown();
+        self.inner.graceful_handle.cancel();
     }
 
     /// stops the actor without waiting for the messages to be processed
     pub fn stop(&self) {
-        self.inner.execution_ctx.stop();
+        self.inner.ch.cancel();
     }
 
     /// Waits for the actor to finish
     pub async fn wait_for_finish(&self) {
-        self.inner.execution_ctx.wait_for_finish().await;
+        self.inner.finish_notification.wait().await;
     }
 
     /// Returns the actor parameters
     #[must_use]
     pub fn parameters(&self) -> &ActorParameters {
-        self.inner.execution_ctx.parameters()
+        &self.inner.parameters
     }
 
     pub(crate) fn mailbox(&self) -> &MailboxTx<A> {
@@ -185,7 +206,7 @@ impl<A: VirtualActor> ActorContext<A> {
     where
         A2: VirtualActor,
     {
-        self.inner.execution_ctx.local_addr::<A2>(id)
+        self.runtime_ref().local_addr::<A2>(id)
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -197,7 +218,7 @@ impl<A: VirtualActor> ActorContext<A> {
     where
         A2: VirtualActor,
     {
-        self.inner.execution_ctx.addr::<A2>(id).await
+        self.runtime_ref().addr::<A2>(id).await
     }
 
     /// Dispatches a message to the current actor
@@ -260,9 +281,23 @@ impl<A: VirtualActor> Clone for ActorContext<A> {
 
 struct Inner<A: VirtualActor> {
     id: A::Id,
-    execution_ctx: ActorExecutionContext,
+    parameters: ActorParameters,
+    runtime_ref: RuntimeRef,
+    ch: CancellationHandle,
+    ct: CancellationToken,
+    graceful_handle: CancellationHandle,
+    graceful_ct: CancellationToken,
+    finish_notification: Notifier,
+    sent_messages: AtomicUsize,
+    processed_messages: AtomicUsize,
     mailbox_tx: MailboxTx<A>,
     mailbox_rx: RxTakeContainer<A>,
+}
+
+impl<A: VirtualActor> Drop for Inner<A> {
+    fn drop(&mut self) {
+        self.graceful_handle.cancel();
+    }
 }
 
 /// Thread-safe container for taking the mailbox receiver

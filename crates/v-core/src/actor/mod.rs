@@ -2,15 +2,15 @@
 //!
 //! See [`LocalActor`] for more details.
 
-mod actor_factory_trait;
 mod actor_factory_error;
+mod actor_factory_trait;
 mod actor_trait;
 mod actor_with_id_trait;
 mod parameters;
 mod types;
 
-pub use actor_factory_trait::*;
 pub use actor_factory_error::ActorFactoryError;
+pub use actor_factory_trait::*;
 pub use actor_with_id_trait::ActorWithId;
 pub use parameters::{ActorParameters, ActorRunnerParameters};
 

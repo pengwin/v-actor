@@ -2,7 +2,10 @@ use std::time::Duration;
 
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
-use crate::{actor_task::ActorRunnerError, context::WeakActorContext, virtual_actor::VirtualActor, DefaultRuntime};
+use crate::{
+    DefaultRuntime, actor_task::ActorRunnerError, context::WeakActorContext,
+    virtual_actor::VirtualActor,
+};
 
 use v_async_runtime::RuntimeLocalTaskHandle;
 
@@ -56,7 +59,10 @@ impl ActorTaskJoinHandle {
     ///
     /// * true - finished
     /// * false - not finished
-    pub async fn wait_for_finish_with_ctx<A: VirtualActor>(&self, ctx: &WeakActorContext<A>) -> bool {
+    pub async fn wait_for_finish_with_ctx<A: VirtualActor>(
+        &self,
+        ctx: &WeakActorContext<A>,
+    ) -> bool {
         let Some(ctx) = ctx.upgrade() else {
             return true;
         };

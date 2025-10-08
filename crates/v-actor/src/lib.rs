@@ -71,8 +71,8 @@ pub mod prelude {
     pub use v_core::transport::TransportRegistry;
 
     // runtime
-    pub use v_runtime::VRuntimeBuilder;
     pub use v_core::runtime::RuntimeRef;
+    pub use v_runtime::VRuntimeBuilder;
 
     /// Actor errors
     pub mod errors {

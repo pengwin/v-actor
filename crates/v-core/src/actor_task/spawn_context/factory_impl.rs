@@ -57,7 +57,10 @@ where
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> (WeakActorContext<FactoryA<F>>, ActorSpawnContext<FactoryA<F>>) {
+    ) -> (
+        WeakActorContext<FactoryA<F>>,
+        ActorSpawnContext<FactoryA<F>>,
+    ) {
         let ctx = ActorContext::new(id, self.parameters(), runtime_ref);
         let weak_ctx = ctx.downgrade();
         (weak_ctx, self.package_with_context(id, request_ctx, ctx))

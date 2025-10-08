@@ -1,8 +1,6 @@
 //! Contexts
 
 mod actor_context;
-#[allow(clippy::module_inception)]
-mod context;
 mod message_context;
 mod request_context;
 

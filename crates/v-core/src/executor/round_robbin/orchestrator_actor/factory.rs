@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use crate::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
-    executor::ExecutorHandle, runtime::RuntimeRef,
+    executor::ExecutorHandle,
+    runtime::RuntimeRef,
 };
 
 use super::actor::RoundRobbinOrchestrator;

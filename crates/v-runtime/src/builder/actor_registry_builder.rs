@@ -3,11 +3,11 @@ use v_core::{
         Actor, ActorEnvelope, ActorFactory, ActorFactoryError, ActorId, ActorRunnerParameters,
         FactoryActor, FactoryVirtualActor,
     },
-    runtime::RuntimeRef,
     executor::ExecutorName,
     message::HandleBy,
     placement::ActorPlacementStrategy,
     registry::RegistryBuilder,
+    runtime::RuntimeRef,
     virtual_actor::VirtualActor,
 };
 
