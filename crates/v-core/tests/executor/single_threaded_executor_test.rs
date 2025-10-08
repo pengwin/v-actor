@@ -3,10 +3,10 @@ use std::time::Duration;
 use rstest::{fixture, rstest};
 use test_log::test;
 
-use v_core::context::{Handle, RequestContext};
+use v_core::context::RequestContext;
 use v_core::executor::single_threaded::{SingleThreadedExecutor, SingleThreadedExecutorParams};
 use v_core::executor::{Executor, ExecutorName};
-use v_core::runtime::RuntimeHandle;
+use v_core::runtime::Runtime;
 
 #[fixture]
 fn executor_name() -> ExecutorName {
@@ -14,8 +14,8 @@ fn executor_name() -> ExecutorName {
 }
 
 #[fixture]
-fn runtime_handle() -> RuntimeHandle {
-    RuntimeHandle::default()
+fn runtime() -> Runtime {
+    Runtime::default()
 }
 
 #[fixture]
@@ -34,13 +34,13 @@ fn executor(st_params: SingleThreadedExecutorParams) -> SingleThreadedExecutor {
 #[rstest]
 #[test(tokio::test)]
 async fn test_single_threaded_executor_drop_handle(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
     executor: SingleThreadedExecutor,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
     let (executor_handle, mut join_handle) =
-        executor.start(&RequestContext::default(), &ctx).await?;
+        executor.start(&RequestContext::default(), &runtime_ref).await?;
 
     assert!(!join_handle.is_finished());
 
@@ -53,25 +53,24 @@ async fn test_single_threaded_executor_drop_handle(
         .ok_or("Failed to join executor thread")??;
 
     assert!(join_handle.is_finished());
-    drop(ctx); // prevent ctx from dropping before
-    drop(runtime_handle);
+
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn test_single_threaded_executor_cancel_token(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
     executor: SingleThreadedExecutor,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let ctx = runtime_handle.create_context();
-    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
+    let runtime_ref = runtime.weak();
+    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &runtime_ref).await?;
 
     assert!(!join_handle.is_finished());
 
     // act
-    drop(runtime_handle); // drop handle to cancel token
+    drop(runtime); // drop handle to cancel token
 
     // assert
     let is_finished = join_handle

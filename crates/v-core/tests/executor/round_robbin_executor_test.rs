@@ -6,7 +6,7 @@ use test_log::test;
 use googletest::prelude::{assert_that, container_eq};
 
 use v_core::actor::{ActorParameters, ActorRunnerParameters};
-use v_core::context::{Handle, RequestContext};
+use v_core::context::RequestContext;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::round_robbin::{RoundRobbinExecutor, RoundRobbinExecutorParams};
@@ -15,7 +15,7 @@ use v_core::executor::{Executor, ExecutorName};
 use v_core::registry::RegistryBuilder;
 use v_core::registry::VirtualActorRegistry;
 use v_core::runtime::RuntimeConfig;
-use v_core::runtime::RuntimeHandle;
+use v_core::runtime::Runtime;
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
 
@@ -74,11 +74,11 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
 }
 
 #[fixture]
-fn runtime_handle(
+fn runtime(
     executor_registry: ExecutorRegistry,
     actor_registry: VirtualActorRegistry,
-) -> RuntimeHandle {
-    RuntimeHandle::new(
+) -> Runtime {
+    Runtime::new(
         tracing::Span::none(),
         RuntimeConfig::default(),
         actor_registry,
@@ -89,15 +89,15 @@ fn runtime_handle(
 #[rstest]
 #[test(tokio::test)]
 async fn should_spawn_actor_on_different_threads(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
     // act
     let mut thread_names = Vec::new();
     for i in 0..10 {
-        let addr = runtime_ctx.local_addr::<TestVirtualActor>(&i)?;
+        let addr = runtime_ref.local_addr::<TestVirtualActor>(&i)?;
         let thread_name = addr.send_local(GetThreadNameMessage.into()).await?;
         thread_names.push(thread_name);
     }
@@ -117,9 +117,6 @@ async fn should_spawn_actor_on_different_threads(
     ];
     assert_that!(&thread_names, container_eq(expected_thread_names));
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
@@ -129,11 +126,11 @@ async fn test_round_robbin_executor_drop_handle(
     round_robbin_params: RoundRobbinExecutorParams,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
     let executor = RoundRobbinExecutor::new(&round_robbin_params);
     let (executor_handle, mut join_handle) = executor
-        .start(&RequestContext::default(), &runtime_ctx)
+        .start(&RequestContext::default(), &runtime_ref)
         .await?;
 
     assert!(!join_handle.is_finished());
@@ -148,9 +145,6 @@ async fn test_round_robbin_executor_drop_handle(
 
     assert!(join_handle.is_finished());
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
@@ -162,22 +156,22 @@ async fn test_robbin_executor_executor_cancel_token(
     // arrange
     let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime_handle = RuntimeHandle::new(
+    let runtime = Runtime::new(
         tracing::Span::none(),
         RuntimeConfig::default(),
         actor_registry,
         executor_registry,
     );
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
     let executor = RoundRobbinExecutor::new(&round_robbin_params);
     let (executor_handle, join_handle) = executor
-        .start(&RequestContext::default(), &runtime_ctx)
+        .start(&RequestContext::default(), &runtime_ref)
         .await?;
 
     assert!(!join_handle.is_finished());
 
     // act
-    runtime_handle.shutdown(Duration::from_millis(100)).await;
+    runtime.shutdown(Duration::from_millis(100)).await;
 
     // assert
     let is_finished = join_handle
@@ -190,7 +184,5 @@ async fn test_robbin_executor_executor_cancel_token(
 
     // cleanup
     drop(executor_handle);
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }

@@ -3,10 +3,9 @@ use std::time::Duration;
 use tracing::{Level, span};
 
 use v_core::{
-    context::Handle,
     executor::registry::ExecutorRegistryBuilder,
     registry::RegistryBuilder,
-    runtime::{RuntimeConfig, RuntimeContext, RuntimeHandle},
+    runtime::{RuntimeConfig, RuntimeRef, Runtime},
 };
 
 use crate::NodeName;
@@ -14,7 +13,7 @@ use crate::NodeName;
 /// V-Actor Runtime
 pub struct VRuntime {
     node_name: NodeName,
-    inner: RuntimeHandle,
+    inner: Runtime,
 }
 
 impl VRuntime {
@@ -29,7 +28,7 @@ impl VRuntime {
         let config = RuntimeConfig::default();
         Self {
             node_name,
-            inner: RuntimeHandle::new(
+            inner: Runtime::new(
                 span,
                 config,
                 actor_registry.build(),
@@ -48,12 +47,11 @@ impl VRuntime {
     pub async fn shutdown(&self, timeout: Duration) {
         self.inner.shutdown(timeout).await;
     }
-}
 
-impl Handle for VRuntime {
-    type Context = RuntimeContext;
-
-    fn create_context(&self) -> Self::Context {
-        self.inner.create_context()
+    /// Returns a weak reference to the runtime
+    #[must_use]
+    pub fn weak(&self) -> RuntimeRef {
+        self.inner.weak()
     }
 }
+

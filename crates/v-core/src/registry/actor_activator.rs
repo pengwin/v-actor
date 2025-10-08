@@ -8,7 +8,7 @@ use crate::{
     context::RequestContext,
     executor::{ExecutorName, WeakExecutorHandle},
     placement::ActorPlacementStrategy,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };
@@ -49,9 +49,9 @@ where
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<WeakActorHandle<A>, ActorActivationError> {
-        let executor_handler_weak = runtime_ctx
+        let executor_handler_weak = runtime_ref
             .get_executor(&self.executor_name, request_ctx)
             .await?;
         let on_activation = self.on_activation.clone();
@@ -62,7 +62,7 @@ where
                     executor_handler_weak,
                     on_activation,
                     request_ctx,
-                    runtime_ctx,
+                    runtime_ref,
                 )
                 .await
             })
@@ -82,7 +82,7 @@ where
         weak_executor_handler,
         on_activation,
         request_ctx,
-        runtime_ctx
+        runtime_ref
     ))]
     async fn activate_actor(
         &self,
@@ -90,7 +90,7 @@ where
         weak_executor_handler: WeakExecutorHandle,
         on_activation: OnActorActivation<A>,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<ActorHandle<A>, ActorActivationError> {
         let executor = weak_executor_handler
             .upgrade()
@@ -102,11 +102,11 @@ where
             self.executor_name,
         );
         let handle = executor
-            .spawn(&id, &self.bundle_factory, request_ctx, runtime_ctx)
+            .spawn(&id, &self.bundle_factory, request_ctx, runtime_ref)
             .await?;
         if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
             on_activation
-                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ctx)
+                .call(&id, &ctx.ctx().downgrade(), request_ctx, runtime_ref)
                 .instrument(
                     tracing::info_span!("on_actor_activation", virtual_actor = ?A::name(),
                         actor_id = ?id,

@@ -11,7 +11,7 @@ use v_async_runtime::OnceCellAsync;
 use crate::{
     context::RequestContext,
     executor::WeakExecutorHandle,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::{TasksLocalSet, TasksLocalSetWaitResult},
 };
 
@@ -47,15 +47,15 @@ impl ExecutorRegistry {
         &self,
         name: &ExecutorName,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
         let cell = self.executors.entry_sync(name.clone()).or_default().clone();
         let name = name.clone();
         let factories = self.executor_factories.clone();
-        let runtime_ctx = runtime_ctx.clone();
+        let runtime_ref = runtime_ref.clone();
         let request_ctx = request_ctx.clone();
         let tuple = cell
-            .get_or_try_init(move || Self::activate(factories, name, request_ctx, runtime_ctx))
+            .get_or_try_init(move || Self::activate(factories, name, request_ctx, runtime_ref))
             .await?;
 
         Ok(tuple.0.downgrade())
@@ -105,14 +105,14 @@ impl ExecutorRegistry {
         executor_factories: ExecutorFactories,
         name: ExecutorName,
         request_ctx: RequestContext,
-        runtime_ctx: RuntimeContext,
+        runtime_ref: RuntimeRef,
     ) -> Result<ExecutorTuple, ExecutorsRegistryError> {
         let Some(executor_factory) = executor_factories.get(&name) else {
             return Err(ExecutorsRegistryError::ExecutorNotFound { name: name.clone() });
         };
 
         let executor = executor_factory.create();
-        let (handle, join_handle) = executor.start(&request_ctx, &runtime_ctx).await?;
+        let (handle, join_handle) = executor.start(&request_ctx, &runtime_ref).await?;
 
         Ok((handle, join_handle))
     }

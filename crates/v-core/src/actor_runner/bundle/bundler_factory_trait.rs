@@ -5,7 +5,7 @@ use crate::{
     actor::ActorParameters,
     context::{RequestContext, WeakContext},
     placement::ActorPlacementStrategy,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -22,7 +22,7 @@ pub trait VirtualActorBundleFactory<A: VirtualActor>: Send + Sync + 'static {
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-        ctx: &RuntimeContext,
+        ctx: &RuntimeRef,
     ) -> (WeakContext, VirtualActorBundle<A>);
 }
 
@@ -40,7 +40,7 @@ where
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-        ctx: &RuntimeContext,
+        ctx: &RuntimeRef,
     ) -> (WeakContext, VirtualActorBundle<A>) {
         self.as_ref().create(id, request_ctx, ctx)
     }

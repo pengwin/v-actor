@@ -11,7 +11,6 @@ use test_log::test;
 
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
-use v_core::context::Handle;
 use v_core::executor::ExecutorName;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
@@ -25,7 +24,7 @@ use v_core::virtual_actor::VirtualActorAddress;
 
 use v_core::actor::ActorRunnerParameters;
 use v_core::message::MessageProcessingError;
-use v_core::runtime::RuntimeHandle;
+use v_core::runtime::Runtime;
 
 use v_core::registry::RegistryBuilder;
 
@@ -72,11 +71,11 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
 }
 
 #[fixture]
-fn runtime_handle(
+fn runtime(
     executor_registry: ExecutorRegistry,
     actor_registry: VirtualActorRegistry,
-) -> RuntimeHandle {
-    RuntimeHandle::new(
+) -> Runtime {
+    Runtime::new(
         tracing::Span::none(),
         RuntimeConfig::default(),
         actor_registry,
@@ -87,34 +86,31 @@ fn runtime_handle(
 #[rstest]
 #[test(tokio::test)]
 async fn should_return_name_of_local_actor(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
     // act
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
     addr.send_local(TestMessage { value: 5 }.into()).await?;
 
     // assert
     assert_eq!(addr.name(), Some(<TestActor as Actor>::name()));
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn should_send_message(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
     // act
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
 
     let res = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
@@ -125,22 +121,19 @@ async fn should_send_message(
     );
     assert_that!(res, eq(10));
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn should_dispatch_message(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
     // act
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
 
     addr.dispatch_local(IncrementMessage.into()).await?;
     addr.dispatch_local(IncrementMessage.into()).await?;
@@ -149,21 +142,18 @@ async fn should_dispatch_message(
     // assert
     assert_eq!(state, 3);
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn should_return_panic(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
     // send message to activate actor
     let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
@@ -195,21 +185,18 @@ async fn should_return_panic(
         _ => panic!("Expected result {res:?}"),
     }
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn should_restart_stopped_actor(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
     // send message to activate actor
     let _ = addr.send_local(TestMessage { value: 5 }.into()).await?;
 
@@ -230,9 +217,6 @@ async fn should_restart_stopped_actor(
     // asserts
     assert_eq!(res, 11);
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
@@ -240,12 +224,12 @@ async fn should_restart_stopped_actor(
 #[test(tokio::test)]
 async fn should_reactivate_removed_actor(
     actor_registry: VirtualActorRegistry,
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
 
     // send messages to increment the state
     addr.send_local(IncrementMessage.into()).await?;
@@ -262,21 +246,18 @@ async fn should_reactivate_removed_actor(
     // asserts
     assert_eq!(res, 1);
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn should_communicate_other_actors(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
     let msg = CommunicateMessage { value: 5 };
 
     // act
@@ -285,21 +266,18 @@ async fn should_communicate_other_actors(
     // asserts
     assert_eq!(res, 15);
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
 #[rstest]
 #[test(tokio::test)]
 async fn should_process_dispatched_messages_after_graceful_shutdown(
-    runtime_handle: RuntimeHandle,
+    runtime: Runtime,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ctx = runtime_handle.create_context();
+    let runtime_ref = runtime.weak();
 
-    let addr = runtime_ctx.local_addr::<TestVirtualActor>(&42)?;
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
 
     let counter = Arc::new(AtomicU8::new(0));
 
@@ -347,8 +325,5 @@ async fn should_process_dispatched_messages_after_graceful_shutdown(
     let val = counter.load(Ordering::Relaxed);
     assert_eq!(val, 3);
 
-    // cleanup
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }

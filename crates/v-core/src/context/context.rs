@@ -9,7 +9,7 @@ use crate::{
     actor::ActorParameters,
     address::{ActorAddress, LocalActorAddress},
     registry::ActorActivationError,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::{CancellationHandle, CancellationToken, Notifier},
     virtual_actor::VirtualActor,
 };
@@ -45,14 +45,14 @@ pub struct ActorExecutionContext {
 impl ActorExecutionContext {
     /// Creates a new execution context
     #[must_use]
-    pub fn new(parameters: ActorParameters, runtime_context: &RuntimeContext) -> Self {
+    pub fn new(parameters: ActorParameters, runtime_ref: &RuntimeRef) -> Self {
         let ch = CancellationHandle::default();
         let graceful_handle = CancellationHandle::default();
         let ct = ch.cancellation_token();
         let graceful_ct = graceful_handle.cancellation_token();
         let inner = Inner {
             parameters,
-            runtime_context: runtime_context.clone(),
+            runtime_ref: runtime_ref.clone(),
             ch,
             ct,
             graceful_handle,
@@ -69,7 +69,7 @@ impl ActorExecutionContext {
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
         self.inner
-            .runtime_context
+            .runtime_ref
             .ct()
             .wait()
             .or(self.inner.ct.wait())
@@ -89,8 +89,8 @@ impl ActorExecutionContext {
 
     /// Returns the runtime context
     #[must_use]
-    pub fn runtime_context(&self) -> &RuntimeContext {
-        &self.inner.runtime_context
+    pub fn runtime_ref(&self) -> &RuntimeRef {
+        &self.inner.runtime_ref
     }
 
     /// Check if actor is finished
@@ -124,7 +124,7 @@ impl ActorExecutionContext {
     where
         A: VirtualActor,
     {
-        self.runtime_context().local_addr(id)
+        self.runtime_ref().local_addr(id)
     }
 
     /// Returns a actor address for the given actor id.
@@ -136,7 +136,7 @@ impl ActorExecutionContext {
     where
         A: VirtualActor,
     {
-        self.runtime_context().addr(id).await
+        self.runtime_ref().addr(id).await
     }
 
     /// Returns weak execution context
@@ -161,8 +161,8 @@ impl ActorExecutionContext {
 
     /// Parent context
     #[must_use]
-    pub fn parent_ctx(&self) -> &RuntimeContext {
-        &self.inner.runtime_context
+    pub fn parent_ctx(&self) -> &RuntimeRef {
+        &self.inner.runtime_ref
     }
 
     /// Increments the sent message count
@@ -189,7 +189,7 @@ impl ActorExecutionContext {
 
 struct Inner {
     parameters: ActorParameters,
-    runtime_context: RuntimeContext,
+    runtime_ref: RuntimeRef,
     ch: CancellationHandle,
     ct: CancellationToken,
     graceful_handle: CancellationHandle,

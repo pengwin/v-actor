@@ -14,7 +14,7 @@ use crate::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
         types::SpawnerContextPromise,
     },
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::{Promise, PromiseResolver},
 };
 
@@ -54,15 +54,15 @@ impl SingleThreadedExecutor {
     async fn start_inner(
         &self,
         request_context: &RequestContext,
-        runtime_context: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
-        let timeout = runtime_context.task_start_timeout();
+        let timeout = runtime_ref.task_start_timeout();
 
         // promise of promise, because we need to wait for thread to start and then actor task to start
         let (promise_resolver, promise) = Promise::<SpawnerContextPromise>::new();
 
         let spawner_parameters = self.create_spawner_params();
-        let spawner_context = runtime_context.new_ctx(&spawner_parameters);
+        let spawner_context = runtime_ref.new_ctx(&spawner_parameters);
 
         let thread_executor =
             DefaultRuntime::new_thread_executor(&self.params.name.0, self.params.stack_size);
@@ -120,7 +120,7 @@ impl Executor for SingleThreadedExecutor {
     fn start<'async_trait>(
         &'async_trait self,
         request_context: &'async_trait RequestContext,
-        context: &'async_trait RuntimeContext,
+        context: &'async_trait RuntimeRef,
     ) -> ResultFuture<'async_trait>
     where
         Self: 'async_trait,

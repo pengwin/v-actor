@@ -9,7 +9,7 @@ use crate::{
     actor::ActorParameters,
     actor_handle::WeakActorHandle,
     address::{ActorAddress, LocalActorAddress},
-    context::{ActorExecutionContext, Context, RequestContext},
+    context::{ActorExecutionContext, RequestContext},
     executor::{ExecutorName, WeakExecutorHandle, registry::ExecutorsRegistryError},
     registry::ActorActivationError,
     utils::CancellationToken,
@@ -18,27 +18,17 @@ use crate::{
 
 use super::inner::Inner;
 
-/// Runtime context
-pub struct RuntimeContext {
+/// Weak reference to the [`Runtime`]
+pub struct RuntimeRef {
     span: tracing::Span,
     token: CancellationToken,
     inner: Weak<Inner>,
 }
 
-impl Context for RuntimeContext {
-    fn is_valid(&self) -> bool {
-        self.inner.upgrade().is_some()
-    }
-
-    fn cancellation_token(&self) -> &CancellationToken {
-        &self.token
-    }
-}
-
-impl RuntimeContext {
-    /// Creates a new runtime context
+impl RuntimeRef {
+    /// Creates a weak reference to the runtime from the given strong reference.
     #[must_use]
-    pub fn new(handle: &Arc<Inner>) -> Self {
+    pub(super) fn new(handle: &Arc<Inner>) -> Self {
         let token = handle.ct().clone();
         let weak = Arc::downgrade(handle);
         Self {
@@ -161,7 +151,7 @@ impl RuntimeContext {
     }
 }
 
-impl Clone for RuntimeContext {
+impl Clone for RuntimeRef {
     fn clone(&self) -> Self {
         Self {
             span: self.span.clone(),

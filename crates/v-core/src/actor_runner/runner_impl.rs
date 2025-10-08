@@ -42,7 +42,7 @@ where
         ctx: ActorExecutionContext,
     ) -> (Promise<LocalWeakActorContext<F::Actor>>, Self) {
         let span = tracing::info_span!(
-            parent: ctx.runtime_context().span(),
+            parent: ctx.runtime_ref().span(),
             "actor",
             actor = %F::Actor::name(),
             virtual_actor = %<<F::Actor as Actor>::VirtualActor as VirtualActor>::name(),

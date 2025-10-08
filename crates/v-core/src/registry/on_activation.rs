@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::{
     context::{RequestContext, WeakContext},
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
@@ -15,7 +15,7 @@ pub trait OnActorActivationCallback<A: VirtualActor>: Send + Sync {
         id: &'async_trait A::Id,
         weak_ctx: &'async_trait WeakContext,
         request_ctx: &'async_trait RequestContext,
-        runtime_ctx: &'async_trait RuntimeContext,
+        runtime_ref: &'async_trait RuntimeRef,
     ) -> BoxedSendFuture<'async_trait, ()>
     where
         Self: 'async_trait;

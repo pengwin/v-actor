@@ -7,10 +7,9 @@ use test_log::test;
 
 use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
-use v_core::context::Handle;
 use v_core::mailbox::new_mailbox;
 
-use v_core::runtime::RuntimeHandle;
+use v_core::runtime::Runtime;
 
 use crate::actors::test_actor::TestEnvelope;
 use crate::actors::test_actor::TestMessage;
@@ -20,9 +19,9 @@ use crate::actors::test_actor::TestVirtualActor;
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
-    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
     let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
 
@@ -68,7 +67,7 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     // cleanup
     drop(tx);
     drop(actor_ctx);
-    drop(runtime_ctx);
+    drop(runtime_ref);
     Ok(())
 }
 
@@ -76,9 +75,9 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
 async fn test_should_not_wait_for_messages_if_ctx_cancelled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
-    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
     let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
     let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
@@ -107,9 +106,5 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     // assert
     assert!(envelope.is_none());
 
-    // cleanup
-    drop(tx);
-    drop(actor_ctx);
-    drop(runtime_handle);
     Ok(())
 }

@@ -188,8 +188,8 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
     }
 
     fn remove_actor(self_ctx: &ActorContext<GcVirtualActor<A>>, id: &A::Id) {
-        let runtime_ctx = self_ctx.ctx().runtime_context();
-        if let Err(err) = runtime_ctx.remove_if_stopped::<A>(id) {
+        let runtime_ref = self_ctx.ctx().runtime_ref();
+        if let Err(err) = runtime_ref.remove_if_stopped::<A>(id) {
             tracing::error!("Failed to remove actor {id:?}: {err}");
         }
     }

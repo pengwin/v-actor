@@ -5,7 +5,7 @@ use v_core::{
     DefaultRuntime,
     context::{RequestContext, WeakContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
@@ -37,9 +37,9 @@ impl<A: VirtualActor> RegisterGcCallback<A> {
         id: &A::Id,
         weak_ctx: &WeakContext,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) {
-        let ctx = runtime_ctx.clone();
+        let ctx = runtime_ref.clone();
         let addr = self
             .addr
             .get_or_init(move || async move { Self::init_addr(&ctx) })
@@ -53,8 +53,8 @@ impl<A: VirtualActor> RegisterGcCallback<A> {
         }
     }
 
-    fn init_addr(runtime_ctx: &RuntimeContext) -> Option<GcAddr<A>> {
-        match runtime_ctx.gc_addr::<A>() {
+    fn init_addr(runtime_ref: &RuntimeRef) -> Option<GcAddr<A>> {
+        match runtime_ref.gc_addr::<A>() {
             Ok(addr) => Some(addr),
             Err(ActorActivationError::ActorNotFound(_)) => None,
             Err(err) => panic!("Failed to get GcActor address: {err:?}"),
@@ -68,12 +68,12 @@ impl<A: VirtualActor> OnActorActivationCallback<A> for RegisterGcCallback<A> {
         id: &'async_trait A::Id,
         weak_ctx: &'async_trait WeakContext,
         request_ctx: &'async_trait RequestContext,
-        runtime_ctx: &'async_trait RuntimeContext,
+        runtime_ref: &'async_trait RuntimeRef,
     ) -> BoxedSendFuture<'async_trait, ()>
     where
         Self: 'async_trait,
     {
-        let fut = self.call_inner(id, weak_ctx, request_ctx, runtime_ctx);
+        let fut = self.call_inner(id, weak_ctx, request_ctx, runtime_ref);
         Box::pin(fut)
     }
 }

@@ -15,7 +15,7 @@ use crate::{
 };
 
 use super::config::RuntimeConfig;
-use super::context::RuntimeContext;
+use super::weak::RuntimeRef;
 
 /// Runtime handle
 pub struct Inner {
@@ -75,10 +75,10 @@ impl Inner {
         &self,
         name: &ExecutorName,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
         self.executor_registry
-            .get_executor(name, request_ctx, runtime_ctx)
+            .get_executor(name, request_ctx, runtime_ref)
             .await
     }
 
@@ -87,14 +87,14 @@ impl Inner {
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<WeakActorHandle<A>, ActorActivationError> {
         let reg = &self.actor_registry;
         if !reg.contains::<A>() {
             return Err(ActorActivationError::ActorNotFound(A::name()));
         }
 
-        reg.get::<A>(id, request_ctx, runtime_ctx).await
+        reg.get::<A>(id, request_ctx, runtime_ref).await
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -105,7 +105,7 @@ impl Inner {
     pub async fn addr<A>(
         &self,
         id: &A::Id,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<ActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
@@ -113,7 +113,7 @@ impl Inner {
         let placement = self
             .actor_registry
             .placement_strategy::<A>()?
-            .unwrap_or_else(|| Arc::new(LocalOnlyPlacementStrategy::new(runtime_ctx.clone())));
+            .unwrap_or_else(|| Arc::new(LocalOnlyPlacementStrategy::new(runtime_ref.clone())));
         placement.activate_actor(id).await
     }
 
@@ -125,7 +125,7 @@ impl Inner {
     pub fn local_addr<A>(
         &self,
         id: &A::Id,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<LocalActorAddress<A>, ActorActivationError>
     where
         A: VirtualActor,
@@ -134,7 +134,7 @@ impl Inner {
         if !actor_registry.contains::<A>() {
             return Err(ActorActivationError::ActorNotFound(A::name()));
         }
-        Ok(LocalActorAddress::new(id, runtime_ctx))
+        Ok(LocalActorAddress::new(id, runtime_ref))
     }
 
     /// Shutdown the runtime

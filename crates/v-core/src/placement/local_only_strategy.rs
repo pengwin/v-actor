@@ -1,5 +1,5 @@
 use crate::{
-    address::ActorAddress, registry::ActorActivationError, runtime::RuntimeContext,
+    address::ActorAddress, registry::ActorActivationError, runtime::RuntimeRef,
     utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
 
@@ -7,13 +7,13 @@ use super::ActorPlacementStrategy;
 
 /// Actor placement strategy that only spawns actors on the local node
 pub struct LocalOnlyPlacementStrategy {
-    ctx: RuntimeContext,
+    ctx: RuntimeRef,
 }
 
 impl LocalOnlyPlacementStrategy {
     /// Creates a new [`LocalOnlyPlacementStrategy`]
     #[must_use]
-    pub fn new(ctx: RuntimeContext) -> Self {
+    pub fn new(ctx: RuntimeRef) -> Self {
         Self { ctx }
     }
 }

@@ -3,7 +3,7 @@ use crate::{
     context::{MessageContext, RequestContext},
     mailbox::{ActorStoppedReasons, MailboxSenderError},
     message::{FromMessage, Message, MessageEnvelope, MessageName},
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::ErrWithData,
     virtual_actor::{
         ActorName, EnvelopeSendFuture, MessageSendError, VirtualActor, VirtualActorAddress,
@@ -19,7 +19,7 @@ where
 {
     id: A::Id,
     weak_handle: WeakActorHandle<A>,
-    runtime_ctx: RuntimeContext,
+    runtime_ref: RuntimeRef,
 }
 
 impl<A> LocalActorAddress<A>
@@ -27,11 +27,11 @@ where
     A: VirtualActor,
 {
     /// Creates a new actor address.
-    pub fn new(id: &A::Id, runtime_ctx: &RuntimeContext) -> Self {
+    pub fn new(id: &A::Id, runtime_ref: &RuntimeRef) -> Self {
         Self {
             id: id.clone(),
             weak_handle: WeakActorHandle::default(),
-            runtime_ctx: runtime_ctx.clone(),
+            runtime_ref: runtime_ref.clone(),
         }
     }
 }
@@ -225,13 +225,13 @@ where
         }
         // actor handle is dropped, need to re-create it
         let new_weak =
-            Self::weak_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ctx).await?;
+            Self::weak_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref).await?;
         let (new_weak, handle) = Self::upgrade_weak_with_retry(
             &self.id,
             new_weak,
             &message_name,
             request_ctx,
-            &self.runtime_ctx,
+            &self.runtime_ref,
         )
         .await?;
 
@@ -244,9 +244,9 @@ where
         id: &A::Id,
         message_name: &MessageName,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<WeakActorHandle<A>, ActorAddressError> {
-        runtime_ctx
+        runtime_ref
             .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
             .map_err(|err| ActorAddressError::from_activation_err::<A>(id, message_name, err))
@@ -257,13 +257,13 @@ where
         weak_handle: WeakActorHandle<A>,
         message_name: &MessageName,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<(WeakActorHandle<A>, ActorHandle<A>), ActorAddressError> {
         if let Some(handle) = weak_handle.upgrade() {
             return Ok((weak_handle, handle));
         }
         // actor handle is dropped, need to re-create it
-        let new_weak = Self::weak_from_reg(id, message_name, request_ctx, runtime_ctx).await?;
+        let new_weak = Self::weak_from_reg(id, message_name, request_ctx, runtime_ref).await?;
         let Some(handle) = new_weak.upgrade() else {
             return Err(ActorAddressError::handle_dropped::<A>(
                 id,

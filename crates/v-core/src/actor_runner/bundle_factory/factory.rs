@@ -12,7 +12,7 @@ use crate::{
     context::{ActorExecutionContext, RequestContext, WeakContext},
     message::HandleBy,
     placement::ActorPlacementStrategy,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     virtual_actor::ActorName,
 };
 
@@ -53,7 +53,7 @@ where
         &self,
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
-        ctx: &RuntimeContext,
+        ctx: &RuntimeRef,
     ) -> (WeakContext, VirtualActorBundle<ActorVirtualRef<F::Actor>>) {
         let ctx = ctx.new_ctx(&self.parameters.parameters);
         let weak_ctx = ctx.downgrade();

@@ -9,7 +9,7 @@ use crate::{
         ResultFuture, WeakExecutorHandle,
         single_threaded::{SingleThreadedExecutorFactory, SingleThreadedExecutorParams},
     },
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
 };
 
 use super::{
@@ -56,10 +56,10 @@ impl RoundRobbinExecutor {
         &self,
         executors: Vec<ExecutorHandle>,
         request_context: &RequestContext,
-        runtime_context: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> ActorBundlerFactory<RoundRobbinOrchestratorFactory> {
         let spawner_parameters = self.spawner_params.clone();
-        let spawner_context = runtime_context.new_ctx(&spawner_parameters);
+        let spawner_context = runtime_ref.new_ctx(&spawner_parameters);
         let factory = RoundRobbinOrchestratorFactory::new(executors);
         let params = ActorRunnerParameters::new(spawner_parameters, factory);
         let bundle_factory = ActorBundlerFactory::<RoundRobbinOrchestratorFactory>::new(params);
@@ -70,7 +70,7 @@ impl RoundRobbinExecutor {
     async fn start_inner(
         &self,
         request_context: &RequestContext,
-        runtime_context: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
         // start executors
         let mut executors = Vec::with_capacity(self.factories.len());
@@ -79,7 +79,7 @@ impl RoundRobbinExecutor {
 
         for factory in &self.factories {
             let (executor, join_handle) = self
-                .start_executor(factory, request_context, runtime_context)
+                .start_executor(factory, request_context, runtime_ref)
                 .await?;
             if tuple.is_none() && executor.name() == &self.name {
                 tuple = Some((executor.downgrade(), join_handle));
@@ -99,7 +99,7 @@ impl RoundRobbinExecutor {
         })?;
 
         let bundle_factory =
-            self.create_bundler_factory(executors, request_context, runtime_context);
+            self.create_bundler_factory(executors, request_context, runtime_ref);
 
         // Start orchestrator on first executor
         let actor = first_executor
@@ -107,7 +107,7 @@ impl RoundRobbinExecutor {
                 &self.name,
                 &bundle_factory,
                 request_context,
-                runtime_context,
+                runtime_ref,
             )
             .await
             .map_err(|e| {
@@ -121,10 +121,10 @@ impl RoundRobbinExecutor {
         &self,
         factory: &SingleThreadedExecutorFactory,
         request_context: &RequestContext,
-        runtime_context: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
         let executor = factory.create();
-        let tuple = executor.start(request_context, runtime_context).await?;
+        let tuple = executor.start(request_context, runtime_ref).await?;
 
         Ok(tuple)
     }
@@ -165,7 +165,7 @@ impl Executor for RoundRobbinExecutor {
     fn start<'async_trait>(
         &'async_trait self,
         request_context: &'async_trait RequestContext,
-        context: &'async_trait RuntimeContext,
+        context: &'async_trait RuntimeRef,
     ) -> ResultFuture<'async_trait>
     where
         Self: 'async_trait,

@@ -1,24 +1,24 @@
 use v_core::{
     address::LocalActorAddress,
-    context::Handle,
     message::MessageName,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     virtual_actor::{ActorAddressError, VirtualActor},
 };
+use v_runtime::VRuntime;
 
 /// The state of the transport layer.
 #[derive(Clone)]
 pub struct TransportState {
     /// The runtime context used by the transport layer.
-    ctx: RuntimeContext,
+    ctx: RuntimeRef,
 }
 
 impl TransportState {
     /// Creates a new [`TransportState`] with the given runtime.
     #[must_use]
-    pub fn new<H: Handle<Context = RuntimeContext>>(handle: &H) -> Self {
+    pub fn new(handle: &VRuntime) -> Self {
         Self {
-            ctx: handle.create_context(),
+            ctx: handle.weak(),
         }
     }
 

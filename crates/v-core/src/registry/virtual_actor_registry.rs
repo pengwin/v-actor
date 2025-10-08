@@ -4,7 +4,7 @@ use crate::{
     actor_handle::WeakActorHandle,
     context::RequestContext,
     placement::ActorPlacementStrategy,
-    runtime::RuntimeContext,
+    runtime::RuntimeRef,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -39,13 +39,13 @@ impl VirtualActorRegistry {
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<WeakActorHandle<A>, ActorActivationError>
     where
         A: VirtualActor,
     {
         let activator = self.activator::<A>()?;
-        activator.get(id, request_ctx, runtime_ctx).await
+        activator.get(id, request_ctx, runtime_ref).await
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].

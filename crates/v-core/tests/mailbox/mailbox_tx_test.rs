@@ -9,11 +9,10 @@ use googletest::prelude::{assert_that, eq};
 
 use v_core::actor::ActorParameters;
 use v_core::context::ActorContext;
-use v_core::context::Handle;
 use v_core::mailbox::MailboxSenderError;
 use v_core::mailbox::new_mailbox;
 
-use v_core::runtime::RuntimeHandle;
+use v_core::runtime::Runtime;
 
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
@@ -22,9 +21,9 @@ use crate::actors::test_actor::TestVirtualActor;
 async fn should_not_send_messages_if_actor_context_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
-    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
     let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
@@ -58,19 +57,19 @@ async fn should_not_send_messages_if_actor_context_canceled()
 }
 
 #[test(tokio::test)]
-async fn should_not_send_messages_if_runtime_context_canceled()
+async fn should_not_send_messages_if_runtime_ref_canceled()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
-    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
     let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
     let weak_ctx = actor_ctx.downgrade();
 
     // act
-    drop(runtime_handle); // drop runtime handle to cancel context
+    drop(runtime); // drop runtime handle to cancel context
 
     let res = tx
         .send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
@@ -99,9 +98,9 @@ async fn should_not_send_messages_if_runtime_context_canceled()
 #[test(tokio::test)]
 async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
-    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
     let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
@@ -133,10 +132,7 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     }
 
     // cleanup
-    drop(tx);
     drop(rx);
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }
 
@@ -144,9 +140,9 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
 async fn should_not_send_messages_if_graceful_cancellation_requested()
 -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_handle = RuntimeHandle::default();
-    let runtime_ctx = runtime_handle.create_context();
-    let ctx = runtime_ctx.new_ctx(&ActorParameters::default());
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let ctx = runtime_ref.new_ctx(&ActorParameters::default());
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
     let actor_ctx = ActorContext::<TestVirtualActor>::new(&42, ctx, &tx);
@@ -178,9 +174,6 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     }
 
     // cleanup
-    drop(tx);
     drop(rx);
-    drop(runtime_ctx);
-    drop(runtime_handle);
     Ok(())
 }

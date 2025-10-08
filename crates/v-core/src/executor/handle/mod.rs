@@ -8,7 +8,7 @@ use futures_lite::FutureExt;
 use crate::actor_runner::{SpawnActorMessage, VirtualActorSpawner};
 use crate::context::{MessageContext, RequestContext};
 use crate::message::Message;
-use crate::runtime::RuntimeContext;
+use crate::runtime::RuntimeRef;
 use crate::{actor_runner::VirtualActorBundleFactory, virtual_actor::VirtualActor};
 
 use crate::actor_handle::ActorHandle;
@@ -65,7 +65,7 @@ impl ExecutorHandle {
         id: &A::Id,
         bundle_factory: &P,
         request_ctx: &RequestContext,
-        context: &RuntimeContext,
+        context: &RuntimeRef,
     ) -> Result<ActorHandle<A>, ActorSpawnError>
     where
         A: VirtualActor,
