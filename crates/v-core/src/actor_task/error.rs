@@ -1,9 +1,7 @@
 use std::any::Any;
 
 use crate::{
-    actor::ActorFactoryError,
-    message::MessageProcessingError,
-    utils::{PromiseError, unwrap_panic_message},
+    actor::ActorFactoryError, message::MessageProcessingError, utils::unwrap_panic_message,
 };
 
 /// [`Actor`] execution error
@@ -13,8 +11,6 @@ pub enum ActorRunnerError {
     AlreadyStarted(String),
     #[error("Actor factory error. [{0}]")]
     ActorFactoryError(#[from] ActorFactoryError),
-    #[error("Unable to resolve mailbox promise. [{0}]")]
-    MailboxPromiseResolve(PromiseError),
     #[error("Unable to process message {0}")]
     MessageProcessingError(#[from] MessageProcessingError),
     /// Actor Panic

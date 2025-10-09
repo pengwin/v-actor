@@ -3,20 +3,15 @@ use std::panic::AssertUnwindSafe;
 use futures_lite::FutureExt;
 
 use crate::{
-    actor::{
-        Actor, ActorEnvelope, ActorFactory, ActorId, ActorRunnerParameters, ActorVirtualRef,
-        LocalWeakActorContext,
-    },
+    actor::{Actor, ActorEnvelope, ActorFactory, ActorId, ActorRunnerParameters, ActorVirtualRef},
     actor_task::task_trait::VirtualActorTask,
     context::ActorContext,
     message::{HandleBy, MessageEnvelope},
-    utils::{BoxedFuture, Promise, PromiseResolver},
+    utils::BoxedFuture,
     virtual_actor::VirtualActor,
 };
 
 use super::error::ActorRunnerError;
-
-type OptionResolver<LA> = Option<PromiseResolver<LocalWeakActorContext<LA>>>;
 
 type FactoryA<F> = ActorVirtualRef<<F as ActorFactory>::Actor>;
 type FactoryCtx<F> = ActorContext<FactoryA<F>>;
@@ -29,7 +24,6 @@ where
 {
     id: ActorId<F::Actor>,
     parameters: ActorRunnerParameters<F>,
-    ctx_promise_resolver: OptionResolver<F::Actor>,
     ctx: Option<FactoryCtx<F>>,
     span: tracing::Span,
 }
@@ -43,7 +37,7 @@ where
         id: &ActorId<F::Actor>,
         parameters: ActorRunnerParameters<F>,
         ctx: FactoryCtx<F>,
-    ) -> (Promise<LocalWeakActorContext<F::Actor>>, Self) {
+    ) -> Self {
         let span = tracing::info_span!(
             parent: ctx.runtime_ref().span(),
             "actor",
@@ -51,19 +45,12 @@ where
             virtual_actor = %<<F::Actor as Actor>::VirtualActor as VirtualActor>::name(),
             id = ?id,
         );
-        let (ctx_promise_resolver, mbox_promise) =
-            Promise::<LocalWeakActorContext<F::Actor>>::new();
-        let ctx_promise_resolver = Some(ctx_promise_resolver);
-        (
-            mbox_promise,
-            Self {
-                id: id.clone(),
-                parameters,
-                ctx_promise_resolver,
-                ctx: Some(ctx),
-                span,
-            },
-        )
+        Self {
+            id: id.clone(),
+            parameters,
+            ctx: Some(ctx),
+            span,
+        }
     }
 
     #[tracing::instrument(
@@ -84,7 +71,6 @@ where
             )));
         };
 
-        let weak_ctx = ctx.downgrade();
         tracing::info!("Starting actor",);
 
         let fut = AssertUnwindSafe(self.run_inner(ctx));
@@ -97,54 +83,40 @@ where
             }
         };
 
-        if let Some(ctx) = weak_ctx.upgrade() {
-            ctx.notify_finish();
+        match res {
+            Ok(actor_ctx) => {
+                // actor context should be dropped here or in case of error in code above
+                drop(actor_ctx);
+                tracing::info!("Actor finished");
+                Ok(())
+            }
+            Err(err) => {
+                tracing::error!("Actor finished with error: {err:?}",);
+                return Err(err);
+            }
         }
-
-        if let Err(err) = res {
-            tracing::error!("Actor finished with error: {err:?}",);
-            return Err(err);
-        }
-
-        tracing::info!("Actor finished");
-
-        Ok(())
     }
 
-    async fn run_inner(&mut self, actor_ctx: FactoryCtx<F>) -> Result<(), ActorRunnerError> {
-        let Some(ctx_resolver) = self.ctx_promise_resolver.take() else {
-            return Err(ActorRunnerError::AlreadyStarted(format!(
-                "Actor[{}] with id {:?} already started",
-                F::Actor::name(),
-                &self.id
-            )));
-        };
-
+    async fn run_inner(&self, actor_ctx: FactoryCtx<F>) -> Result<FactoryCtx<F>, ActorRunnerError> {
         let mut local_actor = self
             .parameters
             .factory
             .create(self.id.clone(), actor_ctx.runtime_ref())
             .await?;
 
-        let weak_ctx = actor_ctx.downgrade();
-
-        ctx_resolver
-            .resolve(weak_ctx)
-            .map_err(ActorRunnerError::MailboxPromiseResolve)?;
-
         tracing::debug!("Actor starting processing messages");
 
-        Self::process_envelopes(&mut local_actor, actor_ctx).await?;
+        let actor_ctx = Self::process_envelopes(&mut local_actor, actor_ctx).await?;
 
         local_actor.on_shutdown().await;
 
-        Ok(())
+        Ok(actor_ctx)
     }
 
     async fn process_envelopes(
         actor: &mut F::Actor,
         actor_ctx: FactoryCtx<F>,
-    ) -> Result<(), ActorRunnerError> {
+    ) -> Result<FactoryCtx<F>, ActorRunnerError> {
         let Some(mut mbox_rx) = actor_ctx.take_mailbox_rx() else {
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} mailbox already taken",
@@ -152,6 +124,10 @@ where
                 actor_ctx.id(),
             )));
         };
+
+        // Notify that the actor has started
+        actor_ctx.notify_started();
+
         while let Some(envelope) = mbox_rx.recv(&actor_ctx).await {
             let message_name = envelope.message_name();
             tracing::trace!("Actor start processing message {}", message_name,);
@@ -166,7 +142,7 @@ where
             }
             actor_ctx.increment_processed_count();
         }
-        Ok(())
+        Ok(actor_ctx)
     }
 }
 

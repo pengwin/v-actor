@@ -40,6 +40,18 @@ impl<A: VirtualActor> WeakActorContext<A> {
     pub fn upgrade(&self) -> Option<ActorContext<A>> {
         self.inner.upgrade().map(|inner| ActorContext { inner })
     }
+
+    /// Wait for the actor to start
+    ///
+    /// # Returns true if the actor has started, false if the actor context has been dropped
+    pub async fn wait_for_start(&self) -> bool {
+        if let Some(ctx) = self.upgrade() {
+            ctx.inner.start_notification.wait().await;
+            true
+        } else {
+            false
+        }
+    }
 }
 
 impl<A: VirtualActor> Clone for WeakActorContext<A> {
@@ -74,6 +86,7 @@ impl<A: VirtualActor> ActorContext<A> {
                 ct,
                 graceful_handle,
                 graceful_ct,
+                start_notification: Notifier::default(),
                 finish_notification: Notifier::default(),
                 sent_messages: AtomicUsize::new(0),
                 processed_messages: AtomicUsize::new(0),
@@ -97,11 +110,6 @@ impl<A: VirtualActor> ActorContext<A> {
         }
     }
 
-    /// Notifies that the actor has finished processing
-    pub fn notify_finish(&self) {
-        self.inner.finish_notification.notify();
-    }
-
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
         self.inner
@@ -110,6 +118,11 @@ impl<A: VirtualActor> ActorContext<A> {
             .wait()
             .or(self.inner.ct.wait())
             .await;
+    }
+
+    /// Notifies that the actor has started
+    pub fn notify_started(&self) {
+        self.inner.start_notification.notify();
     }
 
     /// Runtime reference
@@ -287,6 +300,7 @@ struct Inner<A: VirtualActor> {
     ct: CancellationToken,
     graceful_handle: CancellationHandle,
     graceful_ct: CancellationToken,
+    start_notification: Notifier,
     finish_notification: Notifier,
     sent_messages: AtomicUsize,
     processed_messages: AtomicUsize,
@@ -296,6 +310,7 @@ struct Inner<A: VirtualActor> {
 
 impl<A: VirtualActor> Drop for Inner<A> {
     fn drop(&mut self) {
+        self.finish_notification.notify();
         self.graceful_handle.cancel();
     }
 }

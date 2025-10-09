@@ -12,10 +12,8 @@ use crate::{
     context::{ActorContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
-        types::SpawnerContextPromise,
     },
     runtime::RuntimeRef,
-    utils::{Promise, PromiseResolver},
 };
 
 use super::params::SingleThreadedExecutorParams;
@@ -58,15 +56,14 @@ impl SingleThreadedExecutor {
     ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
         let timeout = runtime_ref.task_start_timeout();
 
-        // promise of promise, because we need to wait for thread to start and then actor task to start
-        let (promise_resolver, promise) = Promise::<SpawnerContextPromise>::new();
-
         let spawner_parameters = self.create_spawner_params();
         let spawner_context = ActorContext::<VirtualActorSpawner>::new(
             &self.params.name,
             &spawner_parameters,
             runtime_ref,
         );
+
+        let weak_spawner_ctx = spawner_context.downgrade();
 
         let thread_executor =
             DefaultRuntime::new_thread_executor(&self.params.name.0, self.params.stack_size);
@@ -75,18 +72,18 @@ impl SingleThreadedExecutor {
             executor_name: self.params.name.clone(),
             spawner_context,
             spawner_parameters,
-            promise_resolver,
             request_context: request_context.clone(),
         };
         let join_handle = thread_executor.start(move || spawner_loop.run())?;
 
         let mut join_handle = ExecutorJoinHandle::new(join_handle);
 
-        let weak_ctx_promise = async {
-            // wait for both executor thread and task to start
-            let spawner_weak_ctx = promise.wait().await?.wait().await?;
-
-            Result::<_, ExecutorError>::Ok(Some(spawner_weak_ctx))
+        let wait_for_start = async {
+            let res = weak_spawner_ctx.wait_for_start().await;
+            if res {
+                return Ok(Some(())); // actor started
+            }
+            Ok(None) // actor context dropped
         };
 
         let poll_interval = Duration::from_millis(5);
@@ -104,16 +101,19 @@ impl SingleThreadedExecutor {
                 wait_result?;
                 return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
             }
-            Ok(None)
+            Ok(Some(()))
         };
 
-        let weak_ctx = weak_ctx_promise
+        wait_for_start
             .or(wait_thread)
             .await?
-            .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
+            .ok_or(ExecutorError::ActorStartWaitTimeout)?;
 
-        let spawner_handle =
-            ActorHandle::without_task(self.params.name.clone(), ActorSpawner::name(), weak_ctx);
+        let spawner_handle = ActorHandle::without_task(
+            self.params.name.clone(),
+            ActorSpawner::name(),
+            weak_spawner_ctx,
+        );
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
@@ -138,7 +138,6 @@ struct SpawnerLoop {
     spawner_context: ActorContext<VirtualActorSpawner>,
     spawner_parameters: ActorParameters,
     request_context: RequestContext,
-    promise_resolver: PromiseResolver<SpawnerContextPromise>,
 }
 
 impl SpawnerLoop {
@@ -154,9 +153,6 @@ impl SpawnerLoop {
                     &self.request_context,
                     self.spawner_context,
                 );
-
-                // return mailbox callback to the caller
-                self.promise_resolver.resolve(spawner_ctx.ctx_promise)?;
 
                 // start the [`ActorSpawner`] actor, this will block thread on the actor loop
                 spawner_ctx.runner.run().await?;

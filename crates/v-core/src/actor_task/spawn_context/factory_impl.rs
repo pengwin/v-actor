@@ -42,8 +42,8 @@ where
         request_ctx: &RequestContext,
         ctx: ActorContext<FactoryA<F>>,
     ) -> ActorSpawnContext<FactoryA<F>> {
-        let (rx, runner) = ActorTask::<F>::new(id, self.parameters.clone(), ctx);
-        ActorSpawnContext::new(rx, request_ctx, Box::new(runner))
+        let runner = ActorTask::<F>::new(id, self.parameters.clone(), ctx);
+        ActorSpawnContext::new(request_ctx, Box::new(runner))
     }
 }
 

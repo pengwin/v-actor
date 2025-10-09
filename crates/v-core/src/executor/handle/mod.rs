@@ -77,7 +77,6 @@ impl ExecutorHandle {
 
         let (weak_ctx, spawn_ctx) = factory.create(id, request_ctx, context);
         let runner = spawn_ctx.runner;
-        let weak_ctx_promise = spawn_ctx.ctx_promise;
 
         let spawn_message = SpawnActorMessage::new::<A>(runner);
         let message_context = MessageContext {
@@ -89,12 +88,11 @@ impl ExecutorHandle {
         };
         let mut actor_task = self.send(message_context).await??;
 
-        let weak_ctx_future = async {
-            let weak_ctx = weak_ctx_promise
-                .wait()
-                .await
-                .map_err(ActorSpawnError::ReceiveActorContext)?;
-            Ok(Some(weak_ctx))
+        let wait_start = async {
+            if weak_ctx.wait_for_start().await {
+                return Ok(Some(()));
+            }
+            Ok(None)
         };
 
         let wait_task = async {
@@ -129,11 +127,11 @@ impl ExecutorHandle {
             Err(ActorSpawnError::Cancelled)
         };
 
-        let weak_ctx = wait_ct
-            .or(weak_ctx_future)
+        wait_ct
+            .or(wait_start)
             .or(wait_task)
             .await?
-            .ok_or(ActorSpawnError::WaitForMailboxTimeout)?;
+            .ok_or(ActorSpawnError::WaitStartError)?;
 
         Ok(ActorHandle::new(
             id.clone(),

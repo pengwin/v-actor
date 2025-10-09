@@ -5,7 +5,6 @@ mod factory;
 mod handle;
 mod join_handle;
 mod name_type;
-mod types;
 
 /// exported mods
 pub mod registry;
