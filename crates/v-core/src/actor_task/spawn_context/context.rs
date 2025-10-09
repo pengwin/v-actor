@@ -24,7 +24,7 @@ where
     ///
     /// # Arguments
     ///
-    /// * `ctx_promise` - The promise which can be resolved to get [`WeakActorContext`].
+    /// * `ctx_promise` - The promise which can be resolved to get [`ActorRef`].
     /// * `runner` - The run package to run the actual actor on the executor.
     pub fn new(request_ctx: &RequestContext, runner: Box<dyn VirtualActorTask>) -> Self {
         Self {

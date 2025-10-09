@@ -57,7 +57,7 @@ impl SingleThreadedExecutor {
         let timeout = runtime_ref.task_start_timeout();
 
         let spawner_parameters = self.create_spawner_params();
-        let spawner_context = ActorContext::<VirtualActorSpawner>::new(
+        let spawner_context = ActorContext::<VirtualActorSpawner>::new::<ActorSpawner>(
             &self.params.name,
             &spawner_parameters,
             runtime_ref,

@@ -10,7 +10,7 @@ use v_async_runtime::OnceCellAsync;
 
 use crate::{
     context::RequestContext,
-    executor::WeakExecutorHandle,
+    executor::ExecutorRef,
     runtime::RuntimeRef,
     utils::{TasksLocalSet, TasksLocalSetWaitResult},
 };
@@ -48,7 +48,7 @@ impl ExecutorRegistry {
         name: &ExecutorName,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
+    ) -> Result<ExecutorRef, ExecutorsRegistryError> {
         let cell = self.executors.entry_sync(name.clone()).or_default().clone();
         let name = name.clone();
         let factories = self.executor_factories.clone();
@@ -58,7 +58,7 @@ impl ExecutorRegistry {
             .get_or_try_init(move || Self::activate(factories, name, request_ctx, runtime_ref))
             .await?;
 
-        Ok(tuple.0.downgrade())
+        Ok(tuple.0.weak())
     }
 
     /// Waits executors for shutdown

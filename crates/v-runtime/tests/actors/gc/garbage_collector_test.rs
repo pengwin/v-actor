@@ -5,7 +5,7 @@ use test_log::test;
 
 use v_core::{
     actor::{Actor, ActorId, ActorParameters},
-    context::{ActorContext, WeakActorContext},
+    context::{ActorContext, ActorRef},
     runtime::{Runtime, RuntimeRef},
     virtual_actor::VirtualActor,
 };
@@ -22,11 +22,11 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
+    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx,
+        actor_ref,
         start_gc: false,
     };
 
@@ -58,12 +58,12 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
+    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
     drop(actor_ctx);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx,
+        actor_ref,
         start_gc: false,
     };
 
@@ -91,11 +91,11 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
+    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx,
+        actor_ref,
         start_gc: false,
     };
 
@@ -134,13 +134,11 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
-
-    let actor_context = weak_ctx.upgrade().ok_or("Failed to upgrade weak context")?;
+    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx,
+        actor_ref,
         start_gc: false,
     };
 
@@ -165,7 +163,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
 
     gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
-    assert_that!(actor_context.is_gracefully_cancelled(), eq(true));
+    assert_that!(actor_ctx.is_gracefully_cancelled(), eq(true));
 
     // assert
     assert_that!(keys_before, contains_each![&42]);
@@ -181,11 +179,11 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let (weak_ctx, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
+    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
 
     let add_msg = AddActorMessage::<TestVirtualActor> {
         id: 42,
-        weak_ctx,
+        actor_ref,
         start_gc: true,
     };
 
@@ -230,11 +228,9 @@ fn create_gc_ctx<A: VirtualActor>(runtime_ref: &RuntimeRef) -> ActorContext<GcVi
 fn create_actor_ctx<A: Actor>(
     id: &ActorId<A>,
     runtime_ref: &RuntimeRef,
-) -> (
-    WeakActorContext<A::VirtualActor>,
-    ActorContext<A::VirtualActor>,
-) {
-    let ctx = ActorContext::<A::VirtualActor>::new(id, &ActorParameters::default(), runtime_ref);
+) -> (ActorRef<A::VirtualActor>, ActorContext<A::VirtualActor>) {
+    let ctx =
+        ActorContext::<A::VirtualActor>::new::<A>(id, &ActorParameters::default(), runtime_ref);
     let weak = ctx.downgrade();
     (weak, ctx)
 }

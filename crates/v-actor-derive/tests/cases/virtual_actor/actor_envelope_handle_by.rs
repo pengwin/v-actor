@@ -78,7 +78,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let actor_ctx = ActorContext::<Test>::new(&(), &ActorParameters::default(), &runtime_ref);
+    let actor_ctx = ActorContext::<Test>::new::<LocalTest>(&(), &ActorParameters::default(), &runtime_ref);
 
     let message_a: MessageContext<MessageA> = MessageA { a: 10 }.into();
     let envelope_a = <Test as v_actor::prelude::VirtualActor>::Envelope::from((message_a, None));

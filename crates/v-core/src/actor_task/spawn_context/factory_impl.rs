@@ -9,7 +9,7 @@ use crate::{
         spawn_context::{ActorSpawnContext, SpawnContextFactory},
         task_impl::ActorTask,
     },
-    context::{ActorContext, RequestContext, WeakActorContext},
+    context::{ActorContext, ActorRef, RequestContext},
     message::HandleBy,
     placement::ActorPlacementStrategy,
     runtime::RuntimeRef,
@@ -57,11 +57,8 @@ where
         id: &ActorId<F::Actor>,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> (
-        WeakActorContext<FactoryA<F>>,
-        ActorSpawnContext<FactoryA<F>>,
-    ) {
-        let ctx = ActorContext::new(id, self.parameters(), runtime_ref);
+    ) -> (ActorRef<FactoryA<F>>, ActorSpawnContext<FactoryA<F>>) {
+        let ctx = ActorContext::new::<F::Actor>(id, self.parameters(), runtime_ref);
         let weak_ctx = ctx.downgrade();
         (weak_ctx, self.package_with_context(id, request_ctx, ctx))
     }

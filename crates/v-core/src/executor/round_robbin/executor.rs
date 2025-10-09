@@ -2,11 +2,11 @@ use std::time::Duration;
 
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
-    actor_task::{SpawnContextBuilder, VirtualActorSpawner},
+    actor_task::{ActorSpawner, SpawnContextBuilder, VirtualActorSpawner},
     context::{ActorContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorFactory, ExecutorHandle, ExecutorJoinHandle, ExecutorName,
-        ResultFuture, WeakExecutorHandle,
+        ExecutorRef, ResultFuture,
         single_threaded::{SingleThreadedExecutorFactory, SingleThreadedExecutorParams},
     },
     runtime::RuntimeRef,
@@ -59,8 +59,11 @@ impl RoundRobbinExecutor {
         runtime_ref: &RuntimeRef,
     ) -> SpawnContextBuilder<RoundRobbinOrchestratorFactory> {
         let spawner_parameters = self.spawner_params.clone();
-        let spawner_context =
-            ActorContext::<VirtualActorSpawner>::new(&self.name, &spawner_parameters, runtime_ref);
+        let spawner_context = ActorContext::<VirtualActorSpawner>::new::<ActorSpawner>(
+            &self.name,
+            &spawner_parameters,
+            runtime_ref,
+        );
         let factory = RoundRobbinOrchestratorFactory::new(executors);
         let params = ActorRunnerParameters::new(spawner_parameters, factory);
         let builder = SpawnContextBuilder::<RoundRobbinOrchestratorFactory>::new(params);
@@ -76,28 +79,24 @@ impl RoundRobbinExecutor {
         // start executors
         let mut executors = Vec::with_capacity(self.factories.len());
 
-        let mut tuple: Option<(WeakExecutorHandle, ExecutorJoinHandle)> = None;
+        let mut tuple: Option<(ExecutorRef, ExecutorJoinHandle)> = None;
 
         for factory in &self.factories {
             let (executor, join_handle) = self
                 .start_executor(factory, request_context, runtime_ref)
                 .await?;
             if tuple.is_none() && executor.name() == &self.name {
-                tuple = Some((executor.downgrade(), join_handle));
+                tuple = Some((executor.weak(), join_handle));
             }
             executors.push(executor);
         }
 
-        let Some((self_executor, join_handle)) = tuple else {
+        let Some((first_executor, join_handle)) = tuple else {
             return Err(ExecutorError::OtherError(
                 "Count should be greater than 0 or first executor should have the same name"
                     .to_string(),
             ));
         };
-
-        let first_executor = self_executor.upgrade().ok_or_else(|| {
-            ExecutorError::OtherError("Executor handle was dropped unexpectedly".to_string())
-        })?;
 
         let builder = self.create_ctx_builder(executors, request_context, runtime_ref);
 

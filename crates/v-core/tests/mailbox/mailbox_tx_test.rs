@@ -14,6 +14,7 @@ use v_core::mailbox::new_mailbox;
 
 use v_core::runtime::Runtime;
 
+use crate::actors::test_actor::TestActor;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 
@@ -23,8 +24,11 @@ async fn should_not_send_messages_if_actor_context_canceled()
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let actor_ctx =
-        ActorContext::<TestVirtualActor>::new(&42, &ActorParameters::default(), &runtime_ref);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new::<TestActor>(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -62,8 +66,11 @@ async fn should_not_send_messages_if_runtime_ref_canceled() -> Result<(), Box<dy
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let actor_ctx =
-        ActorContext::<TestVirtualActor>::new(&42, &ActorParameters::default(), &runtime_ref);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new::<TestActor>(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -100,8 +107,11 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let actor_ctx =
-        ActorContext::<TestVirtualActor>::new(&42, &ActorParameters::default(), &runtime_ref);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new::<TestActor>(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);
@@ -142,8 +152,11 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let actor_ctx =
-        ActorContext::<TestVirtualActor>::new(&42, &ActorParameters::default(), &runtime_ref);
+    let actor_ctx = ActorContext::<TestVirtualActor>::new::<TestActor>(
+        &42,
+        &ActorParameters::default(),
+        &runtime_ref,
+    );
     let weak_ctx = actor_ctx.downgrade();
 
     let (tx, rx) = new_mailbox::<TestVirtualActor>(10);

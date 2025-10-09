@@ -1,14 +1,11 @@
 use std::time::Duration;
 
 use crate::{
-    context::{MessageContext, WeakActorContext},
-    mailbox::{ActorStoppedReasons, MailboxSenderError},
-    message::{FromMessage, Message},
-    utils::{ErrWithData, Promise},
-    virtual_actor::{ActorName, MessageSendError, VirtualActor},
+    context::ActorRef,
+    virtual_actor::{ActorName, VirtualActor},
 };
 
-use super::{ActorTaskJoinHandle, Envelope};
+use super::ActorTaskJoinHandle;
 
 pub struct Inner<A>
 where
@@ -17,7 +14,7 @@ where
     pub id: A::Id,
     // Underlying local actor name for which handle was created
     pub actor_name: ActorName,
-    weak_ctx: WeakActorContext<A>,
+    actor_ref: ActorRef<A>,
     task: Option<ActorTaskJoinHandle>,
 }
 
@@ -29,82 +26,23 @@ where
     pub const fn new(
         id: A::Id,
         actor_name: ActorName,
-        ctx: WeakActorContext<A>,
+        ctx: ActorRef<A>,
         task: Option<ActorTaskJoinHandle>,
     ) -> Self {
         Self {
             id,
             actor_name,
-            weak_ctx: ctx,
+            actor_ref: ctx,
             task,
         }
     }
 
-    pub async fn send<E>(
-        &self,
-        envelope: E,
-    ) -> Result<(), ErrWithData<A::Envelope, MessageSendError>>
-    where
-        E: Into<A::Envelope>,
-    {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
-                ActorStoppedReasons::ActorContextDropped,
-            ));
-            return Err((Some(envelope.into()), err).into());
-        };
-
-        ctx.mailbox()
-            .send(envelope, &self.weak_ctx)
-            .await
-            .map_err(ErrWithData::into_self)
-    }
-
-    pub async fn dispatch_message<M: Message>(
-        &self,
-        msg: MessageContext<M>,
-    ) -> Result<(), ErrWithData<MessageContext<M>, MessageSendError>>
-    where
-        Envelope<A>: FromMessage<M>,
-    {
-        self.send((msg, None))
-            .await
-            .map_err(MessageSendError::map_with_data::<A, M>)?;
-        Ok(())
-    }
-
-    pub async fn send_message<M: Message>(
-        &self,
-        msg: MessageContext<M>,
-    ) -> Result<M::Result, ErrWithData<MessageContext<M>, MessageSendError>>
-    where
-        Envelope<A>: FromMessage<M>,
-    {
-        let (tx, rx) = Promise::new();
-        self.send((msg, Some(tx.into())))
-            .await
-            .map_err(MessageSendError::map_with_data::<A, M>)?;
-        let response = rx
-            .wait()
-            .await
-            .map_err(ErrWithData::from_err)?
-            .map_err(ErrWithData::from_err)?;
-        Ok(response)
-    }
-
     pub fn is_graceful_stopped(&self) -> bool {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            return true;
-        };
-        ctx.is_gracefully_cancelled()
+        self.actor_ref.is_gracefully_cancelled()
     }
 
     pub fn is_finished(&self) -> bool {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            return true;
-        };
-
-        if ctx.is_finished() {
+        if self.actor_ref.is_finished() {
             return true;
         }
 
@@ -113,15 +51,8 @@ where
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }
 
-    pub fn weak_ctx(&self) -> &WeakActorContext<A> {
-        &self.weak_ctx
-    }
-
-    pub(crate) async fn wait_for_finish(&self) {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            return;
-        };
-        ctx.wait_for_finish().await;
+    pub fn actor_ref(&self) -> &ActorRef<A> {
+        &self.actor_ref
     }
 
     pub(crate) async fn wait_shutdown(&self, timeout: Duration) -> bool {
@@ -133,11 +64,9 @@ where
     }
 
     pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
-        if let Some(ctx) = self.weak_ctx.upgrade() {
-            ctx.graceful_shutdown();
-            if with_wait {
-                ctx.wait_for_finish().await;
-            }
+        self.actor_ref.graceful_shutdown();
+        if with_wait {
+            self.actor_ref.wait_for_finish().await;
         }
     }
 }
@@ -147,9 +76,6 @@ where
     A: VirtualActor,
 {
     fn drop(&mut self) {
-        let Some(ctx) = self.weak_ctx.upgrade() else {
-            return;
-        };
-        ctx.stop();
+        self.actor_ref.stop();
     }
 }

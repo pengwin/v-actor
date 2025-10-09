@@ -3,10 +3,10 @@ use std::{sync::Arc, time::Duration};
 use tracing::Instrument;
 
 use crate::{
-    actor_handle::{ActorHandle, WeakActorHandle},
+    actor_handle::ActorHandle,
     actor_task::SpawnContextFactory,
-    context::RequestContext,
-    executor::{ExecutorName, WeakExecutorHandle},
+    context::{ActorRef, RequestContext},
+    executor::{ExecutorName, ExecutorRef},
     placement::ActorPlacementStrategy,
     runtime::RuntimeRef,
     utils::TasksLocalSet,
@@ -50,7 +50,7 @@ where
         id: &A::Id,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
+    ) -> Result<ActorRef<A>, ActorActivationError> {
         let executor_handler_weak = runtime_ref
             .get_executor(&self.executor_name, request_ctx)
             .await?;
@@ -77,36 +77,27 @@ where
         self.ctx_factory.placement_strategy()
     }
 
-    #[tracing::instrument(skip(
-        self,
-        weak_executor_handler,
-        on_activation,
-        request_ctx,
-        runtime_ref
-    ))]
+    #[tracing::instrument(skip(self, executor_ref, on_activation, request_ctx, runtime_ref))]
     async fn activate_actor(
         &self,
         id: A::Id,
-        weak_executor_handler: WeakExecutorHandle,
+        executor_ref: ExecutorRef,
         on_activation: OnActorActivation<A>,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
     ) -> Result<ActorHandle<A>, ActorActivationError> {
-        let executor = weak_executor_handler
-            .upgrade()
-            .ok_or(ActorActivationError::ExecutorStopped)?;
         tracing::trace!(
             "Actor[{}] with id `{:?}` activating on `{}`",
             A::name(),
             &id,
             self.executor_name,
         );
-        let handle = executor
+        let handle = executor_ref
             .spawn(&id, &self.ctx_factory, request_ctx, runtime_ref)
             .await?;
-        if let (Some(on_activation), Some(ctx)) = (on_activation, handle.weak_ctx().upgrade()) {
+        if let Some(on_activation) = on_activation {
             on_activation
-                .call(&id, &ctx.downgrade(), request_ctx, runtime_ref)
+                .call(&id, handle.actor_ref(), request_ctx, runtime_ref)
                 .instrument(
                     tracing::info_span!("on_actor_activation", virtual_actor = ?A::name(),
                         actor_id = ?id,

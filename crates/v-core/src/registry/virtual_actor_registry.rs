@@ -1,8 +1,7 @@
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use crate::{
-    actor_handle::WeakActorHandle,
-    context::RequestContext,
+    context::{ActorRef, RequestContext},
     placement::ActorPlacementStrategy,
     runtime::RuntimeRef,
     utils::TasksLocalSet,
@@ -40,7 +39,7 @@ impl VirtualActorRegistry {
         id: &A::Id,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError>
+    ) -> Result<ActorRef<A>, ActorActivationError>
     where
         A: VirtualActor,
     {

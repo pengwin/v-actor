@@ -3,8 +3,7 @@ use std::time::Duration;
 use v_async_runtime::{AsyncRuntime, LocalTaskHandle, LocalTaskHandleError};
 
 use crate::{
-    DefaultRuntime, actor_task::ActorRunnerError, context::WeakActorContext,
-    virtual_actor::VirtualActor,
+    DefaultRuntime, actor_task::ActorRunnerError, context::ActorRef, virtual_actor::VirtualActor,
 };
 
 use v_async_runtime::RuntimeLocalTaskHandle;
@@ -59,16 +58,13 @@ impl ActorTaskJoinHandle {
     ///
     /// * true - finished
     /// * false - not finished
-    pub async fn wait_for_finish_with_ctx<A: VirtualActor>(
-        &self,
-        ctx: &WeakActorContext<A>,
-    ) -> bool {
-        let Some(ctx) = ctx.upgrade() else {
+    pub async fn wait_for_finish_with_ctx<A: VirtualActor>(&self, ctx: &ActorRef<A>) -> bool {
+        let Some(runtime_ref) = ctx.runtime_ref() else {
             return true;
         };
 
         let poll_interval = Duration::from_millis(5);
-        let timeout = ctx.runtime_ref().actor_shutdown_timeout();
+        let timeout = runtime_ref.actor_shutdown_timeout();
 
         self.wait_for_finish(poll_interval, timeout).await
     }

@@ -12,49 +12,215 @@ use v_async_runtime::AsyncRuntime;
 
 use crate::{
     DefaultRuntime,
-    actor::ActorParameters,
+    actor::{Actor, ActorParameters},
     address::{ActorAddress, LocalActorAddress},
-    mailbox::{MailboxRx, MailboxSenderError, MailboxTx, new_mailbox},
-    message::{FromMessage, Message},
+    mailbox::{ActorStoppedReasons, MailboxRx, MailboxSenderError, MailboxTx, new_mailbox},
+    message::{FromMessage, HandleBy, Message},
     registry::ActorActivationError,
     runtime::RuntimeRef,
-    utils::{CancellationHandle, CancellationToken, Notifier},
-    virtual_actor::VirtualActor,
+    utils::{CancellationHandle, CancellationToken, ErrWithData, Notifier, Promise},
+    virtual_actor::{ActorName, MessageSendError, VirtualActor},
 };
 
 use super::MessageContext;
 
-/// A weak reference to an `ActorContext`
-pub struct WeakActorContext<A: VirtualActor> {
+type Envelope<A> = <A as VirtualActor>::Envelope;
+
+pub struct ActorStats {
+    pub sent_messages: usize,
+    pub processed_messages: usize,
+}
+
+/// A weak reference to an [`ActorContext`]
+pub struct ActorRef<A: VirtualActor> {
     inner: Weak<Inner<A>>,
 }
 
-impl<A: VirtualActor> WeakActorContext<A> {
-    /// Attempts to upgrade the `WeakActorContext` to a strong `ActorContext`.
-    ///
-    /// # Returns
-    ///
-    /// `Some(ActorContext)` if the upgrade is successful, or `None` if the
-    /// inner value has been dropped.
+impl<A: VirtualActor> Default for ActorRef<A> {
+    fn default() -> Self {
+        Self { inner: Weak::new() }
+    }
+}
+
+impl<A: VirtualActor> ActorRef<A> {
+    /// Local actor name if available
     #[must_use]
-    pub fn upgrade(&self) -> Option<ActorContext<A>> {
-        self.inner.upgrade().map(|inner| ActorContext { inner })
+    pub fn local_actor_name(&self) -> Option<ActorName> {
+        self.inner.upgrade().map(|ctx| ctx.name.clone())
+    }
+
+    /// Actor stats
+    #[must_use]
+    pub fn stats(&self) -> Option<ActorStats> {
+        self.inner.upgrade().map(|ctx| ActorStats {
+            sent_messages: ctx.sent_messages.load(Ordering::Acquire),
+            processed_messages: ctx.processed_messages.load(Ordering::Acquire),
+        })
+    }
+
+    /// Increments the sent message count
+    pub fn increment_sent_count(&self) {
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.sent_messages.fetch_add(1, Ordering::Release);
+        }
+    }
+
+    /// Return future to wait for graceful cancellation
+    pub async fn graceful_cancellation(&self) {
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.graceful_cancellation().await;
+        }
+    }
+
+    /// Return future to wait for context cancellation
+    pub async fn cancellation(&self) {
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.cancellation().await;
+        }
+    }
+
+    /// Gracefully shutdowns the actor
+    pub fn graceful_shutdown(&self) {
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.graceful_shutdown();
+        }
+    }
+
+    /// stops the actor without waiting for the messages to be processed
+    pub fn stop(&self) {
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.stop();
+        }
+    }
+
+    /// Waits for the actor to finish
+    pub async fn wait_for_finish(&self) {
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.finish_notification.wait().await;
+        }
+    }
+
+    /// Return true if graceful cancellation is requested
+    #[must_use]
+    pub fn is_gracefully_cancelled(&self) -> bool {
+        self.inner
+            .upgrade()
+            .is_none_or(|ctx| ctx.is_gracefully_cancelled())
+    }
+
+    /// Check if actor is finished
+    #[must_use]
+    pub fn is_finished(&self) -> bool {
+        self.inner
+            .upgrade()
+            .is_none_or(|ctx| ctx.finish_notification.is_notified())
+    }
+
+    /// Is dropped
+    #[must_use]
+    pub fn is_dropped(&self) -> bool {
+        self.inner.upgrade().is_none()
+    }
+
+    /// Get runtime reference
+    #[must_use]
+    pub fn runtime_ref(&self) -> Option<RuntimeRef> {
+        self.inner.upgrade().map(|i| i.runtime_ref.clone())
     }
 
     /// Wait for the actor to start
     ///
     /// # Returns true if the actor has started, false if the actor context has been dropped
     pub async fn wait_for_start(&self) -> bool {
-        if let Some(ctx) = self.upgrade() {
-            ctx.inner.start_notification.wait().await;
+        if let Some(ctx) = self.inner.upgrade() {
+            ctx.start_notification.wait().await;
             true
         } else {
             false
         }
     }
+
+    /// Sends an envelope to the actor.
+    ///
+    /// # Errors
+    ///
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    pub async fn send<E>(
+        &self,
+        envelope: E,
+    ) -> Result<(), ErrWithData<A::Envelope, MessageSendError>>
+    where
+        E: Into<A::Envelope>,
+    {
+        let Some(ctx) = self.inner.upgrade() else {
+            let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
+                ActorStoppedReasons::ActorContextDropped,
+            ));
+            return Err((Some(envelope.into()), err).into());
+        };
+
+        ctx.mailbox_tx
+            .send(envelope, self)
+            .await
+            .map_err(ErrWithData::into_self)
+    }
+
+    /// Dispatches a message to the actor.
+    ///
+    /// # Errors
+    ///
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
+    pub async fn dispatch_message<M: Message>(
+        &self,
+        msg: MessageContext<M>,
+    ) -> Result<(), ErrWithData<MessageContext<M>, MessageSendError>>
+    where
+        Envelope<A>: FromMessage<M>,
+    {
+        self.send((msg, None))
+            .await
+            .map_err(MessageSendError::map_with_data::<A, M>)?;
+        Ok(())
+    }
+
+    /*#[tracing::instrument(
+        skip(self, msg),
+        fields(
+            virtual_actor = ?A::name(),
+            actor_id = ?self.id(),
+            message = ?M::name(),
+            actor = ?self.name(),
+        )
+    )]*/
+    /// Sends a message to the actor and waits for a response.
+    ///
+    /// # Errors
+    ///
+    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
+    /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
+    pub async fn send_message<M: Message>(
+        &self,
+        msg: MessageContext<M>,
+    ) -> Result<M::Result, ErrWithData<MessageContext<M>, MessageSendError>>
+    where
+        Envelope<A>: FromMessage<M>,
+    {
+        let (tx, rx) = Promise::new();
+        self.send((msg, Some(tx.into())))
+            .await
+            .map_err(MessageSendError::map_with_data::<A, M>)?;
+        let response = rx
+            .wait()
+            .await
+            .map_err(ErrWithData::from_err)?
+            .map_err(ErrWithData::from_err)?;
+        Ok(response)
+    }
 }
 
-impl<A: VirtualActor> Clone for WeakActorContext<A> {
+impl<A: VirtualActor> Clone for ActorRef<A> {
     fn clone(&self) -> Self {
         Self {
             inner: self.inner.clone(),
@@ -69,7 +235,14 @@ pub struct ActorContext<A: VirtualActor> {
 
 impl<A: VirtualActor> ActorContext<A> {
     /// Creates a new [`ActorContext`]
-    pub fn new(id: &A::Id, parameters: &ActorParameters, runtime_ref: &RuntimeRef) -> Self {
+    pub fn new<LA: Actor<VirtualActor = A>>(
+        id: &A::Id,
+        parameters: &ActorParameters,
+        runtime_ref: &RuntimeRef,
+    ) -> Self
+    where
+        A::Envelope: HandleBy<LA>,
+    {
         let mbox_size = parameters.mailbox_size;
         let (mailbox_tx, mailbox_rx) = new_mailbox::<A>(mbox_size);
         let mailbox_rx = RxTakeContainer::new(mailbox_rx);
@@ -80,6 +253,7 @@ impl<A: VirtualActor> ActorContext<A> {
         Self {
             inner: Arc::new(Inner {
                 id: id.clone(),
+                name: LA::name(),
                 parameters: parameters.clone(),
                 runtime_ref: runtime_ref.clone(),
                 ch,
@@ -102,22 +276,17 @@ impl<A: VirtualActor> ActorContext<A> {
         &self.inner.id
     }
 
-    /// Downgrades the `ActorContext` to a `WeakActorContext`.
+    /// Downgrades the `ActorContext` to a `ActorRef`.
     #[must_use]
-    pub fn downgrade(&self) -> WeakActorContext<A> {
-        WeakActorContext {
+    pub fn downgrade(&self) -> ActorRef<A> {
+        ActorRef {
             inner: Arc::downgrade(&self.inner),
         }
     }
 
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
-        self.inner
-            .runtime_ref
-            .ct()
-            .wait()
-            .or(self.inner.ct.wait())
-            .await;
+        self.inner.cancellation().await;
     }
 
     /// Notifies that the actor has started
@@ -133,13 +302,7 @@ impl<A: VirtualActor> ActorContext<A> {
 
     /// Return future to wait for graceful cancellation
     pub async fn graceful_cancellation(&self) {
-        self.inner.graceful_ct.wait().await;
-    }
-
-    /// Return true if graceful cancellation is requested
-    #[must_use]
-    pub fn is_gracefully_cancelled(&self) -> bool {
-        self.inner.graceful_ct.is_cancelled()
+        self.inner.graceful_cancellation().await;
     }
 
     /// Takes the mailbox receiver, returning `None` if it has already been taken.
@@ -149,17 +312,6 @@ impl<A: VirtualActor> ActorContext<A> {
         self.inner.mailbox_rx.take()
     }
 
-    /// Check if actor is finished
-    #[must_use]
-    pub fn is_finished(&self) -> bool {
-        self.inner.finish_notification.is_notified()
-    }
-
-    /// Increments the sent message count
-    pub fn increment_sent_count(&self) {
-        self.inner.sent_messages.fetch_add(1, Ordering::Release);
-    }
-
     /// Increments the processed message count
     pub fn increment_processed_count(&self) {
         self.inner
@@ -167,41 +319,15 @@ impl<A: VirtualActor> ActorContext<A> {
             .fetch_add(1, Ordering::Release);
     }
 
-    /// Returns the number of sent messages
-    #[must_use]
-    pub fn sent_count(&self) -> usize {
-        self.inner.sent_messages.load(Ordering::Acquire)
-    }
-
-    /// Returns the number of processed messages
-    #[must_use]
-    pub fn processed_count(&self) -> usize {
-        self.inner.processed_messages.load(Ordering::Acquire)
-    }
-
-    /// Gracefully shutdowns the actor
-    pub fn graceful_shutdown(&self) {
-        self.inner.graceful_handle.cancel();
-    }
-
     /// stops the actor without waiting for the messages to be processed
     pub fn stop(&self) {
-        self.inner.ch.cancel();
-    }
-
-    /// Waits for the actor to finish
-    pub async fn wait_for_finish(&self) {
-        self.inner.finish_notification.wait().await;
+        self.inner.stop();
     }
 
     /// Returns the actor parameters
     #[must_use]
     pub fn parameters(&self) -> &ActorParameters {
         &self.inner.parameters
-    }
-
-    pub(crate) fn mailbox(&self) -> &MailboxTx<A> {
-        &self.inner.mailbox_tx
     }
 
     /// Returns the actor id
@@ -220,6 +346,17 @@ impl<A: VirtualActor> ActorContext<A> {
         A2: VirtualActor,
     {
         self.runtime_ref().local_addr::<A2>(id)
+    }
+
+    /// Gracefully shutdowns the actor
+    pub fn graceful_shutdown(&self) {
+        self.inner.graceful_shutdown();
+    }
+
+    /// Return true if graceful cancellation is requested
+    #[must_use]
+    pub fn is_gracefully_cancelled(&self) -> bool {
+        self.inner.is_gracefully_cancelled()
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -294,6 +431,7 @@ impl<A: VirtualActor> Clone for ActorContext<A> {
 
 struct Inner<A: VirtualActor> {
     id: A::Id,
+    name: ActorName,
     parameters: ActorParameters,
     runtime_ref: RuntimeRef,
     ch: CancellationHandle,
@@ -306,6 +444,34 @@ struct Inner<A: VirtualActor> {
     processed_messages: AtomicUsize,
     mailbox_tx: MailboxTx<A>,
     mailbox_rx: RxTakeContainer<A>,
+}
+
+impl<A: VirtualActor> Inner<A> {
+    /// Return true if graceful cancellation is requested
+    #[must_use]
+    pub fn is_gracefully_cancelled(&self) -> bool {
+        self.graceful_ct.is_cancelled()
+    }
+
+    /// Gracefully shutdowns the actor
+    pub fn graceful_shutdown(&self) {
+        self.graceful_handle.cancel();
+    }
+
+    /// Stop the actor without waiting for the messages to be processed
+    pub fn stop(&self) {
+        self.ch.cancel();
+    }
+
+    /// Return future to wait for graceful cancellation
+    pub async fn graceful_cancellation(&self) {
+        self.graceful_ct.wait().await;
+    }
+
+    /// Return future to wait for context cancellation
+    async fn cancellation(&self) {
+        self.runtime_ref.ct().wait().or(self.ct.wait()).await;
+    }
 }
 
 impl<A: VirtualActor> Drop for Inner<A> {

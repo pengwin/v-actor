@@ -2,22 +2,16 @@
 
 mod inner;
 mod join_handle;
-mod weak;
 
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::context::{MessageContext, WeakActorContext};
-use crate::message::{FromMessage, Message};
-use crate::utils::ErrWithData;
-use crate::virtual_actor::{ActorName, MessageSendError, VirtualActor};
+use crate::context::ActorRef;
+use crate::virtual_actor::{ActorName, VirtualActor};
 
 use inner::Inner;
 
 pub use join_handle::ActorTaskJoinHandle;
-pub use weak::WeakActorHandle;
-
-type Envelope<A> = <A as VirtualActor>::Envelope;
 
 /// Reference to an actor.
 pub struct ActorHandle<A>
@@ -36,7 +30,7 @@ where
         id: A::Id,
         actor_name: ActorName,
         task: ActorTaskJoinHandle,
-        weak_ctx: WeakActorContext<A>,
+        weak_ctx: ActorRef<A>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner::new(id, actor_name, weak_ctx, Some(task))),
@@ -44,90 +38,14 @@ where
     }
 
     /// Creates a new actor handle from the mailbox sender.
-    pub(crate) fn without_task(
-        id: A::Id,
-        actor_name: ActorName,
-        weak_ctx: WeakActorContext<A>,
-    ) -> Self {
+    pub(crate) fn without_task(id: A::Id, actor_name: ActorName, weak_ctx: ActorRef<A>) -> Self {
         Self {
             inner: Arc::new(Inner::new(id, actor_name, weak_ctx, None)),
         }
     }
 
-    /// Sends an envelope to the actor.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    pub async fn send<E>(
-        &self,
-        envelope: E,
-    ) -> Result<(), ErrWithData<A::Envelope, MessageSendError>>
-    where
-        E: Into<A::Envelope>,
-    {
-        self.inner.send(envelope).await
-    }
-
-    /// Dispatches a message to the actor.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    /// * `ResponseReceiveError::ResponseReceiveError` - Underlying error from the response receiver channel.
-    #[tracing::instrument(
-        skip(self, msg),
-        fields(
-            virtual_actor = ?A::name(),
-            actor_id = ?self.id(),
-            message = ?M::name(),
-            actor = ?self.name(),
-        )
-    )]
-    pub async fn dispatch_message<M: Message>(
-        &self,
-        msg: MessageContext<M>,
-    ) -> Result<(), ErrWithData<MessageContext<M>, MessageSendError>>
-    where
-        Envelope<A>: FromMessage<M>,
-    {
-        self.inner.dispatch_message(msg).await
-    }
-
-    /// Sends a message to the actor and waits for a response.
-    ///
-    /// # Errors
-    ///
-    /// * `MessageSendError::MailboxSenderError` - Underlying error from the sender channel.
-    /// * `MessageSendError::ResponsePromiseError` - Unable to receive response from the actor.
-    #[tracing::instrument(
-        skip(self, msg),
-        fields(
-            virtual_actor = ?A::name(),
-            actor_id = ?self.id(),
-            message = ?M::name(),
-            actor = ?self.name(),
-        )
-    )]
-    pub async fn send_message<M: Message>(
-        &self,
-        msg: MessageContext<M>,
-    ) -> Result<M::Result, ErrWithData<MessageContext<M>, MessageSendError>>
-    where
-        Envelope<A>: FromMessage<M>,
-    {
-        self.inner.send_message(msg).await
-    }
-
-    pub(crate) fn weak_ctx(&self) -> &WeakActorContext<A> {
-        self.inner.weak_ctx()
-    }
-
-    /// Returns weak reference to this actor handle.
-    #[must_use]
-    pub fn downgrade(&self) -> WeakActorHandle<A> {
-        let inner = Arc::downgrade(&self.inner);
-        WeakActorHandle::new(inner)
+    pub(crate) fn actor_ref(&self) -> &ActorRef<A> {
+        self.inner.actor_ref()
     }
 
     /// Returns true if the actor task is finished
@@ -152,10 +70,6 @@ where
     #[must_use]
     pub fn id(&self) -> &A::Id {
         &self.inner.id
-    }
-
-    pub(crate) async fn wait_for_finish(&self) {
-        self.inner.wait_for_finish().await;
     }
 
     pub(crate) async fn wait_shutdown(&self, timeout: Duration) -> bool {

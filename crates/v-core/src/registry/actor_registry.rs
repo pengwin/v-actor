@@ -5,9 +5,7 @@ use scc::HashMap as SccHashMap;
 use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 
 use crate::{
-    DefaultRuntime,
-    actor_handle::{ActorHandle, WeakActorHandle},
-    utils::TasksLocalSet,
+    DefaultRuntime, actor_handle::ActorHandle, context::ActorRef, utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };
 
@@ -38,7 +36,7 @@ where
         &self,
         id: &A::Id,
         activator: F,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError>
+    ) -> Result<ActorRef<A>, ActorActivationError>
     where
         F: FnOnce(A::Id) -> Fut + Send,
         Fut: Future<Output = Result<ActorHandle<A>, ActorActivationError>> + Send,
@@ -52,7 +50,7 @@ where
         let handle = cell
             .get_or_try_init(async move || activator(id).await)
             .await?;
-        let res = handle.downgrade();
+        let res = handle.actor_ref().clone();
         Ok(res)
     }
 
@@ -73,14 +71,14 @@ where
     }
 
     #[allow(clippy::significant_drop_tightening)]
-    fn get(&self, id: &A::Id) -> Option<WeakActorHandle<A>> {
+    fn get(&self, id: &A::Id) -> Option<ActorRef<A>> {
         let cell = self.actors.get_sync(id)?;
         let handle = cell.as_ref().get()?;
         if handle.is_finished() {
             return None;
         }
 
-        Some(handle.downgrade())
+        Some(handle.actor_ref().clone())
     }
 
     pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {

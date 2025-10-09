@@ -6,10 +6,9 @@ use std::{
 use tracing::Span;
 
 use crate::{
-    actor_handle::WeakActorHandle,
     address::{ActorAddress, LocalActorAddress},
-    context::RequestContext,
-    executor::{ExecutorName, WeakExecutorHandle, registry::ExecutorsRegistryError},
+    context::{ActorRef, RequestContext},
+    executor::{ExecutorName, ExecutorRef, registry::ExecutorsRegistryError},
     registry::ActorActivationError,
     utils::CancellationToken,
     virtual_actor::VirtualActor,
@@ -83,11 +82,11 @@ impl RuntimeRef {
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
+    ) -> Result<ActorRef<A>, ActorActivationError> {
         self.inner
             .upgrade()
             .ok_or(ActorActivationError::RuntimeIsDropped)?
-            .weak_handle::<A>(id, request_ctx, self)
+            .actor_ref::<A>(id, request_ctx, self)
             .await
     }
 
@@ -111,7 +110,7 @@ impl RuntimeRef {
         &self,
         name: &ExecutorName,
         request_ctx: &RequestContext,
-    ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
+    ) -> Result<ExecutorRef, ExecutorsRegistryError> {
         self.inner
             .upgrade()
             .ok_or(ExecutorsRegistryError::RuntimeIsDropped)?

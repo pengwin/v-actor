@@ -7,6 +7,7 @@ use chrono::Utc;
 
 use v_core::{
     context::{ActorContext, MessageContext, RequestContext},
+    runtime::RuntimeRef,
     virtual_actor::VirtualActor,
 };
 
@@ -48,18 +49,23 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         msg: MessageContext<AddActorMessage<A>>,
         self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
-        let Some(ctx) = msg.message.weak_ctx.upgrade() else {
+        if msg.message.actor_ref.is_finished() {
+            // actor stopped
+            return;
+        }
+
+        let Some(stats) = msg.message.actor_ref.stats() else {
             // actor stopped
             return;
         };
 
-        let sent_counter = ctx.sent_count();
-        let processed_counter = ctx.processed_count();
+        let sent_counter = stats.sent_messages;
+        let processed_counter = stats.processed_messages;
 
         self.actors.insert(
             msg.message.id,
             ActorStats {
-                weak_ctx: msg.message.weak_ctx.clone(),
+                actor_ref: msg.message.actor_ref.clone(),
                 sent_counter,
                 processed_counter,
                 last_activity_timestamp: Instant::now(),
@@ -130,22 +136,23 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
                 continue;
             };
 
-            let Some(ctx) = state.weak_ctx.upgrade() else {
-                // Actor is dead, remove it from the list
-                self.actors.remove(&id);
-                Self::remove_actor(self_ctx, &id);
-                continue;
-            };
-
-            if ctx.is_finished() {
+            if state.actor_ref.is_finished() {
                 // Actor is finished, remove it from the list
                 self.actors.remove(&id);
-                Self::remove_actor(self_ctx, &id);
+                Self::remove_actor(self_ctx.runtime_ref(), &id);
                 continue;
             }
 
-            let current_sent = ctx.sent_count();
-            let current_processed = ctx.processed_count();
+            let Some(current_stats) = state.actor_ref.stats() else {
+                // actor stopped
+                self.actors.remove(&id);
+                Self::remove_actor(self_ctx.runtime_ref(), &id);
+                return;
+            };
+
+            let current_sent = current_stats.sent_messages;
+            let current_processed = current_stats.processed_messages;
+
             let now = Instant::now();
 
             state.last_check_timestamp = Utc::now();
@@ -171,7 +178,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
                 id,
                 elapsed
             );
-            ctx.graceful_shutdown();
+            state.actor_ref.graceful_shutdown();
         }
     }
 
@@ -187,8 +194,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         res
     }
 
-    fn remove_actor(self_ctx: &ActorContext<GcVirtualActor<A>>, id: &A::Id) {
-        let runtime_ref = self_ctx.runtime_ref();
+    fn remove_actor(runtime_ref: &RuntimeRef, id: &A::Id) {
         if let Err(err) = runtime_ref.remove_if_stopped::<A>(id) {
             tracing::error!("Failed to remove actor {id:?}: {err}");
         }

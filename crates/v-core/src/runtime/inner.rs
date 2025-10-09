@@ -1,11 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
 use crate::{
-    actor_handle::WeakActorHandle,
     address::{ActorAddress, LocalActorAddress},
-    context::RequestContext,
+    context::{ActorRef, RequestContext},
     executor::{
-        ExecutorName, WeakExecutorHandle,
+        ExecutorName, ExecutorRef,
         registry::{ExecutorRegistry, ExecutorsRegistryError},
     },
     placement::LocalOnlyPlacementStrategy,
@@ -76,19 +75,19 @@ impl Inner {
         name: &ExecutorName,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<WeakExecutorHandle, ExecutorsRegistryError> {
+    ) -> Result<ExecutorRef, ExecutorsRegistryError> {
         self.executor_registry
             .get_executor(name, request_ctx, runtime_ref)
             .await
     }
 
-    /// Returns a locally activated actor handle for the given actor id.
-    pub async fn weak_handle<A: VirtualActor>(
+    /// Returns a weak reference to locally activated actor for the given actor id.
+    pub async fn actor_ref<A: VirtualActor>(
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError> {
+    ) -> Result<ActorRef<A>, ActorActivationError> {
         let reg = &self.actor_registry;
         if !reg.contains::<A>() {
             return Err(ActorActivationError::ActorNotFound(A::name()));
