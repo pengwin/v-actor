@@ -26,9 +26,49 @@ use super::MessageContext;
 
 type Envelope<A> = <A as VirtualActor>::Envelope;
 
+/// Trait for creating an [`ActorContext`] for a given actor type
+pub trait ActorWithContext<A: Actor> {
+    /// Creates a new [`ActorContext`] for this actor type
+    fn new_ctx(
+        id: &<A::VirtualActor as VirtualActor>::Id,
+        params: &ActorParameters,
+        runtime: &RuntimeRef,
+    ) -> ActorContext<A::VirtualActor> {
+        ActorContext::<A::VirtualActor>::new::<A>(id, params, runtime)
+    }
+}
+
+/// blanket impl for all actors
+impl<T> ActorWithContext<T> for T where T: Actor {}
+
 pub struct ActorStats {
     pub sent_messages: usize,
     pub processed_messages: usize,
+}
+
+/// Actor lifecycle states
+#[derive(Debug, PartialEq, Eq)]
+pub enum ActorLifecycleState {
+    /// Actor is starting
+    Starting,
+    /// Actor has started
+    Started,
+    /// Actor stopped
+    Stopped,
+    /// Actor is finished
+    Finished,
+    /// Actor is gracefully stopped
+    GracefullyStopped,
+    /// Actor context is dropped or not initialized
+    ContextDropped,
+}
+
+impl ActorLifecycleState {
+    /// Returns true if the actor is in a terminal state ([`ActorLifecycleState::Finished`], [`ActorLifecycleState::ContextDropped`], [`ActorLifecycleState::Stopped`])
+    #[must_use]
+    pub fn is_terminal(&self) -> bool {
+        matches!(self, Self::Finished | Self::ContextDropped | Self::Stopped)
+    }
 }
 
 /// A weak reference to an [`ActorContext`]
@@ -43,6 +83,12 @@ impl<A: VirtualActor> Default for ActorRef<A> {
 }
 
 impl<A: VirtualActor> ActorRef<A> {
+    /// Returns id of the actor for which this ref was created.
+    #[must_use]
+    pub fn id(&self) -> Option<A::Id> {
+        self.inner.upgrade().map(|ctx| ctx.id.clone())
+    }
+
     /// Local actor name if available
     #[must_use]
     pub fn local_actor_name(&self) -> Option<ActorName> {
@@ -100,26 +146,18 @@ impl<A: VirtualActor> ActorRef<A> {
         }
     }
 
-    /// Return true if graceful cancellation is requested
+    /// Returns true if the actor is in a terminal state
     #[must_use]
-    pub fn is_gracefully_cancelled(&self) -> bool {
-        self.inner
-            .upgrade()
-            .is_none_or(|ctx| ctx.is_gracefully_cancelled())
+    pub fn is_terminal(&self) -> bool {
+        self.lifecycle_state().is_terminal()
     }
 
-    /// Check if actor is finished
+    /// Returns stage of the actor lifecycle
     #[must_use]
-    pub fn is_finished(&self) -> bool {
+    pub fn lifecycle_state(&self) -> ActorLifecycleState {
         self.inner
             .upgrade()
-            .is_none_or(|ctx| ctx.finish_notification.is_notified())
-    }
-
-    /// Is dropped
-    #[must_use]
-    pub fn is_dropped(&self) -> bool {
-        self.inner.upgrade().is_none()
+            .map_or(ActorLifecycleState::ContextDropped, |i| i.lifecycle_state())
     }
 
     /// Get runtime reference
@@ -235,7 +273,7 @@ pub struct ActorContext<A: VirtualActor> {
 
 impl<A: VirtualActor> ActorContext<A> {
     /// Creates a new [`ActorContext`]
-    pub fn new<LA: Actor<VirtualActor = A>>(
+    fn new<LA: Actor<VirtualActor = A>>(
         id: &A::Id,
         parameters: &ActorParameters,
         runtime_ref: &RuntimeRef,
@@ -276,7 +314,7 @@ impl<A: VirtualActor> ActorContext<A> {
         &self.inner.id
     }
 
-    /// Downgrades the `ActorContext` to a `ActorRef`.
+    /// Downgrades the [`ActorContext`] to a [`ActorRef`].
     #[must_use]
     pub fn downgrade(&self) -> ActorRef<A> {
         ActorRef {
@@ -353,10 +391,10 @@ impl<A: VirtualActor> ActorContext<A> {
         self.inner.graceful_shutdown();
     }
 
-    /// Return true if graceful cancellation is requested
+    /// Returns stage of the actor lifecycle
     #[must_use]
-    pub fn is_gracefully_cancelled(&self) -> bool {
-        self.inner.is_gracefully_cancelled()
+    pub fn lifecycle_state(&self) -> ActorLifecycleState {
+        self.inner.lifecycle_state()
     }
 
     /// Returns a locally activated actor address for the given actor id.
@@ -447,10 +485,21 @@ struct Inner<A: VirtualActor> {
 }
 
 impl<A: VirtualActor> Inner<A> {
-    /// Return true if graceful cancellation is requested
-    #[must_use]
-    pub fn is_gracefully_cancelled(&self) -> bool {
-        self.graceful_ct.is_cancelled()
+    /// Returns stage of the actor lifecycle
+    pub fn lifecycle_state(&self) -> ActorLifecycleState {
+        if self.finish_notification.is_notified() {
+            return ActorLifecycleState::Finished;
+        }
+        if self.ct.is_cancelled() {
+            return ActorLifecycleState::Stopped;
+        }
+        if self.graceful_ct.is_cancelled() {
+            return ActorLifecycleState::GracefullyStopped;
+        }
+        if self.start_notification.is_notified() {
+            return ActorLifecycleState::Started;
+        }
+        ActorLifecycleState::Starting
     }
 
     /// Gracefully shutdowns the actor

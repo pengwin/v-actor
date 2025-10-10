@@ -2,7 +2,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, RuntimeMpscSender};
 
 use crate::DefaultRuntime;
-use crate::context::{ActorRef, MessageContext};
+use crate::context::{ActorLifecycleState, ActorRef, MessageContext};
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
@@ -57,21 +57,30 @@ where
         E: Into<A::Envelope>,
     {
         let envelope = envelope.into();
-        if actor_ref.is_dropped() {
-            let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped);
-            return Err((Some(envelope), err).into());
+        let lifecycle_state = actor_ref.lifecycle_state();
+
+        match lifecycle_state {
+            // if context is dropped, return an error
+            ActorLifecycleState::ContextDropped => {
+                let err =
+                    MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped);
+                return Err((Some(envelope), err).into());
+            }
+            // If the actor is finished, return an error
+            ActorLifecycleState::Finished => {
+                let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
+                return Err((Some(envelope), err).into());
+            }
+            // If the actor is stopping gracefully, return an error
+            ActorLifecycleState::GracefullyStopped => {
+                let err = MailboxSenderError::ActorStopped(
+                    ActorStoppedReasons::GracefulCancellationRequested,
+                );
+                return Err((Some(envelope), err).into());
+            }
+            _ => {}
         }
 
-        if actor_ref.is_gracefully_cancelled() {
-            let err = MailboxSenderError::ActorStopped(
-                ActorStoppedReasons::GracefulCancellationRequested,
-            );
-            return Err((Some(envelope), err).into());
-        }
-        if actor_ref.is_finished() {
-            let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
-            return Err((Some(envelope), err).into());
-        }
         let cancel = async {
             actor_ref
                 .cancellation()

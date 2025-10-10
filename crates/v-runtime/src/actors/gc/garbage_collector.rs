@@ -49,7 +49,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         msg: MessageContext<AddActorMessage<A>>,
         self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
-        if msg.message.actor_ref.is_finished() {
+        if msg.message.actor_ref.is_terminal() {
             // actor stopped
             return;
         }
@@ -136,7 +136,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
                 continue;
             };
 
-            if state.actor_ref.is_finished() {
+            if state.actor_ref.is_terminal() {
                 // Actor is finished, remove it from the list
                 self.actors.remove(&id);
                 Self::remove_actor(self_ctx.runtime_ref(), &id);

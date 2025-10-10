@@ -70,7 +70,7 @@ impl MessageHandler<MessageB> for LocalTest {
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     use ::v_actor::actor::ActorParameters;
-    use ::v_actor::context::ActorContext;
+    use ::v_actor::context::ActorWithContext;
     use ::v_actor::context::MessageContext;
     use ::v_actor::message::HandleBy;
     use ::v_actor::runtime::Runtime;
@@ -78,7 +78,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
 
-    let actor_ctx = ActorContext::<Test>::new::<LocalTest>(&(), &ActorParameters::default(), &runtime_ref);
+    let actor_ctx = LocalTest::new_ctx(&(), &ActorParameters::default(), &runtime_ref);
 
     let message_a: MessageContext<MessageA> = MessageA { a: 10 }.into();
     let envelope_a = <Test as v_actor::prelude::VirtualActor>::Envelope::from((message_a, None));

@@ -2,8 +2,8 @@ use std::time::Duration;
 
 use crate::{
     actor::{ActorParameters, ActorRunnerParameters},
-    actor_task::{ActorSpawner, SpawnContextBuilder, VirtualActorSpawner},
-    context::{ActorContext, RequestContext},
+    actor_task::{ActorSpawner, SpawnContextBuilder},
+    context::{ActorWithContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorFactory, ExecutorHandle, ExecutorJoinHandle, ExecutorName,
         ExecutorRef, ResultFuture,
@@ -59,11 +59,7 @@ impl RoundRobbinExecutor {
         runtime_ref: &RuntimeRef,
     ) -> SpawnContextBuilder<RoundRobbinOrchestratorFactory> {
         let spawner_parameters = self.spawner_params.clone();
-        let spawner_context = ActorContext::<VirtualActorSpawner>::new::<ActorSpawner>(
-            &self.name,
-            &spawner_parameters,
-            runtime_ref,
-        );
+        let spawner_context = ActorSpawner::new_ctx(&self.name, &spawner_parameters, runtime_ref);
         let factory = RoundRobbinOrchestratorFactory::new(executors);
         let params = ActorRunnerParameters::new(spawner_parameters, factory);
         let builder = SpawnContextBuilder::<RoundRobbinOrchestratorFactory>::new(params);

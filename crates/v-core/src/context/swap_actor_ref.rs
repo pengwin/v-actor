@@ -51,7 +51,7 @@ where
             let guard = self.inner.read();
             guard.clone()
         };
-        if inner.is_finished() {
+        if inner.is_terminal() {
             return None;
         }
         Some(inner)
@@ -59,7 +59,7 @@ where
 
     /// Swaps the weak reference with a new one
     ///
-    /// # Returns copy of send
+    /// # Returns copy of new weak reference
     ///
     /// # Panics
     ///
@@ -75,5 +75,11 @@ where
     #[must_use]
     pub fn local_actor_name(&self) -> Option<ActorName> {
         self.current().and_then(|r| r.local_actor_name())
+    }
+
+    /// Returns id of the actor for which this ref was created.
+    #[must_use]
+    pub fn id(&self) -> Option<A::Id> {
+        self.current().and_then(|r| r.id())
     }
 }

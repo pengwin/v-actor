@@ -57,18 +57,12 @@ where
 
     /// Returns true if the actor task is finished
     #[must_use]
-    pub fn is_finished(&self) -> bool {
-        if self.actor_ref.is_finished() {
+    pub fn is_terminal(&self) -> bool {
+        if self.actor_ref.is_terminal() {
             return true;
         }
 
-        self.is_finished()
-    }
-
-    /// Returns true if the actor task is gracefully stopped
-    #[must_use]
-    pub fn is_graceful_stopped(&self) -> bool {
-        self.actor_ref.is_gracefully_cancelled()
+        self.is_task_finished()
     }
 
     /// Returns actor name for which this handle was created

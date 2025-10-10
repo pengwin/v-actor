@@ -127,6 +127,7 @@ where
 
         // Notify that the actor has started
         actor_ctx.notify_started();
+        tracing::info!("Actor started",);
 
         while let Some(envelope) = mbox_rx.recv(&actor_ctx).await {
             let message_name = envelope.message_name();

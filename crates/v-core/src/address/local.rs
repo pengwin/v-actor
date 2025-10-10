@@ -152,6 +152,12 @@ where
         A::Envelope: FromMessage<M>,
         M: Message,
     {
+        println!(
+            "Send local to actor [{:?}]{} ref message: {}",
+            self.id,
+            A::name(),
+            M::name()
+        );
         let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
         // reassign the span to the message
         let message = MessageContext {
@@ -185,7 +191,7 @@ where
         {
             // if the actor is gracefully stopped, we need to wait for it to finish
             if reason == &ActorStoppedReasons::GracefulCancellationRequested
-                && !actor_ref.is_finished()
+                && !actor_ref.is_terminal()
             {
                 actor_ref.wait_for_finish().await;
             }
@@ -215,9 +221,20 @@ where
         message_name: MessageName,
         request_ctx: &RequestContext,
     ) -> Result<ActorRef<A>, ActorAddressError> {
+        println!(
+            "Getting actor [{:?}]{} ref for message: {}",
+            self.id,
+            A::name(),
+            message_name
+        );
         if let Some(actor_ref) = self.weak_handle.current() {
             return Ok(actor_ref);
         }
+        println!(
+            "Actor [{:?}]{} getting a new one from registry",
+            self.id,
+            A::name()
+        );
         // actor handle is dropped, need to re-create it
         let new_ref =
             Self::ref_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref).await?;
@@ -231,6 +248,7 @@ where
         .await?;
 
         let new_ref = self.weak_handle.swap(new_ref);
+        println!("Actor [{:?}]{} ref swapped", &self.id, A::name());
 
         Ok(new_ref)
     }
@@ -254,12 +272,12 @@ where
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
     ) -> Result<ActorRef<A>, ActorAddressError> {
-        if !actor_ref.is_dropped() {
+        if !actor_ref.is_terminal() {
             return Ok(actor_ref);
         }
         // actor handle is dropped, need to re-create it
         let new_weak = Self::ref_from_reg(id, message_name, request_ctx, runtime_ref).await?;
-        if actor_ref.is_dropped() {
+        if actor_ref.is_terminal() {
             return Err(ActorAddressError::handle_dropped::<A>(
                 id,
                 message_name,

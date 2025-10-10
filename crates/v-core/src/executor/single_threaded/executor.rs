@@ -8,7 +8,7 @@ use crate::{
     DefaultRuntime,
     actor::{Actor, ActorParameters},
     actor_task::{ActorSpawner, ActorTaskHandle, VirtualActorSpawner, new_actor_spawner_ctx},
-    context::{ActorContext, RequestContext},
+    context::{ActorContext, ActorWithContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
     },
@@ -56,11 +56,8 @@ impl SingleThreadedExecutor {
         let timeout = runtime_ref.task_start_timeout();
 
         let spawner_parameters = self.create_spawner_params();
-        let spawner_context = ActorContext::<VirtualActorSpawner>::new::<ActorSpawner>(
-            &self.params.name,
-            &spawner_parameters,
-            runtime_ref,
-        );
+        let spawner_context =
+            ActorSpawner::new_ctx(&self.params.name, &spawner_parameters, runtime_ref);
 
         let weak_spawner_ctx = spawner_context.downgrade();
 

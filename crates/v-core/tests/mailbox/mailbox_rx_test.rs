@@ -6,7 +6,7 @@ use tokio::time::sleep;
 use test_log::test;
 
 use v_core::actor::ActorParameters;
-use v_core::context::ActorContext;
+use v_core::context::ActorWithContext;
 use v_core::mailbox::new_mailbox;
 
 use v_core::runtime::Runtime;
@@ -22,11 +22,7 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let actor_ctx = ActorContext::<TestVirtualActor>::new::<TestActor>(
-        &42,
-        &ActorParameters::default(),
-        &runtime_ref,
-    );
+    let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
 
     let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
@@ -80,11 +76,7 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled()
     // arrange
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let actor_ctx = ActorContext::<TestVirtualActor>::new::<TestActor>(
-        &42,
-        &ActorParameters::default(),
-        &runtime_ref,
-    );
+    let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
 
     let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);

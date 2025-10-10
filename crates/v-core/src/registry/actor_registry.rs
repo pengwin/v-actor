@@ -60,7 +60,7 @@ where
             .entry_sync(id.clone())
             .and_modify(|cell| {
                 if let Some(handle) = cell.get()
-                    && handle.is_finished()
+                    && handle.is_terminal()
                 {
                     // If the actor is finished, we need to replace the cell
                     *cell = ArcCellHandler::<A>::default();
@@ -74,7 +74,7 @@ where
     fn get(&self, id: &A::Id) -> Option<ActorRef<A>> {
         let cell = self.actors.get_sync(id)?;
         let handle = cell.as_ref().get()?;
-        if handle.is_finished() {
+        if handle.is_terminal() {
             return None;
         }
 
@@ -86,7 +86,7 @@ where
             let Some(handle) = a.get() else {
                 return true;
             };
-            handle.is_finished()
+            handle.is_terminal()
         })?;
         let mut cell = Arc::<_>::into_inner(arc)?;
         let handle = cell.take()?;

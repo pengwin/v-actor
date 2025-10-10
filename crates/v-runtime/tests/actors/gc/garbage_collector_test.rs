@@ -5,7 +5,7 @@ use test_log::test;
 
 use v_core::{
     actor::{Actor, ActorId, ActorParameters},
-    context::{ActorContext, ActorRef},
+    context::{ActorContext, ActorLifecycleState, ActorRef, ActorWithContext},
     runtime::{Runtime, RuntimeRef},
     virtual_actor::VirtualActor,
 };
@@ -163,7 +163,11 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
 
     gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
-    assert_that!(actor_ctx.is_gracefully_cancelled(), eq(true));
+    let lifecycle_state = actor_ctx.lifecycle_state();
+    assert_that!(
+        &lifecycle_state,
+        eq(&ActorLifecycleState::GracefullyStopped)
+    );
 
     // assert
     assert_that!(keys_before, contains_each![&42]);
@@ -229,8 +233,7 @@ fn create_actor_ctx<A: Actor>(
     id: &ActorId<A>,
     runtime_ref: &RuntimeRef,
 ) -> (ActorRef<A::VirtualActor>, ActorContext<A::VirtualActor>) {
-    let ctx =
-        ActorContext::<A::VirtualActor>::new::<A>(id, &ActorParameters::default(), runtime_ref);
+    let ctx = A::new_ctx(id, &ActorParameters::default(), runtime_ref);
     let weak = ctx.downgrade();
     (weak, ctx)
 }
