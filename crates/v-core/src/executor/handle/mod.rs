@@ -3,11 +3,9 @@ mod executor_ref;
 
 use std::time::Duration;
 
-use crate::actor_task::VirtualActorSpawner;
+use crate::actor_task::{ActorTaskHandle, VirtualActorSpawner};
 
-use crate::actor_handle::ActorHandle;
-
-type SpawnerHandle = ActorHandle<VirtualActorSpawner>;
+type SpawnerTaskHandle = ActorTaskHandle<VirtualActorSpawner>;
 
 /// Export
 pub use errors::ActorSpawnError;
@@ -17,13 +15,13 @@ use super::ExecutorName;
 
 /// Handler for [`Executor`]
 pub struct ExecutorHandle {
-    spawner_handle: SpawnerHandle,
+    spawner_handle: SpawnerTaskHandle,
 }
 
 impl ExecutorHandle {
     /// Creates a new [`ExecutorHandler`]
     #[must_use]
-    pub const fn new(spawner_handle: SpawnerHandle) -> Self {
+    pub const fn new(spawner_handle: SpawnerTaskHandle) -> Self {
         Self { spawner_handle }
     }
 

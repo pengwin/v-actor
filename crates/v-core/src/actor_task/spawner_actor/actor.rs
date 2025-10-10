@@ -2,7 +2,7 @@ use v_async_runtime::LocalSpawner;
 
 use crate::{
     actor::{Actor, ActorWithId},
-    actor_handle::ActorTaskJoinHandle,
+    actor_task::ActorTaskJoinHandle,
     context::{ActorContext, MessageContext},
     executor::ExecutorName,
     message::MessageHandler,

@@ -5,7 +5,7 @@ use scc::HashMap as SccHashMap;
 use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 
 use crate::{
-    DefaultRuntime, actor_handle::ActorHandle, context::ActorRef, utils::TasksLocalSet,
+    DefaultRuntime, actor_task::ActorTaskHandle, context::ActorRef, utils::TasksLocalSet,
     virtual_actor::VirtualActor,
 };
 
@@ -13,7 +13,7 @@ use super::ActorActivationError;
 
 type ArcCell<T> = Arc<RuntimeOnceCellAsync<DefaultRuntime, T>>;
 
-type ArcCellHandler<A> = ArcCell<ActorHandle<A>>;
+type ArcCellHandler<A> = ArcCell<ActorTaskHandle<A>>;
 
 pub struct ActorRegistry<A>
 where
@@ -39,7 +39,7 @@ where
     ) -> Result<ActorRef<A>, ActorActivationError>
     where
         F: FnOnce(A::Id) -> Fut + Send,
-        Fut: Future<Output = Result<ActorHandle<A>, ActorActivationError>> + Send,
+        Fut: Future<Output = Result<ActorTaskHandle<A>, ActorActivationError>> + Send,
     {
         let result = self.get(id);
         if let Some(handle) = result {
@@ -81,7 +81,7 @@ where
         Some(handle.actor_ref().clone())
     }
 
-    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorTaskHandle<A>> {
         let (_, arc) = self.actors.remove_if_sync(id, |a| {
             let Some(handle) = a.get() else {
                 return true;

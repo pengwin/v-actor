@@ -1,8 +1,7 @@
 use std::fmt::Debug;
 
 use crate::{
-    actor_handle::ActorTaskJoinHandle,
-    actor_task::task_trait::VirtualActorTask,
+    actor_task::{ActorTaskJoinHandle, task_trait::VirtualActorTask},
     executor::ActorSpawnError,
     message::{Message, MessageName, name_literal},
     virtual_actor::{ActorName, VirtualActor},

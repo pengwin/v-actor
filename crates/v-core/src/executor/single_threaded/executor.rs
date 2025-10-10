@@ -7,8 +7,7 @@ use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 use crate::{
     DefaultRuntime,
     actor::{Actor, ActorParameters},
-    actor_handle::ActorHandle,
-    actor_task::{ActorSpawner, VirtualActorSpawner, new_actor_spawner_ctx},
+    actor_task::{ActorSpawner, ActorTaskHandle, VirtualActorSpawner, new_actor_spawner_ctx},
     context::{ActorContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
@@ -109,7 +108,7 @@ impl SingleThreadedExecutor {
             .await?
             .ok_or(ExecutorError::ActorStartWaitTimeout)?;
 
-        let spawner_handle = ActorHandle::without_task(
+        let spawner_handle = ActorTaskHandle::without_task(
             self.params.name.clone(),
             ActorSpawner::name(),
             weak_spawner_ctx,

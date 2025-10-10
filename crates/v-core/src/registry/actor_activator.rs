@@ -3,8 +3,7 @@ use std::{sync::Arc, time::Duration};
 use tracing::Instrument;
 
 use crate::{
-    actor_handle::ActorHandle,
-    actor_task::SpawnContextFactory,
+    actor_task::{ActorTaskHandle, SpawnContextFactory},
     context::{ActorRef, RequestContext},
     executor::{ExecutorName, ExecutorRef},
     placement::ActorPlacementStrategy,
@@ -69,7 +68,7 @@ where
             .await
     }
 
-    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorHandle<A>> {
+    pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorTaskHandle<A>> {
         self.registry.remove_if_stopped(id)
     }
 
@@ -85,7 +84,7 @@ where
         on_activation: OnActorActivation<A>,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<ActorHandle<A>, ActorActivationError> {
+    ) -> Result<ActorTaskHandle<A>, ActorActivationError> {
         tracing::trace!(
             "Actor[{}] with id `{:?}` activating on `{}`",
             A::name(),

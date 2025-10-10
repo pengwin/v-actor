@@ -1,8 +1,7 @@
 use futures_lite::FutureExt;
 
 use crate::{
-    actor_handle::ActorHandle,
-    actor_task::{SpawnActorMessage, SpawnContextFactory, VirtualActorSpawner},
+    actor_task::{ActorTaskHandle, SpawnActorMessage, SpawnContextFactory, VirtualActorSpawner},
     context::{ActorRef, MessageContext, RequestContext},
     executor::{ActorSpawnError, ExecutorName},
     message::Message,
@@ -59,7 +58,7 @@ impl ExecutorRef {
         factory: &F,
         request_ctx: &RequestContext,
         context: &RuntimeRef,
-    ) -> Result<ActorHandle<A>, ActorSpawnError>
+    ) -> Result<ActorTaskHandle<A>, ActorSpawnError>
     where
         A: VirtualActor,
         F: SpawnContextFactory<A>,
@@ -126,7 +125,7 @@ impl ExecutorRef {
             .await?
             .ok_or(ActorSpawnError::WaitStartError)?;
 
-        Ok(ActorHandle::new(
+        Ok(ActorTaskHandle::new(
             id.clone(),
             factory.name(),
             actor_task,
