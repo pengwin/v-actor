@@ -192,15 +192,6 @@ impl<A: VirtualActor> ActorRef<A> {
         Ok(())
     }
 
-    /*#[tracing::instrument(
-        skip(self, msg),
-        fields(
-            virtual_actor = ?A::name(),
-            actor_id = ?self.id(),
-            message = ?M::name(),
-            actor = ?self.name(),
-        )
-    )]*/
     /// Sends a message to the actor and waits for a response.
     ///
     /// # Errors

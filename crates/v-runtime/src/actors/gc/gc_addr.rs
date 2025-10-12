@@ -8,7 +8,7 @@ use v_core::{
 
 use super::{
     ActorStatsView,
-    messages::{AddActorMessage, GcActorsMessage, GetStatsMessage},
+    messages::{AddActorMessage, GetStatsMessage},
     virtual_actor::GcVirtualActor,
 };
 
@@ -70,21 +70,5 @@ impl<A: VirtualActor> GcAddr<A> {
             },
         };
         self.inner.send_local(msg).await
-    }
-
-    /// Schedules garbage collection
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the actor was not activated
-    pub async fn gc_actors(&self, request_ctx: &RequestContext) -> Result<(), ActorAddressError> {
-        let msg = MessageContext {
-            message: GcActorsMessage { start_gc: true },
-            request_context: RequestContext {
-                request_span: tracing::Span::current(),
-                request_cancellation_token: request_ctx.request_cancellation_token.clone(),
-            },
-        };
-        self.inner.dispatch_local(msg).await
     }
 }

@@ -197,11 +197,3 @@ impl<A: VirtualActor> ActorContext<A> {
         });
     }
 }
-
-impl<A: VirtualActor> Clone for ActorContext<A> {
-    fn clone(&self) -> Self {
-        Self {
-            inner: self.inner.clone(),
-        }
-    }
-}
