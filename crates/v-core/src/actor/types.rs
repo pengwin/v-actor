@@ -1,12 +1,12 @@
-use crate::{context::WeakActorContext, mailbox::MailboxRx, virtual_actor::VirtualActor};
+use crate::{context::ActorRef, mailbox::MailboxRx, virtual_actor::VirtualActor};
 
 use super::{Actor, ActorFactory};
 
 /// Type alias to get [`VirtualActor`] type from the [`Actor`] type
 pub type ActorVirtualRef<LA> = <LA as Actor>::VirtualActor;
 
-/// Type alias for [`WeakActorContext`] for [`VirtualActor`] type from the [`Actor`] type
-pub type LocalWeakActorContext<LA> = WeakActorContext<ActorVirtualRef<LA>>;
+/// Type alias for [`ActorRef`] for [`VirtualActor`] type from the [`Actor`] type
+pub type LocalActorRef<LA> = ActorRef<ActorVirtualRef<LA>>;
 
 /// Type alias for [`MailboxRx`] for [`VirtualActor`] type from the [`Actor`] type
 pub type LocalActorMailboxRx<LA> = MailboxRx<ActorVirtualRef<LA>>;

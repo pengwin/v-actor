@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use crate::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
-    context::Context,
     executor::ExecutorHandle,
+    runtime::RuntimeRef,
 };
 
 use super::actor::RoundRobbinOrchestrator;
@@ -34,7 +34,7 @@ impl ActorFactory for RoundRobbinOrchestratorFactory {
     async fn create(
         &self,
         id: ActorId<Self::Actor>,
-        _: &Context,
+        _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
         Ok(RoundRobbinOrchestrator::new(&id, &self.executors))
     }

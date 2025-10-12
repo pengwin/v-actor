@@ -7,7 +7,7 @@ use chrono::Utc;
 
 use v_core::{
     context::{ActorContext, MessageContext, RequestContext},
-    registry::WeakVirtualActorRegistry,
+    runtime::RuntimeRef,
     virtual_actor::VirtualActor,
 };
 
@@ -21,8 +21,7 @@ use super::{
 pub struct GarbageCollectorForActor<A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
-    actor_registry: WeakVirtualActorRegistry,
-    actors: HashMap<A::Id, ActorStats>,
+    actors: HashMap<A::Id, ActorStats<A>>,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
     idle_timeout: Duration,
@@ -35,14 +34,9 @@ pub struct GarbageCollectorForActor<A: VirtualActor> {
 impl<A: VirtualActor> GarbageCollectorForActor<A> {
     /// Creates a new garbage collector for actor.
     #[must_use]
-    pub fn new(
-        idle_timeout: Duration,
-        gc_period: Duration,
-        actor_registry: &WeakVirtualActorRegistry,
-    ) -> Self {
+    pub fn new(idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
             collection_started: false,
-            actor_registry: actor_registry.clone(),
             actors: HashMap::new(),
             gc_period,
             idle_timeout,
@@ -55,18 +49,23 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         msg: MessageContext<AddActorMessage<A>>,
         self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
-        let Some(ctx) = msg.message.weak_ctx.upgrade() else {
+        if msg.message.actor_ref.is_terminal() {
+            // actor stopped
+            return;
+        }
+
+        let Some(stats) = msg.message.actor_ref.stats() else {
             // actor stopped
             return;
         };
 
-        let sent_counter = ctx.sent_count();
-        let processed_counter = ctx.processed_count();
+        let sent_counter = stats.sent_messages;
+        let processed_counter = stats.processed_messages;
 
         self.actors.insert(
             msg.message.id,
             ActorStats {
-                weak_ctx: msg.message.weak_ctx,
+                actor_ref: msg.message.actor_ref.clone(),
                 sent_counter,
                 processed_counter,
                 last_activity_timestamp: Instant::now(),
@@ -137,22 +136,23 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
                 continue;
             };
 
-            let Some(ctx) = state.weak_ctx.upgrade() else {
-                // Actor is dead, remove it from the list
-                self.actors.remove(&id);
-                self.remove_actor(&id);
-                continue;
-            };
-
-            if ctx.is_finished() {
+            if state.actor_ref.is_terminal() {
                 // Actor is finished, remove it from the list
                 self.actors.remove(&id);
-                self.remove_actor(&id);
+                Self::remove_actor(self_ctx.runtime_ref(), &id);
                 continue;
             }
 
-            let current_sent = ctx.sent_count();
-            let current_processed = ctx.processed_count();
+            let Some(current_stats) = state.actor_ref.stats() else {
+                // actor stopped
+                self.actors.remove(&id);
+                Self::remove_actor(self_ctx.runtime_ref(), &id);
+                return;
+            };
+
+            let current_sent = current_stats.sent_messages;
+            let current_processed = current_stats.processed_messages;
+
             let now = Instant::now();
 
             state.last_check_timestamp = Utc::now();
@@ -178,7 +178,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
                 id,
                 elapsed
             );
-            ctx.graceful_shutdown();
+            state.actor_ref.graceful_shutdown();
         }
     }
 
@@ -194,13 +194,8 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         res
     }
 
-    fn remove_actor(&self, id: &A::Id) {
-        let Some(actor_registry) = self.actor_registry.upgrade() else {
-            tracing::error!("Actor registry dropped");
-            return;
-        };
-
-        if let Err(err) = actor_registry.remove_if_stopped::<A>(id) {
+    fn remove_actor(runtime_ref: &RuntimeRef, id: &A::Id) {
+        if let Err(err) = runtime_ref.remove_if_stopped::<A>(id) {
             tracing::error!("Failed to remove actor {id:?}: {err}");
         }
     }

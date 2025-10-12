@@ -1,3 +1,4 @@
+#![cfg(test)]
 #![allow(missing_docs)]
 #![recursion_limit = "256"]
 #![allow(clippy::future_not_send)]

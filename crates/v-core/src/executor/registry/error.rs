@@ -13,6 +13,6 @@ pub enum ExecutorsRegistryError {
     #[error("Executor not found: {0}")]
     ExecutorStartError(#[from] ExecutorError),
     /// Executor registry is dropped
-    #[error("Executor registry is dropped")]
-    RegistryIsDropped,
+    #[error("Runtime is dropped")]
+    RuntimeIsDropped,
 }

@@ -5,7 +5,6 @@ mod factory;
 mod handle;
 mod join_handle;
 mod name_type;
-mod types;
 
 /// exported mods
 pub mod registry;
@@ -19,10 +18,7 @@ pub use handle::*;
 pub use join_handle::ExecutorJoinHandle;
 pub use name_type::{ExecutorName, name_literal};
 
-use crate::{
-    context::{RequestContext, RuntimeContext},
-    utils::BoxedSendFuture,
-};
+use crate::{context::RequestContext, runtime::RuntimeRef, utils::BoxedSendFuture};
 
 /// Type alias for the result of starting an executor.
 pub type ResultFuture<'a> =
@@ -34,7 +30,7 @@ pub trait Executor: Send {
     fn start<'async_trait>(
         &'async_trait self,
         request_context: &'async_trait RequestContext,
-        context: &'async_trait RuntimeContext,
+        context: &'async_trait RuntimeRef,
     ) -> ResultFuture<'async_trait>
     where
         Self: 'async_trait;

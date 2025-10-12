@@ -2,7 +2,7 @@ use std::{marker::PhantomData, time::Duration};
 
 use v_core::{
     actor::{ActorFactory, ActorFactoryError},
-    context::Context,
+    runtime::RuntimeRef,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -43,12 +43,7 @@ impl<A: VirtualActor> GcActorFactory<A> {
 impl<A: VirtualActor> ActorFactory for GcActorFactory<A> {
     type Actor = GcActor<A>;
 
-    async fn create(&self, id: ActorName, ctx: &Context) -> Result<GcActor<A>, ActorFactoryError> {
-        Ok(GcActor::new(
-            id,
-            self.idle_timeout,
-            self.gc_period,
-            ctx.parent_ctx().weak_actor_registry(),
-        ))
+    async fn create(&self, id: ActorName, _: &RuntimeRef) -> Result<GcActor<A>, ActorFactoryError> {
+        Ok(GcActor::new(id, self.idle_timeout, self.gc_period))
     }
 }

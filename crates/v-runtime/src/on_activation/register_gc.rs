@@ -3,8 +3,9 @@ use std::sync::Arc;
 use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
 use v_core::{
     DefaultRuntime,
-    context::{RequestContext, RuntimeContext, WeakContext},
+    context::{ActorRef, RequestContext},
     registry::{ActorActivationError, OnActorActivation, OnActorActivationCallback},
+    runtime::RuntimeRef,
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
@@ -34,11 +35,11 @@ impl<A: VirtualActor> RegisterGcCallback<A> {
     async fn call_inner(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakContext,
+        weak_ctx: &ActorRef<A>,
         request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) {
-        let ctx = runtime_ctx.clone();
+        let ctx = runtime_ref.clone();
         let addr = self
             .addr
             .get_or_init(move || async move { Self::init_addr(&ctx) })
@@ -52,8 +53,8 @@ impl<A: VirtualActor> RegisterGcCallback<A> {
         }
     }
 
-    fn init_addr(runtime_ctx: &RuntimeContext) -> Option<GcAddr<A>> {
-        match runtime_ctx.gc_addr::<A>() {
+    fn init_addr(runtime_ref: &RuntimeRef) -> Option<GcAddr<A>> {
+        match runtime_ref.gc_addr::<A>() {
             Ok(addr) => Some(addr),
             Err(ActorActivationError::ActorNotFound(_)) => None,
             Err(err) => panic!("Failed to get GcActor address: {err:?}"),
@@ -65,14 +66,14 @@ impl<A: VirtualActor> OnActorActivationCallback<A> for RegisterGcCallback<A> {
     fn call<'async_trait>(
         &'async_trait self,
         id: &'async_trait A::Id,
-        weak_ctx: &'async_trait WeakContext,
+        weak_ctx: &'async_trait ActorRef<A>,
         request_ctx: &'async_trait RequestContext,
-        runtime_ctx: &'async_trait RuntimeContext,
+        runtime_ref: &'async_trait RuntimeRef,
     ) -> BoxedSendFuture<'async_trait, ()>
     where
         Self: 'async_trait,
     {
-        let fut = self.call_inner(id, weak_ctx, request_ctx, runtime_ctx);
+        let fut = self.call_inner(id, weak_ctx, request_ctx, runtime_ref);
         Box::pin(fut)
     }
 }

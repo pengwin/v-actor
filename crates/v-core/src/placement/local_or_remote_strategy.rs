@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use crate::{
-    address::ActorAddress, context::RuntimeContext, message::MessageEnvelope,
-    registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
+    address::ActorAddress, message::MessageEnvelope, registry::ActorActivationError,
+    runtime::RuntimeRef, transport::ClientTransport, utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
@@ -21,7 +21,7 @@ enum Or<T: ClientTransport> {
 impl<T: ClientTransport> LocalOrRemotePlacementStrategy<T> {
     /// Creates a new [`LocalOrRemotePlacementStrategy`] for actor
     #[must_use]
-    pub fn for_actor<A: VirtualActor>(ctx: RuntimeContext, transport: Arc<T>) -> Self {
+    pub fn for_actor<A: VirtualActor>(ctx: RuntimeRef, transport: Arc<T>) -> Self {
         let has_remotes = <A::Envelope as MessageEnvelope>::has_remote_messages::<A>();
         if has_remotes {
             Self::new_remote(transport)
@@ -32,7 +32,7 @@ impl<T: ClientTransport> LocalOrRemotePlacementStrategy<T> {
 
     /// Creates a new [`LocalOrRemotePlacementStrategy`] for actor
     #[must_use]
-    pub fn new_local(ctx: RuntimeContext) -> Self {
+    pub fn new_local(ctx: RuntimeRef) -> Self {
         let inner = Or::Local(LocalOnlyPlacementStrategy::new(ctx));
         Self { inner }
     }

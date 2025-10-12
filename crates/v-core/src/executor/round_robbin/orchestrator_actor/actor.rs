@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use crate::{
     actor::{Actor, ActorWithId},
-    actor_runner::{SpawnActorMessage, VirtualActorSpawner},
+    actor_task::{SpawnActorMessage, VirtualActorSpawner},
     context::{ActorContext, MessageContext},
     executor::{ExecutorHandle, ExecutorName},
     message::{Message, MessageHandler},
@@ -32,11 +32,11 @@ impl Actor for RoundRobbinOrchestrator {
                 executor.shutdown_gracefully(false).await;
                 continue;
             }
-            let weak = executor.downgrade();
+
+            let spawner_ref = executor.weak();
             let fut = async move {
-                if let Some(executor) = weak.upgrade() {
-                    executor.shutdown_gracefully(true).await;
-                }
+                spawner_ref.graceful_shutdown();
+                spawner_ref.wait_for_finish().await;
                 true
             };
             local_set.add_fut(fut);
@@ -74,8 +74,8 @@ impl MessageHandler<SpawnActorMessage> for RoundRobbinOrchestrator {
         message: MessageContext<SpawnActorMessage>,
         _: &ActorContext<Self::VirtualActor>,
     ) -> <SpawnActorMessage as Message>::Result {
-        let executor = &self.executors[self.next_index];
-        let actor_task = executor.send(message).await??;
+        let executor_ref = &self.executors[self.next_index].weak();
+        let actor_task = executor_ref.send(message).await??;
         self.next_index = if self.next_index == self.executors.len() - 1 {
             0
         } else {

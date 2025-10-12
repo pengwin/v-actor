@@ -2,20 +2,17 @@ use std::any::Any;
 
 use v_async_runtime::ThreadExecutorError;
 
-use crate::{
-    actor_runner::ActorRunnerError,
-    utils::{PromiseError, unwrap_panic_message},
-};
+use crate::{actor_task::ActorRunnerError, utils::unwrap_panic_message};
 
 /// Executor error type.
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ExecutorError {
     /// Error starting a thread.
+    #[error("Runtime was dropped")]
+    RuntimeIsDropped,
+    /// Error starting a thread.
     #[error("Thread start error: {0}")]
     ThreadExecutorError(#[from] ThreadExecutorError),
-    /// Callback send error.
-    #[error("Callback send error: {0}")]
-    CallbackSendError(#[from] PromiseError),
     /// Callback send error.
     #[error("ExecutorPanic: {0}")]
     ExecutorPanic(String),
@@ -23,8 +20,8 @@ pub enum ExecutorError {
     #[error("Spawner actor execution: {0}")]
     SpawnerActorError(#[from] ActorRunnerError),
     /// Actor mailbox wait timeout
-    #[error("Actor mailbox wait timeout")]
-    ActorMailboxWaitTimeout,
+    #[error("Actor start wait timeout")]
+    ActorStartWaitTimeout,
     /// Executor finished with errors
     #[error("Executor finished with errors")]
     ExecutorThreadFinishedWithoutErrors,

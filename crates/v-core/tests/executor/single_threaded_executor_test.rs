@@ -1,32 +1,47 @@
 use std::time::Duration;
 
+use rstest::{fixture, rstest};
 use test_log::test;
 
-use v_core::context::{RequestContext, RuntimeContext};
-use v_core::executor::registry::ExecutorRegistryBuilder;
+use v_core::context::RequestContext;
 use v_core::executor::single_threaded::{SingleThreadedExecutor, SingleThreadedExecutorParams};
-use v_core::executor::{Executor, ExecutorName, name_literal};
-use v_core::registry::RegistryBuilder;
+use v_core::executor::{Executor, ExecutorName};
+use v_core::runtime::Runtime;
 
-static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
+#[fixture]
+fn executor_name() -> ExecutorName {
+    "test_executor".into()
+}
 
-#[test(tokio::test)]
-async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
-    let actor_registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
-    let params = SingleThreadedExecutorParams {
-        name: EXECUTOR_NAME.clone(),
+#[fixture]
+fn runtime() -> Runtime {
+    Runtime::default()
+}
+
+#[fixture]
+fn st_params(executor_name: ExecutorName) -> SingleThreadedExecutorParams {
+    SingleThreadedExecutorParams {
+        name: executor_name,
         ..Default::default()
-    };
-    let executor = SingleThreadedExecutor::new(&params);
-    let (executor_handle, mut join_handle) =
-        executor.start(&RequestContext::default(), &ctx).await?;
+    }
+}
+
+#[fixture]
+fn executor(st_params: SingleThreadedExecutorParams) -> SingleThreadedExecutor {
+    SingleThreadedExecutor::new(&st_params)
+}
+
+#[rstest]
+#[test(tokio::test)]
+async fn test_single_threaded_executor_drop_handle(
+    runtime: Runtime,
+    executor: SingleThreadedExecutor,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
+    let (executor_handle, mut join_handle) = executor
+        .start(&RequestContext::default(), &runtime_ref)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
@@ -39,31 +54,26 @@ async fn test_single_threaded_executor_drop_handle() -> Result<(), Box<dyn std::
         .ok_or("Failed to join executor thread")??;
 
     assert!(join_handle.is_finished());
-    drop(ctx); // prevent ctx from dropping before
+
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std::error::Error>> {
+async fn test_single_threaded_executor_cancel_token(
+    runtime: Runtime,
+    executor: SingleThreadedExecutor,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
-    let params = SingleThreadedExecutorParams {
-        name: EXECUTOR_NAME.clone(),
-        ..Default::default()
-    };
-    let executor = SingleThreadedExecutor::new(&params);
-    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
+    let runtime_ref = runtime.weak();
+    let (executor_handle, join_handle) = executor
+        .start(&RequestContext::default(), &runtime_ref)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
     // act
-    ctx.ct().cancel();
+    drop(runtime); // drop handle to cancel token
 
     // assert
     let is_finished = join_handle
@@ -75,6 +85,5 @@ async fn test_single_threaded_executor_cancel_token() -> Result<(), Box<dyn std:
     );
 
     drop(executor_handle);
-    drop(ctx); // prevent ctx from dropping before
     Ok(())
 }

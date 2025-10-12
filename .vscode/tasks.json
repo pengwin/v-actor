@@ -1,0 +1,35 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build",
+			"type": "shell",
+			"command": "just",
+			"args": [
+				"build"
+			],
+			"isBackground": false,
+			"group": "build"
+		},
+		{
+			"label": "test",
+			"type": "shell",
+			"command": "just",
+			"args": [
+				"test"
+			],
+			"isBackground": false,
+			"group": "test"
+		},
+		{
+			"label": "lint",
+			"type": "shell",
+			"command": "just",
+			"args": [
+				"lint"
+			],
+			"isBackground": false,
+			"group": "build"
+		}
+	]
+}

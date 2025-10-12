@@ -30,6 +30,6 @@ pub enum ActorActivationError {
     #[error("Remote actor activation error: {0}")]
     RemoteActorActivationError(String),
     /// Actor registry is dropped
-    #[error("Registry is dropped")]
-    RegistryIsDropped,
+    #[error("Runtime is dropped")]
+    RuntimeIsDropped,
 }

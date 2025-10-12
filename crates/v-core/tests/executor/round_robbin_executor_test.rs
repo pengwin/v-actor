@@ -1,36 +1,70 @@
 use std::time::Duration;
 
+use rstest::{fixture, rstest};
 use test_log::test;
 
 use googletest::prelude::{assert_that, container_eq};
 
 use v_core::actor::{ActorParameters, ActorRunnerParameters};
-use v_core::context::{RequestContext, RuntimeContext};
-use v_core::executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder};
+use v_core::context::{MessageContext, RequestContext};
+use v_core::executor::registry::ExecutorRegistry;
+use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::round_robbin::{RoundRobbinExecutor, RoundRobbinExecutorParams};
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
-use v_core::executor::{Executor, ExecutorName, name_literal};
-use v_core::registry::{RegistryBuilder, VirtualActorRegistry};
-use v_core::utils::TasksLocalSet;
+use v_core::executor::{Executor, ExecutorName};
+use v_core::registry::RegistryBuilder;
+use v_core::registry::VirtualActorRegistry;
+use v_core::runtime::RuntimeConfig;
+use v_core::runtime::{Runtime, RuntimeShutdownResult};
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
 
-static EXECUTOR_NAME: ExecutorName = name_literal!("test_executor");
+#[fixture]
+fn message() -> MessageContext<GetThreadNameMessage> {
+    GetThreadNameMessage.into()
+}
 
-#[test(tokio::test)]
-async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
-    let params = RoundRobbinExecutorParams {
-        name: EXECUTOR_NAME.clone(),
+#[fixture]
+fn executor_name() -> ExecutorName {
+    "test_executor".into()
+}
+
+#[fixture]
+fn st_params(executor_name: ExecutorName) -> SingleThreadedExecutorParams {
+    SingleThreadedExecutorParams {
+        name: executor_name,
+        stack_size: None,
+        start_queue_limit: 10,
+    }
+}
+
+#[fixture]
+fn round_robbin_params(
+    executor_name: ExecutorName,
+    st_params: SingleThreadedExecutorParams,
+) -> RoundRobbinExecutorParams {
+    RoundRobbinExecutorParams {
+        name: executor_name,
         count: 4,
-        params: SingleThreadedExecutorParams {
-            name: EXECUTOR_NAME.clone(),
-            stack_size: None,
-            start_queue_limit: 10,
-        },
-    };
-    let executor_registry = ExecutorRegistryBuilder::default().register(params).build();
+        params: st_params,
+    }
+}
 
+#[fixture]
+fn executor_registry(
+    executor_name: ExecutorName,
+    st_params: SingleThreadedExecutorParams,
+) -> ExecutorRegistry {
+    let params = RoundRobbinExecutorParams {
+        name: executor_name,
+        count: 4,
+        params: st_params,
+    };
+    ExecutorRegistryBuilder::default().register(params).build()
+}
+
+#[fixture]
+fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
@@ -39,18 +73,35 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
         },
         TestActorFactory,
     );
+    RegistryBuilder::default()
+        .register_with_parameters(executor_name, params, None)
+        .build()
+}
 
-    let registry = RegistryBuilder::default()
-        .register_with_parameters(EXECUTOR_NAME.clone(), params, None)
-        .build();
+#[fixture]
+fn runtime(executor_registry: ExecutorRegistry, actor_registry: VirtualActorRegistry) -> Runtime {
+    Runtime::new(
+        tracing::Span::none(),
+        RuntimeConfig::default(),
+        actor_registry,
+        executor_registry,
+    )
+}
 
-    let ctx = RuntimeContext::new(tracing::info_span!("test"), &registry, &executor_registry);
+#[rstest]
+#[test(tokio::test)]
+async fn should_spawn_actor_on_different_threads(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
 
     // act
     let mut thread_names = Vec::new();
     for i in 0..10 {
-        let addr = ctx.local_addr::<TestVirtualActor>(&i)?;
-        let thread_name = addr.send_local(GetThreadNameMessage.into()).await?;
+        let addr = runtime_ref.local_addr::<TestVirtualActor>(&i)?;
+        let message = GetThreadNameMessage.into();
+        let thread_name = addr.send_local(message).await?;
         thread_names.push(thread_name);
     }
 
@@ -69,30 +120,21 @@ async fn should_spawn_actor_on_different_threads() -> Result<(), Box<dyn std::er
     ];
     assert_that!(&thread_names, container_eq(expected_thread_names));
 
-    // cleanup
-    cleanup(&registry, &executor_registry, &ctx).await;
-    drop(ctx);
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::error::Error>> {
+async fn test_round_robbin_executor_drop_handle(
+    round_robbin_params: RoundRobbinExecutorParams,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
-    );
-    let params = RoundRobbinExecutorParams {
-        name: EXECUTOR_NAME.clone(),
-        count: 2,
-        params: SingleThreadedExecutorParams::default(),
-    };
-    let executor = RoundRobbinExecutor::new(&params);
-    let (executor_handle, mut join_handle) =
-        executor.start(&RequestContext::default(), &ctx).await?;
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let executor = RoundRobbinExecutor::new(&round_robbin_params);
+    let (executor_handle, mut join_handle) = executor
+        .start(&RequestContext::default(), &runtime_ref)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
@@ -105,32 +147,34 @@ async fn test_round_robbin_executor_drop_handle() -> Result<(), Box<dyn std::err
         .ok_or("Failed to join executor thread")??;
 
     assert!(join_handle.is_finished());
-    drop(ctx); // prevent ctx from dropping before
+
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std::error::Error>> {
+async fn test_robbin_executor_executor_cancel_token(
+    round_robbin_params: RoundRobbinExecutorParams,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let actor_registry = RegistryBuilder::default().build();
     let executor_registry = ExecutorRegistryBuilder::default().build();
-    let ctx = RuntimeContext::new(
-        tracing::info_span!("test"),
-        &actor_registry,
-        &executor_registry,
+    let runtime = Runtime::new(
+        tracing::Span::none(),
+        RuntimeConfig::default(),
+        actor_registry,
+        executor_registry,
     );
-    let params = RoundRobbinExecutorParams {
-        name: EXECUTOR_NAME.clone(),
-        count: 2,
-        params: SingleThreadedExecutorParams::default(),
-    };
-    let executor = RoundRobbinExecutor::new(&params);
-    let (executor_handle, join_handle) = executor.start(&RequestContext::default(), &ctx).await?;
+    let runtime_ref = runtime.weak();
+    let executor = RoundRobbinExecutor::new(&round_robbin_params);
+    let (executor_handle, join_handle) = executor
+        .start(&RequestContext::default(), &runtime_ref)
+        .await?;
 
     assert!(!join_handle.is_finished());
 
     // act
-    ctx.ct().cancel();
+    runtime.shutdown(Duration::from_millis(100)).await?;
 
     // assert
     let is_finished = join_handle
@@ -141,26 +185,49 @@ async fn test_robbin_executor_executor_cancel_token() -> Result<(), Box<dyn std:
         "Executor did not finish after cancel token was cancelled"
     );
 
+    // cleanup
     drop(executor_handle);
-    drop(ctx); // prevent ctx from dropping before
     Ok(())
 }
 
-async fn cleanup(
-    registry: &VirtualActorRegistry,
-    executors: &ExecutorRegistry,
-    ctx: &RuntimeContext,
-) {
-    let timeout = Duration::from_secs(1);
-    let mut waiters = TasksLocalSet::new(timeout);
-    registry.graceful_shutdown(&mut waiters);
-    let res = waiters.wait().await;
-    assert!(
-        res.timed_out == 0,
-        "Timed out actors graceful shutdown {res:?}"
-    );
-    ctx.ct().cancel();
+#[rstest]
+#[test(tokio::test)]
+#[allow(clippy::never_loop)]
+async fn should_shutdown_actors(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
 
-    let res = executors.wait_shutdown(timeout).await;
-    assert!(res.timed_out == 0, "Timed out executors shutdown {res:?}");
+    // start some actors
+    for i in 0..10 {
+        let addr = runtime_ref.local_addr::<TestVirtualActor>(&i)?;
+        let _ = addr.send_local(GetThreadNameMessage.into()).await?;
+    }
+
+    // act
+    let res = runtime.shutdown(Duration::from_secs(3)).await;
+
+    // assert
+    match res {
+        Ok(()) => {}
+        Err(err) => {
+            for e in err.results {
+                match e {
+                    RuntimeShutdownResult::ActorsGracefulStopFailed(e) => {
+                        panic!("Failed to gracefully stop actors {e:?}");
+                    }
+                    RuntimeShutdownResult::ExecutorsGracefulStopFailed(e) => {
+                        panic!("Failed to gracefully stop executors {e:?}");
+                    }
+                    RuntimeShutdownResult::WaitActorsShutdownFailed(e) => {
+                        panic!("Failed to wait actors shutdown {e:?}");
+                    }
+                    RuntimeShutdownResult::WaitExecutorsShutdownFailed(e) => {
+                        panic!("Failed to wait executors shutdown {e:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    Ok(())
 }

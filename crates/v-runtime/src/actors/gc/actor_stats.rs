@@ -1,13 +1,12 @@
 use std::time::Instant;
 
 use chrono::DateTime;
-
-use v_core::context::WeakContext;
+use v_core::{context::ActorRef, virtual_actor::VirtualActor};
 
 /// Struct that holds the stats of the actor.
-pub struct ActorStats {
-    ///Weak execution context
-    pub weak_ctx: WeakContext,
+pub struct ActorStats<A: VirtualActor> {
+    /// Weak reference to the actor context.
+    pub actor_ref: ActorRef<A>,
     /// Number of messages sent to the actor.
     pub sent_counter: usize,
     /// Number of messages processed by the actor.
@@ -29,7 +28,7 @@ pub struct ActorStatsView {
     pub last_check_timestamp: DateTime<chrono::Utc>,
 }
 
-impl ActorStats {
+impl<A: VirtualActor> ActorStats<A> {
     /// Returns view of the actor stats.
     pub const fn view(&self) -> ActorStatsView {
         ActorStatsView {

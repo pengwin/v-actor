@@ -37,6 +37,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build("test_node");
+    let runtime_ref = runtime.weak();
 
     let router = Router::new()
         .expose_actor::<TestVirtualActor>()
@@ -50,10 +51,10 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     let url = format!("http://{server_addr}");
 
     // set state of actors
-    let local_addr = runtime.local_addr::<TestVirtualActor>(&42)?;
+    let local_addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
     local_addr.dispatch_local(IncrementMessage.into()).await?;
 
-    let remote_addr = runtime.local_addr::<RemoteVirtualActor>(&42)?;
+    let remote_addr = runtime_ref.local_addr::<RemoteVirtualActor>(&42)?;
     remote_addr
         .dispatch_local(SetStateMessage { value: 42 }.into())
         .await?;
@@ -79,8 +80,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
     assert_that!(remote_result, eq(84));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
-    drop(runtime);
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }

@@ -63,7 +63,6 @@ pub mod prelude {
 
     // actor context
     pub use v_core::context::ActorContext;
-    pub use v_core::context::Context;
     pub use v_core::context::MessageContext;
     pub use v_core::context::RequestContext;
 
@@ -72,6 +71,7 @@ pub mod prelude {
     pub use v_core::transport::TransportRegistry;
 
     // runtime
+    pub use v_core::runtime::RuntimeRef;
     pub use v_runtime::VRuntimeBuilder;
 
     /// Actor errors

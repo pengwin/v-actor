@@ -7,14 +7,12 @@ use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
 use crate::{
     DefaultRuntime,
     actor::{Actor, ActorParameters},
-    actor_handle::ActorHandle,
-    actor_runner::{ActorSpawner, new_actor_spawner_bundle},
-    context::{Context, RequestContext, RuntimeContext},
+    actor_task::{ActorSpawner, ActorTaskHandle, VirtualActorSpawner, new_actor_spawner_ctx},
+    context::{ActorContext, ActorWithContext, RequestContext},
     executor::{
         Executor, ExecutorError, ExecutorHandle, ExecutorJoinHandle, ExecutorName, ResultFuture,
-        types::SpawnerContextPromise,
     },
-    utils::{Promise, PromiseResolver},
+    runtime::RuntimeRef,
 };
 
 use super::params::SingleThreadedExecutorParams;
@@ -53,13 +51,15 @@ impl SingleThreadedExecutor {
     async fn start_inner(
         &self,
         request_context: &RequestContext,
-        runtime_context: &RuntimeContext,
+        runtime_ref: &RuntimeRef,
     ) -> Result<(ExecutorHandle, ExecutorJoinHandle), ExecutorError> {
-        // promise of promise, because we need to wait for thread to start and then actor task to start
-        let (promise_resolver, promise) = Promise::<SpawnerContextPromise>::new();
+        let timeout = runtime_ref.task_start_timeout();
 
         let spawner_parameters = self.create_spawner_params();
-        let spawner_context = runtime_context.new_ctx(&spawner_parameters);
+        let spawner_context =
+            ActorSpawner::new_ctx(&self.params.name, &spawner_parameters, runtime_ref);
+
+        let weak_spawner_ctx = spawner_context.downgrade();
 
         let thread_executor =
             DefaultRuntime::new_thread_executor(&self.params.name.0, self.params.stack_size);
@@ -68,22 +68,21 @@ impl SingleThreadedExecutor {
             executor_name: self.params.name.clone(),
             spawner_context,
             spawner_parameters,
-            promise_resolver,
             request_context: request_context.clone(),
         };
         let join_handle = thread_executor.start(move || spawner_loop.run())?;
 
         let mut join_handle = ExecutorJoinHandle::new(join_handle);
 
-        let weak_ctx_promise = async {
-            // wait for both executor thread and task to start
-            let spawner_weak_ctx = promise.wait().await?.wait().await?;
-
-            Result::<_, ExecutorError>::Ok(Some(spawner_weak_ctx))
+        let wait_for_start = async {
+            let res = weak_spawner_ctx.wait_for_start().await;
+            if res {
+                return Ok(Some(())); // actor started
+            }
+            Ok(None) // actor context dropped
         };
 
         let poll_interval = Duration::from_millis(5);
-        let timeout = runtime_context.config().task_start_timeout;
 
         let wait_thread = async {
             // Wait for the executor to finish to ensure that it's started without errors
@@ -98,16 +97,19 @@ impl SingleThreadedExecutor {
                 wait_result?;
                 return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
             }
-            Ok(None)
+            Ok(Some(()))
         };
 
-        let weak_ctx = weak_ctx_promise
+        wait_for_start
             .or(wait_thread)
             .await?
-            .ok_or(ExecutorError::ActorMailboxWaitTimeout)?;
+            .ok_or(ExecutorError::ActorStartWaitTimeout)?;
 
-        let spawner_handle =
-            ActorHandle::without_task(self.params.name.clone(), ActorSpawner::name(), weak_ctx);
+        let spawner_handle = ActorTaskHandle::without_task(
+            self.params.name.clone(),
+            ActorSpawner::name(),
+            weak_spawner_ctx,
+        );
         let handle = ExecutorHandle::new(spawner_handle);
 
         Ok((handle, join_handle))
@@ -118,7 +120,7 @@ impl Executor for SingleThreadedExecutor {
     fn start<'async_trait>(
         &'async_trait self,
         request_context: &'async_trait RequestContext,
-        context: &'async_trait RuntimeContext,
+        context: &'async_trait RuntimeRef,
     ) -> ResultFuture<'async_trait>
     where
         Self: 'async_trait,
@@ -129,10 +131,9 @@ impl Executor for SingleThreadedExecutor {
 
 struct SpawnerLoop {
     executor_name: ExecutorName,
-    spawner_context: Context,
+    spawner_context: ActorContext<VirtualActorSpawner>,
     spawner_parameters: ActorParameters,
     request_context: RequestContext,
-    promise_resolver: PromiseResolver<SpawnerContextPromise>,
 }
 
 impl SpawnerLoop {
@@ -141,7 +142,7 @@ impl SpawnerLoop {
         // start local set executor on the executor's thread
         lt_executor
             .run(async move |spawner| {
-                let mut spawner_bundle = new_actor_spawner_bundle(
+                let mut spawner_ctx = new_actor_spawner_ctx(
                     &self.executor_name,
                     &spawner,
                     self.spawner_parameters,
@@ -149,11 +150,8 @@ impl SpawnerLoop {
                     self.spawner_context,
                 );
 
-                // return mailbox callback to the caller
-                self.promise_resolver.resolve(spawner_bundle.ctx_promise)?;
-
                 // start the [`ActorSpawner`] actor, this will block thread on the actor loop
-                spawner_bundle.runner.run().await?;
+                spawner_ctx.runner.run().await?;
 
                 Result::<(), ExecutorError>::Ok(())
             })

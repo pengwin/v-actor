@@ -1,29 +1,19 @@
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
 use tracing::{Level, span};
 
 use v_core::{
-    address::LocalActorAddress,
-    context::RuntimeContext,
-    executor::registry::{ExecutorRegistry, ExecutorRegistryBuilder},
-    registry::{ActorActivationError, RegistryBuilder, VirtualActorRegistry},
-    utils::TasksLocalSet,
-    virtual_actor::VirtualActor,
+    executor::registry::ExecutorRegistryBuilder,
+    registry::RegistryBuilder,
+    runtime::{Runtime, RuntimeConfig, RuntimeRef, RuntimeShutdownError},
 };
 
 use crate::NodeName;
 
 /// V-Actor Runtime
 pub struct VRuntime {
-    inner: Arc<InnerRuntime>,
-}
-
-impl Clone for VRuntime {
-    fn clone(&self) -> Self {
-        Self {
-            inner: self.inner.clone(),
-        }
-    }
+    node_name: NodeName,
+    inner: Runtime,
 }
 
 impl VRuntime {
@@ -34,122 +24,37 @@ impl VRuntime {
         executor_registry: ExecutorRegistryBuilder,
         actor_registry: RegistryBuilder,
     ) -> Self {
-        let executor_registry = executor_registry.build();
-        let actor_registry = actor_registry.build();
         let span = span!(Level::INFO, "v_runtime", node = node_name.as_str());
-        let ctx = RuntimeContext::new(span, &actor_registry, &executor_registry);
+        let config = RuntimeConfig::default();
         Self {
-            inner: Arc::new(InnerRuntime {
-                name: node_name,
-                ctx,
-                actor_registry,
-                executor_registry,
-            }),
+            node_name,
+            inner: Runtime::new(
+                span,
+                config,
+                actor_registry.build(),
+                executor_registry.build(),
+            ),
         }
-    }
-
-    /// Returns a locally activated actor address for the given actor id.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the actor was not activated
-    pub fn local_addr<A>(&self, id: &A::Id) -> Result<LocalActorAddress<A>, ActorActivationError>
-    where
-        A: VirtualActor,
-    {
-        self.inner.ctx.local_addr::<A>(id)
-    }
-
-    /// Shutdown the runtime
-    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
-    pub async fn shutdown(&self, timeout: Duration) {
-        self.graceful_shutdown_actors(timeout).await;
-        self.graceful_shutdown_executors(timeout).await;
-
-        self.inner.ctx.ct().cancel();
-        self.wait_shutdown(timeout).await;
-        self.wait_executor_shutdown(timeout).await;
-    }
-
-    /// Gracefully shuts down all actors
-    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
-    async fn graceful_shutdown_actors(&self, timeout: Duration) -> bool {
-        let mut local_set = TasksLocalSet::new(timeout);
-        self.inner.actor_registry.graceful_shutdown(&mut local_set);
-        let result = local_set.wait().await;
-        if result.timed_out > 0 {
-            tracing::error!(
-                "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out,
-                result.total
-            );
-            return false;
-        }
-        tracing::debug!("{} actors are gracefully shutdown", result.total);
-        true
-    }
-
-    #[tracing::instrument(parent = self.inner.ctx.span(), skip(self))]
-    async fn graceful_shutdown_executors(&self, timeout: Duration) -> bool {
-        let mut local_set = TasksLocalSet::new(timeout);
-        self.inner
-            .executor_registry
-            .graceful_shutdown(&mut local_set);
-        let result = local_set.wait().await;
-        if result.timed_out > 0 {
-            tracing::error!(
-                "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out,
-                result.total
-            );
-            return false;
-        }
-        tracing::debug!("{} executors are gracefully shutdown", result.total);
-        true
-    }
-
-    /// Wait actors for shutdown
-    async fn wait_shutdown(&self, timeout: Duration) -> bool {
-        let mut local_set = TasksLocalSet::new(timeout);
-        self.inner
-            .actor_registry
-            .wait_shutdown(&mut local_set, timeout);
-        let result = local_set.wait().await;
-        if result.timed_out > 0 {
-            tracing::error!(
-                "Unable to gracefully shutdown all actors. {}/{} tasks are timed out",
-                result.timed_out,
-                result.total
-            );
-            return false;
-        }
-        true
-    }
-
-    /// Wait actors for shutdown
-    async fn wait_executor_shutdown(&self, timeout: Duration) -> bool {
-        let result = self.inner.executor_registry.wait_shutdown(timeout).await;
-        if result.timed_out > 0 {
-            tracing::error!(
-                "Unable to gracefully shutdown all executors. {}/{} tasks are timed out",
-                result.timed_out,
-                result.total
-            );
-            return false;
-        }
-        true
     }
 
     /// Returns the name of the node
     #[must_use]
     pub fn name(&self) -> &NodeName {
-        &self.inner.name
+        &self.node_name
     }
-}
 
-struct InnerRuntime {
-    name: NodeName,
-    ctx: RuntimeContext,
-    actor_registry: VirtualActorRegistry,
-    executor_registry: ExecutorRegistry,
+    /// Shutdown the runtime
+    ///
+    /// # Errors
+    ///
+    /// Returns error if any step of shutdown failed
+    pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
+        self.inner.shutdown(timeout).await
+    }
+
+    /// Returns a weak reference to the runtime
+    #[must_use]
+    pub fn weak(&self) -> RuntimeRef {
+        self.inner.weak()
+    }
 }

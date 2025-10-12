@@ -1,0 +1,23 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Rust source files - use LF
+*.rs text eol=lf
+
+# Configuration files - use LF
+*.toml text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.json text eol=lf
+
+# Documentation - use LF
+*.md text eol=lf
+*.txt text eol=lf
+
+# Shell scripts - use LF
+*.sh text eol=lf
+
+# Windows-specific files - use CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

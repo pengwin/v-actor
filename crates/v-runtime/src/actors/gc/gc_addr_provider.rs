@@ -1,8 +1,4 @@
-use v_core::{
-    context::RuntimeContext, registry::ActorActivationError, virtual_actor::VirtualActor,
-};
-
-use crate::VRuntime;
+use v_core::{registry::ActorActivationError, runtime::RuntimeRef, virtual_actor::VirtualActor};
 
 use super::{GcAddr, virtual_actor::GcVirtualActor};
 
@@ -16,14 +12,7 @@ pub trait GcAddrProvider {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<A>, ActorActivationError>;
 }
 
-impl GcAddrProvider for VRuntime {
-    fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<A>, ActorActivationError> {
-        let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
-        Ok(GcAddr::<A>::new(local_addr))
-    }
-}
-
-impl GcAddrProvider for RuntimeContext {
+impl GcAddrProvider for RuntimeRef {
     fn gc_addr<A: VirtualActor>(&self) -> Result<GcAddr<A>, ActorActivationError> {
         let local_addr = self.local_addr::<GcVirtualActor<A>>(&A::name())?;
         Ok(GcAddr::<A>::new(local_addr))

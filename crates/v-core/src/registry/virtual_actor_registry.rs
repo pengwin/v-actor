@@ -1,13 +1,9 @@
-use std::{
-    collections::HashMap,
-    sync::{Arc, Weak},
-    time::Duration,
-};
+use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use crate::{
-    actor_handle::WeakActorHandle,
-    context::{RequestContext, RuntimeContext},
+    context::{ActorRef, RequestContext},
     placement::ActorPlacementStrategy,
+    runtime::RuntimeRef,
     utils::TasksLocalSet,
     virtual_actor::{ActorName, VirtualActor},
 };
@@ -16,48 +12,14 @@ use super::{ActorActivationError, actor_activator::ActorActivator, any_activator
 
 /// A registry for [`VirtualActor`]s.
 pub struct VirtualActorRegistry {
-    inner: Arc<Inner>,
-}
-
-/// A weak reference to the [`VirtualActorRegistry`].
-pub struct WeakVirtualActorRegistry {
-    inner: Weak<Inner>,
-}
-
-impl WeakVirtualActorRegistry {
-    /// Upgrades the [`WeakVirtualActorRegistry`] to a [`VirtualActorRegistry`] if the inner value
-    /// has not been dropped.
-    #[must_use]
-    pub fn upgrade(&self) -> Option<VirtualActorRegistry> {
-        self.inner
-            .upgrade()
-            .map(|inner| VirtualActorRegistry { inner })
-    }
-}
-
-impl Clone for WeakVirtualActorRegistry {
-    fn clone(&self) -> Self {
-        Self {
-            inner: Weak::clone(&self.inner),
-        }
-    }
+    actors: HashMap<ActorName, AnyActivator>,
 }
 
 impl VirtualActorRegistry {
     /// Creates a new [`VirtualActorRegistry`].
     #[must_use]
     pub fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
-        Self {
-            inner: Arc::new(Inner::new(actors)),
-        }
-    }
-
-    /// Downgrades the [`VirtualActorRegistry`] to a [`WeakVirtualActorRegistry`].
-    #[must_use]
-    pub fn downgrade(&self) -> WeakVirtualActorRegistry {
-        WeakVirtualActorRegistry {
-            inner: Arc::downgrade(&self.inner),
-        }
+        Self { actors }
     }
 
     /// Returns [`ActorPlacementStrategy`] for specified actor
@@ -68,8 +30,21 @@ impl VirtualActorRegistry {
     pub fn placement_strategy<A: VirtualActor>(
         &self,
     ) -> Result<Option<Arc<dyn ActorPlacementStrategy<A>>>, ActorActivationError> {
-        let activator = self.inner.activator::<A>()?;
+        let activator = self.activator::<A>()?;
         Ok(activator.placement_strategy())
+    }
+
+    pub(crate) async fn get<A>(
+        &self,
+        id: &A::Id,
+        request_ctx: &RequestContext,
+        runtime_ref: &RuntimeRef,
+    ) -> Result<ActorRef<A>, ActorActivationError>
+    where
+        A: VirtualActor,
+    {
+        let activator = self.activator::<A>()?;
+        activator.get(id, request_ctx, runtime_ref).await
     }
 
     /// Checks if the registry contains a type of [`VirtualActor`].
@@ -78,19 +53,8 @@ impl VirtualActorRegistry {
     where
         A: VirtualActor,
     {
-        self.inner.contains::<A>()
-    }
-
-    pub(crate) async fn get<A>(
-        &self,
-        id: &A::Id,
-        request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError>
-    where
-        A: VirtualActor,
-    {
-        self.inner.get::<A>(id, request_ctx, runtime_ctx).await
+        let actor_name = A::name();
+        self.actors.contains_key(&actor_name)
     }
 
     /// Removes the actor with the given id from the registry.
@@ -102,67 +66,21 @@ impl VirtualActorRegistry {
     where
         A: VirtualActor,
     {
-        self.inner.remove_if_stopped::<A>(id)
-    }
-
-    /// Gracefully shuts down all actors in the registry.
-    pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
-        self.inner.graceful_shutdown(waiters);
-    }
-
-    /// Waits for all actors in the registry to shut down.
-    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
-        self.inner.wait_shutdown(waiters, timeout);
-    }
-}
-
-struct Inner {
-    actors: HashMap<ActorName, AnyActivator>,
-}
-
-impl Inner {
-    fn new(actors: HashMap<ActorName, AnyActivator>) -> Self {
-        Self { actors }
-    }
-
-    pub async fn get<A>(
-        &self,
-        id: &A::Id,
-        request_ctx: &RequestContext,
-        runtime_ctx: &RuntimeContext,
-    ) -> Result<WeakActorHandle<A>, ActorActivationError>
-    where
-        A: VirtualActor,
-    {
-        let activator = self.activator::<A>()?;
-        activator.get(id, request_ctx, runtime_ctx).await
-    }
-
-    pub fn contains<A>(&self) -> bool
-    where
-        A: VirtualActor,
-    {
-        let actor_name = A::name();
-        self.actors.contains_key(&actor_name)
-    }
-
-    pub fn remove_if_stopped<A>(&self, id: &A::Id) -> Result<(), ActorActivationError>
-    where
-        A: VirtualActor,
-    {
         let activator = self.activator::<A>()?;
         activator.remove_if_stopped(id);
 
         Ok(())
     }
 
+    /// Gracefully shuts down all actors in the registry.
     pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
         for activator in self.actors.values() {
             activator.shutdown_gracefully(waiters);
         }
     }
 
-    fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
+    /// Waits for all actors in the registry to shut down.
+    pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
         for activator in self.actors.values() {
             activator.wait_shutdown(waiters, timeout);
         }

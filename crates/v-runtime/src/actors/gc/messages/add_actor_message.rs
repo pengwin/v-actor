@@ -1,7 +1,7 @@
 use std::sync::OnceLock;
 
 use v_core::{
-    context::WeakContext,
+    context::ActorRef,
     message::{Message, MessageName},
     virtual_actor::VirtualActor,
 };
@@ -11,7 +11,7 @@ pub struct AddActorMessage<A: VirtualActor> {
     /// Actor id.
     pub id: A::Id,
     /// Actor context
-    pub weak_ctx: WeakContext,
+    pub actor_ref: ActorRef<A>,
     /// Start gc flag. Message will start garbage collection
     pub start_gc: bool,
 }

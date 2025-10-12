@@ -2,13 +2,13 @@ use std::{collections::HashMap, marker::PhantomData};
 
 use v_core::{
     address::LocalActorAddress,
-    context::{MessageContext, RequestContext, WeakContext},
+    context::{ActorRef, MessageContext, RequestContext},
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 
 use super::{
     ActorStatsView,
-    messages::{AddActorMessage, GcActorsMessage, GetStatsMessage},
+    messages::{AddActorMessage, GetStatsMessage},
     virtual_actor::GcVirtualActor,
 };
 
@@ -36,13 +36,13 @@ impl<A: VirtualActor> GcAddr<A> {
     pub async fn add_actor(
         &self,
         id: &A::Id,
-        weak_ctx: &WeakContext,
+        weak_ctx: &ActorRef<A>,
         request_ctx: &RequestContext,
     ) -> Result<(), ActorAddressError> {
         let msg = MessageContext {
             message: AddActorMessage::<A> {
                 id: id.clone(),
-                weak_ctx: weak_ctx.clone(),
+                actor_ref: weak_ctx.clone(),
                 start_gc: true,
             },
             request_context: RequestContext {
@@ -70,21 +70,5 @@ impl<A: VirtualActor> GcAddr<A> {
             },
         };
         self.inner.send_local(msg).await
-    }
-
-    /// Schedules garbage collection
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the actor was not activated
-    pub async fn gc_actors(&self, request_ctx: &RequestContext) -> Result<(), ActorAddressError> {
-        let msg = MessageContext {
-            message: GcActorsMessage { start_gc: true },
-            request_context: RequestContext {
-                request_span: tracing::Span::current(),
-                request_cancellation_token: request_ctx.request_cancellation_token.clone(),
-            },
-        };
-        self.inner.dispatch_local(msg).await
     }
 }

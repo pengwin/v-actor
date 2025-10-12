@@ -1,31 +1,23 @@
 use v_core::{
     address::LocalActorAddress,
     message::MessageName,
+    runtime::RuntimeRef,
     virtual_actor::{ActorAddressError, VirtualActor},
 };
 use v_runtime::VRuntime;
 
 /// The state of the transport layer.
+#[derive(Clone)]
 pub struct TransportState {
-    /// The runtime used by the transport layer.
-    runtime: VRuntime,
-}
-
-impl Clone for TransportState {
-    fn clone(&self) -> Self {
-        Self {
-            runtime: self.runtime.clone(),
-        }
-    }
+    /// The runtime context used by the transport layer.
+    ctx: RuntimeRef,
 }
 
 impl TransportState {
     /// Creates a new [`TransportState`] with the given runtime.
     #[must_use]
-    pub fn new(runtime: &VRuntime) -> Self {
-        Self {
-            runtime: runtime.clone(),
-        }
+    pub fn new(handle: &VRuntime) -> Self {
+        Self { ctx: handle.weak() }
     }
 
     /// Returns an actor address for the given actor id.
@@ -42,7 +34,7 @@ impl TransportState {
         A: VirtualActor,
     {
         let res = self
-            .runtime
+            .ctx
             .local_addr::<A>(id)
             .map_err(|e| ActorAddressError::from_activation_err::<A>(id, message_name, e))?;
         Ok(res)

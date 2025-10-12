@@ -10,7 +10,6 @@
 
 // Re-exported modules
 pub mod actor;
-pub mod actor_handle;
 pub mod address;
 pub mod context;
 pub mod executor;
@@ -18,12 +17,13 @@ pub mod mailbox;
 pub mod message;
 pub mod placement;
 pub mod registry;
+pub mod runtime;
 pub mod transport;
 pub mod utils;
 pub mod virtual_actor;
 
 // Internal modules
-mod actor_runner;
+mod actor_task;
 
 /// Default async runtime
 pub type DefaultRuntime = v_tokio_runtime::TokioRuntime;

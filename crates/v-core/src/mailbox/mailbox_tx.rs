@@ -2,7 +2,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, RuntimeMpscSender};
 
 use crate::DefaultRuntime;
-use crate::context::{MessageContext, WeakActorContext};
+use crate::context::{ActorLifecycleState, ActorRef, MessageContext};
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
@@ -51,35 +51,47 @@ where
     pub async fn send<E>(
         &self,
         envelope: E,
-        weak_ctx: &WeakActorContext<A>,
+        actor_ref: &ActorRef<A>,
     ) -> Result<(), ErrWithData<A::Envelope, MailboxSenderError>>
     where
         E: Into<A::Envelope>,
     {
         let envelope = envelope.into();
-        let Some(ctx) = weak_ctx.upgrade() else {
-            let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped);
-            return Err((Some(envelope), err).into());
-        };
+        let lifecycle_state = actor_ref.lifecycle_state();
 
-        if ctx.ctx().is_gracefully_cancelled() {
-            let err = MailboxSenderError::ActorStopped(
-                ActorStoppedReasons::GracefulCancellationRequested,
-            );
-            return Err((Some(envelope), err).into());
+        match lifecycle_state {
+            // if context is dropped, return an error
+            ActorLifecycleState::ContextDropped => {
+                let err =
+                    MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped);
+                return Err((Some(envelope), err).into());
+            }
+            // If the actor is finished, return an error
+            ActorLifecycleState::Finished => {
+                let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
+                return Err((Some(envelope), err).into());
+            }
+            // If the actor is stopping gracefully, return an error
+            ActorLifecycleState::GracefullyStopped => {
+                let err = MailboxSenderError::ActorStopped(
+                    ActorStoppedReasons::GracefulCancellationRequested,
+                );
+                return Err((Some(envelope), err).into());
+            }
+            _ => {}
         }
-        if ctx.ctx().is_finished() {
-            let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
-            return Err((Some(envelope), err).into());
-        }
+
         let cancel = async {
-            ctx.cancellation().or(ctx.graceful_cancellation()).await;
+            actor_ref
+                .cancellation()
+                .or(actor_ref.graceful_cancellation())
+                .await;
             let err = MailboxSenderError::SendingCancelled;
             Err((None, err).into())
         };
         let data = async {
             self.sender.send(envelope).await?;
-            ctx.ctx().increment_sent_count();
+            actor_ref.increment_sent_count();
             Ok(())
         };
         cancel.or(data).await
@@ -99,7 +111,7 @@ where
         &self,
         msg: MessageContext<M>,
         responder: Option<Responder<M>>,
-        weak_ctx: &WeakActorContext<A>,
+        weak_ctx: &ActorRef<A>,
     ) -> Result<(), ErrWithData<MessageContext<M>, MailboxSenderError>>
     where
         A::Envelope: FromMessage<M>,

@@ -1,16 +1,11 @@
 //! Contexts
 
-mod actor_context;
-mod config;
-#[allow(clippy::module_inception)]
-mod context;
+mod actor;
 mod message_context;
 mod request_context;
-mod runtime_context;
+//mod swap_actor_ref;
 
-pub use actor_context::{ActorContext, WeakActorContext};
-pub use config::RuntimeConfig;
-pub use context::{Context, WeakContext};
+pub use actor::{ActorContext, ActorLifecycleState, ActorRef, ActorWithContext};
 pub use message_context::MessageContext;
 pub use request_context::RequestContext;
-pub use runtime_context::RuntimeContext;
+//pub use swap_actor_ref::SwapActorRef;

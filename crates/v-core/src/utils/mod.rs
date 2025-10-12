@@ -7,14 +7,16 @@ mod name_type;
 mod notifier;
 mod panic_utils;
 mod promise;
+mod swappable;
 mod tasks_set;
 
 pub use boxed_future::{BoxedFuture, BoxedSendFuture};
-pub use cancellation::CancellationToken;
+pub use cancellation::{CancellationHandle, CancellationToken};
 pub use error_with_data::ErrWithData;
-pub use notifier::Notifier;
+pub use notifier::{Notifier, NotifierHandle};
 pub use panic_utils::unwrap_panic_message;
 pub use promise::*;
+pub use swappable::Swappable;
 pub use tasks_set::{TasksLocalSet, TasksLocalSetWaitResult};
 
 pub use arcstr::ArcStr;
