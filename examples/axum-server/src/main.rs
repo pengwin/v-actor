@@ -55,7 +55,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .await?;
 
     tracing::info!("Shutting down server");
-    runtime.shutdown(Duration::from_secs(10)).await;
+    runtime.shutdown(Duration::from_secs(10)).await?;
 
     // flush traces
     if let Some(otlp_tracer) = otlp_tracer {

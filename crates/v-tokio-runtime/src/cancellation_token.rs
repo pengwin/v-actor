@@ -19,6 +19,10 @@ impl CancellationHandle for TokioCancellationHandle {
             inner: self.inner.child_token(),
         }
     }
+    
+    fn is_cancelled(&self) -> bool {
+        self.inner.is_cancelled()
+    }
 }
 
 impl Default for TokioCancellationHandle {

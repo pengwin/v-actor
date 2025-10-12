@@ -35,7 +35,7 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     assert!(res.is_empty());
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
@@ -68,7 +68,7 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
     }
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
@@ -101,7 +101,7 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
     }
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
@@ -133,7 +133,7 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(keys, contains_each![&42]);
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
@@ -189,7 +189,7 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(data_after.processed_counter, 3, "After: processed_counter");
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
@@ -259,7 +259,7 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     assert_eq!(res_default.len(), 1, "DefaultActor count");
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
@@ -361,7 +361,7 @@ async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
     assert_that!(val_2_after, eq(2));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await;
+    runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }

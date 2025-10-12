@@ -1,5 +1,5 @@
 use crate::{
-    context::{ActorRef, MessageContext, RequestContext, SwapActorRef},
+    context::{ActorRef, MessageContext, RequestContext},
     mailbox::{ActorStoppedReasons, MailboxSenderError},
     message::{FromMessage, Message, MessageEnvelope, MessageName},
     runtime::RuntimeRef,
@@ -17,7 +17,7 @@ where
     A: VirtualActor,
 {
     id: A::Id,
-    weak_handle: SwapActorRef<A>,
+    actor_ref: ActorRef<A>,
     runtime_ref: RuntimeRef,
 }
 
@@ -29,7 +29,7 @@ where
     pub fn new(id: &A::Id, runtime_ref: &RuntimeRef) -> Self {
         Self {
             id: id.clone(),
-            weak_handle: SwapActorRef::default(),
+            actor_ref: ActorRef::default(),
             runtime_ref: runtime_ref.clone(),
         }
     }
@@ -40,7 +40,7 @@ where
     A: VirtualActor,
 {
     fn name(&self) -> Option<ActorName> {
-        self.weak_handle.local_actor_name()
+        self.actor_ref.local_actor_name()
     }
 
     fn id(&self) -> &<A as VirtualActor>::Id {
@@ -215,8 +215,8 @@ where
         message_name: MessageName,
         request_ctx: &RequestContext,
     ) -> Result<ActorRef<A>, ActorAddressError> {
-        if let Some(actor_ref) = self.weak_handle.current() {
-            return Ok(actor_ref);
+        if !self.actor_ref.is_terminal() {
+            return Ok(self.actor_ref.clone());
         }
         // actor handle is dropped, need to re-create it
         let new_ref =
@@ -230,9 +230,9 @@ where
         )
         .await?;
 
-        let new_ref = self.weak_handle.swap(new_ref);
+        self.actor_ref.swap(new_ref);
 
-        Ok(new_ref)
+        Ok(self.actor_ref.clone())
     }
 
     async fn ref_from_reg(

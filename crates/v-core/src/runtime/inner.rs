@@ -9,12 +9,33 @@ use crate::{
     },
     placement::LocalOnlyPlacementStrategy,
     registry::{ActorActivationError, VirtualActorRegistry},
-    utils::{CancellationHandle, CancellationToken, TasksLocalSet},
+    utils::{CancellationHandle, CancellationToken, TasksLocalSet, TasksLocalSetWaitResult},
     virtual_actor::VirtualActor,
 };
 
 use super::config::RuntimeConfig;
 use super::weak::RuntimeRef;
+
+/// Shutdown result
+#[derive(Debug)]
+pub enum RuntimeShutdownResult {
+    /// Gracefully shutdown actors failed
+    ActorsGracefulStopFailed(TasksLocalSetWaitResult),
+    /// Gracefully shutdown executors failed
+    ExecutorsGracefulStopFailed(TasksLocalSetWaitResult),
+    /// Wait actors for shutdown failed
+    WaitActorsShutdownFailed(TasksLocalSetWaitResult),
+    /// Wait executors for shutdown failed
+    WaitExecutorsShutdownFailed(TasksLocalSetWaitResult),
+}
+
+/// Runtime shutdown error
+#[derive(Debug, thiserror::Error)]
+#[error("Runtime shutdown failed: {results:?}")]
+pub struct RuntimeShutdownError {
+    /// Shutdown results
+    pub results: Vec<RuntimeShutdownResult>,
+}
 
 /// Runtime handle
 pub struct Inner {
@@ -138,18 +159,40 @@ impl Inner {
 
     /// Shutdown the runtime
     #[tracing::instrument(parent = &self.span, skip(self))]
-    pub async fn shutdown(&self, timeout: Duration) {
-        self.graceful_shutdown_actors(timeout).await;
-        self.graceful_shutdown_executors(timeout).await;
+    pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
+        let mut err = Vec::new();
+        let res = self.graceful_shutdown_actors(timeout).await;
+        if let Err(e) = res {
+            err.push(RuntimeShutdownResult::ActorsGracefulStopFailed(e));
+        }
+
+        let res = self.graceful_shutdown_executors(timeout).await;
+        if let Err(e) = res {
+            err.push(RuntimeShutdownResult::ExecutorsGracefulStopFailed(e));
+        }
 
         self.ch.cancel();
-        self.wait_shutdown(timeout).await;
-        self.wait_executor_shutdown(timeout).await;
+        let res = self.wait_shutdown(timeout).await;
+        if let Err(e) = res {
+            err.push(RuntimeShutdownResult::WaitActorsShutdownFailed(e));
+        }
+        let res = self.wait_executor_shutdown(timeout).await;
+        if let Err(e) = res {
+            err.push(RuntimeShutdownResult::WaitExecutorsShutdownFailed(e));
+        }
+        if err.is_empty() {
+            Ok(())
+        } else {
+            Err(RuntimeShutdownError { results: err })
+        }
     }
 
     /// Gracefully shuts down all actors
     #[tracing::instrument(parent = &self.span, skip(self))]
-    async fn graceful_shutdown_actors(&self, timeout: Duration) -> bool {
+    async fn graceful_shutdown_actors(
+        &self,
+        timeout: Duration,
+    ) -> Result<(), TasksLocalSetWaitResult> {
         let mut local_set = TasksLocalSet::new(timeout);
         self.actor_registry.graceful_shutdown(&mut local_set);
         let result = local_set.wait().await;
@@ -159,14 +202,17 @@ impl Inner {
                 result.timed_out,
                 result.total
             );
-            return false;
+            return Err(result);
         }
         tracing::debug!("{} actors are gracefully shutdown", result.total);
-        true
+        Ok(())
     }
 
     #[tracing::instrument(parent = &self.span, skip(self))]
-    async fn graceful_shutdown_executors(&self, timeout: Duration) -> bool {
+    async fn graceful_shutdown_executors(
+        &self,
+        timeout: Duration,
+    ) -> Result<(), TasksLocalSetWaitResult> {
         let mut local_set = TasksLocalSet::new(timeout);
         self.executor_registry.graceful_shutdown(&mut local_set);
         let result = local_set.wait().await;
@@ -176,14 +222,14 @@ impl Inner {
                 result.timed_out,
                 result.total
             );
-            return false;
+            return Err(result);
         }
         tracing::debug!("{} executors are gracefully shutdown", result.total);
-        true
+        Ok(())
     }
 
     /// Wait actors for shutdown
-    async fn wait_shutdown(&self, timeout: Duration) -> bool {
+    async fn wait_shutdown(&self, timeout: Duration) -> Result<(), TasksLocalSetWaitResult> {
         let mut local_set = TasksLocalSet::new(timeout);
         self.actor_registry.wait_shutdown(&mut local_set, timeout);
         let result = local_set.wait().await;
@@ -193,13 +239,16 @@ impl Inner {
                 result.timed_out,
                 result.total
             );
-            return false;
+            return Err(result);
         }
-        true
+        Ok(())
     }
 
     /// Wait actors for shutdown
-    async fn wait_executor_shutdown(&self, timeout: Duration) -> bool {
+    async fn wait_executor_shutdown(
+        &self,
+        timeout: Duration,
+    ) -> Result<(), TasksLocalSetWaitResult> {
         let result = self.executor_registry.wait_shutdown(timeout).await;
         if result.timed_out > 0 {
             tracing::error!(
@@ -207,9 +256,9 @@ impl Inner {
                 result.timed_out,
                 result.total
             );
-            return false;
+            return Err(result);
         }
-        true
+        Ok(())
     }
 }
 

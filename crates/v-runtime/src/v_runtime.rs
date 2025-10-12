@@ -5,7 +5,7 @@ use tracing::{Level, span};
 use v_core::{
     executor::registry::ExecutorRegistryBuilder,
     registry::RegistryBuilder,
-    runtime::{Runtime, RuntimeConfig, RuntimeRef},
+    runtime::{Runtime, RuntimeConfig, RuntimeRef, RuntimeShutdownError},
 };
 
 use crate::NodeName;
@@ -44,8 +44,12 @@ impl VRuntime {
     }
 
     /// Shutdown the runtime
-    pub async fn shutdown(&self, timeout: Duration) {
-        self.inner.shutdown(timeout).await;
+    ///
+    /// # Errors
+    /// 
+    /// Returns error if any step of shutdown failed
+    pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
+        self.inner.shutdown(timeout).await
     }
 
     /// Returns a weak reference to the runtime

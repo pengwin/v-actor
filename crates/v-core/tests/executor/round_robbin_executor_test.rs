@@ -6,7 +6,7 @@ use test_log::test;
 use googletest::prelude::{assert_that, container_eq};
 
 use v_core::actor::{ActorParameters, ActorRunnerParameters};
-use v_core::context::RequestContext;
+use v_core::context::{MessageContext, RequestContext};
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::round_robbin::{RoundRobbinExecutor, RoundRobbinExecutorParams};
@@ -14,10 +14,15 @@ use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::executor::{Executor, ExecutorName};
 use v_core::registry::RegistryBuilder;
 use v_core::registry::VirtualActorRegistry;
-use v_core::runtime::Runtime;
+use v_core::runtime::{Runtime, RuntimeShutdownResult};
 use v_core::runtime::RuntimeConfig;
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
+
+#[fixture]
+fn message() -> MessageContext<GetThreadNameMessage> {
+    GetThreadNameMessage.into()
+}
 
 #[fixture]
 fn executor_name() -> ExecutorName {
@@ -95,7 +100,8 @@ async fn should_spawn_actor_on_different_threads(
     let mut thread_names = Vec::new();
     for i in 0..10 {
         let addr = runtime_ref.local_addr::<TestVirtualActor>(&i)?;
-        let thread_name = addr.send_local(GetThreadNameMessage.into()).await?;
+        let message = GetThreadNameMessage.into();
+        let thread_name = addr.send_local(message).await?;
         thread_names.push(thread_name);
     }
 
@@ -168,7 +174,7 @@ async fn test_robbin_executor_executor_cancel_token(
     assert!(!join_handle.is_finished());
 
     // act
-    runtime.shutdown(Duration::from_millis(100)).await;
+    runtime.shutdown(Duration::from_millis(100)).await?;
 
     // assert
     let is_finished = join_handle
@@ -181,5 +187,47 @@ async fn test_robbin_executor_executor_cancel_token(
 
     // cleanup
     drop(executor_handle);
+    Ok(())
+}
+
+#[rstest]
+#[test(tokio::test)]
+#[allow(clippy::never_loop)]
+async fn should_shutdown_actors(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
+
+    // start some actors
+    for i in 0..10 {
+        let addr = runtime_ref.local_addr::<TestVirtualActor>(&i)?;
+        let _ = addr.send_local(GetThreadNameMessage.into()).await?;
+    }
+
+    // act
+    let res = runtime.shutdown(Duration::from_secs(3)).await;
+
+    // assert
+    match res {
+        Ok(()) => {}
+        Err(err) => {
+            for e in err.results {
+                match e {
+                    RuntimeShutdownResult::ActorsGracefulStopFailed(e) => {
+                        panic!("Failed to gracefully stop actors {e:?}");
+                    }
+                    RuntimeShutdownResult::ExecutorsGracefulStopFailed(e) => {
+                        panic!("Failed to gracefully stop executors {e:?}");
+                    }
+                    RuntimeShutdownResult::WaitActorsShutdownFailed(e) => {
+                        panic!("Failed to wait actors shutdown {e:?}");
+                    }
+                    RuntimeShutdownResult::WaitExecutorsShutdownFailed(e) => {
+                        panic!("Failed to wait executors shutdown {e:?}");
+                    }
+                }
+            }
+        }
+    }
+
     Ok(())
 }

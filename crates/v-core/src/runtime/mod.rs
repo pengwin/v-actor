@@ -7,6 +7,7 @@ mod weak;
 use std::{sync::Arc, time::Duration};
 
 pub use config::RuntimeConfig;
+pub use inner::{RuntimeShutdownError, RuntimeShutdownResult};
 pub use weak::RuntimeRef;
 
 use crate::{
@@ -49,8 +50,13 @@ impl Runtime {
     }
 
     /// Shutdown the runtime
-    pub async fn shutdown(&self, timeout: Duration) {
-        self.inner.shutdown(timeout).await;
+    ///
+    /// # Errors
+    ///
+    /// Returns error if any step of shutdown failed
+    /// See [`RuntimeShutdownResult`] for details
+    pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
+        self.inner.shutdown(timeout).await
     }
 }
 

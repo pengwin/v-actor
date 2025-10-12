@@ -1,6 +1,6 @@
 use std::{
     sync::{
-        Arc, Weak,
+        Arc,
         atomic::{AtomicUsize, Ordering},
     },
     time::Duration,
@@ -18,7 +18,10 @@ use crate::{
     message::{FromMessage, HandleBy, Message},
     registry::ActorActivationError,
     runtime::RuntimeRef,
-    utils::{CancellationHandle, CancellationToken, ErrWithData, Notifier, Promise},
+    utils::{
+        CancellationHandle, CancellationToken, ErrWithData, NotifierHandle, Promise,
+        Swappable,
+    },
     virtual_actor::{ActorName, MessageSendError, VirtualActor},
 };
 
@@ -73,12 +76,14 @@ impl ActorLifecycleState {
 
 /// A weak reference to an [`ActorContext`]
 pub struct ActorRef<A: VirtualActor> {
-    inner: Weak<Inner<A>>,
+    inner: Swappable<Inner<A>>,
 }
 
 impl<A: VirtualActor> Default for ActorRef<A> {
     fn default() -> Self {
-        Self { inner: Weak::new() }
+        Self {
+            inner: Swappable::default(),
+        }
     }
 }
 
@@ -86,63 +91,67 @@ impl<A: VirtualActor> ActorRef<A> {
     /// Returns id of the actor for which this ref was created.
     #[must_use]
     pub fn id(&self) -> Option<A::Id> {
-        self.inner.upgrade().map(|ctx| ctx.id.clone())
+        self.inner.map(|ctx| ctx.id.clone())
     }
 
     /// Local actor name if available
     #[must_use]
     pub fn local_actor_name(&self) -> Option<ActorName> {
-        self.inner.upgrade().map(|ctx| ctx.name.clone())
+        self.inner.map(|ctx| ctx.name.clone())
     }
 
     /// Actor stats
     #[must_use]
     pub fn stats(&self) -> Option<ActorStats> {
-        self.inner.upgrade().map(|ctx| ActorStats {
+        self.inner.map(|ctx| ActorStats {
             sent_messages: ctx.sent_messages.load(Ordering::Acquire),
             processed_messages: ctx.processed_messages.load(Ordering::Acquire),
         })
     }
 
+    /// Swap reference with a new one
+    pub fn swap(&self, new_ref: Self) {
+        self.inner.swap(new_ref.inner);
+    }
+
     /// Increments the sent message count
     pub fn increment_sent_count(&self) {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.sent_messages.fetch_add(1, Ordering::Release);
-        }
+        let _ = self
+            .inner
+            .map(|ctx| ctx.sent_messages.fetch_add(1, Ordering::Release));
     }
 
     /// Return future to wait for graceful cancellation
     pub async fn graceful_cancellation(&self) {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.graceful_cancellation().await;
+        if let Some(graceful_ct) = self.inner.map(|ctx| ctx.graceful_ct.clone()) {
+            graceful_ct.wait().await;
         }
     }
 
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.cancellation().await;
+        if let Some((ct, runtime_ct)) = self.inner.map(|ctx| (ctx.ct.clone(), ctx.runtime_ref.ct().clone())) {
+            runtime_ct.wait().or(ct.wait()).await;
         }
     }
 
     /// Gracefully shutdowns the actor
     pub fn graceful_shutdown(&self) {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.graceful_shutdown();
-        }
+        let _ = self.inner.map(Inner::graceful_shutdown);
     }
 
     /// stops the actor without waiting for the messages to be processed
     pub fn stop(&self) {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.stop();
-        }
+        let _ = self.inner.map(Inner::stop);
     }
 
     /// Waits for the actor to finish
     pub async fn wait_for_finish(&self) {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.finish_notification.wait().await;
+        if let Some((ct, finish_notification)) = self
+            .inner
+            .map(|ctx| (ctx.ct.clone(), ctx.finish_notification.notifier()))
+        {
+            ct.wait().or(finish_notification.wait()).await;
         }
     }
 
@@ -156,22 +165,22 @@ impl<A: VirtualActor> ActorRef<A> {
     #[must_use]
     pub fn lifecycle_state(&self) -> ActorLifecycleState {
         self.inner
-            .upgrade()
-            .map_or(ActorLifecycleState::ContextDropped, |i| i.lifecycle_state())
+            .map(Inner::lifecycle_state)
+            .unwrap_or(ActorLifecycleState::ContextDropped)
     }
 
     /// Get runtime reference
     #[must_use]
     pub fn runtime_ref(&self) -> Option<RuntimeRef> {
-        self.inner.upgrade().map(|i| i.runtime_ref.clone())
+        self.inner.map(|ctx| ctx.runtime_ref.clone())
     }
 
     /// Wait for the actor to start
     ///
     /// # Returns true if the actor has started, false if the actor context has been dropped
     pub async fn wait_for_start(&self) -> bool {
-        if let Some(ctx) = self.inner.upgrade() {
-            ctx.start_notification.wait().await;
+        if let Some(start_notification) = self.inner.map(|ctx| ctx.start_notification.notifier()) {
+            start_notification.wait().await;
             true
         } else {
             false
@@ -191,14 +200,14 @@ impl<A: VirtualActor> ActorRef<A> {
     where
         E: Into<A::Envelope>,
     {
-        let Some(ctx) = self.inner.upgrade() else {
+        let Some(mailbox_tx) = self.inner.map(|ctx| ctx.mailbox_tx.clone()) else {
             let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
                 ActorStoppedReasons::ActorContextDropped,
             ));
             return Err((Some(envelope.into()), err).into());
         };
 
-        ctx.mailbox_tx
+        mailbox_tx
             .send(envelope, self)
             .await
             .map_err(ErrWithData::into_self)
@@ -298,8 +307,8 @@ impl<A: VirtualActor> ActorContext<A> {
                 ct,
                 graceful_handle,
                 graceful_ct,
-                start_notification: Notifier::default(),
-                finish_notification: Notifier::default(),
+                start_notification: NotifierHandle::default(),
+                finish_notification: NotifierHandle::default(),
                 sent_messages: AtomicUsize::new(0),
                 processed_messages: AtomicUsize::new(0),
                 mailbox_tx,
@@ -318,13 +327,8 @@ impl<A: VirtualActor> ActorContext<A> {
     #[must_use]
     pub fn downgrade(&self) -> ActorRef<A> {
         ActorRef {
-            inner: Arc::downgrade(&self.inner),
+            inner: Arc::downgrade(&self.inner).into(),
         }
-    }
-
-    /// Return future to wait for context cancellation
-    pub async fn cancellation(&self) {
-        self.inner.cancellation().await;
     }
 
     /// Notifies that the actor has started
@@ -338,9 +342,21 @@ impl<A: VirtualActor> ActorContext<A> {
         &self.inner.runtime_ref
     }
 
-    /// Return future to wait for graceful cancellation
-    pub async fn graceful_cancellation(&self) {
-        self.inner.graceful_cancellation().await;
+    /// Return token to wait for graceful cancellation
+    #[must_use]
+    pub fn graceful_cancellation(&self) -> CancellationToken {
+        self.inner.graceful_ct.clone()
+    }
+
+    /// Return token to wait for cancellation
+    #[must_use]
+    pub fn ct(&self) -> CancellationToken {
+        self.inner.ct.clone()
+    }
+
+    /// Return token to wait for cancellation
+    pub async fn cancellation(&self) {
+        self.inner.cancellation().await;
     }
 
     /// Takes the mailbox receiver, returning `None` if it has already been taken.
@@ -476,8 +492,8 @@ struct Inner<A: VirtualActor> {
     ct: CancellationToken,
     graceful_handle: CancellationHandle,
     graceful_ct: CancellationToken,
-    start_notification: Notifier,
-    finish_notification: Notifier,
+    start_notification: NotifierHandle,
+    finish_notification: NotifierHandle,
     sent_messages: AtomicUsize,
     processed_messages: AtomicUsize,
     mailbox_tx: MailboxTx<A>,
@@ -512,11 +528,6 @@ impl<A: VirtualActor> Inner<A> {
         self.ch.cancel();
     }
 
-    /// Return future to wait for graceful cancellation
-    pub async fn graceful_cancellation(&self) {
-        self.graceful_ct.wait().await;
-    }
-
     /// Return future to wait for context cancellation
     async fn cancellation(&self) {
         self.runtime_ref.ct().wait().or(self.ct.wait()).await;
@@ -527,6 +538,7 @@ impl<A: VirtualActor> Drop for Inner<A> {
     fn drop(&mut self) {
         self.finish_notification.notify();
         self.graceful_handle.cancel();
+        self.ch.cancel();
     }
 }
 

@@ -22,6 +22,3 @@ mod addr;
 
 #[path = "mailbox/mod.rs"]
 mod mailbox;
-
-#[path = "context/swap_actor_ref_test.rs"]
-mod swap_actor_ref_test;

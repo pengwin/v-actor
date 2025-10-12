@@ -6,6 +6,9 @@ pub trait CancellationHandle: Send + Sync {
     /// Cancels the token.
     fn cancel(&self);
 
+    /// Is cancelled
+    fn is_cancelled(&self) -> bool;
+
     /// Creates a child cancellation token that will be cancelled when this handle is cancelled.
     fn cancellation_token(&self) -> Self::CancellationToken;
 }

@@ -34,6 +34,12 @@ impl CancellationHandle {
         self.handle.cancel();
     }
 
+    /// Is cancelled
+    #[must_use]
+    pub fn is_cancelled(&self) -> bool {
+        self.handle.is_cancelled()
+    }
+
     /// Creates a child cancellation token that will be cancelled when this handle is cancelled.
     #[must_use]
     pub fn cancellation_token(&self) -> CancellationToken {

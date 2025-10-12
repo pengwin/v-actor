@@ -1,31 +1,12 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use crate::{utils::{CancellationHandle, CancellationToken}};
 
-use v_async_runtime::{AsyncRuntime, Notify};
-
-use crate::DefaultRuntime;
-
-/// Represents a notifier which can be used to notify a task
+/// Represents a notifier which can be used to wait for a notification
+/// Created by [`NotifierHandle`]
 pub struct Notifier {
-    notify: <DefaultRuntime as AsyncRuntime>::Notify,
-    is_notified: AtomicBool,
-}
-
-impl Default for Notifier {
-    fn default() -> Self {
-        Self {
-            notify: DefaultRuntime::new_notify(),
-            is_notified: AtomicBool::new(false),
-        }
-    }
+    notify: CancellationToken,
 }
 
 impl Notifier {
-    /// Notifies awaiters
-    pub fn notify(&self) {
-        self.is_notified.store(true, Ordering::Release); // Set the notified flag
-        self.notify.notify(); // notify all waiters
-    }
-
     /// Waits for the notifier to be notified
     pub async fn wait(&self) {
         if self.is_notified() {
@@ -35,8 +16,42 @@ impl Notifier {
     }
 
     /// Checks if the notifier has been notified
+    #[must_use]
     pub fn is_notified(&self) -> bool {
-        self.is_notified.load(Ordering::Acquire)
+        self.notify.is_cancelled()
+    }
+}
+
+/// Represents a notifier which can be used to notify a task
+#[derive(Default)]
+pub struct NotifierHandle {
+    notify: CancellationHandle,
+}
+
+impl NotifierHandle {
+    /// Notifies awaiters
+    pub fn notify(&self) {
+        self.notify.cancel(); // notify all waiters
+    }
+
+    /// Notifier instance
+    #[must_use]
+    pub fn notifier(&self) -> Notifier {
+        Notifier {
+            notify: self.notify.cancellation_token(),
+        }
+    }
+
+    /// Checks if the notifier has been notified
+    #[must_use]
+    pub fn is_notified(&self) -> bool {
+        self.notify.is_cancelled()
+    }
+}
+
+impl Drop for NotifierHandle {
+    fn drop(&mut self) {
+        self.notify.cancel();
     }
 }
 
@@ -51,27 +66,29 @@ mod tests {
 
     #[test(tokio::test)]
     async fn test_notifier() {
-        let notifier = Notifier::default();
-        notifier.notify();
-        assert!(notifier.is_notified());
+        let handle = NotifierHandle::default();
+        handle.notify();
+        assert!(handle.is_notified());
     }
 
     #[test(tokio::test)]
     async fn test_wait_notifier() {
-        let notifier = Arc::new(Notifier::default());
-        let notifier_clone = notifier.clone();
+        let handle = Arc::new(NotifierHandle::default());
+        let notifier = handle.notifier();
+        let handle_clone = handle.clone();
         tokio::spawn(async move {
-            notifier_clone.notify();
+            handle_clone.notify();
         });
         notifier.wait().await;
         assert!(notifier.is_notified());
+        drop(handle); // prevent drop above
     }
 
     #[test(tokio::test)]
     async fn test_notifier_wait_after() {
-        let notifier = Arc::new(Notifier::default());
-        let notifier_clone = notifier.clone();
-        notifier_clone.notify();
+        let handle =  NotifierHandle::default();
+        let notifier = handle.notifier();
+        handle.notify();
         notifier.wait().await;
         assert!(notifier.is_notified());
     }
@@ -83,20 +100,21 @@ mod tests {
             .enable_time()
             .build()?;
 
-        let notifier = Arc::new(Notifier::default());
+        let handle = Arc::new(NotifierHandle::default());
 
         let mut tasks = Vec::new();
 
         for _ in 0..10 {
-            let notifier_clone = notifier.clone();
+            let notifier_clone = handle.notifier();
             let task = rt.spawn(async move {
                 notifier_clone.wait().await;
             });
             tasks.push(task);
         }
 
+        let handle_clone = handle.clone();
         rt.spawn(async move {
-            notifier.notify();
+            handle_clone.notify();
         });
 
         rt.block_on(
@@ -115,6 +133,7 @@ mod tests {
             }),
         )?;
 
+        drop(handle);
         Ok(())
     }
 }
