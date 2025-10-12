@@ -46,7 +46,7 @@ impl VRuntime {
     /// Shutdown the runtime
     ///
     /// # Errors
-    /// 
+    ///
     /// Returns error if any step of shutdown failed
     pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
         self.inner.shutdown(timeout).await

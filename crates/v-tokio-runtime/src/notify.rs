@@ -1,6 +1,5 @@
 use v_async_runtime::Notify;
 
-
 pub struct TokioNotify {
     notify: tokio::sync::Notify,
 }

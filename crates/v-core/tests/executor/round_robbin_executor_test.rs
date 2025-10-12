@@ -14,8 +14,8 @@ use v_core::executor::single_threaded::SingleThreadedExecutorParams;
 use v_core::executor::{Executor, ExecutorName};
 use v_core::registry::RegistryBuilder;
 use v_core::registry::VirtualActorRegistry;
-use v_core::runtime::{Runtime, RuntimeShutdownResult};
 use v_core::runtime::RuntimeConfig;
+use v_core::runtime::{Runtime, RuntimeShutdownResult};
 
 use crate::actors::test_actor::{GetThreadNameMessage, TestActorFactory, TestVirtualActor};
 

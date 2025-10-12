@@ -1,4 +1,4 @@
-use crate::{utils::{CancellationHandle, CancellationToken}};
+use crate::utils::{CancellationHandle, CancellationToken};
 
 /// Represents a notifier which can be used to wait for a notification
 /// Created by [`NotifierHandle`]
@@ -86,7 +86,7 @@ mod tests {
 
     #[test(tokio::test)]
     async fn test_notifier_wait_after() {
-        let handle =  NotifierHandle::default();
+        let handle = NotifierHandle::default();
         let notifier = handle.notifier();
         handle.notify();
         notifier.wait().await;

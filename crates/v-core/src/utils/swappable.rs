@@ -60,7 +60,10 @@ impl<T> Swappable<T> {
     /// # Panics
     ///
     /// Panics if the new weak reference is not exclusive and used elsewhere.
-    pub fn swap<K>(&self, new_inner: K) where K: Into<Inner<T>> {
+    pub fn swap<K>(&self, new_inner: K)
+    where
+        K: Into<Inner<T>>,
+    {
         let mut write_guard = self.inner.write();
         *write_guard = new_inner.into();
     }
@@ -76,7 +79,7 @@ mod tests {
         // arrange
         // act
         let swappable: Swappable<String> = Swappable::default();
-        
+
         // assert
         assert!(swappable.map(|v| v.clone()).is_none());
     }
@@ -87,17 +90,17 @@ mod tests {
         let value = Arc::new(42);
         let weak = Arc::downgrade(&value);
         let swappable = Swappable::from(weak);
-        
+
         // act
         let cloned = swappable.clone();
 
         // assert
         let swappable_upgraded = swappable.map(|v| *v);
         let cloned_upgraded = cloned.map(|v| *v);
-        
+
         assert!(swappable_upgraded.is_some());
         assert!(cloned_upgraded.is_some());
-        
+
         if let (Some(s), Some(c)) = (swappable_upgraded, cloned_upgraded) {
             assert_eq!(s, c);
             assert_eq!(s, 42);
@@ -109,7 +112,7 @@ mod tests {
         // arrange
         let value = Arc::new(String::from("test"));
         let weak = Arc::downgrade(&value);
-        
+
         // act
         let swappable = Swappable::from(weak);
 
@@ -130,7 +133,7 @@ mod tests {
 
         // act
         let converted: Weak<i32> = swappable.into();
-        
+
         // assert
         let upgraded = converted.upgrade();
         assert!(upgraded.is_some());
@@ -148,7 +151,7 @@ mod tests {
 
         // act
         let upgraded = swappable.map(|v| v.clone());
-        
+
         // assert
         assert!(upgraded.is_some());
         if let Some(val) = upgraded {
@@ -183,7 +186,7 @@ mod tests {
 
         // act
         let length = swappable.map(String::len);
-        
+
         // assert
         assert_eq!(length, Some(5));
     }
@@ -200,7 +203,7 @@ mod tests {
 
         // act
         let result = swappable.map(String::len);
-        
+
         // assert
         assert!(result.is_none());
     }
@@ -213,7 +216,7 @@ mod tests {
         let weak1 = Arc::downgrade(&value1);
         let weak2 = Arc::downgrade(&value2);
         let swappable = Swappable::from(weak1);
-        
+
         let upgraded = swappable.map(|v| *v);
         assert!(upgraded.is_some());
         if let Some(val) = upgraded {
@@ -222,7 +225,7 @@ mod tests {
 
         // act
         swappable.swap(weak2);
-        
+
         // assert
         let upgraded = swappable.map(|v| *v);
         assert!(upgraded.is_some());
@@ -297,7 +300,7 @@ mod tests {
         assert!(upgraded1.is_some());
         assert!(upgraded2.is_some());
         assert!(upgraded3.is_some());
-        
+
         if let Some(val) = upgraded1 {
             assert_eq!(val, "multi");
         }
@@ -328,5 +331,3 @@ mod tests {
         assert_eq!(is_adult, Some(true));
     }
 }
-
-
