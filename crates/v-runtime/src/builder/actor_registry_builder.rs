@@ -11,7 +11,10 @@ use v_core::{
     virtual_actor::VirtualActor,
 };
 
-use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallback};
+use crate::{
+    actors::{gc::ActorRegistryBuilderExt, node::ActorNamesCollections},
+    on_activation::RegisterGcCallback,
+};
 
 use super::RUNTIME_EXECUTOR_NAME;
 
@@ -19,15 +22,21 @@ use super::RUNTIME_EXECUTOR_NAME;
 pub struct ActorRegistryBuilder {
     executor_name: ExecutorName,
     registry: RegistryBuilder,
+    names_collection: ActorNamesCollections,
 }
 
 impl ActorRegistryBuilder {
     /// Create a new [`ActorRegistryBuilder`]
     #[must_use]
-    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder) -> Self {
+    pub fn new(
+        executor_name: &ExecutorName,
+        registry: RegistryBuilder,
+        names_collection: &ActorNamesCollections,
+    ) -> Self {
         Self {
-            executor_name,
+            executor_name: executor_name.clone(),
             registry,
+            names_collection: names_collection.clone(),
         }
     }
 
@@ -110,6 +119,7 @@ impl ActorRegistryBuilder {
         ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
     {
         let on_activation = RegisterGcCallback::<FactoryVirtualActor<F>>::default();
+        self.names_collection.register_actor::<F>();
         self.registry = self
             .registry
             .register_gc(RUNTIME_EXECUTOR_NAME.clone(), &params)

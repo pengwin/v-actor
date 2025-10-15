@@ -25,6 +25,9 @@ tracing = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
+v-actor-derive = { path = "../v-actor-derive" }
+
+parking_lot = { workspace = true }
 
 [dev-dependencies]
 scc = { workspace = true }

@@ -1,16 +1,20 @@
-use v_core::virtual_actor::{ActorName, VirtualActor, name_literal};
+use v_actor_derive::VirtualActor;
 
-use super::envelop::TestEnvelope;
+use super::messages::{
+    CommunicateMessage, ExternalCounterMessage, GetThreadNameMessage, IncrementMessage,
+    PanicMessage, SignalMessage, StopMessage, TestMessage, WaitMessage,
+};
 
+#[derive(VirtualActor)]
+#[v_core]
+#[message(GetThreadNameMessage)]
+#[message(IncrementMessage)]
+#[message(PanicMessage)]
+#[message(StopMessage)]
+#[message(WaitMessage)]
+#[message(CommunicateMessage)]
+#[message(ExternalCounterMessage)]
+#[message(SignalMessage)]
+#[message(TestMessage)]
+#[id(u8)]
 pub struct TestVirtualActor;
-
-impl VirtualActor for TestVirtualActor {
-    type Id = u8;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(TestVirtualActor));
-        ACTOR_NAME.clone()
-    }
-
-    type Envelope = TestEnvelope;
-}

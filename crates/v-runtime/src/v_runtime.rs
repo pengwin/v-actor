@@ -3,12 +3,17 @@ use std::time::Duration;
 use tracing::{Level, span};
 
 use v_core::{
+    actor::{ActorParameters, ActorRunnerParameters},
     executor::registry::ExecutorRegistryBuilder,
     registry::RegistryBuilder,
     runtime::{Runtime, RuntimeConfig, RuntimeRef, RuntimeShutdownError},
 };
 
-use crate::NodeName;
+use crate::{
+    NodeName,
+    actors::node::{ActorNamesCollections, NodeActorFactory},
+    builder::RUNTIME_EXECUTOR_NAME,
+};
 
 /// V-Actor Runtime
 pub struct VRuntime {
@@ -23,9 +28,11 @@ impl VRuntime {
         node_name: NodeName,
         executor_registry: ExecutorRegistryBuilder,
         actor_registry: RegistryBuilder,
+        names_collection: ActorNamesCollections,
     ) -> Self {
         let span = span!(Level::INFO, "v_runtime", node = node_name.as_str());
         let config = RuntimeConfig::default();
+        let actor_registry = register_node_actor(actor_registry, names_collection);
         Self {
             node_name,
             inner: Runtime::new(
@@ -57,4 +64,22 @@ impl VRuntime {
     pub fn weak(&self) -> RuntimeRef {
         self.inner.weak()
     }
+}
+
+fn register_node_actor(
+    builder: RegistryBuilder,
+    names_collection: ActorNamesCollections,
+) -> RegistryBuilder {
+    let actor_parameters = ActorParameters {
+        gc_period: None,
+        mailbox_size: 1024,
+        idle_timeout: None,
+        ..Default::default()
+    };
+    let params = ActorRunnerParameters::<NodeActorFactory> {
+        parameters: actor_parameters,
+        placement_strategy: None,
+        factory: names_collection.into(),
+    };
+    builder.register_with_parameters(RUNTIME_EXECUTOR_NAME.clone(), params, None)
 }

@@ -2748,6 +2748,7 @@ dependencies = [
  "trybuild",
  "uuid",
  "v-actor",
+ "v-core",
 ]
 
 [[package]]
@@ -2774,11 +2775,19 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
+ "v-actor-derive",
  "v-async-runtime",
  "v-core",
  "v-reqwest-transport",
  "v-runtime",
  "v-tokio-runtime",
+]
+
+[[package]]
+name = "v-cluster"
+version = "0.0.1"
+dependencies = [
+ "v-actor",
 ]
 
 [[package]]
@@ -2797,6 +2806,7 @@ dependencies = [
  "thiserror 2.0.17",
  "tokio",
  "tracing",
+ "v-actor-derive",
  "v-async-runtime",
  "v-tokio-runtime",
 ]
@@ -2822,12 +2832,14 @@ dependencies = [
  "chrono",
  "futures-lite",
  "googletest",
+ "parking_lot",
  "scc",
  "serde",
  "test-log",
  "thiserror 2.0.17",
  "tokio",
  "tracing",
+ "v-actor-derive",
  "v-async-runtime",
  "v-core",
  "v-tokio-runtime",

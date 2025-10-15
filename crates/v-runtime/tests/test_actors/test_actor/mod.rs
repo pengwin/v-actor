@@ -1,5 +1,4 @@
 mod actor;
-mod envelop;
 mod factory;
 mod messages;
 mod virtual_actor;

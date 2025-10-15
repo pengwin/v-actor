@@ -1,5 +1,4 @@
 #![allow(missing_docs)]
-#![allow(clippy::multiple_crate_versions)]
 
 mod actors;
 mod server;
@@ -11,7 +10,10 @@ use axum::Router;
 use tokio::net::TcpListener;
 use tokio::signal;
 
-use v_actor::transport::servers::axum_server::{VTransportRouterExt, VTransportRouterStateExt};
+use v_actor::{
+    runtime::actors::node::NodeVirtualActor,
+    transport::servers::axum_server::{VTransportRouterExt, VTransportRouterStateExt},
+};
 
 use actors::test_actor::TestActor;
 
@@ -35,6 +37,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let router = Router::new()
         .expose_actor::<TestVirtualActor>()
+        .expose_actor::<NodeVirtualActor>()
         .with_runtime(&runtime)
         .add_trace_layer(false);
 

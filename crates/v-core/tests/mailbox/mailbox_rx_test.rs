@@ -10,11 +10,13 @@ use v_core::context::ActorWithContext;
 use v_core::mailbox::new_mailbox;
 
 use v_core::runtime::Runtime;
+use v_core::virtual_actor::VirtualActor;
 
 use crate::actors::test_actor::TestActor;
-use crate::actors::test_actor::TestEnvelope;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
+
+type TestEnvelope = <TestVirtualActor as VirtualActor>::Envelope;
 
 #[test(tokio::test)]
 async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
@@ -51,7 +53,7 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
         .await
     {
         match envelope {
-            TestEnvelope::Test((msg, _)) => {
+            TestEnvelope::MessageTestMessage(msg, _) => {
                 res_vec.push(msg.message.value);
             }
             _ => {

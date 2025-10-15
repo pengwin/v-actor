@@ -6,11 +6,13 @@ pub fn impl_trait(struct_ident: &Ident, attributes: &[Attribute]) -> proc_macro:
 
     let result_type = extract_result_type(attributes);
 
+    let prelude = crate::utils::resolve_prelude(attributes);
+
     quote!(
-            impl ::v_actor::prelude::Message for #name {
+            impl #prelude::Message for #name {
                 type Result = #result_type;
-                fn name() -> ::v_actor::prelude::MessageName {
-                    static MESSAGE_NAME: ::v_actor::prelude::MessageName = ::v_actor::prelude::message_name_literal!(stringify!(#struct_ident));
+                fn name() -> #prelude::MessageName {
+                    static MESSAGE_NAME: #prelude::MessageName = #prelude::message_name_literal!(stringify!(#struct_ident));
                     MESSAGE_NAME.clone()
                 }
             }

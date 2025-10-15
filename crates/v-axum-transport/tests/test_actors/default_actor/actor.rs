@@ -1,23 +1,16 @@
 use v_core::{
-    actor::Actor,
     context::{ActorContext, MessageContext},
     message::MessageHandler,
-    virtual_actor::{ActorName, name_literal},
 };
+
+use v_actor_derive::Actor;
 
 use super::virtual_actor::DefaultVirtualActor;
 
-#[derive(Default)]
+#[derive(Actor, Default)]
+#[virtual_actor(DefaultVirtualActor)]
+#[v_core]
 pub struct DefaultActor;
-
-impl Actor for DefaultActor {
-    type VirtualActor = DefaultVirtualActor;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(DefaultActor));
-        ACTOR_NAME.clone()
-    }
-}
 
 impl MessageHandler<()> for DefaultActor {
     async fn handle(&mut self, _: MessageContext<()>, _: &ActorContext<DefaultVirtualActor>) {}

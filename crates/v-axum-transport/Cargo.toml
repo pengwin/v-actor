@@ -39,3 +39,5 @@ test-log = { workspace = true, default-features = false, features = ["trace"] }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }
 
+v-actor-derive = { path = "../v-actor-derive" }
+
