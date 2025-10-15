@@ -22,6 +22,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("{} - {}", actor.virtual_actor_name, actor.local_actor_name);
     }
 
+    println!("Endpoints on node '{}':", node_description.node_name);
+    for endpoint in node_description.endpoints {
+        println!("{} - {}", endpoint.name, endpoint.endpoint);
+    }
+
     let addr = client_transport
         .addr::<TestVirtualActor>(&"TestActor: 42".to_string())
         .await?;

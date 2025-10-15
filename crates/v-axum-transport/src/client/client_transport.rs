@@ -4,7 +4,9 @@ use axum::Router;
 use tokio::sync::Mutex;
 
 use v_core::{
-    registry::ActorActivationError, transport::ClientTransport, utils::BoxedSendFuture,
+    registry::ActorActivationError,
+    transport::{ClientTransport, TransportEndpoint},
+    utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
@@ -33,6 +35,13 @@ impl AxumClientTransport {
 
 impl ClientTransport for AxumClientTransport {
     type Addr<A: VirtualActor> = AxumActorAddr<A>;
+
+    fn from_endpoint<E: Into<TransportEndpoint>>(_: E) -> Result<Self, Box<dyn std::error::Error>>
+    where
+        Self: Sized,
+    {
+        unimplemented!("AxumClientTransport does not support from_endpoint");
+    }
 
     fn addr<'a, A: VirtualActor>(
         &'a self,

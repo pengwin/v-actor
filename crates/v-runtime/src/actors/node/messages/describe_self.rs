@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use v_actor_derive::Message;
+use v_core::transport::TransportEndpoint;
 
 use crate::NodeName;
 
@@ -12,6 +13,8 @@ pub struct NodeDescription {
     pub node_name: NodeName,
     /// Registered actors
     pub actors: Vec<RegisteredActor>,
+    /// Endpoints
+    pub endpoints: Vec<TransportEndpoint>,
 }
 
 /// Describe self message

@@ -42,6 +42,7 @@ pub mod prelude {
 
     // transport
     pub use super::transport::RemoteActorAddr;
+    pub use super::transport::TransportEndpoint;
     pub use super::transport::TransportRegistry;
 
     // runtime

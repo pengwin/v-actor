@@ -7,6 +7,7 @@ use v_core::{
         BoxedExecutorFactory, ExecutorName, name_literal, registry::ExecutorRegistryBuilder,
     },
     registry::RegistryBuilder,
+    transport::TransportEndpoint,
 };
 
 pub static RUNTIME_EXECUTOR_NAME: ExecutorName = name_literal!("V-Runtime::Executor");
@@ -49,6 +50,14 @@ impl VRuntimeBuilder {
             actor_registry: configurator(builder).into(),
             names_collection: self.names_collection,
         }
+    }
+
+    /// Registers actors for the given executor factory
+    #[must_use]
+    pub fn add_transport<E: Into<TransportEndpoint>>(self, endpoint: E) -> Self {
+        let endpoint = endpoint.into();
+        self.names_collection.register_endpoint(endpoint);
+        self
     }
 
     /// Build the [`VRuntime`]

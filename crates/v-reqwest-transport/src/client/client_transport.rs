@@ -64,4 +64,14 @@ impl ClientTransport for ReqwestClientTransport {
         let addr = ReqwestActorAddr::new(id, &self.inner_client);
         Box::pin(future::ready(Ok(addr)))
     }
+
+    fn from_endpoint<E: Into<v_core::transport::TransportEndpoint>>(
+        endpoint: E,
+    ) -> Result<Self, Box<dyn std::error::Error>>
+    where
+        Self: Sized,
+    {
+        let endpoint = endpoint.into();
+        Self::new(&endpoint.endpoint)
+    }
 }

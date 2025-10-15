@@ -1,6 +1,7 @@
 use v_core::{
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
+    transport::TransportEndpoint,
 };
 
 use v_actor_derive::Actor;
@@ -17,13 +18,22 @@ use super::{messages::DescribeSelf, virtual_actor::NodeVirtualActor};
 pub struct NodeActor {
     node_name: NodeName,
     actors: Vec<RegisteredActor>,
+    endpoints: Vec<TransportEndpoint>,
 }
 
 impl NodeActor {
     /// Create a new [`NodeActor`]
     #[must_use]
-    pub fn new(node_name: NodeName, actors: Vec<RegisteredActor>) -> Self {
-        Self { node_name, actors }
+    pub fn new(
+        node_name: NodeName,
+        actors: Vec<RegisteredActor>,
+        endpoints: Vec<TransportEndpoint>,
+    ) -> Self {
+        Self {
+            node_name,
+            actors,
+            endpoints,
+        }
     }
 }
 
@@ -36,6 +46,7 @@ impl MessageHandler<DescribeSelf> for NodeActor {
         NodeDescription {
             node_name: self.node_name.clone(),
             actors: self.actors.clone(),
+            endpoints: self.endpoints.clone(),
         }
     }
 }

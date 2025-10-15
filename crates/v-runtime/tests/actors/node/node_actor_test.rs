@@ -6,6 +6,7 @@ use test_log::test;
 use v_core::{
     actor::{Actor, DefaultActorFactory},
     prelude::VirtualActor,
+    transport::TransportEndpoint,
 };
 use v_runtime::{
     NodeName, VRuntimeBuilder,
@@ -22,6 +23,7 @@ async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> 
     // arrange
     let node_name: NodeName = "test_node".into();
     let runtime_builder = VRuntimeBuilder::default();
+    let endpoint: TransportEndpoint = ("test_transport", "test").into();
 
     // act
     let runtime = runtime_builder
@@ -30,6 +32,7 @@ async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> 
                 .register(TestActorFactory::default())
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
+        .add_transport(endpoint.clone())
         .build(node_name.clone());
     let runtime_ref = runtime.weak();
 
@@ -51,6 +54,7 @@ async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> 
     let expected_response = NodeDescription {
         node_name: node_name.clone(),
         actors: expected_actors,
+        endpoints: vec![endpoint],
     };
     assert_that!(&res, eq(&expected_response));
 

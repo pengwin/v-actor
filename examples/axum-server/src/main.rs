@@ -31,8 +31,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let (_guard, otlp_tracer) = init_tracing(&node_name, enable_jaeger)?;
 
+    let endpoint: v_actor::prelude::TransportEndpoint = ("axum", "http://localhost:5001").into();
+
     let runtime = v_actor::prelude::VRuntimeBuilder::default()
         .with_executor("test_executor", |builder| builder.register(TestActor::new))
+        .add_transport(endpoint)
         .build(node_name);
 
     let router = Router::new()

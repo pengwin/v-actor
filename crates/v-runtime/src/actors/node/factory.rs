@@ -33,7 +33,8 @@ impl ActorFactory for NodeActorFactory {
             .get_node_name()
             .ok_or_else(node_name_missing_error)?;
         let actors = self.builder.get_actors();
-        Ok(NodeActor::new(node_name, actors))
+        let endpoints = self.builder.get_endpoints();
+        Ok(NodeActor::new(node_name, actors, endpoints))
     }
 }
 

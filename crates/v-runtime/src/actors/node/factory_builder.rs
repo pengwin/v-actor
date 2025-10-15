@@ -4,6 +4,7 @@ use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use v_core::{
     actor::{Actor, ActorFactory},
+    transport::TransportEndpoint,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -24,6 +25,7 @@ pub struct RegisteredActor {
 pub struct NodeActorFactoryBuilder {
     node_name: Arc<Mutex<Option<NodeName>>>,
     actors: Arc<Mutex<Vec<RegisteredActor>>>,
+    endpoints: Arc<Mutex<Vec<TransportEndpoint>>>,
 }
 
 impl Default for NodeActorFactoryBuilder {
@@ -31,6 +33,7 @@ impl Default for NodeActorFactoryBuilder {
         Self {
             node_name: Arc::new(Mutex::new(None)),
             actors: Arc::new(Mutex::new(Vec::new())),
+            endpoints: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -42,7 +45,7 @@ impl NodeActorFactoryBuilder {
         *guard = Some(node_name.clone());
     }
 
-    /// Register an actor to be tracked by the `NodeActor`
+    /// Register an actor to be exposed by the `NodeActor`
     pub fn register_actor<F>(&mut self)
     where
         F: ActorFactory,
@@ -57,10 +60,22 @@ impl NodeActorFactoryBuilder {
         guard.push(actor);
     }
 
+    /// Register endpoint to be exposed by the [`NodeActor`]
+    pub fn register_endpoint(&self, endpoint: TransportEndpoint) {
+        let mut guard = self.endpoints.lock();
+        guard.push(endpoint);
+    }
+
     /// Get actors
     #[must_use]
     pub fn get_actors(&self) -> Vec<RegisteredActor> {
         self.actors.lock().clone()
+    }
+
+    /// Get endpoints
+    #[must_use]
+    pub fn get_endpoints(&self) -> Vec<TransportEndpoint> {
+        self.endpoints.lock().clone()
     }
 
     /// Get node name
