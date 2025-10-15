@@ -1,12 +1,9 @@
 use v_actor_derive::VirtualActor;
 
-use crate::NodeName;
-
-use super::messages::GetActorsMessage;
+use super::messages::DescribeSelf;
 
 /// Garbage collects unused actors.
 #[derive(VirtualActor)]
 #[v_core]
-#[id(NodeName)]
-#[remote_message(GetActorsMessage)]
+#[remote_message(DescribeSelf)]
 pub struct NodeVirtualActor;

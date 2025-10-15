@@ -1,3 +1,3 @@
-mod get_actors;
+mod describe_self;
 
-pub use get_actors::GetActorsMessage;
+pub use describe_self::{DescribeSelf, NodeDescription};

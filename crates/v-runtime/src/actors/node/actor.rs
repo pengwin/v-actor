@@ -5,34 +5,37 @@ use v_core::{
 
 use v_actor_derive::Actor;
 
-use crate::NodeName;
+use crate::{NodeName, actors::node::messages::NodeDescription};
 
-use super::actor_names_collections::RegisteredActor;
-use super::{messages::GetActorsMessage, virtual_actor::NodeVirtualActor};
+use super::factory_builder::RegisteredActor;
+use super::{messages::DescribeSelf, virtual_actor::NodeVirtualActor};
 
 /// Actor that handles garbage collection of virtual actors.
 #[derive(Actor)]
 #[v_core]
 #[virtual_actor(NodeVirtualActor)]
 pub struct NodeActor {
-    id: NodeName,
+    node_name: NodeName,
     actors: Vec<RegisteredActor>,
 }
 
 impl NodeActor {
     /// Create a new [`NodeActor`]
     #[must_use]
-    pub fn new(id: NodeName, actors: Vec<RegisteredActor>) -> Self {
-        Self { id, actors }
+    pub fn new(node_name: NodeName, actors: Vec<RegisteredActor>) -> Self {
+        Self { node_name, actors }
     }
 }
 
-impl MessageHandler<GetActorsMessage> for NodeActor {
+impl MessageHandler<DescribeSelf> for NodeActor {
     async fn handle(
         &mut self,
-        _: MessageContext<GetActorsMessage>,
+        _: MessageContext<DescribeSelf>,
         _: &ActorContext<Self::VirtualActor>,
-    ) -> <GetActorsMessage as Message>::Result {
-        self.actors.clone()
+    ) -> <DescribeSelf as Message>::Result {
+        NodeDescription {
+            node_name: self.node_name.clone(),
+            actors: self.actors.clone(),
+        }
     }
 }

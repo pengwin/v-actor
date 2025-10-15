@@ -7,10 +7,11 @@ use v_core::{
     virtual_actor::{ActorName, VirtualActor},
 };
 
+use crate::NodeName;
 use crate::actors::node::NodeActorFactory;
 
 /// Registered actor information
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Eq, PartialEq, Clone, Debug)]
 pub struct RegisteredActor {
     /// Virtual actor name
     pub virtual_actor_name: ActorName,
@@ -20,19 +21,27 @@ pub struct RegisteredActor {
 
 /// Collection of actor names to be tracked by the `NodeActor`
 #[derive(Clone)]
-pub struct ActorNamesCollections {
+pub struct NodeActorFactoryBuilder {
+    node_name: Arc<Mutex<Option<NodeName>>>,
     actors: Arc<Mutex<Vec<RegisteredActor>>>,
 }
 
-impl Default for ActorNamesCollections {
+impl Default for NodeActorFactoryBuilder {
     fn default() -> Self {
         Self {
+            node_name: Arc::new(Mutex::new(None)),
             actors: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
 
-impl ActorNamesCollections {
+impl NodeActorFactoryBuilder {
+    /// Set the node name for the factory builder
+    pub fn set_node_name(&self, node_name: &NodeName) {
+        let mut guard = self.node_name.lock();
+        *guard = Some(node_name.clone());
+    }
+
     /// Register an actor to be tracked by the `NodeActor`
     pub fn register_actor<F>(&mut self)
     where
@@ -53,10 +62,16 @@ impl ActorNamesCollections {
     pub fn get_actors(&self) -> Vec<RegisteredActor> {
         self.actors.lock().clone()
     }
+
+    /// Get node name
+    #[must_use]
+    pub fn get_node_name(&self) -> Option<NodeName> {
+        self.node_name.lock().clone()
+    }
 }
 
-impl From<ActorNamesCollections> for NodeActorFactory {
-    fn from(val: ActorNamesCollections) -> Self {
+impl From<NodeActorFactoryBuilder> for NodeActorFactory {
+    fn from(val: NodeActorFactoryBuilder) -> Self {
         Self::new(val)
     }
 }

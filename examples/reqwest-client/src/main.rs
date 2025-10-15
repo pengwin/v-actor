@@ -4,7 +4,7 @@ use shared_actors::test_actor::{
     AddStateMessage, IncrementMessage, PanicMessage, TestVirtualActor,
 };
 
-use v_actor::runtime::actors::node::{GetActorsMessage, NodeVirtualActor};
+use v_actor::runtime::actors::node::{DescribeSelf, NodeVirtualActor};
 use v_actor::transport::clients::reqwest_client::ReqwestClientTransport;
 use v_actor::transport::{ClientTransport, RemoteActorAddr};
 
@@ -13,14 +13,12 @@ use v_actor::transport::{ClientTransport, RemoteActorAddr};
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client_transport = ReqwestClientTransport::new("http://127.0.0.1:5001")?;
 
-    let node_addr = client_transport
-        .addr::<NodeVirtualActor>(&"test_node".into())
-        .await?;
+    let node_addr = client_transport.addr::<NodeVirtualActor>(&()).await?;
 
-    let actors = node_addr.send(GetActorsMessage).await?;
+    let node_description = node_addr.send(DescribeSelf).await?;
 
-    println!("Actors on node 'test_node':");
-    for actor in actors {
+    println!("Actors on node '{}':", node_description.node_name);
+    for actor in node_description.actors {
         println!("{} - {}", actor.virtual_actor_name, actor.local_actor_name);
     }
 

@@ -3,29 +3,41 @@ use v_core::{
     runtime::RuntimeRef,
 };
 
-use crate::NodeName;
+#[derive(Clone, Debug, thiserror::Error)]
+#[error("Node name missing: {0}")]
+pub struct NodeNameMissing(String);
 
 use super::actor::NodeActor;
-use super::actor_names_collections::ActorNamesCollections;
+use super::factory_builder::NodeActorFactoryBuilder;
 
 /// Factory for [`NodeActor`]
 #[derive(Clone)]
 pub struct NodeActorFactory {
-    actors: ActorNamesCollections,
+    builder: NodeActorFactoryBuilder,
 }
 
 impl NodeActorFactory {
     /// Create a new [`NodeActorFactory`]
     #[must_use]
-    pub fn new(actors: ActorNamesCollections) -> Self {
-        Self { actors }
+    pub fn new(builder: NodeActorFactoryBuilder) -> Self {
+        Self { builder }
     }
 }
 
 impl ActorFactory for NodeActorFactory {
     type Actor = NodeActor;
 
-    async fn create(&self, id: NodeName, _: &RuntimeRef) -> Result<NodeActor, ActorFactoryError> {
-        Ok(NodeActor::new(id, self.actors.get_actors()))
+    async fn create(&self, (): (), _: &RuntimeRef) -> Result<NodeActor, ActorFactoryError> {
+        let node_name = self
+            .builder
+            .get_node_name()
+            .ok_or_else(node_name_missing_error)?;
+        let actors = self.builder.get_actors();
+        Ok(NodeActor::new(node_name, actors))
     }
+}
+
+fn node_name_missing_error() -> ActorFactoryError {
+    let err = NodeNameMissing("NodeName is not set for builder".to_string());
+    ActorFactoryError::from_error(&err)
 }

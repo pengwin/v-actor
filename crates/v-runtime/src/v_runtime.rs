@@ -11,7 +11,7 @@ use v_core::{
 
 use crate::{
     NodeName,
-    actors::node::{ActorNamesCollections, NodeActorFactory},
+    actors::node::{NodeActorFactory, NodeActorFactoryBuilder},
     builder::RUNTIME_EXECUTOR_NAME,
 };
 
@@ -28,10 +28,11 @@ impl VRuntime {
         node_name: NodeName,
         executor_registry: ExecutorRegistryBuilder,
         actor_registry: RegistryBuilder,
-        names_collection: ActorNamesCollections,
+        names_collection: NodeActorFactoryBuilder,
     ) -> Self {
         let span = span!(Level::INFO, "v_runtime", node = node_name.as_str());
         let config = RuntimeConfig::default();
+        names_collection.set_node_name(&node_name);
         let actor_registry = register_node_actor(actor_registry, names_collection);
         Self {
             node_name,
@@ -68,7 +69,7 @@ impl VRuntime {
 
 fn register_node_actor(
     builder: RegistryBuilder,
-    names_collection: ActorNamesCollections,
+    names_collection: NodeActorFactoryBuilder,
 ) -> RegistryBuilder {
     let actor_parameters = ActorParameters {
         gc_period: None,

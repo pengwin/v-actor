@@ -1,6 +1,6 @@
 mod actor_registry_builder;
 
-use crate::{NodeName, actors::node::ActorNamesCollections, v_runtime::VRuntime};
+use crate::{NodeName, actors::node::NodeActorFactoryBuilder, v_runtime::VRuntime};
 pub use actor_registry_builder::ActorRegistryBuilder;
 use v_core::{
     executor::{
@@ -15,7 +15,7 @@ pub static RUNTIME_EXECUTOR_NAME: ExecutorName = name_literal!("V-Runtime::Execu
 pub struct VRuntimeBuilder {
     executor_registry: ExecutorRegistryBuilder,
     actor_registry: RegistryBuilder,
-    names_collection: ActorNamesCollections,
+    names_collection: NodeActorFactoryBuilder,
 }
 
 impl Default for VRuntimeBuilder {
@@ -23,7 +23,7 @@ impl Default for VRuntimeBuilder {
         let executor_registry =
             ExecutorRegistryBuilder::default().register(RUNTIME_EXECUTOR_NAME.clone());
         let actor_registry = RegistryBuilder::default();
-        let names_collection = ActorNamesCollections::default();
+        let names_collection = NodeActorFactoryBuilder::default();
         Self {
             executor_registry,
             actor_registry,

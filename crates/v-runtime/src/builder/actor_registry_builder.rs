@@ -12,7 +12,7 @@ use v_core::{
 };
 
 use crate::{
-    actors::{gc::ActorRegistryBuilderExt, node::ActorNamesCollections},
+    actors::{gc::ActorRegistryBuilderExt, node::NodeActorFactoryBuilder},
     on_activation::RegisterGcCallback,
 };
 
@@ -22,7 +22,7 @@ use super::RUNTIME_EXECUTOR_NAME;
 pub struct ActorRegistryBuilder {
     executor_name: ExecutorName,
     registry: RegistryBuilder,
-    names_collection: ActorNamesCollections,
+    names_collection: NodeActorFactoryBuilder,
 }
 
 impl ActorRegistryBuilder {
@@ -31,7 +31,7 @@ impl ActorRegistryBuilder {
     pub fn new(
         executor_name: &ExecutorName,
         registry: RegistryBuilder,
-        names_collection: &ActorNamesCollections,
+        names_collection: &NodeActorFactoryBuilder,
     ) -> Self {
         Self {
             executor_name: executor_name.clone(),
