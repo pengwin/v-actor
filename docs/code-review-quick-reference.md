@@ -21,15 +21,36 @@
 
 ## ⚠️ Top 5 Issues
 
-1. **Test Compilation Failure** 🔴 - Critical, blocks testing
-2. **Low Test Coverage** 🟠 - Only ~5%, need 70%+
-3. **Missing API Examples** 🟠 - Hard to use without examples
-4. **API Naming Inconsistencies** 🟡 - Multiple patterns used
-5. **Potential Race in Notifier** 🟠 - Needs documentation
+1. **🔴 Round-Robin Off-By-One Bug** - Causes index out of bounds panic
+2. **🔴 Test Compilation Failure** - Critical, blocks testing
+3. **🔴 Panic in swap()** - Production code can panic
+4. **🟠 Low Test Coverage** - Only ~5%, need 70%+
+5. **🟠 Missing API Examples** - Hard to use without examples
 
-## 🚨 Critical Action Required
+## 🚨 Critical Actions Required
 
-**Fix test compilation error in 15 minutes:**
+### 1. Fix Round-Robin Off-By-One Bug (15 MIN - URGENT)
+
+**Location**: `crates/v-core/src/placement/round_robbin_strategy.rs:42-50`
+
+**Problem**: Index can reach `count`, causing out-of-bounds panic.
+
+**Current (broken)**:
+```rust
+.fetch_update(Ordering::Acquire, Ordering::Relaxed, |v| {
+    if v == count { Some(0) } else { Some(v + 1) }
+});
+```
+
+**Fixed**:
+```rust
+.fetch_update(Ordering::AcqRel, Ordering::Acquire, |v| {
+    Some((v + 1) % count)
+})
+.unwrap_or(0);
+```
+
+### 2. Fix Test Compilation (15 MIN)
 
 ```toml
 # Add to crates/v-core/Cargo.toml [dev-dependencies]:
@@ -45,10 +66,33 @@ let rt = tokio::runtime::Builder::new_current_thread()  // Instead of new_multi_
     .build()?;
 ```
 
+### 3. Fix swap() Panic (1 HOUR)
+
+**Location**: `crates/v-core/src/actor_handle/weak.rs:73-79`
+
+Production code uses `.expect()` which will panic. Should return `Result` instead.
+
+---
+
+## 📊 Updated Overall Rating
+
+**Previous**: ⭐⭐⭐⭐ (4/5)  
+**Current**: ⭐⭐⭐½ (3.5/5)
+
+**Reason**: Critical bugs found in second review:
+- Round-robin will panic in production
+- Test compilation failure
+- Production code that can panic
+
+See **`docs/code-review-supplement.md`** for complete details.
+
 ## 📈 Improvement Roadmap
 
 ### Week 1 (Critical)
+- [ ] **FIX ROUND-ROBIN BUG** (will panic in production!)
+- [ ] Add tests for round-robin
 - [ ] Fix test compilation
+- [ ] Replace swap() panic with Result
 - [ ] Document Notifier behavior
 - [ ] Set up CI for tests
 

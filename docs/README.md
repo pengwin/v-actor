@@ -15,6 +15,14 @@ This directory contains documentation for the v-actor project.
   - Detailed findings and recommendations
   - Overall rating: ⭐⭐⭐⭐ (4/5)
 
+- **[Code Review Supplement: Additional Findings](./code-review-supplement.md)** - Second-pass deep dive review revealing:
+  - **Critical bug**: Round-robin off-by-one error causing panics
+  - Panic in production code (swap function)
+  - Multiple broken documentation links
+  - Typos in error messages
+  - Missing tests for critical functionality
+  - Updated rating: ⭐⭐⭐½ (3.5/5) due to critical bugs
+
 - **[Code Review Action Items](./code-review-action-items.md)** - Prioritized list of actionable items from the v-core review:
   - Critical issues requiring immediate attention
   - High priority improvements
@@ -31,17 +39,20 @@ This directory contains documentation for the v-actor project.
 ### For Developers
 
 If you're contributing to v-core, start here:
-1. Read the [Code Review Report](./code-review-v-core.md) to understand current state
-2. Check [Action Items](./code-review-action-items.md) for tasks to work on
-3. Focus on critical and high priority items first
+1. Read the [Code Review Supplement](./code-review-supplement.md) for **critical bugs** found in second review
+2. Read the [Code Review Report](./code-review-v-core.md) to understand overall state
+3. Check [Action Items](./code-review-action-items.md) for tasks to work on
+4. **Priority**: Fix the round-robin off-by-one bug immediately
 
 ### For Maintainers
 
 To improve code quality:
-1. Review the critical issues in [Action Items](./code-review-action-items.md)
-2. Fix the test compilation error (15 min fix)
-3. Establish test coverage targets
-4. Plan sprints based on priority levels
+1. **URGENT**: Review [Code Review Supplement](./code-review-supplement.md) - contains critical bug
+2. Fix round-robin off-by-one error (will panic in production)
+3. Review the critical issues in [Action Items](./code-review-action-items.md)
+4. Fix the test compilation error (15 min fix)
+5. Establish test coverage targets
+6. Plan sprints based on priority levels
 
 ### Key Findings Summary
 
@@ -53,10 +64,13 @@ To improve code quality:
 - ✅ Runtime-agnostic design
 
 **Areas for Improvement**:
+- 🔴 **Round-robin off-by-one bug** (will panic - see supplement)
+- 🔴 **Panic in swap() function** (production code can panic)
 - ❌ Test compilation failure (critical)
 - ⚠️ Low test coverage (~5%)
 - ⚠️ Missing usage examples in documentation
 - ⚠️ Some API naming inconsistencies
+- ⚠️ Multiple broken documentation links
 
 ## Contributing
 
