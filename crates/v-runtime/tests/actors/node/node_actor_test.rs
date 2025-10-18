@@ -62,7 +62,7 @@ async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> 
                 .register(TestActorFactory::default())
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
-        .build_with_transport(node_name.clone());
+        .build_transport(node_name.clone());
     let runtime_ref = runtime.weak();
 
     // act

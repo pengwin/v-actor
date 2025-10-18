@@ -24,7 +24,10 @@ use v_core::{
     placement::{ActorPlacementStrategy, RoundRobbinPlacement},
     transport::{ClientTransport, RemoteActorAddr},
 };
-use v_runtime::{ActorRegistryBuilder, VRuntime};
+use v_runtime::{
+    ActorRegistryBuilder, VRuntime,
+    actors::node::{DescribeSelf, NodeVirtualActor},
+};
 
 #[test(tokio::test)]
 async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
@@ -52,6 +55,28 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
 
     // assert
     assert_that!(response, eq(4));
+
+    // cleanup
+    runtime.shutdown(Duration::from_millis(1)).await?;
+
+    Ok(())
+}
+
+#[test(tokio::test)]
+async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let (runtime, transport) = create_axum_node(|builder| {
+        builder
+            .register(TestActorFactory)
+            .register(DefaultActorFactory::<DefaultActor>::default())
+    });
+
+    // act
+    let addr = transport.addr::<NodeVirtualActor>(&()).await?;
+    let response = addr.send(DescribeSelf).await?;
+
+    // assert
+    assert_that!(&response.node_name, eq(&"test_node".into()));
 
     // cleanup
     runtime.shutdown(Duration::from_millis(1)).await?;
@@ -184,7 +209,7 @@ where
     let (runtime, router) = v_runtime::VRuntimeBuilder::default()
         .with_transport(axum::Router::new().into_axum_transport("127.0.0.1"))
         .with_executor("test_executor", actors_configurator)
-        .build_with_transport("test_node");
+        .build_transport("test_node");
 
     let transport = AxumClientTransport::new(router);
     (runtime, transport)

@@ -41,7 +41,7 @@ impl VRuntimeBuilder<ZeroServerTransport> {
     where
         N: Into<NodeName>,
     {
-        let (runtime, _) = self.build_with_transport(name);
+        let (runtime, _) = self.build_transport(name);
         runtime
     }
 }
@@ -79,22 +79,23 @@ impl<S: ServerTransport> VRuntimeBuilder<S> {
 
     /// Build the [`VRuntime`]
     #[must_use]
-    pub fn build_with_transport<N>(self, name: N) -> (VRuntime, S::WithRuntime)
+    pub fn build_transport<N>(self, name: N) -> (VRuntime, S::WithRuntime)
     where
         N: Into<NodeName>,
     {
         let node_name = name.into();
-        let actor_registry = add_node_actor(self.actor_registry, &node_name, &self.node_builder);
+        let mut node_builder = self.node_builder;
+        let actor_registry = add_node_actor(self.actor_registry, &node_name, &mut node_builder);
         let runtime = VRuntime::new(node_name, self.executor_registry, actor_registry);
         let runtime_ref = runtime.weak();
-        (runtime, self.node_builder.with_runtime(&runtime_ref))
+        (runtime, node_builder.with_runtime(&runtime_ref))
     }
 }
 
 fn add_node_actor<S: ServerTransport>(
     builder: RegistryBuilder,
     node_name: &NodeName,
-    node_builder: &NodeBuilder<S>,
+    node_builder: &mut NodeBuilder<S>,
 ) -> RegistryBuilder {
     let actor_parameters = ActorParameters {
         gc_period: None,
@@ -107,5 +108,6 @@ fn add_node_actor<S: ServerTransport>(
         placement_strategy: None,
         factory: node_builder.node_actor_factory(node_name),
     };
+    node_builder.register_actor::<NodeActorFactory>();
     builder.register_with_parameters(RUNTIME_EXECUTOR_NAME.clone(), params, None)
 }

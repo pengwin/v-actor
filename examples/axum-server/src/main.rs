@@ -33,7 +33,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (runtime, router) = v_actor::prelude::VRuntimeBuilder::default()
         .with_transport(axum::Router::new().into_axum_transport(&url))
         .with_executor("test_executor", |builder| builder.register(TestActor::new))
-        .build_with_transport(node_name);
+        .build_transport(node_name);
 
     let router = router.add_trace_layer(false);
 

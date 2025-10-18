@@ -43,7 +43,7 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
                 .register(RemoteActorFactory)
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
-        .build_with_transport("test_node");
+        .build_transport("test_node");
     let runtime_ref = runtime.weak();
 
     // set state of actors
