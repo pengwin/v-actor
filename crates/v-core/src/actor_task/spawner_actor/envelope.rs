@@ -33,12 +33,11 @@ impl MessageEnvelope for ActorSpawnerEnvelope {
         &self.message.request_context
     }
 
-    fn register_remotes<T, A>(t: T) -> T
+    fn register_remotes<T, A>(_: &mut T)
     where
         T: TransportRegistry,
         A: VirtualActor<Envelope = Self>,
     {
-        t
     }
 
     fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<A>>(

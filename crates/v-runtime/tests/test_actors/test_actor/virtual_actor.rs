@@ -5,6 +5,6 @@ use super::messages::{IncrementMessage, TestMessage};
 #[derive(VirtualActor)]
 #[v_core]
 #[id(u8)]
-#[message(TestMessage)]
-#[message(IncrementMessage)]
+#[remote_message(TestMessage)]
+#[remote_message(IncrementMessage)]
 pub struct TestVirtualActor;

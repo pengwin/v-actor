@@ -2784,13 +2784,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "v-cluster"
-version = "0.0.1"
-dependencies = [
- "v-actor",
-]
-
-[[package]]
 name = "v-core"
 version = "0.0.1"
 dependencies = [

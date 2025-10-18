@@ -1,15 +1,11 @@
 use std::{any::Any, time::Duration};
 
-use crate::{
-    utils::TasksLocalSet,
-    virtual_actor::{ActorName, VirtualActor},
-};
+use crate::{prelude::ActorName, utils::TasksLocalSet, virtual_actor::VirtualActor};
 
 use super::{actor_activator::ActorActivator, any_actor_activator_trait::AnyActorActivator};
 
 pub struct AnyActivator {
-    pub(crate) actor_name: ActorName,
-    pub(crate) inner: Box<dyn AnyActorActivator>,
+    inner: Box<dyn AnyActorActivator>,
 }
 
 impl AnyActivator {
@@ -18,9 +14,16 @@ impl AnyActivator {
         A: VirtualActor,
     {
         Self {
-            actor_name: A::name(),
             inner: Box::new(activator),
         }
+    }
+
+    pub fn local_actor_name(&self) -> ActorName {
+        self.inner.local_actor_name()
+    }
+
+    pub fn name(&self) -> ActorName {
+        self.inner.name()
     }
 
     pub fn downcast<A>(&self) -> Option<&ActorActivator<A>>

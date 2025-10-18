@@ -1,20 +1,22 @@
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use v_actor_derive::Message;
 use v_core::transport::TransportEndpoint;
 
 use crate::NodeName;
 
-use super::super::factory_builder::RegisteredActor;
+use super::super::registered_actor::RegisteredActor;
 
 /// Node description
-#[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Eq, PartialEq)]
 pub struct NodeDescription {
-    /// Node name
+    /// Name of the node
     pub node_name: NodeName,
     /// Registered actors
-    pub actors: Vec<RegisteredActor>,
-    /// Endpoints
-    pub endpoints: Vec<TransportEndpoint>,
+    pub actors: Arc<[RegisteredActor]>,
+    /// Transport endpoints
+    pub endpoints: Arc<[TransportEndpoint]>,
 }
 
 /// Describe self message

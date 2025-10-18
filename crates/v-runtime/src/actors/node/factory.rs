@@ -1,26 +1,37 @@
+use std::sync::Arc;
+
 use v_core::{
     actor::{ActorFactory, ActorFactoryError},
+    prelude::TransportEndpoint,
     runtime::RuntimeRef,
 };
 
-#[derive(Clone, Debug, thiserror::Error)]
-#[error("Node name missing: {0}")]
-pub struct NodeNameMissing(String);
+use crate::NodeName;
 
 use super::actor::NodeActor;
-use super::factory_builder::NodeActorFactoryBuilder;
+use super::registered_actor::RegisteredActor;
 
 /// Factory for [`NodeActor`]
 #[derive(Clone)]
 pub struct NodeActorFactory {
-    builder: NodeActorFactoryBuilder,
+    node_name: NodeName,
+    actors: Arc<[RegisteredActor]>,
+    endpoints: Arc<[TransportEndpoint]>,
 }
 
 impl NodeActorFactory {
     /// Create a new [`NodeActorFactory`]
     #[must_use]
-    pub fn new(builder: NodeActorFactoryBuilder) -> Self {
-        Self { builder }
+    pub fn new(
+        node_name: NodeName,
+        actors: Vec<RegisteredActor>,
+        endpoints: Vec<TransportEndpoint>,
+    ) -> Self {
+        Self {
+            node_name,
+            actors: Arc::from(actors),
+            endpoints: Arc::from(endpoints),
+        }
     }
 }
 
@@ -28,17 +39,10 @@ impl ActorFactory for NodeActorFactory {
     type Actor = NodeActor;
 
     async fn create(&self, (): (), _: &RuntimeRef) -> Result<NodeActor, ActorFactoryError> {
-        let node_name = self
-            .builder
-            .get_node_name()
-            .ok_or_else(node_name_missing_error)?;
-        let actors = self.builder.get_actors();
-        let endpoints = self.builder.get_endpoints();
-        Ok(NodeActor::new(node_name, actors, endpoints))
+        Ok(NodeActor::new(
+            self.node_name.clone(),
+            self.actors.clone(),
+            self.endpoints.clone(),
+        ))
     }
-}
-
-fn node_name_missing_error() -> ActorFactoryError {
-    let err = NodeNameMissing("NodeName is not set for builder".to_string());
-    ActorFactoryError::from_error(&err)
 }

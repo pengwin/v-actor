@@ -16,16 +16,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let node_addr = client_transport.addr::<NodeVirtualActor>(&()).await?;
 
     let node_description = node_addr.send(DescribeSelf).await?;
+    let node_description_pretty = serde_json::to_string_pretty(&node_description)?;
 
-    println!("Actors on node '{}':", node_description.node_name);
-    for actor in node_description.actors {
-        println!("{} - {}", actor.virtual_actor_name, actor.local_actor_name);
-    }
-
-    println!("Endpoints on node '{}':", node_description.node_name);
-    for endpoint in node_description.endpoints {
-        println!("{} - {}", endpoint.name, endpoint.endpoint);
-    }
+    println!("Node description '{node_description_pretty}'");
 
     let addr = client_transport
         .addr::<TestVirtualActor>(&"TestActor: 42".to_string())

@@ -23,7 +23,6 @@ tracing = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
-v-runtime = { path = "../v-runtime" }
 
 serde_json = "1.0"
 tower = "0.5"
@@ -40,4 +39,5 @@ v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }
 
 v-actor-derive = { path = "../v-actor-derive" }
+v-runtime = { path = "../v-runtime" }
 

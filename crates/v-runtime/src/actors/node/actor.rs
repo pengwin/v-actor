@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use v_core::{
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
@@ -8,7 +10,7 @@ use v_actor_derive::Actor;
 
 use crate::{NodeName, actors::node::messages::NodeDescription};
 
-use super::factory_builder::RegisteredActor;
+use super::registered_actor::RegisteredActor;
 use super::{messages::DescribeSelf, virtual_actor::NodeVirtualActor};
 
 /// Actor that handles garbage collection of virtual actors.
@@ -17,8 +19,8 @@ use super::{messages::DescribeSelf, virtual_actor::NodeVirtualActor};
 #[virtual_actor(NodeVirtualActor)]
 pub struct NodeActor {
     node_name: NodeName,
-    actors: Vec<RegisteredActor>,
-    endpoints: Vec<TransportEndpoint>,
+    actors: Arc<[RegisteredActor]>,
+    endpoints: Arc<[TransportEndpoint]>,
 }
 
 impl NodeActor {
@@ -26,8 +28,8 @@ impl NodeActor {
     #[must_use]
     pub fn new(
         node_name: NodeName,
-        actors: Vec<RegisteredActor>,
-        endpoints: Vec<TransportEndpoint>,
+        actors: Arc<[RegisteredActor]>,
+        endpoints: Arc<[TransportEndpoint]>,
     ) -> Self {
         Self {
             node_name,

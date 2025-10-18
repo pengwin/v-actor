@@ -7,6 +7,7 @@ use crate::{
     context::{ActorRef, RequestContext},
     executor::{ExecutorName, ExecutorRef},
     placement::ActorPlacementStrategy,
+    prelude::ActorName,
     runtime::RuntimeRef,
     utils::TasksLocalSet,
     virtual_actor::VirtualActor,
@@ -21,6 +22,7 @@ pub struct ActorActivator<A>
 where
     A: VirtualActor,
 {
+    local_actor_name: ActorName,
     registry: ActorRegistry<A>,
     executor_name: ExecutorName,
     on_activation: OnActorActivation<A>,
@@ -37,6 +39,7 @@ where
         on_activation: OnActorActivation<A>,
     ) -> Self {
         Self {
+            local_actor_name: factory.name(),
             executor_name,
             ctx_factory: Box::new(factory),
             registry: ActorRegistry::new(),
@@ -126,5 +129,13 @@ where
 
     fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
         self.registry.wait_shutdown(waiters, timeout);
+    }
+
+    fn local_actor_name(&self) -> ActorName {
+        self.local_actor_name.clone()
+    }
+
+    fn name(&self) -> ActorName {
+        A::name()
     }
 }

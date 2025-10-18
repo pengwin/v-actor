@@ -126,7 +126,7 @@ fn envelope_with_messages(
 
     let remote_registers = remote_messages_types.iter().map(|message_type| {
         let (_, message_type) = map_envelope_variant(message_type);
-        quote!(mut_t = mut_t.register::<A, #message_type>())
+        quote!(t.register_message::<A, #message_type>();)
     });
 
     let try_handle_by_remotes = remote_messages_types.iter().map(|message_type| {
@@ -163,14 +163,12 @@ fn envelope_with_messages(
                     }
                 }
 
-                fn register_remotes<T, A>(t: T) -> T
+                fn register_remotes<T, A>(t: &mut T)
                 where
                     T: #prelude::TransportRegistry,
                     A: #prelude::VirtualActor<Envelope = Self>,
                 {
-                    let mut mut_t = t;
                     #(#remote_registers;)*
-                    mut_t
                 }
 
                 #[allow(clippy::match_wildcard_for_single_variants)]

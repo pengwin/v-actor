@@ -1,6 +1,7 @@
+use std::any::TypeId;
+
 use v_actor_derive::Message;
 use v_actor_derive::VirtualActor;
-
 
 #[derive(Message)]
 pub struct MessageA;
@@ -32,19 +33,15 @@ impl Default for TesterTransportRegistry {
 }
 
 impl ::v_actor::transport::TransportRegistry for TesterTransportRegistry {
-    fn register<A, M>(self) -> Self
+    fn register_message<A, M>(&mut self)
     where
         A: ::v_actor::prelude::VirtualActor,
         M: ::v_actor::prelude::Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
         A::Envelope: ::v_actor::message::FromMessage<M>,
     {
-        Self {
-            message_a: self.message_a
-                || std::any::TypeId::of::<M>() == std::any::TypeId::of::<RemoteMessageA>(),
-            message_b: self.message_b
-                || std::any::TypeId::of::<M>() == std::any::TypeId::of::<RemoteMessageB>(),
-        }
+        self.message_a = self.message_a || TypeId::of::<M>() == TypeId::of::<RemoteMessageA>();
+        self.message_b = self.message_b || TypeId::of::<M>() == TypeId::of::<RemoteMessageB>();
     }
 }
 
@@ -58,10 +55,8 @@ fn main() {
     let remote_message_b: MessageContext<RemoteMessageB> = RemoteMessageB.into();
 
     let envelope_a = <Test as VirtualActor>::Envelope::from((message_a, None));
-    let envelope_remote_a =
-        <Test as VirtualActor>::Envelope::from((remote_message_a, None));
-    let envelope_remote_b =
-        <Test as VirtualActor>::Envelope::from((remote_message_b, None));
+    let envelope_remote_a = <Test as VirtualActor>::Envelope::from((remote_message_a, None));
+    let envelope_remote_b = <Test as VirtualActor>::Envelope::from((remote_message_b, None));
 
     assert_eq!(
         envelope_a.message_name().to_string(),
@@ -77,8 +72,7 @@ fn main() {
     );
 
     let mut registry = TesterTransportRegistry::default();
-    registry =
-        <Test as VirtualActor>::Envelope::register_remotes::<_, Test>(registry);
+    <Test as VirtualActor>::Envelope::register_remotes::<_, Test>(&mut registry);
 
     assert!(&registry.message_a);
     assert!(&registry.message_b);

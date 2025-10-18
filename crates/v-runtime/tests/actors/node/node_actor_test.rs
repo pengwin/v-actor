@@ -1,12 +1,12 @@
-use std::time::Duration;
+use std::{sync::Arc, time::Duration};
 
 use googletest::prelude::{assert_that, eq};
 use test_log::test;
 
 use v_core::{
     actor::{Actor, DefaultActorFactory},
-    prelude::VirtualActor,
-    transport::TransportEndpoint,
+    prelude::{TransportRegistry, VirtualActor},
+    transport::{ServerTransport, TransportEndpoint},
 };
 use v_runtime::{
     NodeName, VRuntimeBuilder,
@@ -18,22 +18,51 @@ use crate::test_actors::{
     test_actor::{TestActor, TestActorFactory, TestVirtualActor},
 };
 
+struct TestTransport {
+    endpoints: Vec<TransportEndpoint>,
+}
+
+impl ServerTransport for TestTransport {
+    fn endpoints(&self) -> &[TransportEndpoint] {
+        &self.endpoints
+    }
+
+    type WithRuntime = ();
+
+    fn with_runtime(self, _: &v_core::prelude::RuntimeRef) -> Self::WithRuntime {}
+}
+
+impl TransportRegistry for TestTransport {
+    fn register_message<A, M>(&mut self)
+    where
+        A: VirtualActor,
+        M: v_core::prelude::Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
+        M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
+        A::Envelope: v_core::message::FromMessage<M>,
+    {
+        // do nothing
+    }
+}
+
 #[test(tokio::test)]
 async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
+    let endpoint: TransportEndpoint = ("test_transport", "test").into();
+    let transport = TestTransport {
+        endpoints: vec![endpoint.clone()],
+    };
     let node_name: NodeName = "test_node".into();
     let runtime_builder = VRuntimeBuilder::default();
-    let endpoint: TransportEndpoint = ("test_transport", "test").into();
 
     // act
-    let runtime = runtime_builder
+    let (runtime, ()) = runtime_builder
+        .with_transport(transport)
         .with_executor("test_executor", |builder| {
             builder
                 .register(TestActorFactory::default())
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
-        .add_transport(endpoint.clone())
-        .build(node_name.clone());
+        .build_with_transport(node_name.clone());
     let runtime_ref = runtime.weak();
 
     // act
@@ -53,8 +82,8 @@ async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> 
     ];
     let expected_response = NodeDescription {
         node_name: node_name.clone(),
-        actors: expected_actors,
-        endpoints: vec![endpoint],
+        actors: Arc::from(expected_actors),
+        endpoints: Arc::from(vec![endpoint]),
     };
     assert_that!(&res, eq(&expected_response));
 
