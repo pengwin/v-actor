@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::{
     context::{MessageContext, RequestContext},
     transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry},
@@ -12,9 +10,6 @@ use super::super::{MessageName, Responder};
 pub trait MessageEnvelope: Send {
     /// The name of the message
     fn message_name(&self) -> MessageName;
-
-    /// The set of supported messages which can be wrapped in this envelope.
-    fn supported_messages() -> HashSet<MessageName>;
 
     /// Request context
     fn request_context(&self) -> &RequestContext;

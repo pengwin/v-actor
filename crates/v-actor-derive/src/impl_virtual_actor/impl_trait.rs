@@ -80,11 +80,6 @@ fn envelope_with_messages(
         quote!(Self::#variant_name(_, _) => <#message_type as #prelude::Message>::name())
     });
 
-    let supported_message = messages_types.iter().map(|message_type| {
-        let (_, message_type) = map_envelope_variant(message_type);
-        quote!(result.insert(<#message_type as #prelude::Message>::name()))
-    });
-
     let request_contexts = messages_types.iter().map(|message_type| {
         let (variant_name, _) = map_envelope_variant(message_type);
         quote!(Self::#variant_name(msg, _) => &msg.request_context)
@@ -149,12 +144,6 @@ fn envelope_with_messages(
                     match (self) {
                         #(#message_name_match,)*
                     }
-                }
-
-                fn supported_messages() -> ::std::collections::HashSet<#prelude::MessageName> {
-                    let mut result = ::std::collections::HashSet::new();
-                    #(#supported_message;)*
-                    result
                 }
 
                 fn request_context(&self) -> &#prelude::RequestContext {

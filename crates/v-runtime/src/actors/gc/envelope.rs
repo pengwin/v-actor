@@ -1,4 +1,4 @@
-use std::{collections::HashSet, future};
+use std::future;
 
 use v_core::{
     context::ActorContext,
@@ -40,14 +40,6 @@ impl<A: VirtualActor> MessageEnvelope for GcActorEnvelope<A> {
             Self::GcActors(msg) => &msg.0.request_context,
             Self::GetStats(msg) => &msg.0.request_context,
         }
-    }
-
-    fn supported_messages() -> HashSet<v_core::message::MessageName> {
-        let mut set = HashSet::new();
-        set.insert(<AddActorMessage<A> as Message>::name());
-        set.insert(<GcActorsMessage as Message>::name());
-        set.insert(<GetStatsMessage<A> as Message>::name());
-        set
     }
 
     fn try_handle_by_remote<A2: VirtualActor, T: RemoteActorAddr<A2>>(

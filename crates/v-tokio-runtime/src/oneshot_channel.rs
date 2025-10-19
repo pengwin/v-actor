@@ -25,16 +25,6 @@ impl<T: Send> OneshotReceiver<T> for TokioOneshotReceiver<T> {
             .await
             .map_err(|e| OneshotReceiverError::ChannelError(format!("{e}")))
     }
-
-    fn try_recv(mut self) -> Result<Option<T>, OneshotReceiverError> {
-        match self.rx.try_recv() {
-            Ok(value) => Ok(Some(value)),
-            Err(tokio::sync::oneshot::error::TryRecvError::Empty) => Ok(None),
-            Err(tokio::sync::oneshot::error::TryRecvError::Closed) => Err(
-                OneshotReceiverError::ChannelError("Channel closed".to_string()),
-            ),
-        }
-    }
 }
 
 pub struct TokioOneshotChannel<T> {

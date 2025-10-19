@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::{
     actor::Actor,
     context::{ActorContext, RequestContext},
@@ -17,12 +15,6 @@ pub struct DefaultEnvelope(pub EnvelopeTuple<()>);
 impl MessageEnvelope for DefaultEnvelope {
     fn message_name(&self) -> MessageName {
         <() as Message>::name()
-    }
-
-    fn supported_messages() -> HashSet<MessageName> {
-        let mut messages = std::collections::HashSet::new();
-        messages.insert(<() as Message>::name());
-        messages
     }
 
     fn request_context(&self) -> &RequestContext {

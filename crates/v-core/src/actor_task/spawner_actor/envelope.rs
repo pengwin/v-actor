@@ -1,4 +1,4 @@
-use std::{collections::HashSet, future};
+use std::future;
 
 use crate::{
     actor::Actor,
@@ -21,12 +21,6 @@ pub struct ActorSpawnerEnvelope {
 impl MessageEnvelope for ActorSpawnerEnvelope {
     fn message_name(&self) -> MessageName {
         <SpawnActorMessage as Message>::name()
-    }
-
-    fn supported_messages() -> HashSet<MessageName> {
-        let mut messages = HashSet::new();
-        messages.insert(<SpawnActorMessage as Message>::name());
-        messages
     }
 
     fn request_context(&self) -> &RequestContext {
