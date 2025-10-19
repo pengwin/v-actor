@@ -6,6 +6,8 @@ pub fn impl_trait(
     data_struct: &DataStruct,
     attributes: &[Attribute],
 ) -> proc_macro::TokenStream {
+    let prelude = crate::utils::resolve_prelude(attributes);
+
     let name = &struct_ident;
 
     let actor_type = if let Some(actor_type) = get_actor_type(attributes) {
@@ -23,7 +25,7 @@ pub fn impl_trait(
     let impl_actor_with_id = match actor_id_type {
         None => quote!(),
         Some((actor_id_type, actor_id_field)) => quote!(
-            impl ::v_actor::prelude::ActorWithId< #actor_id_type> for #name {
+            impl #prelude::ActorWithId< #actor_id_type> for #name {
                 fn id(&self) -> &#actor_id_type {
                     &self.#actor_id_field
                 }
@@ -32,11 +34,11 @@ pub fn impl_trait(
     };
 
     quote!(
-            impl ::v_actor::prelude::Actor for #name {
+            impl #prelude::Actor for #name {
                 type VirtualActor = #actor_type;
 
-                fn name() -> ::v_actor::prelude::ActorName {
-                    static ACTOR_NAME: ::v_actor::prelude::ActorName = ::v_actor::prelude::actor_name_literal!(stringify!(#struct_ident));
+                fn name() -> #prelude::ActorName {
+                    static ACTOR_NAME: #prelude::ActorName = #prelude::actor_name_literal!(stringify!(#struct_ident));
                     ACTOR_NAME.clone()
                 }
             }

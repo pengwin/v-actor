@@ -1,18 +1,10 @@
-use v_core::{
-    message::{Message, MessageName, name_literal},
-    virtual_actor::ActorAddressError,
-};
+use v_core::virtual_actor::ActorAddressError;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+use v_actor_derive::Message;
+
+#[derive(Message, serde::Serialize, serde::Deserialize)]
+#[result(Result<u8, ActorAddressError>)]
+#[v_core]
 pub struct SendRemoteMessage {
     pub value: u8,
-}
-
-impl Message for SendRemoteMessage {
-    type Result = Result<u8, ActorAddressError>;
-
-    fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = name_literal!(stringify!(SendRemoteMessage));
-        MESSAGE_NAME.clone()
-    }
 }

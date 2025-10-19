@@ -1,12 +1,15 @@
 use v_core::{
-    actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::MessageHandler,
-    virtual_actor::{ActorName, name_literal},
 };
+
+use v_actor_derive::Actor;
 
 use super::super::test_actor::{IncrementMessage, TestMessage, TestVirtualActor};
 
+#[derive(Actor)]
+#[v_core]
+#[virtual_actor(TestVirtualActor)]
 pub struct SimpleActor {
     id: u8,
 }
@@ -14,21 +17,6 @@ pub struct SimpleActor {
 impl SimpleActor {
     pub const fn new(id: u8) -> Self {
         Self { id }
-    }
-}
-
-impl ActorWithId<u8> for SimpleActor {
-    fn id(&self) -> &u8 {
-        &self.id
-    }
-}
-
-impl Actor for SimpleActor {
-    type VirtualActor = TestVirtualActor;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(SimpleActor));
-        ACTOR_NAME.clone()
     }
 }
 

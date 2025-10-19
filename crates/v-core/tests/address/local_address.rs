@@ -11,10 +11,13 @@ use test_log::test;
 
 use v_core::actor::Actor;
 use v_core::actor::ActorParameters;
+use v_core::actor::ActorRunnerError;
+use v_core::executor::ActorSpawnError;
 use v_core::executor::ExecutorName;
 use v_core::executor::registry::ExecutorRegistry;
 use v_core::executor::registry::ExecutorRegistryBuilder;
 use v_core::executor::single_threaded::SingleThreadedExecutorParams;
+use v_core::registry::ActorActivationError;
 use v_core::registry::VirtualActorRegistry;
 use v_core::runtime::RuntimeConfig;
 use v_core::virtual_actor::ActorAddressError;
@@ -313,6 +316,46 @@ async fn should_process_dispatched_messages_after_graceful_shutdown(
     wait_ct.notified().or(timeout_fut).await;
     let val = counter.load(Ordering::Relaxed);
     assert_eq!(val, 3);
+
+    Ok(())
+}
+
+#[rstest]
+#[test(tokio::test)]
+async fn should_return_factory_error(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
+
+    let id = TestVirtualActor::id_with_error();
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&id)?;
+
+    // send messages to get factory error
+    let msg = IncrementMessage;
+    let res = addr.send_local(msg.into()).await;
+
+    // asserts
+    assert!(res.is_err());
+    match res {
+        Err(ActorAddressError {
+            actor: _,
+            message: _,
+            actor_id: _,
+            local_actor: _,
+            error:
+                ActorAddressInnerError::ActorActivationError(ActorActivationError::ActorSpawnError(
+                    ActorSpawnError::ActorFinishedWithError(err),
+                )),
+        }) => match err {
+            ActorRunnerError::ActorFactoryError(factory_err) => {
+                assert_eq!(
+                    factory_err.error,
+                    "TestFactoryError: Cannot create TestActor with id 255"
+                );
+            }
+            _ => panic!("Expected ActorFactoryError, got {err:?}"),
+        },
+        _ => panic!("Expected result {res:?}"),
+    }
 
     Ok(())
 }

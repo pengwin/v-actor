@@ -12,17 +12,19 @@ pub fn impl_trait(
     let messages_types = get_messages_types(attributes);
     let remote_messages_types = get_remote_messages_types(attributes);
 
+    let prelude = crate::utils::resolve_prelude(attributes);
+
     let (envelope_type_path, envelope) =
-        construct_envelope(name, &messages_types, &remote_messages_types);
+        construct_envelope(name, &messages_types, &remote_messages_types, &prelude);
 
     let actor_id_type = get_actor_id_type(data_struct, attributes).unwrap_or_else(|| quote!(()));
 
     quote!(
-            impl ::v_actor::prelude::VirtualActor for #name {
+            impl #prelude::VirtualActor for #name {
                 type Id = #actor_id_type;
 
-                fn name() -> ::v_actor::prelude::ActorName {
-                    static ACTOR_NAME: ::v_actor::prelude::ActorName = ::v_actor::prelude::actor_name_literal!(stringify!(#struct_ident));
+                fn name() -> #prelude::ActorName {
+                    static ACTOR_NAME: #prelude::ActorName = #prelude::actor_name_literal!(stringify!(#struct_ident));
                     ACTOR_NAME.clone()
                 }
                 type Envelope = #envelope_type_path;
@@ -37,9 +39,10 @@ fn construct_envelope(
     actor_name: &Ident,
     messages_types: &[Type],
     remote_messages_types: &[Type],
+    prelude: &proc_macro2::TokenStream,
 ) -> (proc_macro2::TokenStream, proc_macro2::TokenStream) {
     if messages_types.is_empty() {
-        return (quote!(::v_actor::prelude::DefaultEnvelope), quote!(()));
+        return (quote!(#prelude::DefaultEnvelope), quote!(()));
     }
 
     let envelope_name = format!("{actor_name}Envelope");
@@ -54,6 +57,7 @@ fn construct_envelope(
             &envelope_mod_name_ident,
             messages_types,
             remote_messages_types,
+            prelude,
         ),
     )
 }
@@ -64,20 +68,16 @@ fn envelope_with_messages(
     envelope_mod_name_ident: &Ident,
     messages_types: &[Type],
     remote_messages_types: &[Type],
+    prelude: &proc_macro2::TokenStream,
 ) -> proc_macro2::TokenStream {
     let variants = messages_types.iter().map(|message_type| {
         let (variant_name, message_type) = map_envelope_variant(message_type);
-        quote!(#variant_name(::v_actor::prelude::MessageContext< #message_type>, Option<::v_actor::prelude::Responder< #message_type>>))
+        quote!(#variant_name(#prelude::MessageContext< #message_type>, Option<#prelude::Responder< #message_type>>))
     });
 
     let message_name_match = messages_types.iter().map(|message_type| {
         let (variant_name, message_type) = map_envelope_variant(message_type);
-        quote!(Self::#variant_name(_, _) => <#message_type as ::v_actor::message::Message>::name())
-    });
-
-    let supported_message = messages_types.iter().map(|message_type| {
-        let (_, message_type) = map_envelope_variant(message_type);
-        quote!(result.insert(<#message_type as ::v_actor::message::Message>::name()))
+        quote!(Self::#variant_name(_, _) => <#message_type as #prelude::Message>::name())
     });
 
     let request_contexts = messages_types.iter().map(|message_type| {
@@ -88,16 +88,16 @@ fn envelope_with_messages(
     let from_message = messages_types.iter().map(|message_type| {
         let (variant_name, message_type) = map_envelope_variant(message_type);
         quote!(
-            impl From<::v_actor::prelude::EnvelopeTuple< #message_type>> for #envelope_name_ident {
-                fn from(value: ::v_actor::prelude::EnvelopeTuple< #message_type>) -> Self {
+            impl From<#prelude::EnvelopeTuple< #message_type>> for #envelope_name_ident {
+                fn from(value: #prelude::EnvelopeTuple< #message_type>) -> Self {
                     Self::#variant_name(value.0, value.1)
                 }
             }
 
-            impl TryInto<::v_actor::prelude::EnvelopeTuple< #message_type>> for #envelope_name_ident {
+            impl TryInto<#prelude::EnvelopeTuple< #message_type>> for #envelope_name_ident {
                 type Error = Self;
 
-                fn try_into(self) -> Result<::v_actor::prelude::EnvelopeTuple< #message_type>, Self::Error> {
+                fn try_into(self) -> Result<#prelude::EnvelopeTuple< #message_type>, Self::Error> {
                     match self {
                         Self::#variant_name(message, result) => Ok((message, result)),
                         _ => Err(self),
@@ -109,7 +109,7 @@ fn envelope_with_messages(
 
     let message_handlers_guards = messages_types.iter().map(|message_type| {
         let (_, message_type) = map_envelope_variant(message_type);
-        quote!(::v_actor::prelude::MessageHandler< #message_type>)
+        quote!(#prelude::MessageHandler< #message_type>)
     });
 
     let message_handlers = messages_types.iter().map(|message_type| {
@@ -121,7 +121,7 @@ fn envelope_with_messages(
 
     let remote_registers = remote_messages_types.iter().map(|message_type| {
         let (_, message_type) = map_envelope_variant(message_type);
-        quote!(mut_t = mut_t.register::<A, #message_type>())
+        quote!(t.register_message::<A, #message_type>();)
     });
 
     let try_handle_by_remotes = remote_messages_types.iter().map(|message_type| {
@@ -139,40 +139,32 @@ fn envelope_with_messages(
                 #(#variants,)*
             }
 
-            impl ::v_actor::prelude::MessageEnvelope for #envelope_name_ident {
-                fn message_name(&self) -> ::v_actor::prelude::MessageName {
+            impl #prelude::MessageEnvelope for #envelope_name_ident {
+                fn message_name(&self) -> #prelude::MessageName {
                     match (self) {
                         #(#message_name_match,)*
                     }
                 }
 
-                fn supported_messages() -> ::std::collections::HashSet<::v_actor::message::MessageName> {
-                    let mut result = ::std::collections::HashSet::new();
-                    #(#supported_message;)*
-                    result
-                }
-
-                fn request_context(&self) -> &::v_actor::prelude::RequestContext {
+                fn request_context(&self) -> &#prelude::RequestContext {
                     match (self) {
                         #(#request_contexts,)*
                     }
                 }
 
-                fn register_remotes<T, A>(t: T) -> T
+                fn register_remotes<T, A>(t: &mut T)
                 where
-                    T: ::v_actor::prelude::TransportRegistry,
-                    A: ::v_actor::prelude::VirtualActor<Envelope = Self>,
+                    T: #prelude::TransportRegistry,
+                    A: #prelude::VirtualActor<Envelope = Self>,
                 {
-                    let mut mut_t = t;
                     #(#remote_registers;)*
-                    mut_t
                 }
 
                 #[allow(clippy::match_wildcard_for_single_variants)]
-                async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ::v_actor::prelude::errors::ActorAddressError>>
+                async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), #prelude::errors::ActorAddressError>>
                 where
-                    A: ::v_actor::prelude::VirtualActor<Envelope = Self>,
-                    T: ::v_actor::prelude::RemoteActorAddr< A>,
+                    A: #prelude::VirtualActor<Envelope = Self>,
+                    T: #prelude::RemoteActorAddr< A>,
                 {
                     match self {
                         #(#try_handle_by_remotes,)*
@@ -183,16 +175,16 @@ fn envelope_with_messages(
 
             #(#from_message)*
 
-            impl<LA> ::v_actor::prelude::HandleBy< LA> for #envelope_name_ident
+            impl<LA> #prelude::HandleBy< LA> for #envelope_name_ident
             where
-                LA: ::v_actor::prelude::Actor + #( #message_handlers_guards + )*,
-                <LA as ::v_actor::prelude::Actor>::VirtualActor: ::v_actor::prelude::VirtualActor<Envelope = Self>,
+                LA: #prelude::Actor + #( #message_handlers_guards + )*,
+                <LA as #prelude::Actor>::VirtualActor: #prelude::VirtualActor<Envelope = Self>,
             {
                 async fn handle_by(self,
                     actor: &mut LA,
-                    ctx: &::v_actor::prelude::ActorContext< LA::VirtualActor>,) -> Result<(), ::v_actor::prelude::errors::MessageProcessingError> {
-                    use ::v_actor::prelude::MessageHandler;
-                    use ::v_actor::prelude::Responder;
+                    ctx: &#prelude::ActorContext< LA::VirtualActor>,) -> Result<(), #prelude::errors::MessageProcessingError> {
+                    use #prelude::MessageHandler;
+                    use #prelude::Responder;
                     match self {
                         #(#message_handlers,)*
                     }

@@ -36,3 +36,4 @@ test-log = { workspace = true, default-features = false, features = ["trace"] }
 tracing = { workspace = true }
 
 v-actor = { path = "../v-actor" }
+v-core = { path = "../v-core" }

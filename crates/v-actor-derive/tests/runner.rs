@@ -8,6 +8,8 @@ fn tests() {
     t.pass("tests/cases/virtual_actor/actor_name.rs");
     t.pass("tests/cases/virtual_actor/actor_id_default.rs");
     t.pass("tests/cases/virtual_actor/actor_id.rs");
+    t.pass("tests/cases/virtual_actor/actor_v_core.rs");
+    t.pass("tests/cases/virtual_actor/actor_id_attr.rs");
     t.pass("tests/cases/virtual_actor/actor_messages.rs");
     t.pass("tests/cases/virtual_actor/remote_messages.rs");
     t.pass("tests/cases/virtual_actor/actor_messages_with_generics.rs");
@@ -17,8 +19,10 @@ fn tests() {
     t.pass("tests/cases/actor/actor_id_default.rs");
     t.pass("tests/cases/actor/actor_id.rs");
     t.pass("tests/cases/actor/actor_id_attr.rs");
+    t.pass("tests/cases/actor/actor_v_core.rs");
 
     t.pass("tests/cases/message/message_name.rs");
+    t.pass("tests/cases/message/message_v_core.rs");
     t.pass("tests/cases/message/message_result_default.rs");
     t.pass("tests/cases/message/message_result.rs");
 }

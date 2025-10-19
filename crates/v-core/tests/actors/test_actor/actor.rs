@@ -5,10 +5,8 @@ use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 use v_core::{
     DefaultRuntime,
-    actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    virtual_actor::{ActorName, name_literal},
 };
 
 use super::{
@@ -16,6 +14,11 @@ use super::{
     PanicMessage, SignalMessage, StopMessage, TestMessage, TestVirtualActor, WaitMessage,
 };
 
+use v_actor_derive::Actor;
+
+#[derive(Actor)]
+#[v_core]
+#[virtual_actor(TestVirtualActor)]
 pub struct TestActor {
     id: u8,
     state: u8,
@@ -24,21 +27,6 @@ pub struct TestActor {
 impl TestActor {
     pub const fn new(id: u8) -> Self {
         Self { id, state: 0 }
-    }
-}
-
-impl ActorWithId<u8> for TestActor {
-    fn id(&self) -> &u8 {
-        &self.id
-    }
-}
-
-impl Actor for TestActor {
-    type VirtualActor = TestVirtualActor;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(TestActor));
-        ACTOR_NAME.clone()
     }
 }
 

@@ -1,17 +1,5 @@
-use v_core::{
-    message::DefaultEnvelope,
-    virtual_actor::{ActorName, VirtualActor, name_literal},
-};
+use v_actor_derive::VirtualActor;
 
+#[derive(VirtualActor)]
+#[v_core]
 pub struct DefaultVirtualActor;
-
-impl VirtualActor for DefaultVirtualActor {
-    type Id = ();
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(DefaultVirtualActor));
-        ACTOR_NAME.clone()
-    }
-
-    type Envelope = DefaultEnvelope;
-}

@@ -56,3 +56,21 @@ fn sanitize_type_name(type_ident: &Ident) -> Ident {
     let str = format!("Message{type_ident}",).replace(['>', '<', '.', ':'], "_");
     Ident::new(&str, type_ident.span())
 }
+
+pub fn resolve_prelude(attributes: &[Attribute]) -> proc_macro2::TokenStream {
+    let use_v_core = attributes.iter().any(|attr| attr.path().is_ident("v_core"));
+
+    if use_v_core {
+        prelude_ident_v_core()
+    } else {
+        prelude_ident_v_actor()
+    }
+}
+
+fn prelude_ident_v_core() -> proc_macro2::TokenStream {
+    quote::quote!(::v_core::prelude)
+}
+
+fn prelude_ident_v_actor() -> proc_macro2::TokenStream {
+    quote::quote!(::v_actor::prelude)
+}

@@ -16,6 +16,26 @@ use super::error::ActorRunnerError;
 type FactoryA<F> = ActorVirtualRef<<F as ActorFactory>::Actor>;
 type FactoryCtx<F> = ActorContext<FactoryA<F>>;
 
+struct ActorErrorWithCtx<F>
+where
+    F: ActorFactory,
+{
+    error: ActorRunnerError,
+    ctx: FactoryCtx<F>,
+}
+
+impl<F> From<(ActorRunnerError, FactoryCtx<F>)> for ActorErrorWithCtx<F>
+where
+    F: ActorFactory,
+{
+    fn from(value: (ActorRunnerError, FactoryCtx<F>)) -> Self {
+        Self {
+            error: value.0,
+            ctx: value.1,
+        }
+    }
+}
+
 /// Implementation of `VirtualActorTask` which is used to run virtual actor on the executor.
 pub struct ActorTask<F>
 where
@@ -85,24 +105,39 @@ where
 
         match res {
             Ok(actor_ctx) => {
-                // actor context should be dropped here or in case of error in code above
+                // actor context should be dropped here
                 drop(actor_ctx);
                 tracing::info!("Actor finished");
                 Ok(())
             }
             Err(err) => {
+                let actor_ctx = err.ctx;
+                // actor context should be dropped here
+                drop(actor_ctx);
+                let err = err.error;
                 tracing::error!("Actor finished with error: {err:?}",);
                 return Err(err);
             }
         }
     }
 
-    async fn run_inner(&self, actor_ctx: FactoryCtx<F>) -> Result<FactoryCtx<F>, ActorRunnerError> {
-        let mut local_actor = self
+    async fn run_inner(
+        &self,
+        actor_ctx: FactoryCtx<F>,
+    ) -> Result<FactoryCtx<F>, ActorErrorWithCtx<F>> {
+        let factory_result = self
             .parameters
             .factory
             .create(self.id.clone(), actor_ctx.runtime_ref())
-            .await?;
+            .await;
+
+        let mut local_actor = match factory_result {
+            Ok(actor) => actor,
+            Err(err) => {
+                let err = ActorRunnerError::from(err);
+                return Err((err, actor_ctx).into());
+            }
+        };
 
         tracing::debug!("Actor starting processing messages");
 
@@ -116,13 +151,14 @@ where
     async fn process_envelopes(
         actor: &mut F::Actor,
         actor_ctx: FactoryCtx<F>,
-    ) -> Result<FactoryCtx<F>, ActorRunnerError> {
+    ) -> Result<FactoryCtx<F>, ActorErrorWithCtx<F>> {
         let Some(mut mbox_rx) = actor_ctx.take_mailbox_rx() else {
-            return Err(ActorRunnerError::AlreadyStarted(format!(
+            let err = ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} mailbox already taken",
                 F::Actor::name(),
                 actor_ctx.id(),
-            )));
+            ));
+            return Err((err, actor_ctx).into());
         };
 
         // Notify that the actor has started
@@ -139,7 +175,8 @@ where
                     message_name,
                     &err
                 );
-                return Err(ActorRunnerError::MessageProcessingError(err));
+                let err = ActorRunnerError::MessageProcessingError(err);
+                return Err((err, actor_ctx).into());
             }
             actor_ctx.increment_processed_count();
         }

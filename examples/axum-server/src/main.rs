@@ -1,22 +1,18 @@
 #![allow(missing_docs)]
-#![allow(clippy::multiple_crate_versions)]
 
 mod actors;
 mod server;
 
 use std::time::Duration;
 
-use axum::Router;
-
 use tokio::net::TcpListener;
 use tokio::signal;
 
-use v_actor::transport::servers::axum_server::{VTransportRouterExt, VTransportRouterStateExt};
+use v_actor::transport::servers::axum_server::VTransportRouterExt;
 
 use actors::test_actor::TestActor;
 
 use server::{trace_layer::RouterTraceLayerExt, tracing::init_tracing};
-use shared_actors::test_actor::TestVirtualActor;
 
 #[allow(clippy::print_stdout)]
 #[tokio::main]
@@ -29,19 +25,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let (_guard, otlp_tracer) = init_tracing(&node_name, enable_jaeger)?;
 
-    let runtime = v_actor::prelude::VRuntimeBuilder::default()
-        .with_executor("test_executor", |builder| builder.register(TestActor::new))
-        .build(node_name);
-
-    let router = Router::new()
-        .expose_actor::<TestVirtualActor>()
-        .with_runtime(&runtime)
-        .add_trace_layer(false);
-
     let listener = TcpListener::bind("127.0.0.1:5001").await?;
     let server_addr = listener.local_addr()?;
 
     let url = format!("http://{server_addr}");
+
+    let (runtime, router) = v_actor::prelude::VRuntimeBuilder::default()
+        .with_transport(axum::Router::new().into_axum_transport(&url))
+        .with_executor("test_executor", |builder| builder.register(TestActor::new))
+        .build_transport(node_name);
+
+    let router = router.add_trace_layer(false);
 
     tracing::info!("Server listening on {url}");
 

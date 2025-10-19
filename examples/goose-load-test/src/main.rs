@@ -1,6 +1,5 @@
 #![allow(missing_docs)]
 #![allow(clippy::unwrap_used)]
-#![allow(clippy::multiple_crate_versions)]
 
 use goose::prelude::*;
 

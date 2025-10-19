@@ -1,14 +1,18 @@
 use v_core::{
-    actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
-    virtual_actor::{ActorAddressError, ActorName, name_literal},
+    virtual_actor::ActorAddressError,
 };
+
+use v_actor_derive::Actor;
 
 use crate::test_actors::remote_actor::{CalculateMessage, RemoteVirtualActor};
 
 use super::{IncrementMessage, SendRemoteMessage, TestMessage, TestVirtualActor};
 
+#[derive(Actor)]
+#[v_core]
+#[virtual_actor(TestVirtualActor)]
 pub struct TestActor {
     id: u8,
     state: u8,
@@ -17,21 +21,6 @@ pub struct TestActor {
 impl TestActor {
     pub const fn new(id: u8) -> Self {
         Self { id, state: 0 }
-    }
-}
-
-impl ActorWithId<u8> for TestActor {
-    fn id(&self) -> &u8 {
-        &self.id
-    }
-}
-
-impl Actor for TestActor {
-    type VirtualActor = TestVirtualActor;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(TestActor));
-        ACTOR_NAME.clone()
     }
 }
 

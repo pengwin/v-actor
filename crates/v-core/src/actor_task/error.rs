@@ -7,10 +7,13 @@ use crate::{
 /// [`Actor`] execution error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum ActorRunnerError {
+    /// Actor already started
     #[error("Actor already started. [{0}]")]
     AlreadyStarted(String),
+    /// Actor factory error
     #[error("Actor factory error. [{0}]")]
     ActorFactoryError(#[from] ActorFactoryError),
+    /// Message processing error
     #[error("Unable to process message {0}")]
     MessageProcessingError(#[from] MessageProcessingError),
     /// Actor Panic

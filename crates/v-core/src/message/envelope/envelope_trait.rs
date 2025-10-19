@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::{
     context::{MessageContext, RequestContext},
     transport::{MarkerTransportRegistry, RemoteActorAddr, TransportRegistry},
@@ -13,17 +11,17 @@ pub trait MessageEnvelope: Send {
     /// The name of the message
     fn message_name(&self) -> MessageName;
 
-    /// The set of supported messages which can be wrapped in this envelope.
-    fn supported_messages() -> HashSet<MessageName>;
-
     /// Request context
     fn request_context(&self) -> &RequestContext;
 
     /// Register remote available messages in the transport
-    fn register_remotes<T, A>(t: T) -> T
+    fn register_remotes<T, A>(_: &mut T)
     where
         T: TransportRegistry,
-        A: VirtualActor<Envelope = Self>;
+        A: VirtualActor<Envelope = Self>,
+    {
+        // Default implementation does nothing
+    }
 
     /// Try to handle the envelope by the transport.
     ///
@@ -42,7 +40,7 @@ pub trait MessageEnvelope: Send {
     #[must_use]
     fn has_remote_messages<A: VirtualActor<Envelope = Self>>() -> bool {
         let mut marker = MarkerTransportRegistry::default();
-        marker = Self::register_remotes::<_, A>(marker);
+        Self::register_remotes::<_, A>(&mut marker);
         marker.registrations_count > 0
     }
 }

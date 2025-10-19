@@ -17,7 +17,7 @@ use test_actors::{
     test_actor::{IncrementMessage, TestActorFactory, TestVirtualActor},
 };
 
-use v_axum_transport::server::{VTransportRouterExt, VTransportRouterStateExt};
+use v_axum_transport::server::VTransportRouterExt;
 
 use v_core::{
     actor::DefaultActorFactory,
@@ -29,26 +29,22 @@ use v_reqwest_transport::client::ReqwestClientTransport;
 #[test(tokio::test)]
 async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = v_runtime::VRuntimeBuilder::default()
+    let endpoint = "127.0.0.1:0";
+    let listener = TcpListener::bind(endpoint).await?;
+    let server_addr = listener.local_addr()?;
+
+    let url = format!("http://{server_addr}");
+
+    let (runtime, router) = v_runtime::VRuntimeBuilder::default()
+        .with_transport(Router::new().into_axum_transport(&url))
         .with_executor("test_executor", |builder| {
             builder
                 .register(TestActorFactory)
                 .register(RemoteActorFactory)
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
-        .build("test_node");
+        .build_transport("test_node");
     let runtime_ref = runtime.weak();
-
-    let router = Router::new()
-        .expose_actor::<TestVirtualActor>()
-        .expose_actor::<RemoteVirtualActor>()
-        .expose_actor::<DefaultVirtualActor>()
-        .with_runtime(&runtime);
-
-    let listener = TcpListener::bind("127.0.0.1:0").await?;
-    let server_addr = listener.local_addr()?;
-
-    let url = format!("http://{server_addr}");
 
     // set state of actors
     let local_addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;

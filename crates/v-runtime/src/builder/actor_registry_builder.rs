@@ -8,26 +8,36 @@ use v_core::{
     placement::ActorPlacementStrategy,
     registry::RegistryBuilder,
     runtime::RuntimeRef,
+    transport::ServerTransport,
     virtual_actor::VirtualActor,
 };
 
-use crate::{actors::gc::ActorRegistryBuilderExt, on_activation::RegisterGcCallback};
+use crate::{
+    actors::gc::ActorRegistryBuilderExt, builder::node_builder::NodeBuilder,
+    on_activation::RegisterGcCallback,
+};
 
-use super::RUNTIME_EXECUTOR_NAME;
+use super::runtime_builder::RUNTIME_EXECUTOR_NAME;
 
 /// Registry builder for an actor
-pub struct ActorRegistryBuilder {
+pub struct ActorRegistryBuilder<S: ServerTransport> {
     executor_name: ExecutorName,
     registry: RegistryBuilder,
+    node_builder: NodeBuilder<S>,
 }
 
-impl ActorRegistryBuilder {
+impl<S: ServerTransport> ActorRegistryBuilder<S> {
     /// Create a new [`ActorRegistryBuilder`]
     #[must_use]
-    pub const fn new(executor_name: ExecutorName, registry: RegistryBuilder) -> Self {
+    pub fn new(
+        executor_name: &ExecutorName,
+        registry: RegistryBuilder,
+        node_builder: NodeBuilder<S>,
+    ) -> Self {
         Self {
-            executor_name,
+            executor_name: executor_name.clone(),
             registry,
+            node_builder,
         }
     }
 
@@ -110,6 +120,7 @@ impl ActorRegistryBuilder {
         ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
     {
         let on_activation = RegisterGcCallback::<FactoryVirtualActor<F>>::default();
+        self.node_builder.register_actor::<F>();
         self.registry = self
             .registry
             .register_gc(RUNTIME_EXECUTOR_NAME.clone(), &params)
@@ -124,8 +135,8 @@ impl ActorRegistryBuilder {
 }
 
 #[allow(clippy::from_over_into)]
-impl Into<RegistryBuilder> for ActorRegistryBuilder {
-    fn into(self) -> RegistryBuilder {
-        self.registry
+impl<S: ServerTransport> Into<(RegistryBuilder, NodeBuilder<S>)> for ActorRegistryBuilder<S> {
+    fn into(self) -> (RegistryBuilder, NodeBuilder<S>) {
+        (self.registry, self.node_builder)
     }
 }

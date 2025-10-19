@@ -1,15 +1,7 @@
-use v_core::message::{Message, MessageName, name_literal};
+use v_actor_derive::Message;
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Message, serde::Serialize, serde::Deserialize)]
+#[v_core]
 pub struct SetStateMessage {
     pub value: u8,
-}
-
-impl Message for SetStateMessage {
-    type Result = ();
-
-    fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = name_literal!(stringify!(SetStateMessage));
-        MESSAGE_NAME.clone()
-    }
 }

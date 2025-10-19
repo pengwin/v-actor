@@ -1,10 +1,10 @@
 #![allow(missing_docs)]
-#![allow(clippy::multiple_crate_versions)]
 
 use shared_actors::test_actor::{
     AddStateMessage, IncrementMessage, PanicMessage, TestVirtualActor,
 };
 
+use v_actor::runtime::actors::node::{DescribeSelf, NodeVirtualActor};
 use v_actor::transport::clients::reqwest_client::ReqwestClientTransport;
 use v_actor::transport::{ClientTransport, RemoteActorAddr};
 
@@ -12,6 +12,13 @@ use v_actor::transport::{ClientTransport, RemoteActorAddr};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let client_transport = ReqwestClientTransport::new("http://127.0.0.1:5001")?;
+
+    let node_addr = client_transport.addr::<NodeVirtualActor>(&()).await?;
+
+    let node_description = node_addr.send(DescribeSelf).await?;
+    let node_description_pretty = serde_json::to_string_pretty(&node_description)?;
+
+    println!("Node description '{node_description_pretty}'");
 
     let addr = client_transport
         .addr::<TestVirtualActor>(&"TestActor: 42".to_string())

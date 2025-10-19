@@ -1,5 +1,3 @@
-use std::collections::HashSet;
-
 use crate::{
     actor::Actor,
     context::{ActorContext, RequestContext},
@@ -19,22 +17,16 @@ impl MessageEnvelope for DefaultEnvelope {
         <() as Message>::name()
     }
 
-    fn supported_messages() -> HashSet<MessageName> {
-        let mut messages = std::collections::HashSet::new();
-        messages.insert(<() as Message>::name());
-        messages
-    }
-
     fn request_context(&self) -> &RequestContext {
         &self.0.0.request_context
     }
 
-    fn register_remotes<T, A>(t: T) -> T
+    fn register_remotes<T, A>(t: &mut T)
     where
         T: TransportRegistry,
         A: VirtualActor<Envelope = Self>,
     {
-        t.register::<A, ()>()
+        t.register_message::<A, ()>();
     }
 
     async fn try_handle_by_remote<A, T>(self, remote: &T) -> Option<Result<(), ActorAddressError>>

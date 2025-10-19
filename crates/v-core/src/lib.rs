@@ -8,6 +8,54 @@
 #![allow(clippy::missing_const_for_fn)]
 #![allow(clippy::future_not_send)]
 
+/// Prelude
+pub mod prelude {
+    // async runtime
+    pub use super::DefaultRuntime;
+
+    // virtual actor
+    pub use super::virtual_actor::ActorName;
+    pub use super::virtual_actor::VirtualActor;
+    pub use super::virtual_actor::name_literal as actor_name_literal;
+
+    // actor
+    pub use super::actor::Actor;
+    pub use super::actor::ActorFactory;
+    pub use super::actor::ActorId;
+    pub use super::actor::ActorWithId;
+
+    // actor message
+    pub use super::message::DefaultEnvelope;
+    pub use super::message::EnvelopeTuple;
+    pub use super::message::HandleBy;
+    pub use super::message::Message;
+    pub use super::message::MessageEnvelope;
+    pub use super::message::MessageHandler;
+    pub use super::message::MessageName;
+    pub use super::message::Responder;
+    pub use super::message::name_literal as message_name_literal;
+
+    // actor context
+    pub use super::context::ActorContext;
+    pub use super::context::MessageContext;
+    pub use super::context::RequestContext;
+
+    // transport
+    pub use super::transport::RemoteActorAddr;
+    pub use super::transport::TransportEndpoint;
+    pub use super::transport::TransportRegistry;
+
+    // runtime
+    pub use super::runtime::RuntimeRef;
+
+    /// Actor errors
+    pub mod errors {
+        pub use super::super::actor::ActorFactoryError;
+        pub use super::super::message::MessageProcessingError;
+        pub use super::super::virtual_actor::ActorAddressError;
+    }
+}
+
 // Re-exported modules
 pub mod actor;
 pub mod address;

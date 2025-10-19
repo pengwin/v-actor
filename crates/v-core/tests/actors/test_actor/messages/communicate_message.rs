@@ -1,8 +1,6 @@
-use v_core::{
-    message::{Message, MessageName, name_literal},
-    registry::ActorActivationError,
-    virtual_actor::ActorAddressError,
-};
+use v_core::{registry::ActorActivationError, virtual_actor::ActorAddressError};
+
+use v_actor_derive::Message;
 
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum CommunicateError {
@@ -12,16 +10,9 @@ pub enum CommunicateError {
     SendError(#[from] ActorAddressError),
 }
 
-#[derive(serde::Serialize, serde::Deserialize)]
+#[derive(Message, serde::Serialize, serde::Deserialize)]
+#[v_core]
+#[result(Result<u8, CommunicateError>)]
 pub struct CommunicateMessage {
     pub value: u8,
-}
-
-impl Message for CommunicateMessage {
-    type Result = Result<u8, CommunicateError>;
-
-    fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = name_literal!(stringify!(CommunicateMessage));
-        MESSAGE_NAME.clone()
-    }
 }

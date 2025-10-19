@@ -9,6 +9,7 @@ mod actor_with_id_trait;
 mod parameters;
 mod types;
 
+pub use crate::actor_task::ActorRunnerError; // re-export ActorRunnerError
 pub use actor_factory_error::ActorFactoryError;
 pub use actor_factory_trait::*;
 pub use actor_with_id_trait::ActorWithId;

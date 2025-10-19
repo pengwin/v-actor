@@ -1,16 +1,10 @@
-use v_core::virtual_actor::{ActorName, VirtualActor, name_literal};
+use v_actor_derive::VirtualActor;
 
-use super::envelop::TestEnvelope;
+use super::messages::{CalculateMessage, SetStateMessage};
 
+#[derive(VirtualActor)]
+#[id(u8)]
+#[v_core]
+#[remote_message(CalculateMessage)]
+#[remote_message(SetStateMessage)]
 pub struct RemoteVirtualActor;
-
-impl VirtualActor for RemoteVirtualActor {
-    type Id = u8;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(RemoteVirtualActor));
-        ACTOR_NAME.clone()
-    }
-
-    type Envelope = TestEnvelope;
-}

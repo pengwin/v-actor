@@ -1,4 +1,4 @@
-use std::{collections::HashSet, future};
+use std::future;
 
 use crate::{
     actor::Actor,
@@ -23,22 +23,15 @@ impl MessageEnvelope for ActorSpawnerEnvelope {
         <SpawnActorMessage as Message>::name()
     }
 
-    fn supported_messages() -> HashSet<MessageName> {
-        let mut messages = HashSet::new();
-        messages.insert(<SpawnActorMessage as Message>::name());
-        messages
-    }
-
     fn request_context(&self) -> &RequestContext {
         &self.message.request_context
     }
 
-    fn register_remotes<T, A>(t: T) -> T
+    fn register_remotes<T, A>(_: &mut T)
     where
         T: TransportRegistry,
         A: VirtualActor<Envelope = Self>,
     {
-        t
     }
 
     fn try_handle_by_remote<A: VirtualActor, T: RemoteActorAddr<A>>(

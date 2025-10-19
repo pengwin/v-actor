@@ -98,7 +98,7 @@ impl VirtualActorRegistry {
         let activator =
             any.downcast::<A>()
                 .ok_or_else(|| ActorActivationError::ActivatorCastError {
-                    activator_type: any.actor_name.clone(),
+                    activator_type: any.name(),
                     target_type: A::name(),
                 })?;
 

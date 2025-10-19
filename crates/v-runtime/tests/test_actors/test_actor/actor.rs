@@ -6,14 +6,17 @@ use std::sync::{
 use tokio::sync::Notify;
 
 use v_core::{
-    actor::{Actor, ActorWithId},
     context::{ActorContext, MessageContext},
     message::MessageHandler,
-    virtual_actor::{ActorName, name_literal},
 };
+
+use v_actor_derive::Actor;
 
 use super::{IncrementMessage, TestMessage, TestVirtualActor};
 
+#[derive(Actor)]
+#[v_core]
+#[virtual_actor(TestVirtualActor)]
 pub struct TestActor {
     id: u8,
     state: u8,
@@ -29,21 +32,6 @@ impl TestActor {
             drop_counter,
             drop_notify,
         }
-    }
-}
-
-impl ActorWithId<u8> for TestActor {
-    fn id(&self) -> &u8 {
-        &self.id
-    }
-}
-
-impl Actor for TestActor {
-    type VirtualActor = TestVirtualActor;
-
-    fn name() -> ActorName {
-        static ACTOR_NAME: ActorName = name_literal!(stringify!(TestActor));
-        ACTOR_NAME.clone()
     }
 }
 

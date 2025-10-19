@@ -2,8 +2,10 @@ use std::{sync::Arc, time::Duration};
 
 use tokio::sync::Notify;
 
-use v_core::message::{Message, MessageName, name_literal};
+use v_actor_derive::Message;
 
+#[derive(Message)]
+#[v_core]
 pub struct WaitMessage {
     pub timeout: Duration,
     pub notify: Arc<Notify>,
@@ -13,14 +15,5 @@ impl WaitMessage {
     pub fn new(timeout: Duration) -> Self {
         let notify = Arc::new(Notify::new());
         Self { timeout, notify }
-    }
-}
-
-impl Message for WaitMessage {
-    type Result = ();
-
-    fn name() -> MessageName {
-        static MESSAGE_NAME: MessageName = name_literal!(stringify!(WaitMessage));
-        MESSAGE_NAME.clone()
     }
 }
