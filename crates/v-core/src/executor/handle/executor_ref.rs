@@ -84,7 +84,7 @@ impl ExecutorRef {
             if weak_ctx.wait_for_start().await {
                 return Ok(Some(()));
             }
-            Ok(None)
+            futures_lite::future::pending().await // never resolves
         };
 
         let wait_task = async {
@@ -115,15 +115,11 @@ impl ExecutorRef {
         };
 
         let wait_ct = async {
-            runtime_ct.wait().await;
+            let _ = runtime_ct.wait().await;
             Err(ActorSpawnError::Cancelled)
         };
 
-        wait_ct
-            .or(wait_start)
-            .or(wait_task)
-            .await?
-            .ok_or(ActorSpawnError::WaitStartError)?;
+        wait_ct.or(wait_task).or(wait_start).await?;
 
         Ok(ActorTaskHandle::new(
             id.clone(),

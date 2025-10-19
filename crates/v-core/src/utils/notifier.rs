@@ -8,11 +8,12 @@ pub struct Notifier {
 
 impl Notifier {
     /// Waits for the notifier to be notified
-    pub async fn wait(&self) {
+    #[must_use]
+    pub async fn wait(&self) -> bool {
         if self.is_notified() {
-            return;
+            return true;
         }
-        self.notify.wait().await;
+        self.notify.wait().await
     }
 
     /// Checks if the notifier has been notified
@@ -23,9 +24,16 @@ impl Notifier {
 }
 
 /// Represents a notifier which can be used to notify a task
-#[derive(Default)]
 pub struct NotifierHandle {
     notify: CancellationHandle,
+}
+
+impl Default for NotifierHandle {
+    fn default() -> Self {
+        Self {
+            notify: CancellationHandle::without_cancel_on_drop(),
+        }
+    }
 }
 
 impl NotifierHandle {
@@ -49,14 +57,9 @@ impl NotifierHandle {
     }
 }
 
-impl Drop for NotifierHandle {
-    fn drop(&mut self) {
-        self.notify.cancel();
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use googletest::prelude::{assert_that, eq};
     use std::{sync::Arc, time::Duration};
 
     use test_log::test;
@@ -67,8 +70,17 @@ mod tests {
     #[test(tokio::test)]
     async fn test_notifier() {
         let handle = NotifierHandle::default();
+        assert_that!(handle.is_notified(), eq(false));
         handle.notify();
-        assert!(handle.is_notified());
+        assert_that!(handle.is_notified(), eq(true));
+    }
+
+    #[test(tokio::test)]
+    async fn should_not_notify_on_drop() {
+        let handle = NotifierHandle::default();
+        let notifier = handle.notifier();
+        drop(handle);
+        assert_that!(notifier.is_notified(), eq(false));
     }
 
     #[test(tokio::test)]
@@ -79,8 +91,9 @@ mod tests {
         tokio::spawn(async move {
             handle_clone.notify();
         });
-        notifier.wait().await;
-        assert!(notifier.is_notified());
+        let wait_res = notifier.wait().await;
+        assert_that!(wait_res, eq(true));
+        assert_that!(notifier.is_notified(), eq(true));
         drop(handle); // prevent drop above
     }
 
@@ -89,8 +102,8 @@ mod tests {
         let handle = NotifierHandle::default();
         let notifier = handle.notifier();
         handle.notify();
-        notifier.wait().await;
-        assert!(notifier.is_notified());
+        let _ = notifier.wait().await;
+        assert_that!(notifier.is_notified(), eq(true));
     }
 
     #[test]
@@ -107,7 +120,7 @@ mod tests {
         for _ in 0..10 {
             let notifier_clone = handle.notifier();
             let task = rt.spawn(async move {
-                notifier_clone.wait().await;
+                let _ = notifier_clone.wait().await;
             });
             tasks.push(task);
         }

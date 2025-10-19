@@ -18,3 +18,9 @@ use super::messages::{
 #[message(TestMessage)]
 #[id(u8)]
 pub struct TestVirtualActor;
+
+impl TestVirtualActor {
+    pub fn id_with_error() -> u8 {
+        255
+    }
+}

@@ -27,6 +27,7 @@ v-async-runtime = { path = "../v-async-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 
 v-actor-derive = { path = "../v-actor-derive" }
+async-channel = "2.5.0"
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = ["macros", "rt", "rt-multi-thread"] }

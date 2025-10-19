@@ -3,7 +3,6 @@ use std::time::Duration;
 use v_async_runtime::AsyncRuntime;
 
 use crate::{
-    cancellation_token::TokioCancellationHandle,
     local_set_executor::{TokioLocalSetExecutor, TokioLocalTaskHandle},
     mpsc_channel::TokioMpscChannel,
     once_cell_async::TokioOnceCellAsync,
@@ -30,12 +29,6 @@ impl AsyncRuntime for TokioRuntime {
 
     async fn sleep(wait_timeout: Duration) {
         tokio::time::sleep(wait_timeout).await;
-    }
-
-    type CancellationHandle = TokioCancellationHandle;
-
-    fn new_cancellation_handle() -> Self::CancellationHandle {
-        TokioCancellationHandle::default()
     }
 
     fn schedule_local_task<T: Send + 'static, Fut: Future<Output = T> + 'static>(
