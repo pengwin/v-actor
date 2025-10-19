@@ -75,10 +75,10 @@ async fn shutdown_signal() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     #[cfg(not(unix))]
-    let terminate = std::future::pending::<()>();
+    let terminate = std::future::pending::<Result<(), Box<dyn std::error::Error>>>();
 
     tokio::select! {
         _ = ctrl_c => Ok(()),
-        () = terminate => Ok(()),
+        _ = terminate => Ok(()),
     }
 }
