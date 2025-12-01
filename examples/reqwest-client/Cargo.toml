@@ -13,7 +13,11 @@ readme = "../../README.md"
 
 [dependencies]
 axum = { workspace = true }
-tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread"] }
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "net",
+    "rt-multi-thread",
+] }
 serde = { workspace = true, features = ["derive", "rc"] }
 serde_json = { workspace = true }
 

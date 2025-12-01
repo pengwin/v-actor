@@ -21,16 +21,20 @@ scc = { workspace = true }
 parking_lot = { workspace = true }
 
 tracing = { workspace = true }
-arcstr = { version = "1.2.0", features = ["serde"] }
+arcstr = { version = "1.2", features = ["serde"] }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 
 v-actor-derive = { path = "../v-actor-derive" }
-async-channel = "2.5.0"
+async-channel = "2.5"
 
 [dev-dependencies]
-tokio = { workspace = true, default-features = false, features = ["macros", "rt", "rt-multi-thread"] }
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "rt",
+    "rt-multi-thread",
+] }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 googletest = { workspace = true }
 rstest = { workspace = true }

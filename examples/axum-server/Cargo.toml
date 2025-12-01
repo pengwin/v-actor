@@ -13,7 +13,12 @@ readme = "../../README.md"
 
 [dependencies]
 axum = { workspace = true }
-tokio = { workspace = true, default-features = false, features = ["macros", "net", "rt-multi-thread", "signal"] }
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "net",
+    "rt-multi-thread",
+    "signal",
+] }
 serde = { workspace = true, features = ["derive", "rc"] }
 
 tracing = { workspace = true }
@@ -22,15 +27,19 @@ tracing-appender = "0.2"
 tracing-opentelemetry = "0.32"
 opentelemetry_sdk = "0.31"
 opentelemetry = "0.31"
-opentelemetry-otlp = { version = "0.31", features = ["tonic", "grpc-tonic", "trace"], default-features = false }
+opentelemetry-otlp = { version = "0.31", features = [
+    "tonic",
+    "grpc-tonic",
+    "trace",
+], default-features = false }
 opentelemetry-jaeger-propagator = "0.31"
 
 v-actor = { path = "../../crates/v-actor" }
 
 shared-actors = { path = "../shared-actors" }
 opentelemetry-semantic-conventions = "0.31"
-tower-http = { version = "0.6.4", features = ["trace"] }
-tower = { version = "0.5.2", features = ["tracing", "util"] }
+tower-http = { version = "0.6", features = ["trace"] }
+tower = { version = "0.5", features = ["tracing", "util"] }
 
 [lints]
 workspace = true

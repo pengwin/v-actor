@@ -79,6 +79,6 @@ async fn shutdown_signal() -> Result<(), Box<dyn std::error::Error>> {
 
     tokio::select! {
         _ = ctrl_c => Ok(()),
-        () = terminate => Ok(()),
+        res = terminate => Ok(res?),
     }
 }

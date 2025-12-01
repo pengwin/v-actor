@@ -33,6 +33,9 @@ parking_lot = { workspace = true }
 scc = { workspace = true }
 googletest = { workspace = true }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
-tokio = { workspace = true, default-features = false, features = ["macros", "rt-multi-thread"]}
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "rt-multi-thread",
+] }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }
