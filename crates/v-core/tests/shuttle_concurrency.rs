@@ -11,8 +11,8 @@ use shuttle::sync::{
 use shuttle::thread;
 use v_verified_core::{
     lifecycle::{
-        ActorLifecycleState, BIT_CONTEXT_DROPPED, BIT_FINISHED, BIT_STARTED, BIT_STOPPED,
-        LifecycleEvent, LifecycleFlags, check_send, SendDecision,
+        ActorLifecycleState, LifecycleBits, LifecycleEvent, LifecycleFlags, SendDecision,
+        check_send,
     },
     registry_slot::{SlotEffect, SlotEvent, SlotMachine},
     round_robin::step_index,
@@ -28,36 +28,40 @@ struct ShuttleLifecycleCell {
 impl ShuttleLifecycleCell {
     fn new() -> Self {
         Self {
-            bits: AtomicU8::new(LifecycleFlags::new().to_bits()),
+            bits: AtomicU8::new(LifecycleFlags::new().to_bits().bits()),
             lock: Mutex::new(()),
             cv: Condvar::new(),
         }
     }
 
+    fn load(&self) -> LifecycleBits {
+        LifecycleBits::from_raw(self.bits.load(Ordering::Acquire))
+    }
+
     fn state(&self) -> ActorLifecycleState {
-        LifecycleFlags::from_bits(self.bits.load(Ordering::Acquire)).resolve()
+        LifecycleFlags::from_bits(self.load()).resolve()
     }
 
     fn apply(&self, event: LifecycleEvent) {
         let mask = event.mask();
-        let prev = self.bits.fetch_or(mask, Ordering::AcqRel);
-        if (prev & mask) != mask {
+        let prev = LifecycleBits::from_raw(self.bits.fetch_or(mask.bits(), Ordering::AcqRel));
+        if !prev.contains(mask) {
             let _guard = self.lock.lock().expect("lock poisoned");
             self.cv.notify_all();
         }
     }
 
-    fn wait_for_bits(&self, target_mask: u8, abort_mask: u8) -> bool {
-        let watch_mask = target_mask | abort_mask;
-        let current = self.bits.load(Ordering::Acquire);
-        if (current & watch_mask) != 0 {
-            return (current & target_mask) != 0;
+    fn wait_for(&self, target: LifecycleBits, abort: LifecycleBits) -> bool {
+        let watch = target | abort;
+        let current = self.load();
+        if current.intersects(watch) {
+            return current.intersects(target);
         }
         let mut guard = self.lock.lock().expect("lock poisoned");
         loop {
-            let current = self.bits.load(Ordering::Acquire);
-            if (current & watch_mask) != 0 {
-                return (current & target_mask) != 0;
+            let current = self.load();
+            if current.intersects(watch) {
+                return current.intersects(target);
             }
             guard = self.cv.wait(guard).expect("condvar poisoned");
         }
@@ -84,9 +88,11 @@ fn shuttle_lifecycle_bitmask_concurrent_waiters() {
 
             let c_wait_finish = cell.clone();
             let t_wait_finish = thread::spawn(move || {
-                let done = c_wait_finish.wait_for_bits(
-                    BIT_FINISHED | BIT_STOPPED | BIT_CONTEXT_DROPPED,
-                    0,
+                let done = c_wait_finish.wait_for(
+                    LifecycleBits::FINISHED
+                        | LifecycleBits::STOPPED
+                        | LifecycleBits::CONTEXT_DROPPED,
+                    LifecycleBits::EMPTY,
                 );
                 assert!(done, "finish waiter must observe a terminal bit");
                 let st = c_wait_finish.state();
@@ -96,8 +102,9 @@ fn shuttle_lifecycle_bitmask_concurrent_waiters() {
 
             let c_wait_start = cell.clone();
             let t_wait_start = thread::spawn(move || {
-                let started = c_wait_start.wait_for_bits(BIT_STARTED, BIT_CONTEXT_DROPPED);
-                let flags = LifecycleFlags::from_bits(c_wait_start.bits.load(Ordering::Acquire));
+                let started =
+                    c_wait_start.wait_for(LifecycleBits::STARTED, LifecycleBits::CONTEXT_DROPPED);
+                let flags = LifecycleFlags::from_bits(c_wait_start.load());
                 if started {
                     assert!(flags.started);
                 } else {

@@ -28,16 +28,69 @@ impl ActorLifecycleState {
     }
 }
 
-/// Bit flag for [`LifecycleFlags::started`].
-pub const BIT_STARTED: u8 = 0x01;
-/// Bit flag for [`LifecycleFlags::graceful_stopped`].
-pub const BIT_GRACEFUL_STOPPED: u8 = 0x02;
-/// Bit flag for [`LifecycleFlags::stopped`].
-pub const BIT_STOPPED: u8 = 0x04;
-/// Bit flag for [`LifecycleFlags::finished`].
-pub const BIT_FINISHED: u8 = 0x08;
-/// Bit flag for [`LifecycleFlags::context_dropped`].
-pub const BIT_CONTEXT_DROPPED: u8 = 0x10;
+/// Type-safe bitset of monotonic actor lifecycle flags, backed by a single `u8`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct LifecycleBits(u8);
+
+impl LifecycleBits {
+    /// Empty bitset (no flags set).
+    pub const EMPTY: Self = Self(0b0000_0000);
+    /// Bit flag for [`LifecycleFlags::started`].
+    pub const STARTED: Self = Self(0b0000_0001);
+    /// Bit flag for [`LifecycleFlags::graceful_stopped`].
+    pub const GRACEFUL_STOPPED: Self = Self(0b0000_0010);
+    /// Bit flag for [`LifecycleFlags::stopped`].
+    pub const STOPPED: Self = Self(0b0000_0100);
+    /// Bit flag for [`LifecycleFlags::finished`].
+    pub const FINISHED: Self = Self(0b0000_1000);
+    /// Bit flag for [`LifecycleFlags::context_dropped`].
+    pub const CONTEXT_DROPPED: Self = Self(0b0001_0000);
+
+    /// Wraps a raw `u8` bitmask.
+    #[must_use]
+    pub const fn from_raw(bits: u8) -> Self {
+        Self(bits)
+    }
+
+    /// Returns the underlying raw `u8` bitmask for atomic storage.
+    #[must_use]
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Returns the bitwise union of two flag sets.
+    #[must_use]
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    /// Returns `true` if all bits in `other` are set in `self`.
+    #[must_use]
+    pub const fn contains(self, other: Self) -> bool {
+        (self.0 & other.0) == other.0
+    }
+
+    /// Returns `true` if any bit in `other` is set in `self`.
+    #[must_use]
+    pub const fn intersects(self, other: Self) -> bool {
+        (self.0 & other.0) != 0
+    }
+}
+
+impl core::ops::BitOr for LifecycleBits {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self::Output {
+        self.union(rhs)
+    }
+}
+
+impl core::ops::BitOrAssign for LifecycleBits {
+    fn bitor_assign(&mut self, rhs: Self) {
+        *self = self.union(rhs);
+    }
+}
 
 /// Monotonic lifecycle transition events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,15 +110,16 @@ pub enum LifecycleEvent {
 impl LifecycleEvent {
     /// Returns the bitmask applied by `AtomicU8::fetch_or` for this event.
     #[must_use]
-    pub const fn mask(&self) -> u8 {
+    pub const fn mask(&self) -> LifecycleBits {
         match self {
-            Self::Start => BIT_STARTED,
-            Self::GracefulShutdown => BIT_GRACEFUL_STOPPED,
-            Self::Stop => BIT_STOPPED,
-            Self::Finish => BIT_FINISHED,
-            Self::DropContext => {
-                BIT_GRACEFUL_STOPPED | BIT_STOPPED | BIT_FINISHED | BIT_CONTEXT_DROPPED
-            }
+            Self::Start => LifecycleBits::STARTED,
+            Self::GracefulShutdown => LifecycleBits::GRACEFUL_STOPPED,
+            Self::Stop => LifecycleBits::STOPPED,
+            Self::Finish => LifecycleBits::FINISHED,
+            Self::DropContext => LifecycleBits::GRACEFUL_STOPPED
+                .union(LifecycleBits::STOPPED)
+                .union(LifecycleBits::FINISHED)
+                .union(LifecycleBits::CONTEXT_DROPPED),
         }
     }
 }
@@ -99,37 +153,37 @@ impl LifecycleFlags {
         }
     }
 
-    /// Encodes the flags into a compact `u8` bitmask for atomic storage.
+    /// Encodes the flags into a compact [`LifecycleBits`] bitset for atomic storage.
     #[must_use]
-    pub const fn to_bits(&self) -> u8 {
-        let mut bits = 0u8;
+    pub const fn to_bits(&self) -> LifecycleBits {
+        let mut bits = LifecycleBits::EMPTY;
         if self.started {
-            bits |= BIT_STARTED;
+            bits = bits.union(LifecycleBits::STARTED);
         }
         if self.graceful_stopped {
-            bits |= BIT_GRACEFUL_STOPPED;
+            bits = bits.union(LifecycleBits::GRACEFUL_STOPPED);
         }
         if self.stopped {
-            bits |= BIT_STOPPED;
+            bits = bits.union(LifecycleBits::STOPPED);
         }
         if self.finished {
-            bits |= BIT_FINISHED;
+            bits = bits.union(LifecycleBits::FINISHED);
         }
         if self.context_dropped {
-            bits |= BIT_CONTEXT_DROPPED;
+            bits = bits.union(LifecycleBits::CONTEXT_DROPPED);
         }
         bits
     }
 
-    /// Decodes a `u8` bitmask back into [`LifecycleFlags`].
+    /// Decodes a [`LifecycleBits`] bitset back into [`LifecycleFlags`].
     #[must_use]
-    pub const fn from_bits(bits: u8) -> Self {
+    pub const fn from_bits(bits: LifecycleBits) -> Self {
         Self {
-            started: (bits & BIT_STARTED) != 0,
-            graceful_stopped: (bits & BIT_GRACEFUL_STOPPED) != 0,
-            stopped: (bits & BIT_STOPPED) != 0,
-            finished: (bits & BIT_FINISHED) != 0,
-            context_dropped: (bits & BIT_CONTEXT_DROPPED) != 0,
+            started: bits.intersects(LifecycleBits::STARTED),
+            graceful_stopped: bits.intersects(LifecycleBits::GRACEFUL_STOPPED),
+            stopped: bits.intersects(LifecycleBits::STOPPED),
+            finished: bits.intersects(LifecycleBits::FINISHED),
+            context_dropped: bits.intersects(LifecycleBits::CONTEXT_DROPPED),
         }
     }
 
@@ -286,8 +340,9 @@ mod tests {
             LifecycleEvent::DropContext,
         ];
         for raw in 0u8..32u8 {
-            let flags = LifecycleFlags::from_bits(raw);
-            assert_eq!(flags.to_bits(), raw);
+            let bits = super::LifecycleBits::from_raw(raw);
+            let flags = LifecycleFlags::from_bits(bits);
+            assert_eq!(flags.to_bits(), bits);
             for event in events {
                 let via_event = flags.apply_event(event);
                 let via_bits = LifecycleFlags::from_bits(flags.to_bits() | event.mask());

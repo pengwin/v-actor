@@ -5,10 +5,7 @@ use std::sync::{
 
 use event_listener::Event;
 use futures_lite::FutureExt;
-use v_verified_core::lifecycle::{
-    BIT_CONTEXT_DROPPED, BIT_FINISHED, BIT_GRACEFUL_STOPPED, BIT_STARTED, BIT_STOPPED,
-    LifecycleEvent, LifecycleFlags,
-};
+use v_verified_core::lifecycle::{LifecycleBits, LifecycleEvent, LifecycleFlags};
 
 use crate::{
     actor::{Actor, ActorParameters},
@@ -30,57 +27,69 @@ pub(super) struct LifecycleCell {
 impl LifecycleCell {
     pub(super) fn new() -> Self {
         Self {
-            bits: AtomicU8::new(LifecycleFlags::new().to_bits()),
+            bits: AtomicU8::new(LifecycleFlags::new().to_bits().bits()),
             changed: Event::new(),
         }
     }
 
+    fn load(&self) -> LifecycleBits {
+        LifecycleBits::from_raw(self.bits.load(Ordering::Acquire))
+    }
+
     pub(super) fn state(&self) -> ActorLifecycleState {
-        LifecycleFlags::from_bits(self.bits.load(Ordering::Acquire)).resolve()
+        LifecycleFlags::from_bits(self.load()).resolve()
     }
 
     pub(super) fn apply(&self, event: LifecycleEvent) {
         let mask = event.mask();
-        let prev = self.bits.fetch_or(mask, Ordering::AcqRel);
-        if (prev & mask) != mask {
+        let prev = LifecycleBits::from_raw(self.bits.fetch_or(mask.bits(), Ordering::AcqRel));
+        if !prev.contains(mask) {
             self.changed.notify(usize::MAX);
         }
     }
 
-    /// Waits until any bit in `target_mask | abort_mask` is set.
-    /// Returns `true` if `target_mask` is set, `false` otherwise.
-    pub(super) async fn wait_for_bits(&self, target_mask: u8, abort_mask: u8) -> bool {
-        let watch_mask = target_mask | abort_mask;
+    /// Waits until any bit in `target | abort` is set.
+    /// Returns `true` if any bit in `target` is set, `false` otherwise.
+    pub(super) async fn wait_for(&self, target: LifecycleBits, abort: LifecycleBits) -> bool {
+        let watch = target | abort;
         loop {
-            let current = self.bits.load(Ordering::Acquire);
-            if (current & watch_mask) != 0 {
-                return (current & target_mask) != 0;
+            let current = self.load();
+            if current.intersects(watch) {
+                return current.intersects(target);
             }
             let listener = self.changed.listen();
-            let current = self.bits.load(Ordering::Acquire);
-            if (current & watch_mask) != 0 {
-                return (current & target_mask) != 0;
+            let current = self.load();
+            if current.intersects(watch) {
+                return current.intersects(target);
             }
             listener.await;
         }
     }
 
     pub(super) async fn wait_started(&self) -> bool {
-        self.wait_for_bits(BIT_STARTED, BIT_CONTEXT_DROPPED).await
-    }
-
-    pub(super) async fn wait_graceful_stopped(&self) -> bool {
-        self.wait_for_bits(BIT_GRACEFUL_STOPPED, BIT_CONTEXT_DROPPED)
+        self.wait_for(LifecycleBits::STARTED, LifecycleBits::CONTEXT_DROPPED)
             .await
     }
 
+    pub(super) async fn wait_graceful_stopped(&self) -> bool {
+        self.wait_for(
+            LifecycleBits::GRACEFUL_STOPPED,
+            LifecycleBits::CONTEXT_DROPPED,
+        )
+        .await
+    }
+
     pub(super) async fn wait_stopped(&self) -> bool {
-        self.wait_for_bits(BIT_STOPPED, BIT_CONTEXT_DROPPED).await
+        self.wait_for(LifecycleBits::STOPPED, LifecycleBits::CONTEXT_DROPPED)
+            .await
     }
 
     pub(super) async fn wait_finished(&self) {
         let _ = self
-            .wait_for_bits(BIT_FINISHED | BIT_STOPPED | BIT_CONTEXT_DROPPED, 0)
+            .wait_for(
+                LifecycleBits::FINISHED | LifecycleBits::STOPPED | LifecycleBits::CONTEXT_DROPPED,
+                LifecycleBits::EMPTY,
+            )
             .await;
     }
 }

@@ -51,7 +51,7 @@ impl Rng {
 #[derive(Clone, Copy)]
 struct SimulatedInstance {
     generation: u64,
-    bits: u8,
+    bits: v_verified_core::lifecycle::LifecycleBits,
     flags: LifecycleFlags,
     sent: usize,
     processed: usize,
