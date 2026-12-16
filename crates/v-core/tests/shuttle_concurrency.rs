@@ -10,10 +10,7 @@ use shuttle::sync::{
 };
 use shuttle::thread;
 use v_verified_core::{
-    lifecycle::{
-        ActorLifecycleState, LifecycleBits, LifecycleEvent, LifecycleFlags, SendDecision,
-        check_send,
-    },
+    lifecycle::{ActorLifecycleState, LifecycleEvent, LifecycleFlags, SendDecision, check_send},
     registry_slot::{SlotEffect, SlotEvent, SlotMachine},
     round_robin::step_index,
 };
@@ -28,30 +25,30 @@ struct ShuttleLifecycleCell {
 impl ShuttleLifecycleCell {
     fn new() -> Self {
         Self {
-            bits: AtomicU8::new(LifecycleFlags::new().to_bits().into()),
+            bits: AtomicU8::new(LifecycleFlags::new().into()),
             lock: Mutex::new(()),
             cv: Condvar::new(),
         }
     }
 
-    fn load(&self) -> LifecycleBits {
+    fn load(&self) -> LifecycleFlags {
         self.bits.load(Ordering::Acquire).into()
     }
 
     fn state(&self) -> ActorLifecycleState {
-        LifecycleFlags::from_bits(self.load()).resolve()
+        self.load().resolve()
     }
 
     fn apply(&self, event: LifecycleEvent) {
         let mask = event.mask();
-        let prev: LifecycleBits = self.bits.fetch_or(mask.into(), Ordering::AcqRel).into();
+        let prev: LifecycleFlags = self.bits.fetch_or(mask.into(), Ordering::AcqRel).into();
         if !prev.contains(mask) {
             let _guard = self.lock.lock().expect("lock poisoned");
             self.cv.notify_all();
         }
     }
 
-    fn wait_for(&self, target: LifecycleBits, abort: LifecycleBits) -> bool {
+    fn wait_for(&self, target: LifecycleFlags, abort: LifecycleFlags) -> bool {
         let watch = target | abort;
         let current = self.load();
         if current.intersects(watch) {
@@ -89,10 +86,10 @@ fn shuttle_lifecycle_bitmask_concurrent_waiters() {
             let c_wait_finish = cell.clone();
             let t_wait_finish = thread::spawn(move || {
                 let done = c_wait_finish.wait_for(
-                    LifecycleBits::FINISHED
-                        | LifecycleBits::STOPPED
-                        | LifecycleBits::CONTEXT_DROPPED,
-                    LifecycleBits::EMPTY,
+                    LifecycleFlags::FINISHED
+                        | LifecycleFlags::STOPPED
+                        | LifecycleFlags::CONTEXT_DROPPED,
+                    LifecycleFlags::EMPTY,
                 );
                 assert!(done, "finish waiter must observe a terminal bit");
                 let st = c_wait_finish.state();
@@ -103,12 +100,12 @@ fn shuttle_lifecycle_bitmask_concurrent_waiters() {
             let c_wait_start = cell.clone();
             let t_wait_start = thread::spawn(move || {
                 let started =
-                    c_wait_start.wait_for(LifecycleBits::STARTED, LifecycleBits::CONTEXT_DROPPED);
-                let flags = LifecycleFlags::from_bits(c_wait_start.load());
+                    c_wait_start.wait_for(LifecycleFlags::STARTED, LifecycleFlags::CONTEXT_DROPPED);
+                let flags = c_wait_start.load();
                 if started {
-                    assert!(flags.started);
+                    assert!(flags.contains(LifecycleFlags::STARTED));
                 } else {
-                    assert!(flags.context_dropped);
+                    assert!(flags.contains(LifecycleFlags::CONTEXT_DROPPED));
                 }
             });
 

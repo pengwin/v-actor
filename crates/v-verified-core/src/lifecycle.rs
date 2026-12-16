@@ -28,24 +28,30 @@ impl ActorLifecycleState {
     }
 }
 
-/// Type-safe bitset of monotonic actor lifecycle flags, backed by a single `u8`.
+/// Type-safe monotonic bitset of actor lifecycle flags, backed by a single `u8`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(transparent)]
-pub struct LifecycleBits(u8);
+pub struct LifecycleFlags(u8);
 
-impl LifecycleBits {
-    /// Empty bitset (no flags set).
+impl LifecycleFlags {
+    /// Empty bitset (no flags set, resolves to [`ActorLifecycleState::Starting`]).
     pub const EMPTY: Self = Self(0b0000_0000);
-    /// Bit flag for [`LifecycleFlags::started`].
+    /// Actor has notified that it started.
     pub const STARTED: Self = Self(0b0000_0001);
-    /// Bit flag for [`LifecycleFlags::graceful_stopped`].
+    /// Graceful shutdown has been requested.
     pub const GRACEFUL_STOPPED: Self = Self(0b0000_0010);
-    /// Bit flag for [`LifecycleFlags::stopped`].
+    /// Immediate stop has been requested.
     pub const STOPPED: Self = Self(0b0000_0100);
-    /// Bit flag for [`LifecycleFlags::finished`].
+    /// Actor task has notified completion.
     pub const FINISHED: Self = Self(0b0000_1000);
-    /// Bit flag for [`LifecycleFlags::context_dropped`].
+    /// Actor context has been dropped.
     pub const CONTEXT_DROPPED: Self = Self(0b0001_0000);
+
+    /// Creates initial lifecycle flags with all flags unset (`Starting`).
+    #[must_use]
+    pub const fn new() -> Self {
+        Self::EMPTY
+    }
 
     /// Wraps a raw `u8` bitmask.
     #[must_use]
@@ -76,9 +82,43 @@ impl LifecycleBits {
     pub const fn intersects(self, other: Self) -> bool {
         (self.0 & other.0) != 0
     }
+
+    /// Resolves the current [`ActorLifecycleState`] according to state precedence:
+    /// `ContextDropped > Finished > Stopped > GracefullyStopped > Started > Starting`.
+    #[must_use]
+    pub const fn resolve(self) -> ActorLifecycleState {
+        if self.intersects(Self::CONTEXT_DROPPED) {
+            return ActorLifecycleState::ContextDropped;
+        }
+        if self.intersects(Self::FINISHED) {
+            return ActorLifecycleState::Finished;
+        }
+        if self.intersects(Self::STOPPED) {
+            return ActorLifecycleState::Stopped;
+        }
+        if self.intersects(Self::GRACEFUL_STOPPED) {
+            return ActorLifecycleState::GracefullyStopped;
+        }
+        if self.intersects(Self::STARTED) {
+            return ActorLifecycleState::Started;
+        }
+        ActorLifecycleState::Starting
+    }
+
+    /// Applies a monotonic [`LifecycleEvent`] and returns the updated flags.
+    #[must_use]
+    pub const fn apply_event(self, event: LifecycleEvent) -> Self {
+        self.union(event.mask())
+    }
 }
 
-impl core::ops::BitOr for LifecycleBits {
+impl Default for LifecycleFlags {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl core::ops::BitOr for LifecycleFlags {
     type Output = Self;
 
     fn bitor(self, rhs: Self) -> Self::Output {
@@ -86,21 +126,21 @@ impl core::ops::BitOr for LifecycleBits {
     }
 }
 
-impl core::ops::BitOrAssign for LifecycleBits {
+impl core::ops::BitOrAssign for LifecycleFlags {
     fn bitor_assign(&mut self, rhs: Self) {
         *self = self.union(rhs);
     }
 }
 
-impl From<u8> for LifecycleBits {
+impl From<u8> for LifecycleFlags {
     fn from(bits: u8) -> Self {
         Self::from_raw(bits)
     }
 }
 
-impl From<LifecycleBits> for u8 {
-    fn from(bits: LifecycleBits) -> Self {
-        bits.bits()
+impl From<LifecycleFlags> for u8 {
+    fn from(flags: LifecycleFlags) -> Self {
+        flags.bits()
     }
 }
 
@@ -122,151 +162,17 @@ pub enum LifecycleEvent {
 impl LifecycleEvent {
     /// Returns the bitmask applied by `AtomicU8::fetch_or` for this event.
     #[must_use]
-    pub const fn mask(&self) -> LifecycleBits {
+    pub const fn mask(&self) -> LifecycleFlags {
         match self {
-            Self::Start => LifecycleBits::STARTED,
-            Self::GracefulShutdown => LifecycleBits::GRACEFUL_STOPPED,
-            Self::Stop => LifecycleBits::STOPPED,
-            Self::Finish => LifecycleBits::FINISHED,
-            Self::DropContext => LifecycleBits::GRACEFUL_STOPPED
-                .union(LifecycleBits::STOPPED)
-                .union(LifecycleBits::FINISHED)
-                .union(LifecycleBits::CONTEXT_DROPPED),
+            Self::Start => LifecycleFlags::STARTED,
+            Self::GracefulShutdown => LifecycleFlags::GRACEFUL_STOPPED,
+            Self::Stop => LifecycleFlags::STOPPED,
+            Self::Finish => LifecycleFlags::FINISHED,
+            Self::DropContext => LifecycleFlags::GRACEFUL_STOPPED
+                .union(LifecycleFlags::STOPPED)
+                .union(LifecycleFlags::FINISHED)
+                .union(LifecycleFlags::CONTEXT_DROPPED),
         }
-    }
-}
-
-/// Monotonic lifecycle flags observed for an actor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools)]
-pub struct LifecycleFlags {
-    /// Whether the actor has notified that it started.
-    pub started: bool,
-    /// Whether graceful shutdown has been requested.
-    pub graceful_stopped: bool,
-    /// Whether immediate stop has been requested.
-    pub stopped: bool,
-    /// Whether the actor task has notified completion.
-    pub finished: bool,
-    /// Whether the actor context has been dropped.
-    pub context_dropped: bool,
-}
-
-impl LifecycleFlags {
-    /// Creates initial lifecycle flags with all flags unset (`Starting`).
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            started: false,
-            graceful_stopped: false,
-            stopped: false,
-            finished: false,
-            context_dropped: false,
-        }
-    }
-
-    /// Encodes the flags into a compact [`LifecycleBits`] bitset for atomic storage.
-    #[must_use]
-    pub const fn to_bits(&self) -> LifecycleBits {
-        let mut bits = LifecycleBits::EMPTY;
-        if self.started {
-            bits = bits.union(LifecycleBits::STARTED);
-        }
-        if self.graceful_stopped {
-            bits = bits.union(LifecycleBits::GRACEFUL_STOPPED);
-        }
-        if self.stopped {
-            bits = bits.union(LifecycleBits::STOPPED);
-        }
-        if self.finished {
-            bits = bits.union(LifecycleBits::FINISHED);
-        }
-        if self.context_dropped {
-            bits = bits.union(LifecycleBits::CONTEXT_DROPPED);
-        }
-        bits
-    }
-
-    /// Decodes a [`LifecycleBits`] bitset back into [`LifecycleFlags`].
-    #[must_use]
-    pub const fn from_bits(bits: LifecycleBits) -> Self {
-        Self {
-            started: bits.intersects(LifecycleBits::STARTED),
-            graceful_stopped: bits.intersects(LifecycleBits::GRACEFUL_STOPPED),
-            stopped: bits.intersects(LifecycleBits::STOPPED),
-            finished: bits.intersects(LifecycleBits::FINISHED),
-            context_dropped: bits.intersects(LifecycleBits::CONTEXT_DROPPED),
-        }
-    }
-
-    /// Resolves the current [`ActorLifecycleState`] according to state precedence:
-    /// `ContextDropped > Finished > Stopped > GracefullyStopped > Started > Starting`.
-    #[must_use]
-    pub const fn resolve(&self) -> ActorLifecycleState {
-        if self.context_dropped {
-            return ActorLifecycleState::ContextDropped;
-        }
-        if self.finished {
-            return ActorLifecycleState::Finished;
-        }
-        if self.stopped {
-            return ActorLifecycleState::Stopped;
-        }
-        if self.graceful_stopped {
-            return ActorLifecycleState::GracefullyStopped;
-        }
-        if self.started {
-            return ActorLifecycleState::Started;
-        }
-        ActorLifecycleState::Starting
-    }
-
-    /// Applies a monotonic [`LifecycleEvent`] and returns the updated flags.
-    #[must_use]
-    pub const fn apply_event(self, event: LifecycleEvent) -> Self {
-        match event {
-            LifecycleEvent::Start => Self {
-                started: true,
-                ..self
-            },
-            LifecycleEvent::GracefulShutdown => Self {
-                graceful_stopped: true,
-                ..self
-            },
-            LifecycleEvent::Stop => Self {
-                stopped: true,
-                ..self
-            },
-            LifecycleEvent::Finish => Self {
-                finished: true,
-                ..self
-            },
-            LifecycleEvent::DropContext => Self {
-                started: self.started,
-                graceful_stopped: true,
-                stopped: true,
-                finished: true,
-                context_dropped: true,
-            },
-        }
-    }
-}
-
-impl Default for LifecycleFlags {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl From<LifecycleBits> for LifecycleFlags {
-    fn from(bits: LifecycleBits) -> Self {
-        Self::from_bits(bits)
-    }
-}
-
-impl From<LifecycleFlags> for LifecycleBits {
-    fn from(flags: LifecycleFlags) -> Self {
-        flags.to_bits()
     }
 }
 
@@ -364,13 +270,10 @@ mod tests {
             LifecycleEvent::DropContext,
         ];
         for raw in 0u8..32u8 {
-            let bits = super::LifecycleBits::from_raw(raw);
-            let flags = LifecycleFlags::from_bits(bits);
-            assert_eq!(flags.to_bits(), bits);
+            let flags = LifecycleFlags::from(raw);
+            assert_eq!(u8::from(flags), raw);
             for event in events {
-                let via_event = flags.apply_event(event);
-                let via_bits = LifecycleFlags::from_bits(flags.to_bits() | event.mask());
-                assert_eq!(via_bits, via_event);
+                assert_eq!(flags.apply_event(event), flags | event.mask());
             }
         }
     }

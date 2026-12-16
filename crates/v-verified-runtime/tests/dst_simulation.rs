@@ -51,7 +51,6 @@ impl Rng {
 #[derive(Clone, Copy)]
 struct SimulatedInstance {
     generation: u64,
-    bits: v_verified_core::lifecycle::LifecycleBits,
     flags: LifecycleFlags,
     sent: usize,
     processed: usize,
@@ -59,11 +58,9 @@ struct SimulatedInstance {
 
 impl SimulatedInstance {
     const fn new(generation: u64) -> Self {
-        let flags = LifecycleFlags::new();
         Self {
             generation,
-            bits: flags.to_bits(),
-            flags,
+            flags: LifecycleFlags::new(),
             sent: 0,
             processed: 0,
         }
@@ -71,10 +68,10 @@ impl SimulatedInstance {
 
     fn apply(&mut self, event: LifecycleEvent) {
         let was_terminal = self.flags.resolve().is_terminal();
-        self.bits |= event.mask();
+        let via_bitor = self.flags | event.mask();
         self.flags = self.flags.apply_event(event);
         // Bitmask homomorphism invariant
-        assert_eq!(LifecycleFlags::from_bits(self.bits), self.flags);
+        assert_eq!(via_bitor, self.flags);
         // Terminal monotonicity invariant
         if was_terminal {
             assert!(self.flags.resolve().is_terminal());
