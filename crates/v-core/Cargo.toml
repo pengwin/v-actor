@@ -25,6 +25,7 @@ arcstr = { version = "1.2", features = ["serde"] }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
+v-round-robin = { path = "../v-round-robin" }
 
 v-actor-derive = { path = "../v-actor-derive" }
 async-channel = "2.5"
