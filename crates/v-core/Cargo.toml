@@ -29,6 +29,7 @@ v-verified-core = { path = "../v-verified-core" }
 
 v-actor-derive = { path = "../v-actor-derive" }
 async-channel = "2.5"
+event-listener = "5.4"
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = [

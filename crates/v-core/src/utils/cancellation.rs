@@ -46,12 +46,11 @@ impl CancellationHandle {
 
     /// Cancels the token.
     pub fn cancel(&self) {
-        if self.is_cancelled() {
+        if self.is_cancelled.swap(true, Ordering::AcqRel) {
             return;
         }
         let _ = self.tx.force_send(());
         self.tx.close();
-        self.is_cancelled.store(true, Ordering::Release);
     }
 
     /// Is cancelled

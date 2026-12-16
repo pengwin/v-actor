@@ -28,6 +28,17 @@ impl ActorLifecycleState {
     }
 }
 
+/// Bit flag for [`LifecycleFlags::started`].
+pub const BIT_STARTED: u8 = 0x01;
+/// Bit flag for [`LifecycleFlags::graceful_stopped`].
+pub const BIT_GRACEFUL_STOPPED: u8 = 0x02;
+/// Bit flag for [`LifecycleFlags::stopped`].
+pub const BIT_STOPPED: u8 = 0x04;
+/// Bit flag for [`LifecycleFlags::finished`].
+pub const BIT_FINISHED: u8 = 0x08;
+/// Bit flag for [`LifecycleFlags::context_dropped`].
+pub const BIT_CONTEXT_DROPPED: u8 = 0x10;
+
 /// Monotonic lifecycle transition events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LifecycleEvent {
@@ -41,6 +52,22 @@ pub enum LifecycleEvent {
     Finish,
     /// Actor context was dropped.
     DropContext,
+}
+
+impl LifecycleEvent {
+    /// Returns the bitmask applied by `AtomicU8::fetch_or` for this event.
+    #[must_use]
+    pub const fn mask(&self) -> u8 {
+        match self {
+            Self::Start => BIT_STARTED,
+            Self::GracefulShutdown => BIT_GRACEFUL_STOPPED,
+            Self::Stop => BIT_STOPPED,
+            Self::Finish => BIT_FINISHED,
+            Self::DropContext => {
+                BIT_GRACEFUL_STOPPED | BIT_STOPPED | BIT_FINISHED | BIT_CONTEXT_DROPPED
+            }
+        }
+    }
 }
 
 /// Monotonic lifecycle flags observed for an actor.
@@ -69,6 +96,40 @@ impl LifecycleFlags {
             stopped: false,
             finished: false,
             context_dropped: false,
+        }
+    }
+
+    /// Encodes the flags into a compact `u8` bitmask for atomic storage.
+    #[must_use]
+    pub const fn to_bits(&self) -> u8 {
+        let mut bits = 0u8;
+        if self.started {
+            bits |= BIT_STARTED;
+        }
+        if self.graceful_stopped {
+            bits |= BIT_GRACEFUL_STOPPED;
+        }
+        if self.stopped {
+            bits |= BIT_STOPPED;
+        }
+        if self.finished {
+            bits |= BIT_FINISHED;
+        }
+        if self.context_dropped {
+            bits |= BIT_CONTEXT_DROPPED;
+        }
+        bits
+    }
+
+    /// Decodes a `u8` bitmask back into [`LifecycleFlags`].
+    #[must_use]
+    pub const fn from_bits(bits: u8) -> Self {
+        Self {
+            started: (bits & BIT_STARTED) != 0,
+            graceful_stopped: (bits & BIT_GRACEFUL_STOPPED) != 0,
+            stopped: (bits & BIT_STOPPED) != 0,
+            finished: (bits & BIT_FINISHED) != 0,
+            context_dropped: (bits & BIT_CONTEXT_DROPPED) != 0,
         }
     }
 
@@ -213,6 +274,26 @@ mod tests {
     #[case(ActorLifecycleState::ContextDropped, true)]
     fn test_is_terminal(#[case] state: ActorLifecycleState, #[case] expected: bool) {
         assert_eq!(state.is_terminal(), expected);
+    }
+
+    #[test]
+    fn test_bitmask_roundtrip_and_events() {
+        let events = [
+            LifecycleEvent::Start,
+            LifecycleEvent::GracefulShutdown,
+            LifecycleEvent::Stop,
+            LifecycleEvent::Finish,
+            LifecycleEvent::DropContext,
+        ];
+        for raw in 0u8..32u8 {
+            let flags = LifecycleFlags::from_bits(raw);
+            assert_eq!(flags.to_bits(), raw);
+            for event in events {
+                let via_event = flags.apply_event(event);
+                let via_bits = LifecycleFlags::from_bits(flags.to_bits() | event.mask());
+                assert_eq!(via_bits, via_event);
+            }
+        }
     }
 
     #[test]

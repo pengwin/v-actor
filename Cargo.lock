@@ -2783,6 +2783,7 @@ version = "0.0.1"
 dependencies = [
  "arcstr",
  "async-channel",
+ "event-listener",
  "futures-lite",
  "googletest",
  "parking_lot",

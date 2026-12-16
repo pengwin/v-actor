@@ -201,4 +201,37 @@ theorem check_send_then_decide_retry_spec (state : ActorLifecycleState) :
   unfold check_send decide_retry ActorLifecycleState.is_terminal
   cases state <;> simp
 
+/-- Bitmask roundtrip: encoding `LifecycleFlags` into `u8` and decoding back
+recovers the exact same flags. -/
+theorem LifecycleFlags.from_bits_to_bits (flags : LifecycleFlags) :
+    (do
+      let bits ← LifecycleFlags.to_bits flags
+      LifecycleFlags.from_bits bits) ⦃ decoded =>
+      decoded = flags ⦄ := by
+  unfold LifecycleFlags.to_bits LifecycleFlags.from_bits
+    BIT_STARTED BIT_GRACEFUL_STOPPED BIT_STOPPED BIT_FINISHED BIT_CONTEXT_DROPPED
+  cases flags with
+  | mk started graceful_stopped stopped finished context_dropped =>
+    cases started <;> cases graceful_stopped <;> cases stopped <;>
+      cases finished <;> cases context_dropped <;> simp [lift] <;> decide
+
+/-- Bitwise homomorphism: `AtomicU8::fetch_or(event.mask())` on the encoded bitmask
+is bit-for-bit equivalent to `LifecycleFlags::apply_event(event)`. -/
+theorem LifecycleFlags.apply_event_eq_bitor
+    (flags : LifecycleFlags) (ev : LifecycleEvent) :
+    (do
+      let bits ← LifecycleFlags.to_bits flags
+      let m ← LifecycleEvent.mask ev
+      let viaBits ← LifecycleFlags.from_bits (bits ||| m)
+      let viaEvent ← LifecycleFlags.apply_event flags ev
+      ok (viaBits, viaEvent)) ⦃ res =>
+      res.1 = res.2 ⦄ := by
+  unfold LifecycleFlags.to_bits LifecycleFlags.from_bits LifecycleFlags.apply_event
+    LifecycleEvent.mask BIT_STARTED BIT_GRACEFUL_STOPPED BIT_STOPPED BIT_FINISHED
+    BIT_CONTEXT_DROPPED
+  cases flags with
+  | mk started graceful_stopped stopped finished context_dropped =>
+    cases ev <;> cases started <;> cases graceful_stopped <;> cases stopped <;>
+      cases finished <;> cases context_dropped <;> simp [lift] <;> decide
+
 end VActor.Verification.Lifecycle

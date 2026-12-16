@@ -81,8 +81,8 @@ impl<A: VirtualActor> ActorRef<A> {
     /// Return future to wait for graceful cancellation
     #[must_use]
     pub async fn graceful_cancellation(&self) -> bool {
-        if let Some(graceful_ct) = self.inner.map(|ctx| ctx.graceful_ct.clone()) {
-            graceful_ct.wait().await
+        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
+            lifecycle.wait_graceful_stopped().await
         } else {
             false
         }
@@ -90,11 +90,11 @@ impl<A: VirtualActor> ActorRef<A> {
 
     /// Return future to wait for context cancellation
     pub async fn cancellation(&self) -> bool {
-        if let Some((ct, runtime_ct)) = self
+        if let Some((lifecycle, runtime_ct)) = self
             .inner
-            .map(|ctx| (ctx.ct.clone(), ctx.runtime_ref.ct().clone()))
+            .map(|ctx| (ctx.lifecycle.clone(), ctx.runtime_ref.ct().clone()))
         {
-            runtime_ct.wait().or(ct.wait()).await
+            runtime_ct.wait().or(lifecycle.wait_stopped()).await
         } else {
             false
         }
@@ -112,11 +112,8 @@ impl<A: VirtualActor> ActorRef<A> {
 
     /// Waits for the actor to finish
     pub async fn wait_for_finish(&self) {
-        if let Some((ct, finish_notification)) = self
-            .inner
-            .map(|ctx| (ctx.ct.clone(), ctx.finish_notification.notifier()))
-        {
-            ct.wait().or(finish_notification.wait()).await;
+        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
+            lifecycle.wait_finished().await;
         }
     }
 
@@ -144,8 +141,8 @@ impl<A: VirtualActor> ActorRef<A> {
     ///
     /// # Returns true if the actor has started, false if the actor context has been dropped
     pub async fn wait_for_start(&self) -> bool {
-        if let Some(start_notification) = self.inner.map(|ctx| ctx.start_notification.notifier()) {
-            start_notification.wait().await
+        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
+            lifecycle.wait_started().await
         } else {
             false
         }
