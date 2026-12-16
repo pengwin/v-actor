@@ -219,24 +219,39 @@ where
         message_name: MessageName,
         request_ctx: &RequestContext,
     ) -> Result<ActorRef<A>, ActorAddressError> {
-        if !self.actor_ref.is_terminal() {
-            return Ok(self.actor_ref.clone());
+        let mut machine = v_verified_core::address_retry::RefAcquireMachine::new();
+        let mut current_ref = self.actor_ref.clone();
+
+        loop {
+            let step = machine.step(current_ref.is_terminal());
+            machine = step.machine;
+
+            match step.effect {
+                v_verified_core::address_retry::RefAcquireEffect::UseRef { update_cache } => {
+                    if update_cache {
+                        self.actor_ref.swap(current_ref);
+                        return Ok(self.actor_ref.clone());
+                    }
+                    return Ok(current_ref);
+                }
+                v_verified_core::address_retry::RefAcquireEffect::FetchFromRegistry => {
+                    current_ref = Self::ref_from_reg(
+                        &self.id,
+                        &message_name,
+                        request_ctx,
+                        &self.runtime_ref,
+                    )
+                    .await?;
+                }
+                v_verified_core::address_retry::RefAcquireEffect::FailHandleDropped => {
+                    return Err(ActorAddressError::handle_dropped::<A>(
+                        &self.id,
+                        &message_name,
+                        current_ref.local_actor_name(),
+                    ));
+                }
+            }
         }
-        // actor handle is dropped, need to re-create it
-        let new_ref =
-            Self::ref_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref).await?;
-        let new_ref = Self::check_ref_with_retry(
-            &self.id,
-            new_ref,
-            &message_name,
-            request_ctx,
-            &self.runtime_ref,
-        )
-        .await?;
-
-        self.actor_ref.swap(new_ref);
-
-        Ok(self.actor_ref.clone())
     }
 
     async fn ref_from_reg(
@@ -249,29 +264,6 @@ where
             .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
             .map_err(|err| ActorAddressError::from_activation_err::<A>(id, message_name, err))
-    }
-
-    async fn check_ref_with_retry(
-        id: &A::Id,
-        actor_ref: ActorRef<A>,
-        message_name: &MessageName,
-        request_ctx: &RequestContext,
-        runtime_ref: &RuntimeRef,
-    ) -> Result<ActorRef<A>, ActorAddressError> {
-        if !actor_ref.is_terminal() {
-            return Ok(actor_ref);
-        }
-        // actor handle is dropped, need to re-create it
-        let new_weak = Self::ref_from_reg(id, message_name, request_ctx, runtime_ref).await?;
-        if actor_ref.is_terminal() {
-            return Err(ActorAddressError::handle_dropped::<A>(
-                id,
-                message_name,
-                new_weak.local_actor_name(),
-            ));
-        }
-
-        Ok(new_weak)
     }
 
     async fn retry_send<M>(&self, msg: MessageContext<M>) -> Result<M::Result, ActorAddressError>

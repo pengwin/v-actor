@@ -18,3 +18,6 @@ lean_lib LifecycleProofs
 
 @[default_target]
 lean_lib RegistrySlotProofs
+
+@[default_target]
+lean_lib PollAndRetryProofs
