@@ -301,24 +301,15 @@ where
 
                     let mut guard =
                         ActivationGuard::new(&self.coordinator, key.clone(), generation);
-                    let result = act(key.clone()).await;
+                    let handle = act(key.clone()).await?;
+                    let item_ref = self.coordinator.lock().activation_succeeded(
+                        key,
+                        generation,
+                        handle,
+                        &self.read_index,
+                    );
                     guard.disarm();
-
-                    match result {
-                        Ok(handle) => {
-                            let item_ref = self.coordinator.lock().activation_succeeded(
-                                key,
-                                generation,
-                                handle,
-                                &self.read_index,
-                            );
-                            return Ok(item_ref);
-                        }
-                        Err(err) => {
-                            self.coordinator.lock().activation_failed(key, generation);
-                            return Err(err);
-                        }
-                    }
+                    return Ok(item_ref);
                 }
             }
         }

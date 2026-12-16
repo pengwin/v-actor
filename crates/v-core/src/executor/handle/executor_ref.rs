@@ -1,4 +1,5 @@
 use futures_lite::FutureExt;
+use v_verified_core::executor_start::{ActorSpawnDecision, ActorSpawnEvent, decide_actor_spawn};
 
 use crate::{
     actor_task::{ActorTaskHandle, SpawnActorMessage, SpawnContextFactory, VirtualActorSpawner},
@@ -83,10 +84,7 @@ impl ExecutorRef {
 
         let wait_start = async {
             if weak_ctx.wait_for_start().await {
-                return (
-                    v_verified_core::executor_start::ActorSpawnEvent::ActorStarted,
-                    None,
-                );
+                return (ActorSpawnEvent::ActorStarted, None);
             }
             futures_lite::future::pending().await // never resolves
         };
@@ -95,10 +93,7 @@ impl ExecutorRef {
             let is_finished = actor_task.wait_for_finish_with_ctx(&weak_ctx).await;
 
             if !is_finished {
-                return (
-                    v_verified_core::executor_start::ActorSpawnEvent::TaskPollTimedOut,
-                    None,
-                );
+                return (ActorSpawnEvent::TaskPollTimedOut, None);
             }
 
             if let Some(res) = actor_task.wait(timeout).await {
@@ -109,61 +104,41 @@ impl ExecutorRef {
                         &id,
                         &err
                     );
-                    return (
-                        v_verified_core::executor_start::ActorSpawnEvent::TaskFinishedWithError,
-                        Some(err),
-                    );
+                    return (ActorSpawnEvent::TaskFinishedWithError, Some(err));
                 }
                 tracing::error!(
                     "Actor Task [{}] with id `{:?}` finished without errors",
                     A::name(),
                     &id,
                 );
-                return (
-                    v_verified_core::executor_start::ActorSpawnEvent::TaskFinishedWithoutError,
-                    None,
-                );
+                return (ActorSpawnEvent::TaskFinishedWithoutError, None);
             }
-            (
-                v_verified_core::executor_start::ActorSpawnEvent::TaskJoinTimedOut,
-                None,
-            )
+            (ActorSpawnEvent::TaskJoinTimedOut, None)
         };
 
         let wait_ct = async {
             let _ = runtime_ct.wait().await;
-            (
-                v_verified_core::executor_start::ActorSpawnEvent::RuntimeCancelled,
-                None,
-            )
+            (ActorSpawnEvent::RuntimeCancelled, None)
         };
 
         let (spawn_event, task_err) = wait_ct.or(wait_task).or(wait_start).await;
 
-        match v_verified_core::executor_start::decide_actor_spawn(spawn_event) {
-            v_verified_core::executor_start::ActorSpawnDecision::Started => {
-                Ok(ActorTaskHandle::new(
-                    id.clone(),
-                    factory.name(),
-                    actor_task,
-                    weak_ctx,
-                ))
-            }
-            v_verified_core::executor_start::ActorSpawnDecision::Cancelled => {
-                Err(ActorSpawnError::Cancelled)
-            }
-            v_verified_core::executor_start::ActorSpawnDecision::StartWaitTimeout => {
-                Err(ActorSpawnError::ActorStartTimeout)
-            }
-            v_verified_core::executor_start::ActorSpawnDecision::ActorFinishedWithoutError => {
+        match decide_actor_spawn(spawn_event) {
+            ActorSpawnDecision::Started => Ok(ActorTaskHandle::new(
+                id.clone(),
+                factory.name(),
+                actor_task,
+                weak_ctx,
+            )),
+            ActorSpawnDecision::Cancelled => Err(ActorSpawnError::Cancelled),
+            ActorSpawnDecision::StartWaitTimeout => Err(ActorSpawnError::ActorStartTimeout),
+            ActorSpawnDecision::ActorFinishedWithoutError => {
                 Err(ActorSpawnError::ActorFinishedWithoutError)
             }
-            v_verified_core::executor_start::ActorSpawnDecision::ActorFinishedWithError => {
-                Err(task_err.map_or(
-                    ActorSpawnError::ActorFinishedWithoutError,
-                    ActorSpawnError::ActorFinishedWithError,
-                ))
-            }
+            ActorSpawnDecision::ActorFinishedWithError => Err(task_err.map_or(
+                ActorSpawnError::ActorFinishedWithoutError,
+                ActorSpawnError::ActorFinishedWithError,
+            )),
         }
     }
 

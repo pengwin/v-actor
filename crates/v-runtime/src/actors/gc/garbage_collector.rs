@@ -137,7 +137,11 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
             GcPassSchedule::RunOnce => {}
         }
 
-        let idle_timeout_us = u64::try_from(self.idle_timeout.as_micros()).unwrap_or(u64::MAX);
+        let duration_to_us = |d: Duration| u64::try_from(d.as_micros()).unwrap_or(u64::MAX);
+        let idle_timeout_us = duration_to_us(self.idle_timeout);
+        let now = Instant::now();
+        let now_us = duration_to_us(now.saturating_duration_since(self.epoch));
+
         let ids = self.actors.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let Some(state) = self.actors.get_mut(&id) else {
@@ -145,41 +149,27 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
             };
 
             let is_terminal = state.actor_ref.is_terminal();
-            let current_stats = if is_terminal {
-                None
-            } else {
-                state.actor_ref.stats()
-            };
+            let current_stats = (!is_terminal)
+                .then(|| state.actor_ref.stats())
+                .flatten();
 
-            let now = Instant::now();
-            let now_us = u64::try_from(now.saturating_duration_since(self.epoch).as_micros())
-                .unwrap_or(u64::MAX);
-            let last_activity_us = u64::try_from(
-                state
-                    .last_activity_timestamp
-                    .saturating_duration_since(self.epoch)
-                    .as_micros(),
-            )
-            .unwrap_or(u64::MAX);
+            let last_activity_us =
+                duration_to_us(state.last_activity_timestamp.saturating_duration_since(self.epoch));
 
             let tracker = TrackedActor {
                 sent_counter: state.sent_counter,
                 processed_counter: state.processed_counter,
                 last_activity_ms: last_activity_us,
             };
-            let obs = match current_stats {
-                Some(stats) => ActorObservation {
-                    is_terminal,
-                    has_stats: true,
-                    sent_messages: stats.sent_messages,
-                    processed_messages: stats.processed_messages,
-                },
-                None => ActorObservation {
-                    is_terminal,
-                    has_stats: false,
-                    sent_messages: 0,
-                    processed_messages: 0,
-                },
+            let (has_stats, sent_messages, processed_messages) =
+                current_stats.map_or((false, 0, 0), |s| {
+                    (true, s.sent_messages, s.processed_messages)
+                });
+            let obs = ActorObservation {
+                is_terminal,
+                has_stats,
+                sent_messages,
+                processed_messages,
             };
 
             let step = evaluate_gc_actor(tracker, obs, now_us, idle_timeout_us);

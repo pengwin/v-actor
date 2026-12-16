@@ -1,5 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
+use v_verified_core::shutdown::{ShutdownAction, ShutdownMachine};
+
 use crate::{
     address::{ActorAddress, LocalActorAddress},
     context::{ActorRef, RequestContext},
@@ -160,59 +162,61 @@ impl Inner {
     /// Shutdown the runtime
     #[tracing::instrument(parent = &self.span, skip(self))]
     pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
-        let mut err = Vec::new();
-        let mut machine = v_verified_core::shutdown::ShutdownMachine::new();
+        fn record_step<E>(
+            errors: &mut Vec<RuntimeShutdownResult>,
+            res: Result<(), E>,
+            map_err: fn(E) -> RuntimeShutdownResult,
+        ) -> bool {
+            match res {
+                Ok(()) => false,
+                Err(e) => {
+                    errors.push(map_err(e));
+                    true
+                }
+            }
+        }
+
+        let mut errors = Vec::new();
+        let mut machine = ShutdownMachine::new();
         let mut prev_failed = false;
 
         loop {
             let step = machine.step(prev_failed);
             machine = step.machine;
 
-            match step.action {
-                v_verified_core::shutdown::ShutdownAction::GracefulStopActors => {
-                    prev_failed = if let Err(e) = self.graceful_shutdown_actors(timeout).await {
-                        err.push(RuntimeShutdownResult::ActorsGracefulStopFailed(e));
-                        true
-                    } else {
-                        false
-                    };
-                }
-                v_verified_core::shutdown::ShutdownAction::GracefulStopExecutors => {
-                    prev_failed = if let Err(e) = self.graceful_shutdown_executors(timeout).await {
-                        err.push(RuntimeShutdownResult::ExecutorsGracefulStopFailed(e));
-                        true
-                    } else {
-                        false
-                    };
-                }
-                v_verified_core::shutdown::ShutdownAction::CancelRuntime => {
+            prev_failed = match step.action {
+                ShutdownAction::GracefulStopActors => record_step(
+                    &mut errors,
+                    self.graceful_shutdown_actors(timeout).await,
+                    RuntimeShutdownResult::ActorsGracefulStopFailed,
+                ),
+                ShutdownAction::GracefulStopExecutors => record_step(
+                    &mut errors,
+                    self.graceful_shutdown_executors(timeout).await,
+                    RuntimeShutdownResult::ExecutorsGracefulStopFailed,
+                ),
+                ShutdownAction::CancelRuntime => {
                     self.ch.cancel();
-                    prev_failed = false;
+                    false
                 }
-                v_verified_core::shutdown::ShutdownAction::WaitActors => {
-                    prev_failed = if let Err(e) = self.wait_shutdown(timeout).await {
-                        err.push(RuntimeShutdownResult::WaitActorsShutdownFailed(e));
-                        true
-                    } else {
-                        false
-                    };
-                }
-                v_verified_core::shutdown::ShutdownAction::WaitExecutors => {
-                    prev_failed = if let Err(e) = self.wait_executor_shutdown(timeout).await {
-                        err.push(RuntimeShutdownResult::WaitExecutorsShutdownFailed(e));
-                        true
-                    } else {
-                        false
-                    };
-                }
-                v_verified_core::shutdown::ShutdownAction::Finish { .. } => {
-                    return if err.is_empty() {
+                ShutdownAction::WaitActors => record_step(
+                    &mut errors,
+                    self.wait_shutdown(timeout).await,
+                    RuntimeShutdownResult::WaitActorsShutdownFailed,
+                ),
+                ShutdownAction::WaitExecutors => record_step(
+                    &mut errors,
+                    self.wait_executor_shutdown(timeout).await,
+                    RuntimeShutdownResult::WaitExecutorsShutdownFailed,
+                ),
+                ShutdownAction::Finish { .. } => {
+                    return if errors.is_empty() {
                         Ok(())
                     } else {
-                        Err(RuntimeShutdownError { results: err })
+                        Err(RuntimeShutdownError { results: errors })
                     };
                 }
-            }
+            };
         }
     }
 

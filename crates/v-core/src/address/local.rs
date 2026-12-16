@@ -1,3 +1,7 @@
+use v_verified_core::address_retry::{
+    DeliveryEffect, DeliveryError, LocalDeliveryMachine, RefAcquireEffect, RefAcquireMachine,
+};
+
 use crate::{
     context::{ActorRef, MessageContext, RequestContext},
     mailbox::MailboxSenderError,
@@ -174,7 +178,7 @@ where
         SendFn: FnMut(ActorRef<A>, Payload) -> SendFut,
         SendFut: Future<Output = Result<Out, ErrWithData<Payload, MessageSendError>>>,
     {
-        let mut machine = v_verified_core::address_retry::LocalDeliveryMachine::new();
+        let mut machine = LocalDeliveryMachine::new();
 
         loop {
             let actor_ref = self
@@ -194,7 +198,7 @@ where
 
     async fn handle_delivery_error<Payload>(
         &self,
-        machine: &mut v_verified_core::address_retry::LocalDeliveryMachine,
+        machine: &mut LocalDeliveryMachine,
         actor_ref: &ActorRef<A>,
         message_name: &MessageName,
         err: ErrWithData<Payload, MessageSendError>,
@@ -204,17 +208,11 @@ where
         *machine = step.machine;
 
         match (step.effect, err.data) {
-            (
-                v_verified_core::address_retry::DeliveryEffect::WaitForFinishThenRetry,
-                Some(recovered),
-            ) => {
+            (DeliveryEffect::WaitForFinishThenRetry, Some(recovered)) => {
                 actor_ref.wait_for_finish().await;
                 Ok(recovered)
             }
-            (
-                v_verified_core::address_retry::DeliveryEffect::RetryImmediately,
-                Some(recovered),
-            ) => Ok(recovered),
+            (DeliveryEffect::RetryImmediately, Some(recovered)) => Ok(recovered),
             _ => Err(ActorAddressError::from_local_err::<A>(
                 &self.id,
                 message_name,
@@ -224,18 +222,16 @@ where
         }
     }
 
-    fn classify_delivery_error<T>(
-        err: &ErrWithData<T, MessageSendError>,
-    ) -> v_verified_core::address_retry::DeliveryError {
+    fn classify_delivery_error<T>(err: &ErrWithData<T, MessageSendError>) -> DeliveryError {
         if let MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)) =
             &err.error
         {
-            v_verified_core::address_retry::DeliveryError::RetryableStopped {
+            DeliveryError::RetryableStopped {
                 reason: reason.into(),
                 has_payload: err.data.is_some(),
             }
         } else {
-            v_verified_core::address_retry::DeliveryError::NonRetryable
+            DeliveryError::NonRetryable
         }
     }
 
@@ -254,7 +250,7 @@ where
         message_name: MessageName,
         request_ctx: &RequestContext,
     ) -> Result<ActorRef<A>, ActorAddressError> {
-        let mut machine = v_verified_core::address_retry::RefAcquireMachine::new();
+        let mut machine = RefAcquireMachine::new();
         let mut current_ref = self.actor_ref.clone();
 
         loop {
@@ -262,14 +258,14 @@ where
             machine = step.machine;
 
             match step.effect {
-                v_verified_core::address_retry::RefAcquireEffect::UseRef { update_cache } => {
+                RefAcquireEffect::UseRef { update_cache } => {
                     if update_cache {
                         self.actor_ref.swap(current_ref);
                         return Ok(self.actor_ref.clone());
                     }
                     return Ok(current_ref);
                 }
-                v_verified_core::address_retry::RefAcquireEffect::FetchFromRegistry => {
+                RefAcquireEffect::FetchFromRegistry => {
                     current_ref = Self::ref_from_reg(
                         &self.id,
                         &message_name,
@@ -278,7 +274,7 @@ where
                     )
                     .await?;
                 }
-                v_verified_core::address_retry::RefAcquireEffect::FailHandleDropped => {
+                RefAcquireEffect::FailHandleDropped => {
                     return Err(ActorAddressError::handle_dropped::<A>(
                         &self.id,
                         &message_name,
