@@ -10,10 +10,12 @@ use crate::{
     virtual_actor::{ActorName, name_literal},
 };
 
+use v_round_robin::RoundRobin;
+
 pub struct RoundRobbinOrchestrator {
     executor_name: ExecutorName,
     executors: Arc<[ExecutorHandle]>,
-    next_index: usize,
+    scheduler: Option<RoundRobin>,
 }
 
 impl Actor for RoundRobbinOrchestrator {
@@ -63,7 +65,7 @@ impl RoundRobbinOrchestrator {
         Self {
             executor_name: executor_name.clone(),
             executors: executors.clone(),
-            next_index: 0,
+            scheduler: RoundRobin::new(executors.len()),
         }
     }
 }
@@ -74,13 +76,14 @@ impl MessageHandler<SpawnActorMessage> for RoundRobbinOrchestrator {
         message: MessageContext<SpawnActorMessage>,
         _: &ActorContext<Self::VirtualActor>,
     ) -> <SpawnActorMessage as Message>::Result {
-        let executor_ref = &self.executors[self.next_index].weak();
-        let actor_task = executor_ref.send(message).await??;
-        self.next_index = if self.next_index == self.executors.len() - 1 {
-            0
-        } else {
-            self.next_index + 1
+        let Some(idx) = self.scheduler.as_mut().and_then(RoundRobin::next_slot) else {
+            return Err(crate::executor::ActorSpawnError::RuntimeIsDropped);
         };
+        let Some(executor) = self.executors.get(idx) else {
+            return Err(crate::executor::ActorSpawnError::RuntimeIsDropped);
+        };
+        let executor_ref = executor.weak();
+        let actor_task = executor_ref.send(message).await??;
         Ok(actor_task)
     }
 }

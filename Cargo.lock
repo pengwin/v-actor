@@ -2796,6 +2796,7 @@ dependencies = [
  "tracing",
  "v-actor-derive",
  "v-async-runtime",
+ "v-round-robin",
  "v-tokio-runtime",
 ]
 
@@ -2811,6 +2812,13 @@ dependencies = [
  "v-axum-transport",
  "v-core",
  "v-runtime",
+]
+
+[[package]]
+name = "v-round-robin"
+version = "0.0.1"
+dependencies = [
+ "rstest",
 ]
 
 [[package]]

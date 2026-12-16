@@ -17,3 +17,5 @@ target/
 #.idea/
 
 .artifacts/
+/verification/.lake/
+*.llbc
