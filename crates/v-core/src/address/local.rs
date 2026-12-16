@@ -184,35 +184,43 @@ where
             match send(actor_ref.clone(), payload).await {
                 Ok(out) => return Ok(out),
                 Err(err) => {
-                    let delivery_err = Self::classify_delivery_error(&err);
-                    let step = machine.on_error(delivery_err, actor_ref.lifecycle_state());
-                    machine = step.machine;
-
-                    match (step.effect, err.data) {
-                        (
-                            v_verified_core::address_retry::DeliveryEffect::WaitForFinishThenRetry,
-                            Some(recovered),
-                        ) => {
-                            actor_ref.wait_for_finish().await;
-                            payload = recovered;
-                        }
-                        (
-                            v_verified_core::address_retry::DeliveryEffect::RetryImmediately,
-                            Some(recovered),
-                        ) => {
-                            payload = recovered;
-                        }
-                        _ => {
-                            return Err(ActorAddressError::from_local_err::<A>(
-                                &self.id,
-                                &message_name,
-                                self.name(),
-                                err.error,
-                            ));
-                        }
-                    }
+                    payload = self
+                        .handle_delivery_error(&mut machine, &actor_ref, &message_name, err)
+                        .await?;
                 }
             }
+        }
+    }
+
+    async fn handle_delivery_error<Payload>(
+        &self,
+        machine: &mut v_verified_core::address_retry::LocalDeliveryMachine,
+        actor_ref: &ActorRef<A>,
+        message_name: &MessageName,
+        err: ErrWithData<Payload, MessageSendError>,
+    ) -> Result<Payload, ActorAddressError> {
+        let delivery_err = Self::classify_delivery_error(&err);
+        let step = machine.on_error(delivery_err, actor_ref.lifecycle_state());
+        *machine = step.machine;
+
+        match (step.effect, err.data) {
+            (
+                v_verified_core::address_retry::DeliveryEffect::WaitForFinishThenRetry,
+                Some(recovered),
+            ) => {
+                actor_ref.wait_for_finish().await;
+                Ok(recovered)
+            }
+            (
+                v_verified_core::address_retry::DeliveryEffect::RetryImmediately,
+                Some(recovered),
+            ) => Ok(recovered),
+            _ => Err(ActorAddressError::from_local_err::<A>(
+                &self.id,
+                message_name,
+                self.name(),
+                err.error,
+            )),
         }
     }
 
