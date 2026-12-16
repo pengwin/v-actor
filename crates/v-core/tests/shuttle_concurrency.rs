@@ -28,14 +28,14 @@ struct ShuttleLifecycleCell {
 impl ShuttleLifecycleCell {
     fn new() -> Self {
         Self {
-            bits: AtomicU8::new(LifecycleFlags::new().to_bits().bits()),
+            bits: AtomicU8::new(LifecycleFlags::new().to_bits().into()),
             lock: Mutex::new(()),
             cv: Condvar::new(),
         }
     }
 
     fn load(&self) -> LifecycleBits {
-        LifecycleBits::from_raw(self.bits.load(Ordering::Acquire))
+        self.bits.load(Ordering::Acquire).into()
     }
 
     fn state(&self) -> ActorLifecycleState {
@@ -44,7 +44,7 @@ impl ShuttleLifecycleCell {
 
     fn apply(&self, event: LifecycleEvent) {
         let mask = event.mask();
-        let prev = LifecycleBits::from_raw(self.bits.fetch_or(mask.bits(), Ordering::AcqRel));
+        let prev: LifecycleBits = self.bits.fetch_or(mask.into(), Ordering::AcqRel).into();
         if !prev.contains(mask) {
             let _guard = self.lock.lock().expect("lock poisoned");
             self.cv.notify_all();

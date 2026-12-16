@@ -647,7 +647,7 @@ impl_def address_retry.DeliveryState.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_core::lifecycle::SendRejectReason]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 251:0-258:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 263:0-270:1
     Visibility: public -/
 @[discriminant isize]
 inductive lifecycle.SendRejectReason where
@@ -667,7 +667,7 @@ inductive address_retry.DeliveryError where
 | NonRetryable : address_retry.DeliveryError
 
 /-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendRejectReason}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:9-250:14
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:9-262:14
     Visibility: public -/
 def lifecycle.SendRejectReason.Insts.CoreFmtDebug.fmt
   (self : lifecycle.SendRejectReason) (f : core.fmt.Formatter) :
@@ -682,7 +682,7 @@ def lifecycle.SendRejectReason.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "TaskFinished")
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:9-250:14 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:9-262:14 -/
 @[reducible]
 def lifecycle.SendRejectReason.Insts.CoreFmtDebug : core.fmt.Debug
   lifecycle.SendRejectReason := {
@@ -741,7 +741,7 @@ def address_retry.DeliveryError.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendRejectReason> for v_verified_core::lifecycle::SendRejectReason}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:29-250:38
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:29-262:38
     Visibility: public -/
 def lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
   (self : lifecycle.SendRejectReason) (other : lifecycle.SendRejectReason) :
@@ -752,7 +752,7 @@ def lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendRejectReason> for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:29-250:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:29-262:38 -/
 @[reducible]
 def lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason :
   core.cmp.PartialEq lifecycle.SendRejectReason lifecycle.SendRejectReason := {
@@ -1124,7 +1124,7 @@ def address_retry.LocalDeliveryMachine.new
   ok { state := address_retry.DeliveryState.InitialAttempt }
 
 /-- [v_verified_core::lifecycle::RetryAction]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 291:0-296:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 303:0-308:1
     Visibility: public -/
 @[discriminant isize]
 inductive lifecycle.RetryAction where
@@ -1157,7 +1157,7 @@ def lifecycle.ActorLifecycleState.is_terminal
   | lifecycle.ActorLifecycleState.ContextDropped => ok true
 
 /-- [v_verified_core::lifecycle::decide_retry]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 300:0-311:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 312:0-323:1
     Visibility: public -/
 def lifecycle.decide_retry
   (reason : lifecycle.SendRejectReason)
@@ -2063,8 +2063,38 @@ def lifecycle.LifecycleBits.Insts.CoreOpsBitBitOrAssignLifecycleBits :
     lifecycle.LifecycleBits.Insts.CoreOpsBitBitOrAssignLifecycleBits.bitor_assign
 }
 
+/-- [v_verified_core::lifecycle::{impl core::convert::From<u8> for v_verified_core::lifecycle::LifecycleBits}::from]:
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:4-98:5
+    Visibility: public -/
+def lifecycle.LifecycleBits.Insts.CoreConvertFromU8.from
+  (bits : Std.U8) : Result lifecycle.LifecycleBits := do
+  lifecycle.LifecycleBits.from_raw bits
+
+/-- Trait implementation: [v_verified_core::lifecycle::{impl core::convert::From<u8> for v_verified_core::lifecycle::LifecycleBits}]
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 95:0-99:1 -/
+@[reducible]
+def lifecycle.LifecycleBits.Insts.CoreConvertFromU8 : core.convert.From
+  lifecycle.LifecycleBits Std.U8 := {
+  «from» := lifecycle.LifecycleBits.Insts.CoreConvertFromU8.from
+}
+
+/-- [v_verified_core::lifecycle::{impl core::convert::From<v_verified_core::lifecycle::LifecycleBits> for u8}::from]:
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 102:4-104:5
+    Visibility: public -/
+def U8.Insts.CoreConvertFromLifecycleBits.from
+  (bits : lifecycle.LifecycleBits) : Result Std.U8 := do
+  lifecycle.LifecycleBits.bits bits
+
+/-- Trait implementation: [v_verified_core::lifecycle::{impl core::convert::From<v_verified_core::lifecycle::LifecycleBits> for u8}]
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 101:0-105:1 -/
+@[reducible]
+def U8.Insts.CoreConvertFromLifecycleBits : core.convert.From Std.U8
+  lifecycle.LifecycleBits := {
+  «from» := U8.Insts.CoreConvertFromLifecycleBits.from
+}
+
 /-- [v_verified_core::lifecycle::LifecycleEvent]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 97:0-108:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 109:0-120:1
     Visibility: public -/
 @[discriminant isize]
 inductive lifecycle.LifecycleEvent where
@@ -2075,7 +2105,7 @@ inductive lifecycle.LifecycleEvent where
 | DropContext : lifecycle.LifecycleEvent
 
 /-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:9-96:14
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:9-108:14
     Visibility: public -/
 def lifecycle.LifecycleEvent.Insts.CoreFmtDebug.fmt
   (self : lifecycle.LifecycleEvent) (f : core.fmt.Formatter) :
@@ -2099,7 +2129,7 @@ def lifecycle.LifecycleEvent.Insts.CoreFmtDebug.fmt
       "Start GracefulShutdown Stop Finish DropContext") 35#usize
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:9-96:14 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:9-108:14 -/
 @[reducible]
 def lifecycle.LifecycleEvent.Insts.CoreFmtDebug : core.fmt.Debug
   lifecycle.LifecycleEvent := {
@@ -2107,14 +2137,14 @@ def lifecycle.LifecycleEvent.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleEvent}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:16-96:21
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:16-108:21
     Visibility: public -/
 def lifecycle.LifecycleEvent.Insts.CoreCloneClone.clone
   (self : lifecycle.LifecycleEvent) : Result lifecycle.LifecycleEvent := do
   ok self
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:16-96:21 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:16-108:21 -/
 @[reducible]
 def lifecycle.LifecycleEvent.Insts.CoreCloneClone : core.clone.Clone
   lifecycle.LifecycleEvent := {
@@ -2122,7 +2152,7 @@ def lifecycle.LifecycleEvent.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:23-96:27 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:23-108:27 -/
 @[reducible]
 def lifecycle.LifecycleEvent.Insts.CoreMarkerCopy : core.marker.Copy
   lifecycle.LifecycleEvent := {
@@ -2130,7 +2160,7 @@ def lifecycle.LifecycleEvent.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleEvent> for v_verified_core::lifecycle::LifecycleEvent}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:29-96:38
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:29-108:38
     Visibility: public -/
 def lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent.eq
   (self : lifecycle.LifecycleEvent) (other : lifecycle.LifecycleEvent) :
@@ -2141,7 +2171,7 @@ def lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleEvent> for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:29-96:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:29-108:38 -/
 @[reducible]
 def lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent :
   core.cmp.PartialEq lifecycle.LifecycleEvent lifecycle.LifecycleEvent := {
@@ -2149,14 +2179,14 @@ def lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent :
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:29-96:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:29-108:38 -/
 @[reducible]
 def lifecycle.LifecycleEvent.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq lifecycle.LifecycleEvent := {
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 96:40-96:42 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 108:40-108:42 -/
 @[reducible]
 impl_def lifecycle.LifecycleEvent.Insts.CoreCmpEq : core.cmp.Eq
   lifecycle.LifecycleEvent := {
@@ -2167,7 +2197,7 @@ impl_def lifecycle.LifecycleEvent.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleEvent}::mask]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 113:4-124:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 125:4-136:5
     Visibility: public -/
 def lifecycle.LifecycleEvent.mask
   (self : lifecycle.LifecycleEvent) : Result lifecycle.LifecycleBits := do
@@ -2186,7 +2216,7 @@ def lifecycle.LifecycleEvent.mask
     lifecycle.LifecycleBits.union lb1 lifecycle.LifecycleBits.CONTEXT_DROPPED
 
 /-- [v_verified_core::lifecycle::LifecycleFlags]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 130:0-141:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 142:0-153:1
     Visibility: public -/
 structure lifecycle.LifecycleFlags where
   started : Bool
@@ -2196,7 +2226,7 @@ structure lifecycle.LifecycleFlags where
   context_dropped : Bool
 
 /-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleFlags}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:9-128:14
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:9-140:14
     Visibility: public -/
 def lifecycle.LifecycleFlags.Insts.CoreFmtDebug.fmt
   (self : lifecycle.LifecycleFlags) (f : core.fmt.Formatter) :
@@ -2213,7 +2243,7 @@ def lifecycle.LifecycleFlags.Insts.CoreFmtDebug.fmt
     dyn dyn1 dyn2 dyn3 dyn4
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:9-128:14 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:9-140:14 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreFmtDebug : core.fmt.Debug
   lifecycle.LifecycleFlags := {
@@ -2221,14 +2251,14 @@ def lifecycle.LifecycleFlags.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleFlags}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:16-128:21
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:16-140:21
     Visibility: public -/
 def lifecycle.LifecycleFlags.Insts.CoreCloneClone.clone
   (self : lifecycle.LifecycleFlags) : Result lifecycle.LifecycleFlags := do
   ok self
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:16-128:21 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:16-140:21 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreCloneClone : core.clone.Clone
   lifecycle.LifecycleFlags := {
@@ -2236,7 +2266,7 @@ def lifecycle.LifecycleFlags.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:23-128:27 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:23-140:27 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreMarkerCopy : core.marker.Copy
   lifecycle.LifecycleFlags := {
@@ -2244,7 +2274,7 @@ def lifecycle.LifecycleFlags.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:29-128:38
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:29-140:38
     Visibility: public -/
 def lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags.eq
   (self : lifecycle.LifecycleFlags) (other : lifecycle.LifecycleFlags) :
@@ -2264,7 +2294,7 @@ def lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags.eq
   else ok false
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:29-128:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:29-140:38 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags :
   core.cmp.PartialEq lifecycle.LifecycleFlags lifecycle.LifecycleFlags := {
@@ -2272,21 +2302,21 @@ def lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags :
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:29-128:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:29-140:38 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq lifecycle.LifecycleFlags := {
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::LifecycleFlags}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:40-128:42
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:40-140:42
     Visibility: public -/
 def lifecycle.LifecycleFlags.Insts.CoreCmpEq.assert_fields_are_eq
   (self : lifecycle.LifecycleFlags) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 128:40-128:42 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 140:40-140:42 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreCmpEq : core.cmp.Eq
   lifecycle.LifecycleFlags := {
@@ -2297,7 +2327,7 @@ def lifecycle.LifecycleFlags.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::new]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 146:4-154:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 158:4-166:5
     Visibility: public -/
 def lifecycle.LifecycleFlags.new : Result lifecycle.LifecycleFlags := do
   ok
@@ -2310,7 +2340,7 @@ def lifecycle.LifecycleFlags.new : Result lifecycle.LifecycleFlags := do
     }
 
 /-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::to_bits]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 158:4-176:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 170:4-188:5
     Visibility: public -/
 def lifecycle.LifecycleFlags.to_bits
   (self : lifecycle.LifecycleFlags) : Result lifecycle.LifecycleBits := do
@@ -2340,7 +2370,7 @@ def lifecycle.LifecycleFlags.to_bits
   else ok bits3
 
 /-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::from_bits]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:4-188:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 192:4-200:5
     Visibility: public -/
 def lifecycle.LifecycleFlags.from_bits
   (bits : lifecycle.LifecycleBits) : Result lifecycle.LifecycleFlags := do
@@ -2366,7 +2396,7 @@ def lifecycle.LifecycleFlags.from_bits
     }
 
 /-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::resolve]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 193:4-210:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 205:4-222:5
     Visibility: public -/
 def lifecycle.LifecycleFlags.resolve
   (self : lifecycle.LifecycleFlags) :
@@ -2389,7 +2419,7 @@ def lifecycle.LifecycleFlags.resolve
           else ok lifecycle.ActorLifecycleState.Starting
 
 /-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::apply_event]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 214:4-240:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 226:4-252:5
     Visibility: public -/
 def lifecycle.LifecycleFlags.apply_event
   (self : lifecycle.LifecycleFlags) (event : lifecycle.LifecycleEvent) :
@@ -2413,14 +2443,14 @@ def lifecycle.LifecycleFlags.apply_event
       }
 
 /-- [v_verified_core::lifecycle::{impl core::default::Default for v_verified_core::lifecycle::LifecycleFlags}::default]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 244:4-246:5
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 256:4-258:5
     Visibility: public -/
 def lifecycle.LifecycleFlags.Insts.CoreDefaultDefault.default
   : Result lifecycle.LifecycleFlags := do
   lifecycle.LifecycleFlags.new
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::default::Default for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 243:0-247:1 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 255:0-259:1 -/
 @[reducible]
 def lifecycle.LifecycleFlags.Insts.CoreDefaultDefault : core.default.Default
   lifecycle.LifecycleFlags := {
@@ -2428,14 +2458,14 @@ def lifecycle.LifecycleFlags.Insts.CoreDefaultDefault : core.default.Default
 }
 
 /-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendRejectReason}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:16-250:21
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:16-262:21
     Visibility: public -/
 def lifecycle.SendRejectReason.Insts.CoreCloneClone.clone
   (self : lifecycle.SendRejectReason) : Result lifecycle.SendRejectReason := do
   ok self
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:16-250:21 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:16-262:21 -/
 @[reducible]
 def lifecycle.SendRejectReason.Insts.CoreCloneClone : core.clone.Clone
   lifecycle.SendRejectReason := {
@@ -2443,7 +2473,7 @@ def lifecycle.SendRejectReason.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:23-250:27 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:23-262:27 -/
 @[reducible]
 def lifecycle.SendRejectReason.Insts.CoreMarkerCopy : core.marker.Copy
   lifecycle.SendRejectReason := {
@@ -2451,14 +2481,14 @@ def lifecycle.SendRejectReason.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:29-250:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:29-262:38 -/
 @[reducible]
 def lifecycle.SendRejectReason.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq lifecycle.SendRejectReason := {
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 250:40-250:42 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:40-262:42 -/
 @[reducible]
 impl_def lifecycle.SendRejectReason.Insts.CoreCmpEq : core.cmp.Eq
   lifecycle.SendRejectReason := {
@@ -2469,7 +2499,7 @@ impl_def lifecycle.SendRejectReason.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_core::lifecycle::SendDecision]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 262:0-269:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 274:0-281:1
     Visibility: public -/
 @[discriminant isize]
 inductive lifecycle.SendDecision where
@@ -2478,7 +2508,7 @@ inductive lifecycle.SendDecision where
 | RejectStopped : lifecycle.SendRejectReason → lifecycle.SendDecision
 
 /-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendDecision}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:9-261:14
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:9-273:14
     Visibility: public -/
 def lifecycle.SendDecision.Insts.CoreFmtDebug.fmt
   (self : lifecycle.SendDecision) (f : core.fmt.Formatter) :
@@ -2497,7 +2527,7 @@ def lifecycle.SendDecision.Insts.CoreFmtDebug.fmt
       __self_01
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:9-261:14 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:9-273:14 -/
 @[reducible]
 def lifecycle.SendDecision.Insts.CoreFmtDebug : core.fmt.Debug
   lifecycle.SendDecision := {
@@ -2505,14 +2535,14 @@ def lifecycle.SendDecision.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendDecision}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:16-261:21
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:16-273:21
     Visibility: public -/
 def lifecycle.SendDecision.Insts.CoreCloneClone.clone
   (self : lifecycle.SendDecision) : Result lifecycle.SendDecision := do
   ok self
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:16-261:21 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:16-273:21 -/
 @[reducible]
 def lifecycle.SendDecision.Insts.CoreCloneClone : core.clone.Clone
   lifecycle.SendDecision := {
@@ -2520,7 +2550,7 @@ def lifecycle.SendDecision.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:23-261:27 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:23-273:27 -/
 @[reducible]
 def lifecycle.SendDecision.Insts.CoreMarkerCopy : core.marker.Copy
   lifecycle.SendDecision := {
@@ -2528,7 +2558,7 @@ def lifecycle.SendDecision.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendDecision> for v_verified_core::lifecycle::SendDecision}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:29-261:38
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:29-273:38
     Visibility: public -/
 def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
   (self : lifecycle.SendDecision) (other : lifecycle.SendDecision) :
@@ -2551,7 +2581,7 @@ def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
   else ok false
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendDecision> for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:29-261:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:29-273:38 -/
 @[reducible]
 def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision :
   core.cmp.PartialEq lifecycle.SendDecision lifecycle.SendDecision := {
@@ -2559,21 +2589,21 @@ def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision :
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:29-261:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:29-273:38 -/
 @[reducible]
 def lifecycle.SendDecision.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq lifecycle.SendDecision := {
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::SendDecision}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:40-261:42
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:40-273:42
     Visibility: public -/
 def lifecycle.SendDecision.Insts.CoreCmpEq.assert_fields_are_eq
   (self : lifecycle.SendDecision) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 261:40-261:42 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:40-273:42 -/
 @[reducible]
 def lifecycle.SendDecision.Insts.CoreCmpEq : core.cmp.Eq lifecycle.SendDecision
   := {
@@ -2583,7 +2613,7 @@ def lifecycle.SendDecision.Insts.CoreCmpEq : core.cmp.Eq lifecycle.SendDecision
 }
 
 /-- [v_verified_core::lifecycle::check_send]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 273:0-287:1
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 285:0-299:1
     Visibility: public -/
 def lifecycle.check_send
   (state : lifecycle.ActorLifecycleState) : Result lifecycle.SendDecision := do
@@ -2603,7 +2633,7 @@ def lifecycle.check_send
       lifecycle.SendRejectReason.ContextDropped)
 
 /-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::RetryAction}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:9-290:14
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:9-302:14
     Visibility: public -/
 def lifecycle.RetryAction.Insts.CoreFmtDebug.fmt
   (self : lifecycle.RetryAction) (f : core.fmt.Formatter) :
@@ -2616,7 +2646,7 @@ def lifecycle.RetryAction.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "RetryImmediately")
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:9-290:14 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:9-302:14 -/
 @[reducible]
 def lifecycle.RetryAction.Insts.CoreFmtDebug : core.fmt.Debug
   lifecycle.RetryAction := {
@@ -2624,14 +2654,14 @@ def lifecycle.RetryAction.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::RetryAction}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:16-290:21
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:16-302:21
     Visibility: public -/
 def lifecycle.RetryAction.Insts.CoreCloneClone.clone
   (self : lifecycle.RetryAction) : Result lifecycle.RetryAction := do
   ok self
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:16-290:21 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:16-302:21 -/
 @[reducible]
 def lifecycle.RetryAction.Insts.CoreCloneClone : core.clone.Clone
   lifecycle.RetryAction := {
@@ -2639,7 +2669,7 @@ def lifecycle.RetryAction.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:23-290:27 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:23-302:27 -/
 @[reducible]
 def lifecycle.RetryAction.Insts.CoreMarkerCopy : core.marker.Copy
   lifecycle.RetryAction := {
@@ -2647,7 +2677,7 @@ def lifecycle.RetryAction.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::RetryAction> for v_verified_core::lifecycle::RetryAction}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:29-290:38
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:29-302:38
     Visibility: public -/
 def lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction.eq
   (self : lifecycle.RetryAction) (other : lifecycle.RetryAction) :
@@ -2658,7 +2688,7 @@ def lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::RetryAction> for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:29-290:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:29-302:38 -/
 @[reducible]
 def lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction :
   core.cmp.PartialEq lifecycle.RetryAction lifecycle.RetryAction := {
@@ -2666,14 +2696,14 @@ def lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction :
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:29-290:38 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:29-302:38 -/
 @[reducible]
 def lifecycle.RetryAction.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq lifecycle.RetryAction := {
 }
 
 /-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 290:40-290:42 -/
+    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 302:40-302:42 -/
 @[reducible]
 impl_def lifecycle.RetryAction.Insts.CoreCmpEq : core.cmp.Eq
   lifecycle.RetryAction := {

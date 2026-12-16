@@ -18,31 +18,56 @@ use crate::{
 use super::life_cycle_state::ActorLifecycleState;
 use super::rx_container::RxTakeContainer;
 
+/// Typed atomic wrapper over [`AtomicU8`] storing [`LifecycleBits`].
+struct AtomicLifecycleBits(AtomicU8);
+
+impl AtomicLifecycleBits {
+    fn new(bits: LifecycleBits) -> Self {
+        Self(AtomicU8::new(bits.into()))
+    }
+
+    fn load(&self, ordering: Ordering) -> LifecycleBits {
+        self.0.load(ordering).into()
+    }
+
+    fn fetch_or(&self, mask: LifecycleBits, ordering: Ordering) -> LifecycleBits {
+        self.0.fetch_or(mask.into(), ordering).into()
+    }
+}
+
+impl From<LifecycleBits> for AtomicLifecycleBits {
+    fn from(bits: LifecycleBits) -> Self {
+        Self::new(bits)
+    }
+}
+
+impl From<AtomicU8> for AtomicLifecycleBits {
+    fn from(atomic: AtomicU8) -> Self {
+        Self(atomic)
+    }
+}
+
 /// Atomic lifecycle bitmask cell with race-free async waiters.
 pub(super) struct LifecycleCell {
-    bits: AtomicU8,
+    bits: AtomicLifecycleBits,
     changed: Event,
 }
 
 impl LifecycleCell {
     pub(super) fn new() -> Self {
         Self {
-            bits: AtomicU8::new(LifecycleFlags::new().to_bits().bits()),
+            bits: LifecycleFlags::new().to_bits().into(),
             changed: Event::new(),
         }
     }
 
-    fn load(&self) -> LifecycleBits {
-        LifecycleBits::from_raw(self.bits.load(Ordering::Acquire))
-    }
-
     pub(super) fn state(&self) -> ActorLifecycleState {
-        LifecycleFlags::from_bits(self.load()).resolve()
+        LifecycleFlags::from_bits(self.bits.load(Ordering::Acquire)).resolve()
     }
 
     pub(super) fn apply(&self, event: LifecycleEvent) {
         let mask = event.mask();
-        let prev = LifecycleBits::from_raw(self.bits.fetch_or(mask.bits(), Ordering::AcqRel));
+        let prev = self.bits.fetch_or(mask, Ordering::AcqRel);
         if !prev.contains(mask) {
             self.changed.notify(usize::MAX);
         }
@@ -53,12 +78,12 @@ impl LifecycleCell {
     pub(super) async fn wait_for(&self, target: LifecycleBits, abort: LifecycleBits) -> bool {
         let watch = target | abort;
         loop {
-            let current = self.load();
+            let current = self.bits.load(Ordering::Acquire);
             if current.intersects(watch) {
                 return current.intersects(target);
             }
             let listener = self.changed.listen();
-            let current = self.load();
+            let current = self.bits.load(Ordering::Acquire);
             if current.intersects(watch) {
                 return current.intersects(target);
             }

@@ -92,6 +92,18 @@ impl core::ops::BitOrAssign for LifecycleBits {
     }
 }
 
+impl From<u8> for LifecycleBits {
+    fn from(bits: u8) -> Self {
+        Self::from_raw(bits)
+    }
+}
+
+impl From<LifecycleBits> for u8 {
+    fn from(bits: LifecycleBits) -> Self {
+        bits.bits()
+    }
+}
+
 /// Monotonic lifecycle transition events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LifecycleEvent {
