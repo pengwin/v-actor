@@ -118,6 +118,22 @@ theorem decide_executor_start_spec (ev : ExecutorStartEvent) :
   unfold decide_executor_start
   cases ev <;> simp
 
+/-- Actor spawn soundness: `decide_actor_spawn` returns `Started` if and only if
+`event = ActorSpawnEvent.ActorStarted` (timeouts, cancellation, and premature task exit
+can never be treated as a successful spawn). -/
+theorem decide_actor_spawn_spec (ev : ActorSpawnEvent) :
+    decide_actor_spawn ev ⦃ d =>
+      (d = ActorSpawnDecision.Started ↔ ev = ActorSpawnEvent.ActorStarted) ∧
+      (ev = ActorSpawnEvent.RuntimeCancelled → d = ActorSpawnDecision.Cancelled) ∧
+      (ev = ActorSpawnEvent.TaskPollTimedOut → d = ActorSpawnDecision.StartWaitTimeout) ∧
+      (ev = ActorSpawnEvent.TaskJoinTimedOut → d = ActorSpawnDecision.StartWaitTimeout) ∧
+      (ev = ActorSpawnEvent.TaskFinishedWithoutError →
+        d = ActorSpawnDecision.ActorFinishedWithoutError) ∧
+      (ev = ActorSpawnEvent.TaskFinishedWithError →
+        d = ActorSpawnDecision.ActorFinishedWithError) ⦄ := by
+  unfold decide_actor_spawn
+  cases ev <;> simp
+
 /-- Mailbox capacity safety: `mailbox_capacity` is panic-free and always returns `>= 1`,
 preventing `tokio::sync::mpsc::channel(0)` panics while preserving non-zero capacities. -/
 theorem mailbox_capacity_spec (requested : Std.Usize) :

@@ -1472,8 +1472,260 @@ def executor_start.decide_executor_start
   | executor_start.ExecutorStartEvent.ThreadFailed =>
     ok executor_start.ExecutorStartDecision.ThreadFailed
 
+/-- [v_verified_core::executor_start::ActorSpawnEvent]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 53:0-66:1
+    Visibility: public -/
+@[discriminant isize]
+inductive executor_start.ActorSpawnEvent where
+| ActorStarted : executor_start.ActorSpawnEvent
+| RuntimeCancelled : executor_start.ActorSpawnEvent
+| TaskPollTimedOut : executor_start.ActorSpawnEvent
+| TaskJoinTimedOut : executor_start.ActorSpawnEvent
+| TaskFinishedWithoutError : executor_start.ActorSpawnEvent
+| TaskFinishedWithError : executor_start.ActorSpawnEvent
+
+/-- [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:9-52:14
+    Visibility: public -/
+def executor_start.ActorSpawnEvent.Insts.CoreFmtDebug.fmt
+  (self : executor_start.ActorSpawnEvent) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | executor_start.ActorSpawnEvent.ActorStarted =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      0#usize
+  | executor_start.ActorSpawnEvent.RuntimeCancelled =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      13#usize
+  | executor_start.ActorSpawnEvent.TaskPollTimedOut =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      30#usize
+  | executor_start.ActorSpawnEvent.TaskJoinTimedOut =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      47#usize
+  | executor_start.ActorSpawnEvent.TaskFinishedWithoutError =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      64#usize
+  | executor_start.ActorSpawnEvent.TaskFinishedWithError =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      89#usize
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:9-52:14 -/
+@[reducible]
+def executor_start.ActorSpawnEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  executor_start.ActorSpawnEvent := {
+  fmt := executor_start.ActorSpawnEvent.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnEvent}::clone]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:16-52:21
+    Visibility: public -/
+def executor_start.ActorSpawnEvent.Insts.CoreCloneClone.clone
+  (self : executor_start.ActorSpawnEvent) :
+  Result executor_start.ActorSpawnEvent
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:16-52:21 -/
+@[reducible]
+def executor_start.ActorSpawnEvent.Insts.CoreCloneClone : core.clone.Clone
+  executor_start.ActorSpawnEvent := {
+  clone := executor_start.ActorSpawnEvent.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::Copy for v_verified_core::executor_start::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:23-52:27 -/
+@[reducible]
+def executor_start.ActorSpawnEvent.Insts.CoreMarkerCopy : core.marker.Copy
+  executor_start.ActorSpawnEvent := {
+  cloneInst := executor_start.ActorSpawnEvent.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnEvent> for v_verified_core::executor_start::ActorSpawnEvent}::eq]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:29-52:38
+    Visibility: public -/
+def executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent.eq
+  (self : executor_start.ActorSpawnEvent)
+  (other : executor_start.ActorSpawnEvent) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnEvent> for v_verified_core::executor_start::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:29-52:38 -/
+@[reducible]
+def executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent :
+  core.cmp.PartialEq executor_start.ActorSpawnEvent
+  executor_start.ActorSpawnEvent := {
+  eq := executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent.eq
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:29-52:38 -/
+@[reducible]
+def executor_start.ActorSpawnEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq executor_start.ActorSpawnEvent := {
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::Eq for v_verified_core::executor_start::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:40-52:42 -/
+@[reducible]
+impl_def executor_start.ActorSpawnEvent.Insts.CoreCmpEq : core.cmp.Eq
+  executor_start.ActorSpawnEvent := {
+  partialEqInst :=
+    executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    executor_start.ActorSpawnEvent.Insts.CoreCmpEq
+}
+
+/-- [v_verified_core::executor_start::ActorSpawnDecision]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 70:0-81:1
+    Visibility: public -/
+@[discriminant isize]
+inductive executor_start.ActorSpawnDecision where
+| Started : executor_start.ActorSpawnDecision
+| Cancelled : executor_start.ActorSpawnDecision
+| StartWaitTimeout : executor_start.ActorSpawnDecision
+| ActorFinishedWithoutError : executor_start.ActorSpawnDecision
+| ActorFinishedWithError : executor_start.ActorSpawnDecision
+
+/-- [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnDecision}::fmt]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:9-69:14
+    Visibility: public -/
+def executor_start.ActorSpawnDecision.Insts.CoreFmtDebug.fmt
+  (self : executor_start.ActorSpawnDecision) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | executor_start.ActorSpawnDecision.Started =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      0#usize
+  | executor_start.ActorSpawnDecision.Cancelled =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      8#usize
+  | executor_start.ActorSpawnDecision.StartWaitTimeout =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      18#usize
+  | executor_start.ActorSpawnDecision.ActorFinishedWithoutError =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      35#usize
+  | executor_start.ActorSpawnDecision.ActorFinishedWithError =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      61#usize
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:9-69:14 -/
+@[reducible]
+def executor_start.ActorSpawnDecision.Insts.CoreFmtDebug : core.fmt.Debug
+  executor_start.ActorSpawnDecision := {
+  fmt := executor_start.ActorSpawnDecision.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnDecision}::clone]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:16-69:21
+    Visibility: public -/
+def executor_start.ActorSpawnDecision.Insts.CoreCloneClone.clone
+  (self : executor_start.ActorSpawnDecision) :
+  Result executor_start.ActorSpawnDecision
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:16-69:21 -/
+@[reducible]
+def executor_start.ActorSpawnDecision.Insts.CoreCloneClone : core.clone.Clone
+  executor_start.ActorSpawnDecision := {
+  clone := executor_start.ActorSpawnDecision.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::Copy for v_verified_core::executor_start::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:23-69:27 -/
+@[reducible]
+def executor_start.ActorSpawnDecision.Insts.CoreMarkerCopy : core.marker.Copy
+  executor_start.ActorSpawnDecision := {
+  cloneInst := executor_start.ActorSpawnDecision.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnDecision> for v_verified_core::executor_start::ActorSpawnDecision}::eq]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:29-69:38
+    Visibility: public -/
+def
+  executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision.eq
+  (self : executor_start.ActorSpawnDecision)
+  (other : executor_start.ActorSpawnDecision) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnDecision> for v_verified_core::executor_start::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:29-69:38 -/
+@[reducible]
+def executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision
+  : core.cmp.PartialEq executor_start.ActorSpawnDecision
+  executor_start.ActorSpawnDecision := {
+  eq :=
+    executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision.eq
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:29-69:38 -/
+@[reducible]
+def executor_start.ActorSpawnDecision.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq executor_start.ActorSpawnDecision := {
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::Eq for v_verified_core::executor_start::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:40-69:42 -/
+@[reducible]
+impl_def executor_start.ActorSpawnDecision.Insts.CoreCmpEq : core.cmp.Eq
+  executor_start.ActorSpawnDecision := {
+  partialEqInst :=
+    executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    executor_start.ActorSpawnDecision.Insts.CoreCmpEq
+}
+
+/-- [v_verified_core::executor_start::decide_actor_spawn]:
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 88:0-98:1
+    Visibility: public -/
+def executor_start.decide_actor_spawn
+  (event : executor_start.ActorSpawnEvent) :
+  Result executor_start.ActorSpawnDecision
+  := do
+  match event with
+  | executor_start.ActorSpawnEvent.ActorStarted =>
+    ok executor_start.ActorSpawnDecision.Started
+  | executor_start.ActorSpawnEvent.RuntimeCancelled =>
+    ok executor_start.ActorSpawnDecision.Cancelled
+  | executor_start.ActorSpawnEvent.TaskPollTimedOut =>
+    ok executor_start.ActorSpawnDecision.StartWaitTimeout
+  | executor_start.ActorSpawnEvent.TaskJoinTimedOut =>
+    ok executor_start.ActorSpawnDecision.StartWaitTimeout
+  | executor_start.ActorSpawnEvent.TaskFinishedWithoutError =>
+    ok executor_start.ActorSpawnDecision.ActorFinishedWithoutError
+  | executor_start.ActorSpawnEvent.TaskFinishedWithError =>
+    ok executor_start.ActorSpawnDecision.ActorFinishedWithError
+
 /-- [v_verified_core::executor_start::mailbox_capacity]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 54:0-56:1
+    Source: 'crates/v-verified-core/src/executor_start.rs', lines 104:0-106:1
     Visibility: public -/
 def executor_start.mailbox_capacity
   (requested : Std.Usize) : Result Std.Usize := do
