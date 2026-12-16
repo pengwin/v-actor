@@ -2746,6 +2746,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "v-actor-lifecycle"
+version = "0.0.1"
+dependencies = [
+ "rstest",
+]
+
+[[package]]
 name = "v-async-runtime"
 version = "0.0.1"
 dependencies = [
@@ -2795,6 +2802,7 @@ dependencies = [
  "tokio",
  "tracing",
  "v-actor-derive",
+ "v-actor-lifecycle",
  "v-async-runtime",
  "v-round-robin",
  "v-tokio-runtime",

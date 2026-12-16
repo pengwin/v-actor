@@ -11,4 +11,10 @@ require aeneas from git
 lean_lib VRoundRobin
 
 @[default_target]
+lean_lib VActorLifecycle
+
+@[default_target]
 lean_lib Proofs
+
+@[default_target]
+lean_lib LifecycleProofs
