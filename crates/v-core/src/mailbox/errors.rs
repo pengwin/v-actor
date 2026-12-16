@@ -18,19 +18,21 @@ pub enum ActorStoppedReasons {
     ActorTaskFinished,
 }
 
-impl From<v_actor_lifecycle::SendRejectReason> for ActorStoppedReasons {
-    fn from(reason: v_actor_lifecycle::SendRejectReason) -> Self {
+impl From<v_verified_core::lifecycle::SendRejectReason> for ActorStoppedReasons {
+    fn from(reason: v_verified_core::lifecycle::SendRejectReason) -> Self {
         match reason {
-            v_actor_lifecycle::SendRejectReason::ContextDropped => Self::ActorContextDropped,
-            v_actor_lifecycle::SendRejectReason::GracefulCancellationRequested => {
+            v_verified_core::lifecycle::SendRejectReason::ContextDropped => {
+                Self::ActorContextDropped
+            }
+            v_verified_core::lifecycle::SendRejectReason::GracefulCancellationRequested => {
                 Self::GracefulCancellationRequested
             }
-            v_actor_lifecycle::SendRejectReason::TaskFinished => Self::ActorTaskFinished,
+            v_verified_core::lifecycle::SendRejectReason::TaskFinished => Self::ActorTaskFinished,
         }
     }
 }
 
-impl From<&ActorStoppedReasons> for v_actor_lifecycle::SendRejectReason {
+impl From<&ActorStoppedReasons> for v_verified_core::lifecycle::SendRejectReason {
     fn from(reason: &ActorStoppedReasons) -> Self {
         match reason {
             ActorStoppedReasons::ActorContextDropped => Self::ContextDropped,

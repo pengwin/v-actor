@@ -59,12 +59,12 @@ where
         let envelope = envelope.into();
         let lifecycle_state = actor_ref.lifecycle_state();
 
-        match v_actor_lifecycle::check_send(lifecycle_state) {
-            v_actor_lifecycle::SendDecision::Allow => {}
-            v_actor_lifecycle::SendDecision::RejectCancelled => {
+        match v_verified_core::lifecycle::check_send(lifecycle_state) {
+            v_verified_core::lifecycle::SendDecision::Allow => {}
+            v_verified_core::lifecycle::SendDecision::RejectCancelled => {
                 return Err((None, MailboxSenderError::SendingCancelled).into());
             }
-            v_actor_lifecycle::SendDecision::RejectStopped(reason) => {
+            v_verified_core::lifecycle::SendDecision::RejectStopped(reason) => {
                 let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::from(reason));
                 return Err((Some(envelope), err).into());
             }

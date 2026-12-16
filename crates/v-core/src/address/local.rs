@@ -184,11 +184,14 @@ where
         ) = (err.data, &err.error)
         {
             // if the actor is gracefully stopped, we need to wait for it to finish
-            match v_actor_lifecycle::decide_retry(reason.into(), actor_ref.lifecycle_state()) {
-                v_actor_lifecycle::RetryAction::WaitForFinishThenRetry => {
+            match v_verified_core::lifecycle::decide_retry(
+                reason.into(),
+                actor_ref.lifecycle_state(),
+            ) {
+                v_verified_core::lifecycle::RetryAction::WaitForFinishThenRetry => {
                     actor_ref.wait_for_finish().await;
                 }
-                v_actor_lifecycle::RetryAction::RetryImmediately => {}
+                v_verified_core::lifecycle::RetryAction::RetryImmediately => {}
             }
             return self.retry_send(msg).await;
         }

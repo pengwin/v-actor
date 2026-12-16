@@ -2746,13 +2746,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "v-actor-lifecycle"
-version = "0.0.1"
-dependencies = [
- "rstest",
-]
-
-[[package]]
 name = "v-async-runtime"
 version = "0.0.1"
 dependencies = [
@@ -2802,10 +2795,9 @@ dependencies = [
  "tokio",
  "tracing",
  "v-actor-derive",
- "v-actor-lifecycle",
  "v-async-runtime",
- "v-round-robin",
  "v-tokio-runtime",
+ "v-verified-core",
 ]
 
 [[package]]
@@ -2820,13 +2812,6 @@ dependencies = [
  "v-axum-transport",
  "v-core",
  "v-runtime",
-]
-
-[[package]]
-name = "v-round-robin"
-version = "0.0.1"
-dependencies = [
- "rstest",
 ]
 
 [[package]]
@@ -2859,6 +2844,13 @@ dependencies = [
  "tokio",
  "tokio-util",
  "v-async-runtime",
+]
+
+[[package]]
+name = "v-verified-core"
+version = "0.0.1"
+dependencies = [
+ "rstest",
 ]
 
 [[package]]

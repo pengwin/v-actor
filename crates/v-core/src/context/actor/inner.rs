@@ -68,7 +68,7 @@ impl<A: VirtualActor> Inner<A> {
 
     /// Returns stage of the actor lifecycle
     pub fn lifecycle_state(&self) -> ActorLifecycleState {
-        v_actor_lifecycle::LifecycleFlags {
+        v_verified_core::lifecycle::LifecycleFlags {
             started: self.start_notification.is_notified(),
             graceful_stopped: self.graceful_ct.is_cancelled(),
             stopped: self.ct.is_cancelled(),

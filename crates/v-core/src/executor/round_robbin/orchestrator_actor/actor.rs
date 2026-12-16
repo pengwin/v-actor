@@ -10,7 +10,7 @@ use crate::{
     virtual_actor::{ActorName, name_literal},
 };
 
-use v_round_robin::{RoundRobin, RoundRobinError};
+use v_verified_core::round_robin::{RoundRobin, RoundRobinError};
 
 #[derive(Debug, thiserror::Error)]
 pub(super) enum RoundRobbinOrchestratorError {
