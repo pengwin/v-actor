@@ -10,6 +10,7 @@ use crate::{
 };
 
 /// Weak reference to an executor [`ActorContext<VirtualActorSpawner>`].
+#[derive(Clone)]
 pub struct ExecutorRef {
     name: ExecutorName,
     inner: ActorRef<VirtualActorSpawner>,

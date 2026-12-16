@@ -4,15 +4,13 @@ mod types;
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use scc::HashMap as SccHashMap;
-use types::{ArcCellTuple, ExecutorTuple};
-use v_async_runtime::OnceCellAsync;
+use types::ExecutorEntry;
 
 use crate::{
     context::RequestContext,
     executor::ExecutorRef,
     runtime::RuntimeRef,
-    utils::{TasksLocalSet, TasksLocalSetWaitResult},
+    utils::{SlotRegistry, TasksLocalSet, TasksLocalSetWaitResult},
 };
 
 pub use builder::ExecutorRegistryBuilder;
@@ -25,7 +23,7 @@ type ExecutorFactories = Arc<HashMap<ExecutorName, BoxedExecutorFactory>>;
 /// Registry for executors
 pub struct ExecutorRegistry {
     executor_factories: ExecutorFactories,
-    executors: SccHashMap<ExecutorName, ArcCellTuple>,
+    executors: SlotRegistry<ExecutorName, ExecutorEntry>,
 }
 
 impl ExecutorRegistry {
@@ -34,7 +32,7 @@ impl ExecutorRegistry {
     pub(super) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>) -> Self {
         Self {
             executor_factories: Arc::new(executor_factories),
-            executors: SccHashMap::new(),
+            executors: SlotRegistry::new(),
         }
     }
 
@@ -49,48 +47,38 @@ impl ExecutorRegistry {
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
     ) -> Result<ExecutorRef, ExecutorsRegistryError> {
-        let cell = self.executors.entry_sync(name.clone()).or_default().clone();
-        let name = name.clone();
+        if !self.executor_factories.contains_key(name) {
+            return Err(ExecutorsRegistryError::ExecutorNotFound { name: name.clone() });
+        }
+
         let factories = self.executor_factories.clone();
         let runtime_ref = runtime_ref.clone();
         let request_ctx = request_ctx.clone();
-        let tuple = cell
-            .get_or_try_init(move || Self::activate(factories, name, request_ctx, runtime_ref))
-            .await?;
-
-        Ok(tuple.0.weak())
+        self.executors
+            .get_or_init(
+                name,
+                move |name| Self::activate(factories, name, request_ctx, runtime_ref),
+                || ExecutorsRegistryError::ExecutorNotFound { name: name.clone() },
+            )
+            .await
     }
 
     /// Waits executors for shutdown
     pub async fn wait_shutdown(&self, timeout: Duration) -> TasksLocalSetWaitResult {
         let mut waiters = TasksLocalSet::new(timeout);
-        let Some(mut next_entry) = self.executors.begin_async().await else {
-            return waiters.wait().await;
-        };
-
-        while let Some(entry) = next_entry.next_async().await {
-            let cell_clone = entry.clone();
-            waiters.add_fut(async move {
-                let Some(handle) = cell_clone.get() else {
-                    return true;
-                };
-
-                handle.0.wait_for_finish(timeout).await
-            });
-            next_entry = entry;
+        for entry in self.executors.snapshot_active() {
+            waiters.add_fut(async move { entry.handle.wait_for_finish(timeout).await });
         }
         waiters.wait().await
     }
 
     /// Gracefully shuts down all executors in the registry.
     pub fn graceful_shutdown(&self, waiters: &mut TasksLocalSet) {
-        let Some(mut next_entry) = self.executors.begin_sync() else {
-            return;
-        };
-        add_cell_to_waiters(next_entry.clone(), waiters);
-        while let Some(entry) = next_entry.next_sync() {
-            add_cell_to_waiters(entry.clone(), waiters);
-            next_entry = entry;
+        for entry in self.executors.snapshot_active() {
+            waiters.add_fut(async move {
+                entry.handle.shutdown_gracefully(true).await;
+                true
+            });
         }
     }
 
@@ -106,7 +94,7 @@ impl ExecutorRegistry {
         name: ExecutorName,
         request_ctx: RequestContext,
         runtime_ref: RuntimeRef,
-    ) -> Result<ExecutorTuple, ExecutorsRegistryError> {
+    ) -> Result<ExecutorEntry, ExecutorsRegistryError> {
         let Some(executor_factory) = executor_factories.get(&name) else {
             return Err(ExecutorsRegistryError::ExecutorNotFound { name: name.clone() });
         };
@@ -114,16 +102,9 @@ impl ExecutorRegistry {
         let executor = executor_factory.create();
         let (handle, join_handle) = executor.start(&request_ctx, &runtime_ref).await?;
 
-        Ok((handle, join_handle))
+        Ok(ExecutorEntry {
+            handle,
+            _join_handle: join_handle,
+        })
     }
-}
-
-fn add_cell_to_waiters(cell: ArcCellTuple, waiters: &mut TasksLocalSet) {
-    let fut = async move {
-        if let Some((handle, _)) = cell.get() {
-            handle.shutdown_gracefully(true).await;
-        }
-        true
-    };
-    waiters.add_fut(fut);
 }
