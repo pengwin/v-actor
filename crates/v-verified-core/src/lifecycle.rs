@@ -28,6 +28,122 @@ impl ActorLifecycleState {
     }
 }
 
+/// Type-safe monotonic bitset of actor lifecycle flags, backed by a single `u8`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(transparent)]
+pub struct LifecycleFlags(u8);
+
+impl LifecycleFlags {
+    /// Empty bitset (no flags set, resolves to [`ActorLifecycleState::Starting`]).
+    pub const EMPTY: Self = Self(0b0000_0000);
+    /// Actor has notified that it started.
+    pub const STARTED: Self = Self(0b0000_0001);
+    /// Graceful shutdown has been requested.
+    pub const GRACEFUL_STOPPED: Self = Self(0b0000_0010);
+    /// Immediate stop has been requested.
+    pub const STOPPED: Self = Self(0b0000_0100);
+    /// Actor task has notified completion.
+    pub const FINISHED: Self = Self(0b0000_1000);
+    /// Actor context has been dropped.
+    pub const CONTEXT_DROPPED: Self = Self(0b0001_0000);
+
+    /// Creates initial lifecycle flags with all flags unset (`Starting`).
+    #[must_use]
+    pub const fn new() -> Self {
+        Self::EMPTY
+    }
+
+    /// Wraps a raw `u8` bitmask.
+    #[must_use]
+    pub const fn from_raw(bits: u8) -> Self {
+        Self(bits)
+    }
+
+    /// Returns the underlying raw `u8` bitmask for atomic storage.
+    #[must_use]
+    pub const fn bits(self) -> u8 {
+        self.0
+    }
+
+    /// Returns the bitwise union of two flag sets.
+    #[must_use]
+    pub const fn union(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+
+    /// Returns `true` if all bits in `other` are set in `self`.
+    #[must_use]
+    pub const fn contains(self, other: Self) -> bool {
+        (self.0 & other.0) == other.0
+    }
+
+    /// Returns `true` if any bit in `other` is set in `self`.
+    #[must_use]
+    pub const fn intersects(self, other: Self) -> bool {
+        (self.0 & other.0) != 0
+    }
+
+    /// Resolves the current [`ActorLifecycleState`] according to state precedence:
+    /// `ContextDropped > Finished > Stopped > GracefullyStopped > Started > Starting`.
+    #[must_use]
+    pub const fn resolve(self) -> ActorLifecycleState {
+        if self.intersects(Self::CONTEXT_DROPPED) {
+            return ActorLifecycleState::ContextDropped;
+        }
+        if self.intersects(Self::FINISHED) {
+            return ActorLifecycleState::Finished;
+        }
+        if self.intersects(Self::STOPPED) {
+            return ActorLifecycleState::Stopped;
+        }
+        if self.intersects(Self::GRACEFUL_STOPPED) {
+            return ActorLifecycleState::GracefullyStopped;
+        }
+        if self.intersects(Self::STARTED) {
+            return ActorLifecycleState::Started;
+        }
+        ActorLifecycleState::Starting
+    }
+
+    /// Applies a monotonic [`LifecycleEvent`] and returns the updated flags.
+    #[must_use]
+    pub const fn apply_event(self, event: LifecycleEvent) -> Self {
+        self.union(event.mask())
+    }
+}
+
+impl Default for LifecycleFlags {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl core::ops::BitOr for LifecycleFlags {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self::Output {
+        self.union(rhs)
+    }
+}
+
+impl core::ops::BitOrAssign for LifecycleFlags {
+    fn bitor_assign(&mut self, rhs: Self) {
+        *self = self.union(rhs);
+    }
+}
+
+impl From<u8> for LifecycleFlags {
+    fn from(bits: u8) -> Self {
+        Self::from_raw(bits)
+    }
+}
+
+impl From<LifecycleFlags> for u8 {
+    fn from(flags: LifecycleFlags) -> Self {
+        flags.bits()
+    }
+}
+
 /// Monotonic lifecycle transition events.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LifecycleEvent {
@@ -43,91 +159,20 @@ pub enum LifecycleEvent {
     DropContext,
 }
 
-/// Monotonic lifecycle flags observed for an actor.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(clippy::struct_excessive_bools)]
-pub struct LifecycleFlags {
-    /// Whether the actor has notified that it started.
-    pub started: bool,
-    /// Whether graceful shutdown has been requested.
-    pub graceful_stopped: bool,
-    /// Whether immediate stop has been requested.
-    pub stopped: bool,
-    /// Whether the actor task has notified completion.
-    pub finished: bool,
-    /// Whether the actor context has been dropped.
-    pub context_dropped: bool,
-}
-
-impl LifecycleFlags {
-    /// Creates initial lifecycle flags with all flags unset (`Starting`).
+impl LifecycleEvent {
+    /// Returns the bitmask applied by `AtomicU8::fetch_or` for this event.
     #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            started: false,
-            graceful_stopped: false,
-            stopped: false,
-            finished: false,
-            context_dropped: false,
+    pub const fn mask(&self) -> LifecycleFlags {
+        match self {
+            Self::Start => LifecycleFlags::STARTED,
+            Self::GracefulShutdown => LifecycleFlags::GRACEFUL_STOPPED,
+            Self::Stop => LifecycleFlags::STOPPED,
+            Self::Finish => LifecycleFlags::FINISHED,
+            Self::DropContext => LifecycleFlags::GRACEFUL_STOPPED
+                .union(LifecycleFlags::STOPPED)
+                .union(LifecycleFlags::FINISHED)
+                .union(LifecycleFlags::CONTEXT_DROPPED),
         }
-    }
-
-    /// Resolves the current [`ActorLifecycleState`] according to state precedence:
-    /// `ContextDropped > Finished > Stopped > GracefullyStopped > Started > Starting`.
-    #[must_use]
-    pub const fn resolve(&self) -> ActorLifecycleState {
-        if self.context_dropped {
-            return ActorLifecycleState::ContextDropped;
-        }
-        if self.finished {
-            return ActorLifecycleState::Finished;
-        }
-        if self.stopped {
-            return ActorLifecycleState::Stopped;
-        }
-        if self.graceful_stopped {
-            return ActorLifecycleState::GracefullyStopped;
-        }
-        if self.started {
-            return ActorLifecycleState::Started;
-        }
-        ActorLifecycleState::Starting
-    }
-
-    /// Applies a monotonic [`LifecycleEvent`] and returns the updated flags.
-    #[must_use]
-    pub const fn apply_event(self, event: LifecycleEvent) -> Self {
-        match event {
-            LifecycleEvent::Start => Self {
-                started: true,
-                ..self
-            },
-            LifecycleEvent::GracefulShutdown => Self {
-                graceful_stopped: true,
-                ..self
-            },
-            LifecycleEvent::Stop => Self {
-                stopped: true,
-                ..self
-            },
-            LifecycleEvent::Finish => Self {
-                finished: true,
-                ..self
-            },
-            LifecycleEvent::DropContext => Self {
-                started: self.started,
-                graceful_stopped: true,
-                stopped: true,
-                finished: true,
-                context_dropped: true,
-            },
-        }
-    }
-}
-
-impl Default for LifecycleFlags {
-    fn default() -> Self {
-        Self::new()
     }
 }
 
@@ -213,6 +258,24 @@ mod tests {
     #[case(ActorLifecycleState::ContextDropped, true)]
     fn test_is_terminal(#[case] state: ActorLifecycleState, #[case] expected: bool) {
         assert_eq!(state.is_terminal(), expected);
+    }
+
+    #[test]
+    fn test_bitmask_roundtrip_and_events() {
+        let events = [
+            LifecycleEvent::Start,
+            LifecycleEvent::GracefulShutdown,
+            LifecycleEvent::Stop,
+            LifecycleEvent::Finish,
+            LifecycleEvent::DropContext,
+        ];
+        for raw in 0u8..32u8 {
+            let flags = LifecycleFlags::from(raw);
+            assert_eq!(u8::from(flags), raw);
+            for event in events {
+                assert_eq!(flags.apply_event(event), flags | event.mask());
+            }
+        }
     }
 
     #[test]

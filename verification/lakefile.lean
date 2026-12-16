@@ -8,13 +8,25 @@ require aeneas from git
   "https://github.com/AeneasVerif/aeneas.git" @ "b89ab1eb38812ae8d668fae9974bbb92ca3eb37f" / "backends/lean"
 
 @[default_target]
-lean_lib VRoundRobin
+lean_lib VVerifiedCore
 
 @[default_target]
-lean_lib VActorLifecycle
+lean_lib VVerifiedRuntime
 
 @[default_target]
 lean_lib Proofs
 
 @[default_target]
 lean_lib LifecycleProofs
+
+@[default_target]
+lean_lib RegistrySlotProofs
+
+@[default_target]
+lean_lib PollAndRetryProofs
+
+@[default_target]
+lean_lib GcProofs
+
+@[default_target]
+lean_lib ShutdownProofs

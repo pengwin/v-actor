@@ -1,4 +1,5 @@
 use v_async_runtime::MpscSenderError;
+use v_verified_core::lifecycle::SendRejectReason;
 
 use crate::{
     context::MessageContext,
@@ -18,19 +19,17 @@ pub enum ActorStoppedReasons {
     ActorTaskFinished,
 }
 
-impl From<v_actor_lifecycle::SendRejectReason> for ActorStoppedReasons {
-    fn from(reason: v_actor_lifecycle::SendRejectReason) -> Self {
+impl From<SendRejectReason> for ActorStoppedReasons {
+    fn from(reason: SendRejectReason) -> Self {
         match reason {
-            v_actor_lifecycle::SendRejectReason::ContextDropped => Self::ActorContextDropped,
-            v_actor_lifecycle::SendRejectReason::GracefulCancellationRequested => {
-                Self::GracefulCancellationRequested
-            }
-            v_actor_lifecycle::SendRejectReason::TaskFinished => Self::ActorTaskFinished,
+            SendRejectReason::ContextDropped => Self::ActorContextDropped,
+            SendRejectReason::GracefulCancellationRequested => Self::GracefulCancellationRequested,
+            SendRejectReason::TaskFinished => Self::ActorTaskFinished,
         }
     }
 }
 
-impl From<&ActorStoppedReasons> for v_actor_lifecycle::SendRejectReason {
+impl From<&ActorStoppedReasons> for SendRejectReason {
     fn from(reason: &ActorStoppedReasons) -> Self {
         match reason {
             ActorStoppedReasons::ActorContextDropped => Self::ContextDropped,

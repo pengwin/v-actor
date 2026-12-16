@@ -51,7 +51,7 @@ where
             ReceiveResult::Cancelled
         };
         let graceful_cancel = async {
-            let _ = ctx.graceful_cancellation().wait().await;
+            let _ = ctx.graceful_cancellation().await;
             ReceiveResult::GracefulCancelled
         };
         let data = async {

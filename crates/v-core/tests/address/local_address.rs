@@ -359,3 +359,69 @@ async fn should_return_factory_error(runtime: Runtime) -> Result<(), Box<dyn std
 
     Ok(())
 }
+
+#[derive(Clone)]
+struct SlowStartActorFactory;
+
+impl v_core::actor::ActorFactory for SlowStartActorFactory {
+    type Actor = TestActor;
+
+    async fn create(
+        &self,
+        id: v_core::actor::ActorId<Self::Actor>,
+        _: &v_core::runtime::RuntimeRef,
+    ) -> Result<Self::Actor, v_core::actor::ActorFactoryError> {
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        Ok(TestActor::new(id))
+    }
+}
+
+#[rstest]
+#[test(tokio::test)]
+async fn should_return_start_timeout_when_factory_hangs(
+    executor_name: ExecutorName,
+    executor_registry: ExecutorRegistry,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let params = ActorRunnerParameters::<SlowStartActorFactory>::new(
+        ActorParameters {
+            mailbox_size: 10,
+            idle_timeout: None,
+            ..Default::default()
+        },
+        SlowStartActorFactory,
+    );
+    let actor_registry = RegistryBuilder::default()
+        .register_with_parameters(executor_name, params, None)
+        .build();
+    let config = RuntimeConfig {
+        actor_shutdown_timeout: Duration::from_millis(30),
+        task_start_timeout: Duration::from_millis(30),
+        ..RuntimeConfig::default()
+    };
+    let runtime = Runtime::new(
+        tracing::Span::none(),
+        config,
+        actor_registry,
+        executor_registry,
+    );
+
+    let runtime_ref = runtime.weak();
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&7)?;
+    let res = addr.send_local(IncrementMessage.into()).await;
+
+    assert!(
+        matches!(
+            res,
+            Err(ActorAddressError {
+                error: ActorAddressInnerError::ActorActivationError(
+                    ActorActivationError::ActorSpawnError(ActorSpawnError::ActorStartTimeout)
+                ),
+                ..
+            })
+        ),
+        "Expected ActorStartTimeout, got {res:?}"
+    );
+
+    runtime.shutdown(Duration::from_millis(500)).await?;
+    Ok(())
+}

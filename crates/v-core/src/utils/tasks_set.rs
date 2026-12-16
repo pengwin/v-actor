@@ -3,6 +3,7 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use parking_lot::Mutex;
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, LocalSpawner, LocalTaskHandle};
+use v_verified_core::shutdown::WaitTally;
 
 use crate::DefaultRuntime;
 
@@ -15,6 +16,16 @@ pub struct TasksLocalSetWaitResult {
     pub timed_out: usize,
     /// Total number of tasks that were added to the local set.
     pub total: usize,
+}
+
+impl From<WaitTally> for TasksLocalSetWaitResult {
+    fn from(tally: WaitTally) -> Self {
+        Self {
+            finished: tally.finished,
+            timed_out: tally.timed_out,
+            total: tally.total,
+        }
+    }
 }
 
 type TaskJoinHandle<T> = <<<DefaultRuntime as AsyncRuntime>::LocalSetExecutor as LocalSetExecutor>::Spawner as LocalSpawner>::TaskHandle<T>;
@@ -54,55 +65,30 @@ impl TasksLocalSet {
     #[must_use]
     pub async fn wait(self) -> TasksLocalSetWaitResult {
         let total = self.handlers.lock().len();
-        let fut = async {
+        let wait_all = async {
             self.local_set.wait_all().await;
             true
         };
-        let timeout_fut = async {
-            DefaultRuntime::sleep(self.timeout).await;
-            false
-        };
 
-        let res = fut.or(timeout_fut).await;
-        if !res {
-            return TasksLocalSetWaitResult {
-                finished: 0,
-                timed_out: total,
-                total,
-            };
+        if !Self::wrap_task(self.timeout, wait_all).await {
+            return WaitTally::all_timed_out(total).into();
         }
 
-        let items = Self::collect_items(&self.handlers);
-
-        let total = items.len();
-        let mut finished = 0;
-        let mut timed_out = 0;
+        let items = std::mem::take(&mut *self.handlers.lock());
+        let mut tally = WaitTally::new(items.len());
 
         for h in items {
-            let fut = async {
+            let join_task = async {
                 // if not finished return timeout
                 if !h.is_finished() {
                     return false;
                 }
                 h.join().await.unwrap_or(false)
             };
-            let timeout_fut = async {
-                DefaultRuntime::sleep(self.timeout).await;
-                false
-            };
-            let res = fut.or(timeout_fut).await;
-            if res {
-                finished += 1;
-            } else {
-                timed_out += 1;
-            }
+            tally.record(Self::wrap_task(self.timeout, join_task).await);
         }
 
-        TasksLocalSetWaitResult {
-            finished,
-            timed_out,
-            total,
-        }
+        tally.into()
     }
 
     async fn wrap_task<F>(timeout: Duration, task: F) -> bool
@@ -114,10 +100,5 @@ impl TasksLocalSet {
             false
         };
         task.or(timeout).await
-    }
-
-    fn collect_items(handlers: &Mutex<Vec<TaskJoinHandle<bool>>>) -> Vec<TaskJoinHandle<bool>> {
-        let mut lock = handlers.lock();
-        lock.drain(..).collect::<Vec<_>>()
     }
 }

@@ -28,7 +28,8 @@ pub fn new_mailbox<A>(size: usize) -> (MailboxTx<A>, MailboxRx<A>)
 where
     A: VirtualActor,
 {
-    let (sender, receiver) = channel::<A::Envelope>(size);
+    let capacity = v_verified_core::executor_start::mailbox_capacity(size);
+    let (sender, receiver) = channel::<A::Envelope>(capacity);
     (MailboxTx::new(sender), MailboxRx::new(receiver))
 }
 

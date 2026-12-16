@@ -1,5 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
+use v_verified_core::shutdown::{ShutdownAction, ShutdownMachine};
+
 use crate::{
     address::{ActorAddress, LocalActorAddress},
     context::{ActorRef, RequestContext},
@@ -160,30 +162,61 @@ impl Inner {
     /// Shutdown the runtime
     #[tracing::instrument(parent = &self.span, skip(self))]
     pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
-        let mut err = Vec::new();
-        let res = self.graceful_shutdown_actors(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::ActorsGracefulStopFailed(e));
+        fn record_step<E>(
+            errors: &mut Vec<RuntimeShutdownResult>,
+            res: Result<(), E>,
+            map_err: fn(E) -> RuntimeShutdownResult,
+        ) -> bool {
+            match res {
+                Ok(()) => false,
+                Err(e) => {
+                    errors.push(map_err(e));
+                    true
+                }
+            }
         }
 
-        let res = self.graceful_shutdown_executors(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::ExecutorsGracefulStopFailed(e));
-        }
+        let mut errors = Vec::new();
+        let mut machine = ShutdownMachine::new();
+        let mut prev_failed = false;
 
-        self.ch.cancel();
-        let res = self.wait_shutdown(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::WaitActorsShutdownFailed(e));
-        }
-        let res = self.wait_executor_shutdown(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::WaitExecutorsShutdownFailed(e));
-        }
-        if err.is_empty() {
-            Ok(())
-        } else {
-            Err(RuntimeShutdownError { results: err })
+        loop {
+            let step = machine.step(prev_failed);
+            machine = step.machine;
+
+            prev_failed = match step.action {
+                ShutdownAction::GracefulStopActors => record_step(
+                    &mut errors,
+                    self.graceful_shutdown_actors(timeout).await,
+                    RuntimeShutdownResult::ActorsGracefulStopFailed,
+                ),
+                ShutdownAction::GracefulStopExecutors => record_step(
+                    &mut errors,
+                    self.graceful_shutdown_executors(timeout).await,
+                    RuntimeShutdownResult::ExecutorsGracefulStopFailed,
+                ),
+                ShutdownAction::CancelRuntime => {
+                    self.ch.cancel();
+                    false
+                }
+                ShutdownAction::WaitActors => record_step(
+                    &mut errors,
+                    self.wait_shutdown(timeout).await,
+                    RuntimeShutdownResult::WaitActorsShutdownFailed,
+                ),
+                ShutdownAction::WaitExecutors => record_step(
+                    &mut errors,
+                    self.wait_executor_shutdown(timeout).await,
+                    RuntimeShutdownResult::WaitExecutorsShutdownFailed,
+                ),
+                ShutdownAction::Finish { .. } => {
+                    return if errors.is_empty() {
+                        Ok(())
+                    } else {
+                        Err(RuntimeShutdownError { results: errors })
+                    };
+                }
+            };
         }
     }
 

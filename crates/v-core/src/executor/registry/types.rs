@@ -1,12 +1,25 @@
-use std::sync::Arc;
-
-use v_async_runtime::RuntimeOnceCellAsync;
-
 use crate::{
-    DefaultRuntime,
-    executor::{ExecutorHandle, ExecutorJoinHandle},
+    executor::{ExecutorHandle, ExecutorJoinHandle, ExecutorRef},
+    utils::SlotHandle,
 };
 
-pub type ExecutorTuple = (ExecutorHandle, ExecutorJoinHandle);
-pub type CellTuple = RuntimeOnceCellAsync<DefaultRuntime, ExecutorTuple>;
-pub type ArcCellTuple = Arc<CellTuple>;
+pub struct ExecutorEntry {
+    pub handle: ExecutorHandle,
+    pub _join_handle: ExecutorJoinHandle,
+}
+
+impl SlotHandle for ExecutorEntry {
+    type Ref = ExecutorRef;
+
+    fn to_ref(&self) -> Self::Ref {
+        self.handle.weak()
+    }
+
+    fn is_terminal(&self) -> bool {
+        false
+    }
+
+    fn is_ref_terminal(_: &Self::Ref) -> bool {
+        false
+    }
+}

@@ -1,5 +1,5 @@
 [package]
-name = "v-actor-lifecycle"
+name = "v-verified-runtime"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,11 +9,13 @@ keywords.workspace = true
 categories.workspace = true
 repository.workspace = true
 
-description = "Pure verified actor lifecycle state machine and send/retry policy extracted from v-core."
+description = "Pure Sans-IO state machines and verified runtime policies extracted from v-runtime for formal verification in Lean 4 via Aeneas."
 readme = "../../README.md"
 
 [dev-dependencies]
 rstest = { workspace = true }
+proptest = { workspace = true }
+v-verified-core = { path = "../v-verified-core" }
 
 [lints]
 workspace = true

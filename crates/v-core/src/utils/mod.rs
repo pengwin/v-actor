@@ -6,7 +6,9 @@ mod error_with_data;
 mod name_type;
 mod notifier;
 mod panic_utils;
+mod poll;
 mod promise;
+mod slot_registry;
 mod swappable;
 mod tasks_set;
 
@@ -15,7 +17,9 @@ pub use cancellation::{CancellationHandle, CancellationToken};
 pub use error_with_data::ErrWithData;
 pub use notifier::{Notifier, NotifierHandle};
 pub use panic_utils::unwrap_panic_message;
+pub use poll::poll_until_finished;
 pub use promise::*;
+pub use slot_registry::{SlotHandle, SlotRegistry};
 pub use swappable::Swappable;
 pub use tasks_set::{TasksLocalSet, TasksLocalSetWaitResult};
 

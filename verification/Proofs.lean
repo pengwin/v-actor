@@ -1,16 +1,16 @@
 import Aeneas
-import VRoundRobin
+import VVerifiedCore
 
 namespace VActor.Verification
 
 open Aeneas Aeneas.Std Result WP
-open v_round_robin
+open v_verified_core.round_robin
 
 /-!
-Formal verification of the pure round-robin core in `crates/v-round-robin`,
+Formal verification of the pure round-robin core in `crates/v-verified-core/src/round_robin.rs`,
 extracted from `v-core` (`RoundRobbinPlacement` and `RoundRobbinOrchestrator`).
 
-Proved properties for the Rust code in `crates/v-round-robin/src/lib.rs`:
+Proved properties for the Rust code in `crates/v-verified-core/src/round_robin.rs`:
 1. `step_index`: panic-free for all `current` and `len` (no `len - 1` underflow or
    `current + 1` overflow); when `len > 0`, always returns `some next` with `next < len`.
 2. `RoundRobin.new`: panic-free, returns `EmptySlots` for `len = 0`, and establishes
@@ -84,5 +84,45 @@ theorem RoundRobin.pick_from_slice_spec (self : RoundRobin) (items : Slice Std.U
   split
   · simp_all
   · step*
+
+/-- Executes `k` consecutive `RoundRobin.next_slot` steps. -/
+def RoundRobin.runSteps (rr : RoundRobin) : Nat → Result RoundRobin
+  | 0 => ok rr
+  | k + 1 => do
+    let (_, rr') ← RoundRobin.next_slot rr
+    RoundRobin.runSteps rr' k
+
+/-- Multi-step fairness & periodicity: after `k` steps from a valid `RoundRobin`,
+`next_index` equals `(rr.next_index + k) % rr.len` (panic-free). -/
+theorem RoundRobin.runSteps_spec (k : Nat) (rr : RoundRobin)
+    (hlen : 0 < rr.len.val) (hidx : rr.next_index.val < rr.len.val) :
+    RoundRobin.runSteps rr k ⦃ rr' =>
+      rr'.len = rr.len ∧
+      rr'.next_index.val = (rr.next_index.val + k) % rr.len.val ∧
+      rr'.next_index.val < rr'.len.val ⦄ := by
+  induction k generalizing rr with
+  | zero =>
+    unfold RoundRobin.runSteps
+    simp [Nat.mod_eq_of_lt hidx, hidx]
+  | succ k ih =>
+    unfold RoundRobin.runSteps
+    step as ⟨ _, rr1, idx, _, _, _, hlen1, hnext1, hlt1 ⟩
+    have hlen1_pos : 0 < rr1.len.val := by scalar_tac
+    have hstep := ih rr1 hlen1_pos hlt1
+    step with hstep as ⟨ rr2, hlen2, hnext2, hlt2 ⟩
+    refine ⟨ by simp [hlen2, hlen1], ?_, hlt2 ⟩
+    rw [hnext2, hlen1, hnext1]
+    rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, Nat.add_assoc, Nat.add_comm 1 k]
+
+/-- Full-cycle periodicity: starting from `next_index = 0`, after `rr.len` steps
+the scheduler wraps back to `next_index = 0`. -/
+theorem RoundRobin.full_cycle_returns_to_zero (rr : RoundRobin)
+    (hlen : 0 < rr.len.val) (hzero : rr.next_index.val = 0) :
+    RoundRobin.runSteps rr rr.len.val ⦃ rr' =>
+      rr'.len = rr.len ∧ rr'.next_index.val = 0 ⦄ := by
+  have hidx : rr.next_index.val < rr.len.val := by omega
+  have h := RoundRobin.runSteps_spec rr.len.val rr hlen hidx
+  step with h as ⟨ rr', hlen', hnext', _ ⟩
+  exact ⟨ hlen', by simp [hnext', hzero] ⟩
 
 end VActor.Verification

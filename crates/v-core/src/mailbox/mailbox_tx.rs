@@ -1,5 +1,6 @@
 use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, RuntimeMpscSender};
+use v_verified_core::lifecycle::{SendDecision, check_send};
 
 use crate::DefaultRuntime;
 use crate::context::{ActorRef, MessageContext};
@@ -7,7 +8,6 @@ use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
 
-use super::errors::ActorStoppedReasons;
 use super::errors::MailboxSenderError;
 
 /// Sender for the mailbox.
@@ -59,13 +59,13 @@ where
         let envelope = envelope.into();
         let lifecycle_state = actor_ref.lifecycle_state();
 
-        match v_actor_lifecycle::check_send(lifecycle_state) {
-            v_actor_lifecycle::SendDecision::Allow => {}
-            v_actor_lifecycle::SendDecision::RejectCancelled => {
+        match check_send(lifecycle_state) {
+            SendDecision::Allow => {}
+            SendDecision::RejectCancelled => {
                 return Err((None, MailboxSenderError::SendingCancelled).into());
             }
-            v_actor_lifecycle::SendDecision::RejectStopped(reason) => {
-                let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::from(reason));
+            SendDecision::RejectStopped(reason) => {
+                let err = MailboxSenderError::ActorStopped(reason.into());
                 return Err((Some(envelope), err).into());
             }
         }

@@ -42,7 +42,7 @@ impl<A: VirtualActor> ActorPlacementStrategy<A> for RoundRobbinPlacement<A> {
         let next_index = self
             .next_index
             .fetch_update(Ordering::Acquire, Ordering::Relaxed, |v| {
-                v_round_robin::step_index(v, count)
+                v_verified_core::round_robin::step_index(v, count)
             });
 
         let strategy = next_index

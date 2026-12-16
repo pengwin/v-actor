@@ -63,18 +63,7 @@ impl ExecutorJoinHandle {
     /// * true - finished
     /// * false - not finished
     pub async fn wait_for_finish(&self, poll_interval: Duration, wait_duration: Duration) -> bool {
-        let mut attempts = wait_duration.as_micros() / poll_interval.as_micros();
-        loop {
-            // at least one wait, because is_finished() can return `true` after thread start
-            DefaultRuntime::sleep(poll_interval).await;
-            if self.is_finished() {
-                return true;
-            }
-            if attempts == 0 {
-                return false;
-            }
-            attempts -= 1;
-        }
+        crate::utils::poll_until_finished(poll_interval, wait_duration, || self.is_finished()).await
     }
 
     fn join_handle(join_handle: RuntimeJoinHandle) -> Result<(), ExecutorError> {

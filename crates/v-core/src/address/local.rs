@@ -1,3 +1,7 @@
+use v_verified_core::address_retry::{
+    DeliveryEffect, DeliveryError, LocalDeliveryMachine, RefAcquireEffect, RefAcquireMachine,
+};
+
 use crate::{
     context::{ActorRef, MessageContext, RequestContext},
     mailbox::MailboxSenderError,
@@ -65,22 +69,13 @@ where
     {
         let fut = async move {
             let message_name = envelope.message_name();
-            let request_ctx = envelope.request_context();
-            let actor_ref = self
-                .get_actor_ref(message_name.clone(), request_ctx)
-                .await?;
-
-            let message_name = envelope.message_name();
-
-            actor_ref.send(envelope).await.map_err(|err| {
-                ActorAddressError::from_local_err::<A>(
-                    &self.id,
-                    &message_name,
-                    self.name(),
-                    err.error,
-                )
-            })?;
-            Result::<(), ActorAddressError>::Ok(())
+            self.deliver_with_retry(
+                message_name,
+                envelope,
+                MessageEnvelope::request_context,
+                |actor_ref, env| async move { actor_ref.send(env).await },
+            )
+            .await
         };
 
         let fut = async move { Some(fut.await) };
@@ -113,8 +108,6 @@ where
         A::Envelope: FromMessage<M>,
         M: Message,
     {
-        let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
-        // reassign the span to the message
         let message = MessageContext {
             message: msg.message,
             request_context: RequestContext {
@@ -122,10 +115,14 @@ where
                 request_cancellation_token: msg.request_context.request_cancellation_token,
             },
         };
-        actor_ref.dispatch_message(message).await.map_err(|err| {
-            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), err.error)
-        })?;
-        Ok(())
+
+        self.deliver_with_retry(
+            M::name(),
+            message,
+            |ctx| &ctx.request_context,
+            |actor_ref, msg| async move { actor_ref.dispatch_message(msg).await },
+        )
+        .await
     }
 
     /// Sends a message to the local actor.
@@ -152,8 +149,6 @@ where
         A::Envelope: FromMessage<M>,
         M: Message,
     {
-        let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
-        // reassign the span to the message
         let message = MessageContext {
             message: msg.message,
             request_context: RequestContext {
@@ -161,44 +156,83 @@ where
                 request_cancellation_token: msg.request_context.request_cancellation_token,
             },
         };
-        let res = actor_ref.send_message(message).await;
 
-        match res {
-            Ok(res) => Ok(res),
-            Err(e) => self.handle_error(e, actor_ref).await,
+        self.deliver_with_retry(
+            M::name(),
+            message,
+            |ctx| &ctx.request_context,
+            |actor_ref, msg| async move { actor_ref.send_message(msg).await },
+        )
+        .await
+    }
+
+    async fn deliver_with_retry<Payload, Out, ReqCtx, SendFn, SendFut>(
+        &self,
+        message_name: MessageName,
+        mut payload: Payload,
+        request_ctx: ReqCtx,
+        mut send: SendFn,
+    ) -> Result<Out, ActorAddressError>
+    where
+        ReqCtx: Fn(&Payload) -> &RequestContext,
+        SendFn: FnMut(ActorRef<A>, Payload) -> SendFut,
+        SendFut: Future<Output = Result<Out, ErrWithData<Payload, MessageSendError>>>,
+    {
+        let mut machine = LocalDeliveryMachine::new();
+
+        loop {
+            let actor_ref = self
+                .get_actor_ref(message_name.clone(), request_ctx(&payload))
+                .await?;
+
+            match send(actor_ref.clone(), payload).await {
+                Ok(out) => return Ok(out),
+                Err(err) => {
+                    payload = self
+                        .handle_delivery_error(&mut machine, &actor_ref, &message_name, err)
+                        .await?;
+                }
+            }
         }
     }
 
-    async fn handle_error<M>(
+    async fn handle_delivery_error<Payload>(
         &self,
-        err: ErrWithData<MessageContext<M>, MessageSendError>,
-        actor_ref: ActorRef<A>,
-    ) -> Result<M::Result, ActorAddressError>
-    where
-        A::Envelope: FromMessage<M>,
-        M: Message,
-    {
-        if let (
-            Some(msg),
-            MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)),
-        ) = (err.data, &err.error)
-        {
-            // if the actor is gracefully stopped, we need to wait for it to finish
-            match v_actor_lifecycle::decide_retry(reason.into(), actor_ref.lifecycle_state()) {
-                v_actor_lifecycle::RetryAction::WaitForFinishThenRetry => {
-                    actor_ref.wait_for_finish().await;
-                }
-                v_actor_lifecycle::RetryAction::RetryImmediately => {}
-            }
-            return self.retry_send(msg).await;
-        }
+        machine: &mut LocalDeliveryMachine,
+        actor_ref: &ActorRef<A>,
+        message_name: &MessageName,
+        err: ErrWithData<Payload, MessageSendError>,
+    ) -> Result<Payload, ActorAddressError> {
+        let delivery_err = Self::classify_delivery_error(&err);
+        let step = machine.on_error(delivery_err, actor_ref.lifecycle_state());
+        *machine = step.machine;
 
-        Err(ActorAddressError::from_local_err::<A>(
-            &self.id,
-            &M::name(),
-            self.name(),
-            err.error,
-        ))
+        match (step.effect, err.data) {
+            (DeliveryEffect::WaitForFinishThenRetry, Some(recovered)) => {
+                actor_ref.wait_for_finish().await;
+                Ok(recovered)
+            }
+            (DeliveryEffect::RetryImmediately, Some(recovered)) => Ok(recovered),
+            _ => Err(ActorAddressError::from_local_err::<A>(
+                &self.id,
+                message_name,
+                self.name(),
+                err.error,
+            )),
+        }
+    }
+
+    fn classify_delivery_error<T>(err: &ErrWithData<T, MessageSendError>) -> DeliveryError {
+        if let MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)) =
+            &err.error
+        {
+            DeliveryError::RetryableStopped {
+                reason: reason.into(),
+                has_payload: err.data.is_some(),
+            }
+        } else {
+            DeliveryError::NonRetryable
+        }
     }
 
     /// Returns the actor handle or gets the new from registry if the old one is dropped.
@@ -216,24 +250,39 @@ where
         message_name: MessageName,
         request_ctx: &RequestContext,
     ) -> Result<ActorRef<A>, ActorAddressError> {
-        if !self.actor_ref.is_terminal() {
-            return Ok(self.actor_ref.clone());
+        let mut machine = RefAcquireMachine::new();
+        let mut current_ref = self.actor_ref.clone();
+
+        loop {
+            let step = machine.step(current_ref.is_terminal());
+            machine = step.machine;
+
+            match step.effect {
+                RefAcquireEffect::UseRef { update_cache } => {
+                    if update_cache {
+                        self.actor_ref.swap(current_ref);
+                        return Ok(self.actor_ref.clone());
+                    }
+                    return Ok(current_ref);
+                }
+                RefAcquireEffect::FetchFromRegistry => {
+                    current_ref = Self::ref_from_reg(
+                        &self.id,
+                        &message_name,
+                        request_ctx,
+                        &self.runtime_ref,
+                    )
+                    .await?;
+                }
+                RefAcquireEffect::FailHandleDropped => {
+                    return Err(ActorAddressError::handle_dropped::<A>(
+                        &self.id,
+                        &message_name,
+                        current_ref.local_actor_name(),
+                    ));
+                }
+            }
         }
-        // actor handle is dropped, need to re-create it
-        let new_ref =
-            Self::ref_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref).await?;
-        let new_ref = Self::check_ref_with_retry(
-            &self.id,
-            new_ref,
-            &message_name,
-            request_ctx,
-            &self.runtime_ref,
-        )
-        .await?;
-
-        self.actor_ref.swap(new_ref);
-
-        Ok(self.actor_ref.clone())
     }
 
     async fn ref_from_reg(
@@ -246,40 +295,5 @@ where
             .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
             .map_err(|err| ActorAddressError::from_activation_err::<A>(id, message_name, err))
-    }
-
-    async fn check_ref_with_retry(
-        id: &A::Id,
-        actor_ref: ActorRef<A>,
-        message_name: &MessageName,
-        request_ctx: &RequestContext,
-        runtime_ref: &RuntimeRef,
-    ) -> Result<ActorRef<A>, ActorAddressError> {
-        if !actor_ref.is_terminal() {
-            return Ok(actor_ref);
-        }
-        // actor handle is dropped, need to re-create it
-        let new_weak = Self::ref_from_reg(id, message_name, request_ctx, runtime_ref).await?;
-        if actor_ref.is_terminal() {
-            return Err(ActorAddressError::handle_dropped::<A>(
-                id,
-                message_name,
-                new_weak.local_actor_name(),
-            ));
-        }
-
-        Ok(new_weak)
-    }
-
-    async fn retry_send<M>(&self, msg: MessageContext<M>) -> Result<M::Result, ActorAddressError>
-    where
-        A::Envelope: FromMessage<M>,
-        M: Message,
-    {
-        // get new ref
-        let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
-        actor_ref.send_message(msg).await.map_err(|e| {
-            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), e.error)
-        })
     }
 }

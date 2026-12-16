@@ -25,11 +25,11 @@ arcstr = { version = "1.2", features = ["serde"] }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
-v-round-robin = { path = "../v-round-robin" }
-v-actor-lifecycle = { path = "../v-actor-lifecycle" }
+v-verified-core = { path = "../v-verified-core" }
 
 v-actor-derive = { path = "../v-actor-derive" }
 async-channel = "2.5"
+event-listener = "5.4"
 
 [dev-dependencies]
 tokio = { workspace = true, default-features = false, features = [
@@ -40,6 +40,7 @@ tokio = { workspace = true, default-features = false, features = [
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 googletest = { workspace = true }
 rstest = { workspace = true }
+shuttle = { workspace = true }
 
 [lints]
 workspace = true

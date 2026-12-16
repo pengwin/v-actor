@@ -1,25 +1,35 @@
-use std::{sync::Arc, time::Duration};
-
-use scc::HashMap as SccHashMap;
-
-use v_async_runtime::{OnceCellAsync, RuntimeOnceCellAsync};
+use std::time::Duration;
 
 use crate::{
-    DefaultRuntime, actor_task::ActorTaskHandle, context::ActorRef, utils::TasksLocalSet,
+    actor_task::ActorTaskHandle,
+    context::ActorRef,
+    utils::{SlotHandle, SlotRegistry, TasksLocalSet},
     virtual_actor::VirtualActor,
 };
 
 use super::ActorActivationError;
 
-type ArcCell<T> = Arc<RuntimeOnceCellAsync<DefaultRuntime, T>>;
+impl<A: VirtualActor> SlotHandle for ActorTaskHandle<A> {
+    type Ref = ActorRef<A>;
 
-type ArcCellHandler<A> = ArcCell<ActorTaskHandle<A>>;
+    fn to_ref(&self) -> Self::Ref {
+        self.actor_ref().clone()
+    }
+
+    fn is_terminal(&self) -> bool {
+        Self::is_terminal(self)
+    }
+
+    fn is_ref_terminal(r: &Self::Ref) -> bool {
+        r.is_terminal()
+    }
+}
 
 pub struct ActorRegistry<A>
 where
     A: VirtualActor,
 {
-    actors: SccHashMap<A::Id, ArcCellHandler<A>>,
+    slots: SlotRegistry<A::Id, ActorTaskHandle<A>>,
 }
 
 impl<A> ActorRegistry<A>
@@ -28,7 +38,7 @@ where
 {
     pub fn new() -> Self {
         Self {
-            actors: SccHashMap::new(),
+            slots: SlotRegistry::new(),
         }
     }
 
@@ -41,101 +51,27 @@ where
         F: FnOnce(A::Id) -> Fut + Send,
         Fut: Future<Output = Result<ActorTaskHandle<A>, ActorActivationError>> + Send,
     {
-        let result = self.get(id);
-        if let Some(handle) = result {
-            return Ok(handle);
-        }
-        let id = id.clone();
-        let cell = self.get_or_create_cell(&id);
-        let handle = cell
-            .get_or_try_init(async move || activator(id).await)
-            .await?;
-        let res = handle.actor_ref().clone();
-        Ok(res)
-    }
-
-    fn get_or_create_cell(&self, id: &A::Id) -> ArcCellHandler<A> {
-        let cell = self
-            .actors
-            .entry_sync(id.clone())
-            .and_modify(|cell| {
-                if let Some(handle) = cell.get()
-                    && handle.is_terminal()
-                {
-                    // If the actor is finished, we need to replace the cell
-                    *cell = ArcCellHandler::<A>::default();
-                }
-            })
-            .or_default();
-        cell.clone()
-    }
-
-    #[allow(clippy::significant_drop_tightening)]
-    fn get(&self, id: &A::Id) -> Option<ActorRef<A>> {
-        let cell = self.actors.get_sync(id)?;
-        let handle = cell.as_ref().get()?;
-        if handle.is_terminal() {
-            return None;
-        }
-
-        Some(handle.actor_ref().clone())
+        self.slots
+            .get_or_init(id, activator, || ActorActivationError::ExecutorStopped)
+            .await
     }
 
     pub fn remove_if_stopped(&self, id: &A::Id) -> Option<ActorTaskHandle<A>> {
-        let (_, arc) = self.actors.remove_if_sync(id, |a| {
-            let Some(handle) = a.get() else {
-                return true;
-            };
-            handle.is_terminal()
-        })?;
-        let mut cell = Arc::<_>::into_inner(arc)?;
-        let handle = cell.take()?;
-        Some(handle)
+        self.slots.remove_if_stopped(id)
     }
 
     pub fn shutdown_gracefully(&self, waiters: &mut TasksLocalSet) {
-        let Some(mut next_entry) = self.actors.begin_sync() else {
-            return;
-        };
-        add_graceful_shutdown(next_entry.clone(), waiters);
-        while let Some(entry) = next_entry.next_sync() {
-            add_graceful_shutdown(entry.clone(), waiters);
-            next_entry = entry;
+        for handle in self.slots.snapshot_active() {
+            waiters.add_fut(async move {
+                handle.shutdown_gracefully(true).await;
+                true
+            });
         }
     }
 
     pub fn wait_shutdown(&self, waiters: &mut TasksLocalSet, timeout: Duration) {
-        let Some(mut next_entry) = self.actors.begin_sync() else {
-            return;
-        };
-        add_wait_shutdown(next_entry.clone(), waiters, timeout);
-        while let Some(entry) = next_entry.next_sync() {
-            add_wait_shutdown(entry.clone(), waiters, timeout);
-            next_entry = entry;
+        for handle in self.slots.snapshot_active() {
+            waiters.add_fut(async move { handle.wait_shutdown(timeout).await });
         }
     }
-}
-
-fn add_wait_shutdown<A: VirtualActor>(
-    cell: ArcCellHandler<A>,
-    waiters: &mut TasksLocalSet,
-    timeout: Duration,
-) {
-    let fut = async move {
-        if let Some(handle) = cell.get() {
-            return handle.wait_shutdown(timeout).await;
-        }
-        true
-    };
-    waiters.add_fut(fut);
-}
-
-fn add_graceful_shutdown<A: VirtualActor>(cell: ArcCellHandler<A>, waiters: &mut TasksLocalSet) {
-    let fut = async move {
-        if let Some(handle) = cell.get() {
-            handle.shutdown_gracefully(true).await;
-        }
-        true
-    };
-    waiters.add_fut(fut);
 }

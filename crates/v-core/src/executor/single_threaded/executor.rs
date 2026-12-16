@@ -3,6 +3,9 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 
 use v_async_runtime::{AsyncRuntime, LocalSetExecutor, ThreadExecutor};
+use v_verified_core::executor_start::{
+    ExecutorStartDecision, ExecutorStartEvent, decide_executor_start,
+};
 
 use crate::{
     DefaultRuntime,
@@ -75,11 +78,11 @@ impl SingleThreadedExecutor {
         let mut join_handle = ExecutorJoinHandle::new(join_handle);
 
         let wait_for_start = async {
-            let res = weak_spawner_ctx.wait_for_start().await;
-            if res {
-                return Ok(Some(())); // actor started
+            if weak_spawner_ctx.wait_for_start().await {
+                Ok(ExecutorStartEvent::ActorStarted)
+            } else {
+                Ok(ExecutorStartEvent::ActorContextDropped)
             }
-            Ok(None) // actor context dropped
         };
 
         let poll_interval = Duration::from_millis(5);
@@ -87,23 +90,27 @@ impl SingleThreadedExecutor {
         let wait_thread = async {
             // Wait for the executor to finish to ensure that it's started without errors
             // and ready to receive messages.
-            let is_finished = join_handle.wait_for_finish(poll_interval, timeout).await;
-            if !is_finished {
-                return Ok(None);
+            if !join_handle.wait_for_finish(poll_interval, timeout).await {
+                return Ok(ExecutorStartEvent::PollTimedOut);
             }
 
-            let wait_res = join_handle.wait(timeout).await;
-            if let Some(wait_result) = wait_res {
-                wait_result?;
-                return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
+            match join_handle.wait(timeout).await {
+                Some(Ok(())) => Ok(ExecutorStartEvent::ThreadFinishedOk),
+                Some(Err(err)) => Err(err),
+                None => Ok(ExecutorStartEvent::JoinTimedOut),
             }
-            Ok(Some(()))
         };
 
-        wait_for_start
-            .or(wait_thread)
-            .await?
-            .ok_or(ExecutorError::ActorStartWaitTimeout)?;
+        let start_event = wait_for_start.or(wait_thread).await?;
+        match decide_executor_start(start_event) {
+            ExecutorStartDecision::Started => {}
+            ExecutorStartDecision::StartWaitTimeout | ExecutorStartDecision::ThreadFailed => {
+                return Err(ExecutorError::ActorStartWaitTimeout);
+            }
+            ExecutorStartDecision::ThreadFinishedWithoutErrors => {
+                return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
+            }
+        }
 
         let spawner_handle = ActorTaskHandle::without_task(
             self.params.name.clone(),

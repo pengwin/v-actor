@@ -13,7 +13,6 @@ use crate::{
     message::{FromMessage, HandleBy, Message},
     registry::ActorActivationError,
     runtime::RuntimeRef,
-    utils::CancellationToken,
     virtual_actor::VirtualActor,
 };
 
@@ -56,7 +55,7 @@ impl<A: VirtualActor> ActorContext<A> {
 
     /// Notifies that the actor has started
     pub fn notify_started(&self) {
-        self.inner.start_notification.notify();
+        self.inner.notify_started();
     }
 
     /// Runtime reference
@@ -65,19 +64,12 @@ impl<A: VirtualActor> ActorContext<A> {
         &self.inner.runtime_ref
     }
 
-    /// Return token to wait for graceful cancellation
-    #[must_use]
-    pub fn graceful_cancellation(&self) -> CancellationToken {
-        self.inner.graceful_ct.clone()
+    /// Waits for graceful cancellation
+    pub async fn graceful_cancellation(&self) -> bool {
+        self.inner.graceful_cancellation().await
     }
 
-    /// Return token to wait for cancellation
-    #[must_use]
-    pub fn ct(&self) -> CancellationToken {
-        self.inner.ct.clone()
-    }
-
-    /// Return token to wait for cancellation
+    /// Waits for context or runtime cancellation
     pub async fn cancellation(&self) {
         self.inner.cancellation().await;
     }

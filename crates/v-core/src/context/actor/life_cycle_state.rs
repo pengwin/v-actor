@@ -1,4 +1,4 @@
-pub use v_actor_lifecycle::ActorLifecycleState;
+pub use v_verified_core::lifecycle::ActorLifecycleState;
 #[cfg(test)]
 mod tests {
     use super::*;
