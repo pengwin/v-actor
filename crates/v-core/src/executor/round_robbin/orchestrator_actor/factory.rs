@@ -36,6 +36,7 @@ impl ActorFactory for RoundRobbinOrchestratorFactory {
         id: ActorId<Self::Actor>,
         _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
-        Ok(RoundRobbinOrchestrator::new(&id, &self.executors))
+        RoundRobbinOrchestrator::new(&id, &self.executors)
+            .map_err(|err| ActorFactoryError::from_error(&err))
     }
 }

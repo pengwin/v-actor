@@ -17,6 +17,13 @@ pub const fn step_index(current: usize, len: usize) -> Option<usize> {
     }
 }
 
+/// Errors returned by [`RoundRobin::new`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RoundRobinError {
+    /// Cannot construct a round-robin scheduler with zero slots.
+    EmptySlots,
+}
+
 /// Stateful pure round-robin scheduler core.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RoundRobin {
@@ -29,13 +36,14 @@ pub struct RoundRobin {
 impl RoundRobin {
     /// Creates a new [`RoundRobin`] scheduler for `len` slots.
     ///
-    /// Returns `None` when `len == 0`.
-    #[must_use]
-    pub const fn new(len: usize) -> Option<Self> {
+    /// # Errors
+    ///
+    /// Returns [`RoundRobinError::EmptySlots`] when `len == 0`.
+    pub const fn new(len: usize) -> Result<Self, RoundRobinError> {
         if len == 0 {
-            None
+            Err(RoundRobinError::EmptySlots)
         } else {
-            Some(Self { len, next_index: 0 })
+            Ok(Self { len, next_index: 0 })
         }
     }
 
@@ -73,7 +81,7 @@ impl RoundRobin {
 mod tests {
     use rstest::rstest;
 
-    use super::{RoundRobin, step_index};
+    use super::{RoundRobin, RoundRobinError, step_index};
 
     #[rstest]
     #[case(0, 0, None)]
@@ -92,14 +100,14 @@ mod tests {
 
     #[test]
     fn test_round_robin_empty_rejected() {
-        assert_eq!(RoundRobin::new(0), None);
+        assert_eq!(RoundRobin::new(0), Err(RoundRobinError::EmptySlots));
     }
 
     #[test]
     fn test_round_robin_cycle() {
         let mut rr = RoundRobin::new(3);
-        let Some(ref mut rr) = rr else {
-            unreachable!("len > 0 must construct Some");
+        let Ok(ref mut rr) = rr else {
+            unreachable!("len > 0 must construct Ok");
         };
         let nodes = [10, 20, 30];
         assert_eq!(rr.pick_from_slice(&nodes), Some(10));

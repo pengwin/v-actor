@@ -34,15 +34,92 @@ def step_index
     else let i1 ← current + 1#usize
          ok (some i1)
 
+/-- [v_round_robin::RoundRobinError]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 22:0-25:1
+    Visibility: public -/
+@[discriminant isize]
+inductive RoundRobinError where
+| EmptySlots : RoundRobinError
+
+/-- [v_round_robin::{impl core::fmt::Debug for v_round_robin::RoundRobinError}::fmt]:
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:9-21:14
+    Visibility: public -/
+def RoundRobinError.Insts.CoreFmtDebug.fmt
+  (self : RoundRobinError) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  core.fmt.Formatter.write_str f (toStr "EmptySlots")
+
+/-- Trait implementation: [v_round_robin::{impl core::fmt::Debug for v_round_robin::RoundRobinError}]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:9-21:14 -/
+@[reducible]
+def RoundRobinError.Insts.CoreFmtDebug : core.fmt.Debug RoundRobinError := {
+  fmt := RoundRobinError.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_round_robin::{impl core::clone::Clone for v_round_robin::RoundRobinError}::clone]:
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:16-21:21
+    Visibility: public -/
+def RoundRobinError.Insts.CoreCloneClone.clone
+  (self : RoundRobinError) : Result RoundRobinError := do
+  ok self
+
+/-- Trait implementation: [v_round_robin::{impl core::clone::Clone for v_round_robin::RoundRobinError}]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:16-21:21 -/
+@[reducible]
+def RoundRobinError.Insts.CoreCloneClone : core.clone.Clone RoundRobinError
+  := {
+  clone := RoundRobinError.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_round_robin::{impl core::marker::Copy for v_round_robin::RoundRobinError}]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:23-21:27 -/
+@[reducible]
+def RoundRobinError.Insts.CoreMarkerCopy : core.marker.Copy RoundRobinError
+  := {
+  cloneInst := RoundRobinError.Insts.CoreCloneClone
+}
+
+/-- [v_round_robin::{impl core::cmp::PartialEq<v_round_robin::RoundRobinError> for v_round_robin::RoundRobinError}::eq]:
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:29-21:38
+    Visibility: public -/
+def RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError.eq
+  (self : RoundRobinError) (other : RoundRobinError) : Result Bool := do
+  ok true
+
+/-- Trait implementation: [v_round_robin::{impl core::cmp::PartialEq<v_round_robin::RoundRobinError> for v_round_robin::RoundRobinError}]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:29-21:38 -/
+@[reducible]
+def RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError : core.cmp.PartialEq
+  RoundRobinError RoundRobinError := {
+  eq := RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError.eq
+}
+
+/-- Trait implementation: [v_round_robin::{impl core::marker::StructuralPartialEq for v_round_robin::RoundRobinError}]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:29-21:38 -/
+@[reducible]
+def RoundRobinError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq RoundRobinError := {
+}
+
+/-- Trait implementation: [v_round_robin::{impl core::cmp::Eq for v_round_robin::RoundRobinError}]
+    Source: 'crates/v-round-robin/src/lib.rs', lines 21:40-21:42 -/
+@[reducible]
+impl_def RoundRobinError.Insts.CoreCmpEq : core.cmp.Eq RoundRobinError := {
+  partialEqInst := RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    RoundRobinError.Insts.CoreCmpEq
+}
+
 /-- [v_round_robin::RoundRobin]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 22:0-27:1
+    Source: 'crates/v-round-robin/src/lib.rs', lines 29:0-34:1
     Visibility: public -/
 structure RoundRobin where
   len : Std.Usize
   next_index : Std.Usize
 
 /-- [v_round_robin::{impl core::fmt::Debug for v_round_robin::RoundRobin}::fmt]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:9-21:14
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:9-28:14
     Visibility: public -/
 def RoundRobin.Insts.CoreFmtDebug.fmt
   (self : RoundRobin) (f : core.fmt.Formatter) :
@@ -55,35 +132,35 @@ def RoundRobin.Insts.CoreFmtDebug.fmt
     "RoundRobin len next_index") dyn dyn1
 
 /-- Trait implementation: [v_round_robin::{impl core::fmt::Debug for v_round_robin::RoundRobin}]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:9-21:14 -/
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:9-28:14 -/
 @[reducible]
 def RoundRobin.Insts.CoreFmtDebug : core.fmt.Debug RoundRobin := {
   fmt := RoundRobin.Insts.CoreFmtDebug.fmt
 }
 
 /-- [v_round_robin::{impl core::clone::Clone for v_round_robin::RoundRobin}::clone]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:16-21:21
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:16-28:21
     Visibility: public -/
 def RoundRobin.Insts.CoreCloneClone.clone
   (self : RoundRobin) : Result RoundRobin := do
   ok self
 
 /-- Trait implementation: [v_round_robin::{impl core::clone::Clone for v_round_robin::RoundRobin}]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:16-21:21 -/
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:16-28:21 -/
 @[reducible]
 def RoundRobin.Insts.CoreCloneClone : core.clone.Clone RoundRobin := {
   clone := RoundRobin.Insts.CoreCloneClone.clone
 }
 
 /-- Trait implementation: [v_round_robin::{impl core::marker::Copy for v_round_robin::RoundRobin}]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:23-21:27 -/
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:23-28:27 -/
 @[reducible]
 def RoundRobin.Insts.CoreMarkerCopy : core.marker.Copy RoundRobin := {
   cloneInst := RoundRobin.Insts.CoreCloneClone
 }
 
 /-- [v_round_robin::{impl core::cmp::PartialEq<v_round_robin::RoundRobin> for v_round_robin::RoundRobin}::eq]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:29-21:38
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:29-28:38
     Visibility: public -/
 def RoundRobin.Insts.CoreCmpPartialEqRoundRobin.eq
   (self : RoundRobin) (other : RoundRobin) : Result Bool := do
@@ -92,7 +169,7 @@ def RoundRobin.Insts.CoreCmpPartialEqRoundRobin.eq
   else ok false
 
 /-- Trait implementation: [v_round_robin::{impl core::cmp::PartialEq<v_round_robin::RoundRobin> for v_round_robin::RoundRobin}]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:29-21:38 -/
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:29-28:38 -/
 @[reducible]
 def RoundRobin.Insts.CoreCmpPartialEqRoundRobin : core.cmp.PartialEq RoundRobin
   RoundRobin := {
@@ -100,21 +177,21 @@ def RoundRobin.Insts.CoreCmpPartialEqRoundRobin : core.cmp.PartialEq RoundRobin
 }
 
 /-- Trait implementation: [v_round_robin::{impl core::marker::StructuralPartialEq for v_round_robin::RoundRobin}]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:29-21:38 -/
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:29-28:38 -/
 @[reducible]
 def RoundRobin.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq RoundRobin := {
 }
 
 /-- [v_round_robin::{impl core::cmp::Eq for v_round_robin::RoundRobin}::assert_fields_are_eq]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:40-21:42
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:40-28:42
     Visibility: public -/
 def RoundRobin.Insts.CoreCmpEq.assert_fields_are_eq
   (self : RoundRobin) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_round_robin::{impl core::cmp::Eq for v_round_robin::RoundRobin}]
-    Source: 'crates/v-round-robin/src/lib.rs', lines 21:40-21:42 -/
+    Source: 'crates/v-round-robin/src/lib.rs', lines 28:40-28:42 -/
 @[reducible]
 def RoundRobin.Insts.CoreCmpEq : core.cmp.Eq RoundRobin := {
   partialEqInst := RoundRobin.Insts.CoreCmpPartialEqRoundRobin
@@ -122,15 +199,18 @@ def RoundRobin.Insts.CoreCmpEq : core.cmp.Eq RoundRobin := {
 }
 
 /-- [v_round_robin::{v_round_robin::RoundRobin}::new]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 34:4-40:5
+    Source: 'crates/v-round-robin/src/lib.rs', lines 42:4-48:5
     Visibility: public -/
-def RoundRobin.new (len : Std.Usize) : Result (Option RoundRobin) := do
+def RoundRobin.new
+  (len : Std.Usize) :
+  Result (core.result.Result RoundRobin RoundRobinError)
+  := do
   if len = 0#usize
-  then ok none
-  else ok (some { len, next_index := 0#usize })
+  then ok (core.result.Result.Err RoundRobinError.EmptySlots)
+  else ok (core.result.Result.Ok { len, next_index := 0#usize })
 
 /-- [v_round_robin::{v_round_robin::RoundRobin}::next_slot]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 45:4-56:5
+    Source: 'crates/v-round-robin/src/lib.rs', lines 53:4-64:5
     Visibility: public -/
 def RoundRobin.next_slot
   (self : RoundRobin) : Result ((Option Std.Usize) × RoundRobin) := do
@@ -146,7 +226,7 @@ def RoundRobin.next_slot
       else ok (some self.next_index, { self with next_index := i })
 
 /-- [v_round_robin::{v_round_robin::RoundRobin}::pick_from_slice]:
-    Source: 'crates/v-round-robin/src/lib.rs', lines 61:4-69:5
+    Source: 'crates/v-round-robin/src/lib.rs', lines 69:4-77:5
     Visibility: public -/
 def RoundRobin.pick_from_slice
   (self : RoundRobin) (items : Slice Std.U32) :

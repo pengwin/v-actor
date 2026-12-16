@@ -10,12 +10,26 @@ use crate::{
     virtual_actor::{ActorName, name_literal},
 };
 
-use v_round_robin::RoundRobin;
+use v_round_robin::{RoundRobin, RoundRobinError};
+
+#[derive(Debug, thiserror::Error)]
+pub(super) enum RoundRobbinOrchestratorError {
+    #[error("Cannot create round-robin orchestrator with zero executors")]
+    EmptyExecutors,
+}
+
+impl From<RoundRobinError> for RoundRobbinOrchestratorError {
+    fn from(err: RoundRobinError) -> Self {
+        match err {
+            RoundRobinError::EmptySlots => Self::EmptyExecutors,
+        }
+    }
+}
 
 pub struct RoundRobbinOrchestrator {
     executor_name: ExecutorName,
     executors: Arc<[ExecutorHandle]>,
-    scheduler: Option<RoundRobin>,
+    scheduler: RoundRobin,
 }
 
 impl Actor for RoundRobbinOrchestrator {
@@ -61,12 +75,16 @@ impl ActorWithId<ExecutorName> for RoundRobbinOrchestrator {
 }
 
 impl RoundRobbinOrchestrator {
-    pub(super) fn new(executor_name: &ExecutorName, executors: &Arc<[ExecutorHandle]>) -> Self {
-        Self {
+    pub(super) fn new(
+        executor_name: &ExecutorName,
+        executors: &Arc<[ExecutorHandle]>,
+    ) -> Result<Self, RoundRobbinOrchestratorError> {
+        let scheduler = RoundRobin::new(executors.len())?;
+        Ok(Self {
             executor_name: executor_name.clone(),
             executors: executors.clone(),
-            scheduler: RoundRobin::new(executors.len()),
-        }
+            scheduler,
+        })
     }
 }
 
@@ -76,7 +94,7 @@ impl MessageHandler<SpawnActorMessage> for RoundRobbinOrchestrator {
         message: MessageContext<SpawnActorMessage>,
         _: &ActorContext<Self::VirtualActor>,
     ) -> <SpawnActorMessage as Message>::Result {
-        let Some(idx) = self.scheduler.as_mut().and_then(RoundRobin::next_slot) else {
+        let Some(idx) = self.scheduler.next_slot() else {
             return Err(crate::executor::ActorSpawnError::RuntimeIsDropped);
         };
         let Some(executor) = self.executors.get(idx) else {

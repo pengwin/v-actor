@@ -31,13 +31,14 @@ theorem step_index_spec (current len : Std.Usize) :
   unfold step_index
   split <;> step* <;> simp_all; omega
 
-/-- Конструктор `RoundRobin.new` безопасен и задаёт начальный инвариант `0 < len`. -/
+/-- Конструктор `RoundRobin.new` безопасен, при `len = 0` возвращает `EmptySlots`,
+а при `len > 0` задаёт начальный инвариант `next_index < len`. -/
 theorem RoundRobin.new_spec (len : Std.Usize) :
     RoundRobin.new len ⦃ res =>
       if len.val = 0 then
-        res = none
+        res = core.result.Result.Err RoundRobinError.EmptySlots
       else
-        ∃ rr, res = some rr ∧ rr.len = len ∧ rr.next_index.val = 0 ∧
+        ∃ rr, res = core.result.Result.Ok rr ∧ rr.len = len ∧ rr.next_index.val = 0 ∧
           rr.next_index.val < rr.len.val ⦄ := by
   unfold RoundRobin.new
   split <;> step*
