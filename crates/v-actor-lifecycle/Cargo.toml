@@ -1,0 +1,19 @@
+[package]
+name = "v-actor-lifecycle"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "Pure verified actor lifecycle state machine and send/retry policy extracted from v-core."
+readme = "../../README.md"
+
+[dev-dependencies]
+rstest = { workspace = true }
+
+[lints]
+workspace = true

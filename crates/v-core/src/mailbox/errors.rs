@@ -18,6 +18,30 @@ pub enum ActorStoppedReasons {
     ActorTaskFinished,
 }
 
+impl From<v_actor_lifecycle::SendRejectReason> for ActorStoppedReasons {
+    fn from(reason: v_actor_lifecycle::SendRejectReason) -> Self {
+        match reason {
+            v_actor_lifecycle::SendRejectReason::ContextDropped => Self::ActorContextDropped,
+            v_actor_lifecycle::SendRejectReason::GracefulCancellationRequested => {
+                Self::GracefulCancellationRequested
+            }
+            v_actor_lifecycle::SendRejectReason::TaskFinished => Self::ActorTaskFinished,
+        }
+    }
+}
+
+impl From<&ActorStoppedReasons> for v_actor_lifecycle::SendRejectReason {
+    fn from(reason: &ActorStoppedReasons) -> Self {
+        match reason {
+            ActorStoppedReasons::ActorContextDropped => Self::ContextDropped,
+            ActorStoppedReasons::GracefulCancellationRequested => {
+                Self::GracefulCancellationRequested
+            }
+            ActorStoppedReasons::ActorTaskFinished => Self::TaskFinished,
+        }
+    }
+}
+
 /// Mailbox sender error
 #[derive(Debug, thiserror::Error, serde::Serialize, serde::Deserialize)]
 pub enum MailboxSenderError {

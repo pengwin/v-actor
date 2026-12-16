@@ -68,19 +68,14 @@ impl<A: VirtualActor> Inner<A> {
 
     /// Returns stage of the actor lifecycle
     pub fn lifecycle_state(&self) -> ActorLifecycleState {
-        if self.finish_notification.is_notified() {
-            return ActorLifecycleState::Finished;
+        v_actor_lifecycle::LifecycleFlags {
+            started: self.start_notification.is_notified(),
+            graceful_stopped: self.graceful_ct.is_cancelled(),
+            stopped: self.ct.is_cancelled(),
+            finished: self.finish_notification.is_notified(),
+            context_dropped: false,
         }
-        if self.ct.is_cancelled() {
-            return ActorLifecycleState::Stopped;
-        }
-        if self.graceful_ct.is_cancelled() {
-            return ActorLifecycleState::GracefullyStopped;
-        }
-        if self.start_notification.is_notified() {
-            return ActorLifecycleState::Started;
-        }
-        ActorLifecycleState::Starting
+        .resolve()
     }
 
     /// Gracefully shutdowns the actor

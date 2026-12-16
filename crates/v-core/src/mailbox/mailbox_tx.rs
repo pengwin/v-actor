@@ -2,7 +2,7 @@ use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, RuntimeMpscSender};
 
 use crate::DefaultRuntime;
-use crate::context::{ActorLifecycleState, ActorRef, MessageContext};
+use crate::context::{ActorRef, MessageContext};
 use crate::message::{FromMessage, Message, Responder};
 use crate::utils::ErrWithData;
 use crate::virtual_actor::VirtualActor;
@@ -59,26 +59,15 @@ where
         let envelope = envelope.into();
         let lifecycle_state = actor_ref.lifecycle_state();
 
-        match lifecycle_state {
-            // if context is dropped, return an error
-            ActorLifecycleState::ContextDropped => {
-                let err =
-                    MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorContextDropped);
+        match v_actor_lifecycle::check_send(lifecycle_state) {
+            v_actor_lifecycle::SendDecision::Allow => {}
+            v_actor_lifecycle::SendDecision::RejectCancelled => {
+                return Err((None, MailboxSenderError::SendingCancelled).into());
+            }
+            v_actor_lifecycle::SendDecision::RejectStopped(reason) => {
+                let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::from(reason));
                 return Err((Some(envelope), err).into());
             }
-            // If the actor is finished, return an error
-            ActorLifecycleState::Finished => {
-                let err = MailboxSenderError::ActorStopped(ActorStoppedReasons::ActorTaskFinished);
-                return Err((Some(envelope), err).into());
-            }
-            // If the actor is stopping gracefully, return an error
-            ActorLifecycleState::GracefullyStopped => {
-                let err = MailboxSenderError::ActorStopped(
-                    ActorStoppedReasons::GracefulCancellationRequested,
-                );
-                return Err((Some(envelope), err).into());
-            }
-            _ => {}
         }
 
         let cancel = async {

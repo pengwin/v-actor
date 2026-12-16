@@ -1,6 +1,6 @@
 use crate::{
     context::{ActorRef, MessageContext, RequestContext},
-    mailbox::{ActorStoppedReasons, MailboxSenderError},
+    mailbox::MailboxSenderError,
     message::{FromMessage, Message, MessageEnvelope, MessageName},
     runtime::RuntimeRef,
     utils::ErrWithData,
@@ -184,10 +184,11 @@ where
         ) = (err.data, &err.error)
         {
             // if the actor is gracefully stopped, we need to wait for it to finish
-            if reason == &ActorStoppedReasons::GracefulCancellationRequested
-                && !actor_ref.is_terminal()
-            {
-                actor_ref.wait_for_finish().await;
+            match v_actor_lifecycle::decide_retry(reason.into(), actor_ref.lifecycle_state()) {
+                v_actor_lifecycle::RetryAction::WaitForFinishThenRetry => {
+                    actor_ref.wait_for_finish().await;
+                }
+                v_actor_lifecycle::RetryAction::RetryImmediately => {}
             }
             return self.retry_send(msg).await;
         }
