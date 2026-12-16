@@ -77,9 +77,10 @@ impl SingleThreadedExecutor {
         let wait_for_start = async {
             let res = weak_spawner_ctx.wait_for_start().await;
             if res {
-                return Ok(Some(())); // actor started
+                Ok(v_verified_core::executor_start::ExecutorStartEvent::ActorStarted)
+            } else {
+                Ok(v_verified_core::executor_start::ExecutorStartEvent::ActorContextDropped)
             }
-            Ok(None) // actor context dropped
         };
 
         let poll_interval = Duration::from_millis(5);
@@ -89,21 +90,32 @@ impl SingleThreadedExecutor {
             // and ready to receive messages.
             let is_finished = join_handle.wait_for_finish(poll_interval, timeout).await;
             if !is_finished {
-                return Ok(None);
+                return Ok(v_verified_core::executor_start::ExecutorStartEvent::PollTimedOut);
             }
 
             let wait_res = join_handle.wait(timeout).await;
-            if let Some(wait_result) = wait_res {
-                wait_result?;
-                return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
+            match wait_res {
+                Some(Ok(())) => {
+                    Ok(v_verified_core::executor_start::ExecutorStartEvent::ThreadFinishedOk)
+                }
+                Some(Err(err)) => Err(err),
+                None => Ok(v_verified_core::executor_start::ExecutorStartEvent::JoinTimedOut),
             }
-            Ok(Some(()))
         };
 
-        wait_for_start
-            .or(wait_thread)
-            .await?
-            .ok_or(ExecutorError::ActorStartWaitTimeout)?;
+        let start_event = wait_for_start.or(wait_thread).await?;
+        match v_verified_core::executor_start::decide_executor_start(start_event) {
+            v_verified_core::executor_start::ExecutorStartDecision::Started => {}
+            v_verified_core::executor_start::ExecutorStartDecision::StartWaitTimeout => {
+                return Err(ExecutorError::ActorStartWaitTimeout);
+            }
+            v_verified_core::executor_start::ExecutorStartDecision::ThreadFinishedWithoutErrors => {
+                return Err(ExecutorError::ExecutorThreadFinishedWithoutErrors);
+            }
+            v_verified_core::executor_start::ExecutorStartDecision::ThreadFailed => {
+                return Err(ExecutorError::ActorStartWaitTimeout);
+            }
+        }
 
         let spawner_handle = ActorTaskHandle::without_task(
             self.params.name.clone(),

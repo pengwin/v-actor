@@ -3,6 +3,8 @@
 
 /// Pure Sans-IO actor reference acquisition and retry state machine.
 pub mod address_retry;
+/// Pure Sans-IO executor startup race resolution and mailbox capacity validation.
+pub mod executor_start;
 /// Pure actor lifecycle state machine and mailbox send/retry policy.
 pub mod lifecycle;
 /// Pure Sans-IO polling budget state machine.

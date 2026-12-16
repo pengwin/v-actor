@@ -6,6 +6,8 @@ namespace VActor.Verification.PollAndRetry
 open Aeneas Aeneas.Std Result WP
 open v_verified_core.poll
 open v_verified_core.address_retry
+open v_verified_core.executor_start
+open v_verified_core.lifecycle
 
 /-!
 Formal verification of:
@@ -104,5 +106,56 @@ theorem RefAcquireMachine.terminates_in_at_most_3_steps (b1 b2 b3 : Bool) :
       s3.machine.state = RefAcquireState.Done ⦄ := by
   unfold RefAcquireMachine.new RefAcquireMachine.step
   cases b1 <;> cases b2 <;> cases b3 <;> simp
+
+/-- Startup soundness: `decide_executor_start` returns `Started` if and only if
+`event = ExecutorStartEvent.ActorStarted` (no timeout or drop can ever be treated as started). -/
+theorem decide_executor_start_spec (ev : ExecutorStartEvent) :
+    decide_executor_start ev ⦃ d =>
+      (d = ExecutorStartDecision.Started ↔ ev = ExecutorStartEvent.ActorStarted) ∧
+      (ev = ExecutorStartEvent.JoinTimedOut → d = ExecutorStartDecision.StartWaitTimeout) ∧
+      (ev = ExecutorStartEvent.PollTimedOut → d = ExecutorStartDecision.StartWaitTimeout) ∧
+      (ev = ExecutorStartEvent.ActorContextDropped → d = ExecutorStartDecision.StartWaitTimeout) ⦄ := by
+  unfold decide_executor_start
+  cases ev <;> simp
+
+/-- Mailbox capacity safety: `mailbox_capacity` is panic-free and always returns `>= 1`,
+preventing `tokio::sync::mpsc::channel(0)` panics while preserving non-zero capacities. -/
+theorem mailbox_capacity_spec (requested : Std.Usize) :
+    mailbox_capacity requested ⦃ cap =>
+      1 ≤ cap.val ∧ (1 ≤ requested.val → cap = requested) ⦄ := by
+  unfold mailbox_capacity
+  split
+  · simp_all
+  · simp_all
+    omega
+
+/-- Bounded delivery retry: `LocalDeliveryMachine` allows at most one retry (from `RetryAttempt`
+or `Done`, `on_error` always emits `Fail` and ends in `Done`). -/
+theorem LocalDeliveryMachine.at_most_one_retry
+    (m : LocalDeliveryMachine) (err : DeliveryError) (st : ActorLifecycleState)
+    (hnotinit : m.state ≠ DeliveryState.InitialAttempt) :
+    LocalDeliveryMachine.on_error m err st ⦃ res =>
+      res.machine.state = DeliveryState.Done ∧ res.effect = DeliveryEffect.Fail ⦄ := by
+  unfold LocalDeliveryMachine.on_error
+  cases m with
+  | mk ds =>
+    cases ds <;> cases err <;> simp at hnotinit ⊢
+
+/-- `LocalDeliveryMachine.on_error` never waits for finish when the actor is already terminal. -/
+theorem LocalDeliveryMachine.never_waits_on_terminal
+    (m : LocalDeliveryMachine) (err : DeliveryError) (st : ActorLifecycleState) :
+    (do
+      let term ← ActorLifecycleState.is_terminal st
+      let res ← LocalDeliveryMachine.on_error m err st
+      ok (term, res.effect)) ⦃ pair =>
+      pair.1 = true → pair.2 ≠ DeliveryEffect.WaitForFinishThenRetry ⦄ := by
+  unfold LocalDeliveryMachine.on_error decide_retry ActorLifecycleState.is_terminal
+  cases m with
+  | mk ds =>
+    cases ds <;> cases err with
+    | RetryableStopped reason has_payload =>
+      cases has_payload <;> cases reason <;> cases st <;> simp
+    | NonRetryable =>
+      cases st <;> simp
 
 end VActor.Verification.PollAndRetry

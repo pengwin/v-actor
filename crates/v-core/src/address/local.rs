@@ -65,22 +65,48 @@ where
     {
         let fut = async move {
             let message_name = envelope.message_name();
-            let request_ctx = envelope.request_context();
-            let actor_ref = self
-                .get_actor_ref(message_name.clone(), request_ctx)
-                .await?;
+            let mut machine = v_verified_core::address_retry::LocalDeliveryMachine::new();
+            let mut current_envelope = envelope;
 
-            let message_name = envelope.message_name();
+            loop {
+                let request_ctx = current_envelope.request_context();
+                let actor_ref = self
+                    .get_actor_ref(message_name.clone(), request_ctx)
+                    .await?;
 
-            actor_ref.send(envelope).await.map_err(|err| {
-                ActorAddressError::from_local_err::<A>(
-                    &self.id,
-                    &message_name,
-                    self.name(),
-                    err.error,
-                )
-            })?;
-            Result::<(), ActorAddressError>::Ok(())
+                match actor_ref.send(current_envelope).await {
+                    Ok(()) => return Ok(()),
+                    Err(err) => {
+                        let delivery_err = Self::classify_delivery_error(&err);
+                        let step = machine.on_error(delivery_err, actor_ref.lifecycle_state());
+                        machine = step.machine;
+
+                        match (step.effect, err.data) {
+                            (
+                                v_verified_core::address_retry::DeliveryEffect::WaitForFinishThenRetry,
+                                Some(recovered),
+                            ) => {
+                                actor_ref.wait_for_finish().await;
+                                current_envelope = recovered;
+                            }
+                            (
+                                v_verified_core::address_retry::DeliveryEffect::RetryImmediately,
+                                Some(recovered),
+                            ) => {
+                                current_envelope = recovered;
+                            }
+                            _ => {
+                                return Err(ActorAddressError::from_local_err::<A>(
+                                    &self.id,
+                                    &message_name,
+                                    self.name(),
+                                    err.error,
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
         };
 
         let fut = async move { Some(fut.await) };
@@ -113,19 +139,52 @@ where
         A::Envelope: FromMessage<M>,
         M: Message,
     {
-        let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
-        // reassign the span to the message
-        let message = MessageContext {
+        let mut machine = v_verified_core::address_retry::LocalDeliveryMachine::new();
+        let mut message = MessageContext {
             message: msg.message,
             request_context: RequestContext {
                 request_span: tracing::span::Span::current(),
                 request_cancellation_token: msg.request_context.request_cancellation_token,
             },
         };
-        actor_ref.dispatch_message(message).await.map_err(|err| {
-            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), err.error)
-        })?;
-        Ok(())
+
+        loop {
+            let actor_ref = self
+                .get_actor_ref(M::name(), &message.request_context)
+                .await?;
+            match actor_ref.dispatch_message(message).await {
+                Ok(()) => return Ok(()),
+                Err(err) => {
+                    let delivery_err = Self::classify_delivery_error(&err);
+                    let step = machine.on_error(delivery_err, actor_ref.lifecycle_state());
+                    machine = step.machine;
+
+                    match (step.effect, err.data) {
+                        (
+                            v_verified_core::address_retry::DeliveryEffect::WaitForFinishThenRetry,
+                            Some(recovered),
+                        ) => {
+                            actor_ref.wait_for_finish().await;
+                            message = recovered;
+                        }
+                        (
+                            v_verified_core::address_retry::DeliveryEffect::RetryImmediately,
+                            Some(recovered),
+                        ) => {
+                            message = recovered;
+                        }
+                        _ => {
+                            return Err(ActorAddressError::from_local_err::<A>(
+                                &self.id,
+                                &M::name(),
+                                self.name(),
+                                err.error,
+                            ));
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /// Sends a message to the local actor.
@@ -152,56 +211,67 @@ where
         A::Envelope: FromMessage<M>,
         M: Message,
     {
-        let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
-        // reassign the span to the message
-        let message = MessageContext {
+        let mut machine = v_verified_core::address_retry::LocalDeliveryMachine::new();
+        let mut message = MessageContext {
             message: msg.message,
             request_context: RequestContext {
                 request_span: tracing::span::Span::current(),
                 request_cancellation_token: msg.request_context.request_cancellation_token,
             },
         };
-        let res = actor_ref.send_message(message).await;
 
-        match res {
-            Ok(res) => Ok(res),
-            Err(e) => self.handle_error(e, actor_ref).await,
+        loop {
+            let actor_ref = self
+                .get_actor_ref(M::name(), &message.request_context)
+                .await?;
+            match actor_ref.send_message(message).await {
+                Ok(res) => return Ok(res),
+                Err(err) => {
+                    let delivery_err = Self::classify_delivery_error(&err);
+                    let step = machine.on_error(delivery_err, actor_ref.lifecycle_state());
+                    machine = step.machine;
+
+                    match (step.effect, err.data) {
+                        (
+                            v_verified_core::address_retry::DeliveryEffect::WaitForFinishThenRetry,
+                            Some(recovered),
+                        ) => {
+                            actor_ref.wait_for_finish().await;
+                            message = recovered;
+                        }
+                        (
+                            v_verified_core::address_retry::DeliveryEffect::RetryImmediately,
+                            Some(recovered),
+                        ) => {
+                            message = recovered;
+                        }
+                        _ => {
+                            return Err(ActorAddressError::from_local_err::<A>(
+                                &self.id,
+                                &M::name(),
+                                self.name(),
+                                err.error,
+                            ));
+                        }
+                    }
+                }
+            }
         }
     }
 
-    async fn handle_error<M>(
-        &self,
-        err: ErrWithData<MessageContext<M>, MessageSendError>,
-        actor_ref: ActorRef<A>,
-    ) -> Result<M::Result, ActorAddressError>
-    where
-        A::Envelope: FromMessage<M>,
-        M: Message,
-    {
-        if let (
-            Some(msg),
-            MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)),
-        ) = (err.data, &err.error)
+    fn classify_delivery_error<T>(
+        err: &ErrWithData<T, MessageSendError>,
+    ) -> v_verified_core::address_retry::DeliveryError {
+        if let MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(reason)) =
+            &err.error
         {
-            // if the actor is gracefully stopped, we need to wait for it to finish
-            match v_verified_core::lifecycle::decide_retry(
-                reason.into(),
-                actor_ref.lifecycle_state(),
-            ) {
-                v_verified_core::lifecycle::RetryAction::WaitForFinishThenRetry => {
-                    actor_ref.wait_for_finish().await;
-                }
-                v_verified_core::lifecycle::RetryAction::RetryImmediately => {}
+            v_verified_core::address_retry::DeliveryError::RetryableStopped {
+                reason: reason.into(),
+                has_payload: err.data.is_some(),
             }
-            return self.retry_send(msg).await;
+        } else {
+            v_verified_core::address_retry::DeliveryError::NonRetryable
         }
-
-        Err(ActorAddressError::from_local_err::<A>(
-            &self.id,
-            &M::name(),
-            self.name(),
-            err.error,
-        ))
     }
 
     /// Returns the actor handle or gets the new from registry if the old one is dropped.
@@ -264,17 +334,5 @@ where
             .weak_handle::<A>(&id.clone(), &request_ctx.clone())
             .await
             .map_err(|err| ActorAddressError::from_activation_err::<A>(id, message_name, err))
-    }
-
-    async fn retry_send<M>(&self, msg: MessageContext<M>) -> Result<M::Result, ActorAddressError>
-    where
-        A::Envelope: FromMessage<M>,
-        M: Message,
-    {
-        // get new ref
-        let actor_ref = self.get_actor_ref(M::name(), &msg.request_context).await?;
-        actor_ref.send_message(msg).await.map_err(|e| {
-            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), e.error)
-        })
     }
 }
