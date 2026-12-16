@@ -65,18 +65,16 @@ impl TasksLocalSet {
 
         let res = fut.or(timeout_fut).await;
         if !res {
+            let tally = v_verified_core::shutdown::WaitTally::all_timed_out(total);
             return TasksLocalSetWaitResult {
-                finished: 0,
-                timed_out: total,
-                total,
+                finished: tally.finished,
+                timed_out: tally.timed_out,
+                total: tally.total,
             };
         }
 
         let items = Self::collect_items(&self.handlers);
-
-        let total = items.len();
-        let mut finished = 0;
-        let mut timed_out = 0;
+        let mut tally = v_verified_core::shutdown::WaitTally::new(items.len());
 
         for h in items {
             let fut = async {
@@ -91,17 +89,13 @@ impl TasksLocalSet {
                 false
             };
             let res = fut.or(timeout_fut).await;
-            if res {
-                finished += 1;
-            } else {
-                timed_out += 1;
-            }
+            tally.record(res);
         }
 
         TasksLocalSetWaitResult {
-            finished,
-            timed_out,
-            total,
+            finished: tally.finished,
+            timed_out: tally.timed_out,
+            total: tally.total,
         }
     }
 

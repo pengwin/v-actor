@@ -11,3 +11,5 @@ pub mod poll;
 pub mod registry_slot;
 /// Pure round-robin index scheduling core.
 pub mod round_robin;
+/// Pure Sans-IO runtime shutdown orchestrator and wait tally.
+pub mod shutdown;

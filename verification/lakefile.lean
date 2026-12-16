@@ -27,3 +27,6 @@ lean_lib PollAndRetryProofs
 
 @[default_target]
 lean_lib GcProofs
+
+@[default_target]
+lean_lib ShutdownProofs

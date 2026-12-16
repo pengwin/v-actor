@@ -161,29 +161,58 @@ impl Inner {
     #[tracing::instrument(parent = &self.span, skip(self))]
     pub async fn shutdown(&self, timeout: Duration) -> Result<(), RuntimeShutdownError> {
         let mut err = Vec::new();
-        let res = self.graceful_shutdown_actors(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::ActorsGracefulStopFailed(e));
-        }
+        let mut machine = v_verified_core::shutdown::ShutdownMachine::new();
+        let mut prev_failed = false;
 
-        let res = self.graceful_shutdown_executors(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::ExecutorsGracefulStopFailed(e));
-        }
+        loop {
+            let step = machine.step(prev_failed);
+            machine = step.machine;
 
-        self.ch.cancel();
-        let res = self.wait_shutdown(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::WaitActorsShutdownFailed(e));
-        }
-        let res = self.wait_executor_shutdown(timeout).await;
-        if let Err(e) = res {
-            err.push(RuntimeShutdownResult::WaitExecutorsShutdownFailed(e));
-        }
-        if err.is_empty() {
-            Ok(())
-        } else {
-            Err(RuntimeShutdownError { results: err })
+            match step.action {
+                v_verified_core::shutdown::ShutdownAction::GracefulStopActors => {
+                    prev_failed = if let Err(e) = self.graceful_shutdown_actors(timeout).await {
+                        err.push(RuntimeShutdownResult::ActorsGracefulStopFailed(e));
+                        true
+                    } else {
+                        false
+                    };
+                }
+                v_verified_core::shutdown::ShutdownAction::GracefulStopExecutors => {
+                    prev_failed = if let Err(e) = self.graceful_shutdown_executors(timeout).await {
+                        err.push(RuntimeShutdownResult::ExecutorsGracefulStopFailed(e));
+                        true
+                    } else {
+                        false
+                    };
+                }
+                v_verified_core::shutdown::ShutdownAction::CancelRuntime => {
+                    self.ch.cancel();
+                    prev_failed = false;
+                }
+                v_verified_core::shutdown::ShutdownAction::WaitActors => {
+                    prev_failed = if let Err(e) = self.wait_shutdown(timeout).await {
+                        err.push(RuntimeShutdownResult::WaitActorsShutdownFailed(e));
+                        true
+                    } else {
+                        false
+                    };
+                }
+                v_verified_core::shutdown::ShutdownAction::WaitExecutors => {
+                    prev_failed = if let Err(e) = self.wait_executor_shutdown(timeout).await {
+                        err.push(RuntimeShutdownResult::WaitExecutorsShutdownFailed(e));
+                        true
+                    } else {
+                        false
+                    };
+                }
+                v_verified_core::shutdown::ShutdownAction::Finish { .. } => {
+                    return if err.is_empty() {
+                        Ok(())
+                    } else {
+                        Err(RuntimeShutdownError { results: err })
+                    };
+                }
+            }
         }
     }
 
