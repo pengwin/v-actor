@@ -11,6 +11,9 @@ require aeneas from git
 lean_lib VVerifiedCore
 
 @[default_target]
+lean_lib VVerifiedRuntime
+
+@[default_target]
 lean_lib Proofs
 
 @[default_target]
@@ -21,3 +24,6 @@ lean_lib RegistrySlotProofs
 
 @[default_target]
 lean_lib PollAndRetryProofs
+
+@[default_target]
+lean_lib GcProofs

@@ -2833,6 +2833,7 @@ dependencies = [
  "v-async-runtime",
  "v-core",
  "v-tokio-runtime",
+ "v-verified-runtime",
 ]
 
 [[package]]
@@ -2849,6 +2850,13 @@ dependencies = [
 
 [[package]]
 name = "v-verified-core"
+version = "0.0.1"
+dependencies = [
+ "rstest",
+]
+
+[[package]]
+name = "v-verified-runtime"
 version = "0.0.1"
 dependencies = [
  "rstest",

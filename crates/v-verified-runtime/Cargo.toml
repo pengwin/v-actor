@@ -1,0 +1,19 @@
+[package]
+name = "v-verified-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "Pure Sans-IO state machines and verified runtime policies extracted from v-runtime for formal verification in Lean 4 via Aeneas."
+readme = "../../README.md"
+
+[dev-dependencies]
+rstest = { workspace = true }
+
+[lints]
+workspace = true

@@ -17,11 +17,17 @@ use super::{
     messages::{AddActorMessage, GcActorsMessage, GetStatsMessage},
 };
 
+use v_verified_runtime::gc::{
+    ActorObservation, GcAction, GcPassSchedule, TrackedActor, evaluate_gc_actor, evaluate_gc_pass,
+};
+
 /// Garbage collector for actor.
 pub struct GarbageCollectorForActor<A: VirtualActor> {
     /// Flag indicating if garbage collection is started.
     pub collection_started: bool,
     actors: HashMap<A::Id, ActorStats<A>>,
+    /// Monotonic origin used to convert `Instant` into `u64` ticks.
+    epoch: Instant,
     /// Idle timeout
     /// period of time the actor will wait for a message before shutting down.
     idle_timeout: Duration,
@@ -38,6 +44,7 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         Self {
             collection_started: false,
             actors: HashMap::new(),
+            epoch: Instant::now(),
             gc_period,
             idle_timeout,
         }
@@ -109,76 +116,98 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         msg: &MessageContext<GcActorsMessage>,
         self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
-        // all actors collected, stop collection
-        if self.actors.is_empty() {
-            self.collection_started = false;
-            return;
+        match evaluate_gc_pass(self.actors.len(), msg.message.start_gc) {
+            GcPassSchedule::StopCollection => {
+                self.collection_started = false;
+                return;
+            }
+            GcPassSchedule::ScheduleNextTick => {
+                let msg = MessageContext {
+                    message: GcActorsMessage { start_gc: true },
+                    request_context: RequestContext {
+                        request_span: tracing::Span::current(),
+                        request_cancellation_token: msg
+                            .request_context
+                            .request_cancellation_token
+                            .clone(),
+                    },
+                };
+                self_ctx.schedule_dispatch(msg, self.gc_period);
+            }
+            GcPassSchedule::RunOnce => {}
         }
 
-        if msg.message.start_gc {
-            let msg = MessageContext {
-                message: GcActorsMessage { start_gc: true },
-                request_context: RequestContext {
-                    request_span: tracing::Span::current(),
-                    request_cancellation_token: msg
-                        .request_context
-                        .request_cancellation_token
-                        .clone(),
-                },
-            };
-            self_ctx.schedule_dispatch(msg, self.gc_period);
-        }
-
+        let idle_timeout_us = u64::try_from(self.idle_timeout.as_micros()).unwrap_or(u64::MAX);
         let ids = self.actors.keys().cloned().collect::<Vec<_>>();
         for id in ids {
             let Some(state) = self.actors.get_mut(&id) else {
-                // already removed
                 continue;
             };
 
-            if state.actor_ref.is_terminal() {
-                // Actor is finished, remove it from the list
-                self.actors.remove(&id);
-                Self::remove_actor(self_ctx.runtime_ref(), &id);
-                continue;
-            }
-
-            let Some(current_stats) = state.actor_ref.stats() else {
-                // actor stopped
-                self.actors.remove(&id);
-                Self::remove_actor(self_ctx.runtime_ref(), &id);
-                return;
+            let is_terminal = state.actor_ref.is_terminal();
+            let current_stats = if is_terminal {
+                None
+            } else {
+                state.actor_ref.stats()
             };
-
-            let current_sent = current_stats.sent_messages;
-            let current_processed = current_stats.processed_messages;
 
             let now = Instant::now();
+            let now_us = u64::try_from(now.saturating_duration_since(self.epoch).as_micros())
+                .unwrap_or(u64::MAX);
+            let last_activity_us = u64::try_from(
+                state
+                    .last_activity_timestamp
+                    .saturating_duration_since(self.epoch)
+                    .as_micros(),
+            )
+            .unwrap_or(u64::MAX);
 
-            state.last_check_timestamp = Utc::now();
+            let tracker = TrackedActor {
+                sent_counter: state.sent_counter,
+                processed_counter: state.processed_counter,
+                last_activity_ms: last_activity_us,
+            };
+            let obs = match current_stats {
+                Some(stats) => ActorObservation {
+                    is_terminal,
+                    has_stats: true,
+                    sent_messages: stats.sent_messages,
+                    processed_messages: stats.processed_messages,
+                },
+                None => ActorObservation {
+                    is_terminal,
+                    has_stats: false,
+                    sent_messages: 0,
+                    processed_messages: 0,
+                },
+            };
 
-            // if message was sent or processed
-            if current_sent != state.sent_counter || current_processed != state.processed_counter {
-                // update state
-                state.sent_counter = current_sent;
-                state.processed_counter = current_processed;
-                state.last_activity_timestamp = now;
-                continue;
+            let step = evaluate_gc_actor(tracker, obs, now_us, idle_timeout_us);
+            match step.action {
+                GcAction::Remove => {
+                    self.actors.remove(&id);
+                    Self::remove_actor(self_ctx.runtime_ref(), &id);
+                }
+                GcAction::KeepActive => {
+                    state.last_check_timestamp = Utc::now();
+                    if step.tracker.last_activity_ms != last_activity_us {
+                        state.sent_counter = step.tracker.sent_counter;
+                        state.processed_counter = step.tracker.processed_counter;
+                        state.last_activity_timestamp = now;
+                    }
+                }
+                GcAction::GracefulShutdown => {
+                    state.last_check_timestamp = Utc::now();
+                    let elapsed = now.duration_since(state.last_activity_timestamp);
+                    tracing::info!(
+                        "Actor[{}] with id `{:?}` is idle for {:?}, gracefully shutting down",
+                        A::name(),
+                        id,
+                        elapsed
+                    );
+                    state.actor_ref.graceful_shutdown();
+                }
             }
-
-            let elapsed = now.duration_since(state.last_activity_timestamp);
-            // check idle timeout
-            if elapsed < self.idle_timeout {
-                continue;
-            }
-
-            tracing::info!(
-                "Actor[{}] with id `{:?}` is idle for {:?}, gracefully shutting down",
-                A::name(),
-                id,
-                elapsed
-            );
-            state.actor_ref.graceful_shutdown();
         }
     }
 
