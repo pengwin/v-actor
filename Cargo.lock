@@ -2860,6 +2860,7 @@ name = "v-verified-runtime"
 version = "0.0.1"
 dependencies = [
  "rstest",
+ "v-verified-core",
 ]
 
 [[package]]
