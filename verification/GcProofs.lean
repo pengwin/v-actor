@@ -99,4 +99,34 @@ theorem evaluate_gc_actor_clock_skew_safe
   · exfalso; scalar_tac
   · step*
 
+/-- Total panic-freedom: `evaluate_gc_actor` never panics or underflows for any inputs. -/
+theorem evaluate_gc_actor_panic_free
+    (tracker : TrackedActor) (obs : ActorObservation) (now_ms idle_timeout_ms : Std.U64) :
+    evaluate_gc_actor tracker obs now_ms idle_timeout_ms ⦃ _ => True ⦄ := by
+  unfold evaluate_gc_actor
+  cases obs with
+  | mk it hs sm pm =>
+    cases it <;> cases hs <;> simp only [Bool.false_eq_true, ↓reduceIte]
+    · simp
+    · step*
+      split <;> step*
+    · simp
+    · simp
+
+/-- Sub-timeout safety: a live actor with stats whose idle elapsed time is strictly less
+than `idle_timeout_ms` is always kept active (never shut down prematurely). -/
+theorem evaluate_gc_actor_before_timeout_keeps_active
+    (tracker : TrackedActor) (obs : ActorObservation) (now_ms idle_timeout_ms : Std.U64)
+    (hlive : obs.is_terminal = false) (hstats : obs.has_stats = true)
+    (hmono : tracker.last_activity_ms.val ≤ now_ms.val)
+    (hfresh : now_ms.val - tracker.last_activity_ms.val < idle_timeout_ms.val) :
+    evaluate_gc_actor tracker obs now_ms idle_timeout_ms ⦃ step =>
+      step.action = GcAction.KeepActive ⦄ := by
+  unfold evaluate_gc_actor
+  simp only [hlive, hstats, Bool.false_eq_true, ↓reduceIte]
+  step*
+  split
+  · step*
+  · exfalso; scalar_tac
+
 end VActor.Verification.Gc

@@ -234,4 +234,34 @@ theorem LifecycleFlags.apply_event_eq_bitor
     cases ev <;> cases started <;> cases graceful_stopped <;> cases stopped <;>
       cases finished <;> cases context_dropped <;> simp [lift] <;> decide
 
+/-- Idempotence of lifecycle events: applying the same event twice has no additional effect. -/
+theorem LifecycleFlags.apply_event_idempotent
+    (flags : LifecycleFlags) (ev : LifecycleEvent) :
+    (do
+      let f1 ← LifecycleFlags.apply_event flags ev
+      let f2 ← LifecycleFlags.apply_event f1 ev
+      ok (f1, f2)) ⦃ res =>
+      res.1 = res.2 ⦄ := by
+  unfold LifecycleFlags.apply_event
+  cases flags with
+  | mk started graceful_stopped stopped finished context_dropped =>
+    cases ev <;> cases started <;> cases graceful_stopped <;> cases stopped <;>
+      cases finished <;> cases context_dropped <;> simp
+
+/-- Commutativity (CRDT / join-semilattice property): concurrent lifecycle events
+converge to the exact same `LifecycleFlags` regardless of interleaving order. -/
+theorem LifecycleFlags.apply_event_comm
+    (flags : LifecycleFlags) (e1 e2 : LifecycleEvent) :
+    (do
+      let a1 ← LifecycleFlags.apply_event flags e1
+      let a2 ← LifecycleFlags.apply_event a1 e2
+      let b1 ← LifecycleFlags.apply_event flags e2
+      let b2 ← LifecycleFlags.apply_event b1 e1
+      ok (a2, b2)) ⦃ res =>
+      res.1 = res.2 ⦄ := by
+  unfold LifecycleFlags.apply_event
+  cases flags with
+  | mk started graceful_stopped stopped finished context_dropped =>
+    cases e1 <;> cases e2 <;> simp
+
 end VActor.Verification.Lifecycle

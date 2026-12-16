@@ -113,4 +113,115 @@ theorem SlotMachine.activation_failed_clears
   unfold SlotMachine.step SlotMachine.on_activation_failed
   simp
 
+/-- Well-formedness invariant: an `Activating` slot always has at least 1 waiter. -/
+def SlotMachine.wf (m : SlotMachine) : Prop :=
+  match m.state with
+  | SlotState.Activating _ waiters => 0 < waiters.val
+  | _ => True
+
+/-- Global safety & totality: `SlotMachine.step` is panic-free for all `(m, ev)`
+and preserves the well-formedness invariant `SlotMachine.wf`. -/
+theorem SlotMachine.step_total_and_preserves_wf
+    (m : SlotMachine) (ev : SlotEvent) (hwf : SlotMachine.wf m) :
+    SlotMachine.step m ev ⦃ res =>
+      SlotMachine.wf res.machine ⦄ := by
+  unfold SlotMachine.step
+  cases m with
+  | mk st nextGen =>
+    cases ev with
+    | Request isTerm =>
+      unfold SlotMachine.on_request
+      cases st with
+      | Absent =>
+        unfold SlotMachine.start_fresh_activation
+        simp [lift, SlotMachine.wf]
+      | Activating g w =>
+        simp only [SlotMachine.wf] at hwf
+        simp [lift, SlotMachine.wf, core.num.Usize.saturating_add, UScalar.saturating_add]
+        have hlt : min (UScalar.max UScalarTy.Usize) (w.val + 1) <
+            2 ^ UScalarTy.Usize.numBits := by
+          have : UScalar.max UScalarTy.Usize < 2 ^ UScalarTy.Usize.numBits := by
+            simp [UScalar.max]
+          omega
+        change 0 < min (UScalar.max UScalarTy.Usize) (w.val + 1) % 2 ^ UScalarTy.Usize.numBits
+        rw [Nat.mod_eq_of_lt hlt]
+        have hmax_pos : 0 < UScalar.max UScalarTy.Usize := by
+          have : w.val ≤ UScalar.max UScalarTy.Usize := by scalar_tac
+          omega
+        omega
+      | Active g =>
+        cases isTerm
+        · simp [SlotMachine.wf]
+        · unfold SlotMachine.start_fresh_activation
+          simp [lift, SlotMachine.wf]
+    | ActivationSucceeded g =>
+      unfold SlotMachine.on_activation_succeeded
+      cases st with
+      | Absent => simp [SlotMachine.wf]
+      | Activating cur w =>
+        by_cases h : cur = g <;> simp [h, SlotMachine.wf] at hwf ⊢
+        exact hwf
+      | Active cur => simp [SlotMachine.wf]
+    | ActivationFailed g =>
+      unfold SlotMachine.on_activation_failed
+      cases st with
+      | Absent => simp [SlotMachine.wf]
+      | Activating cur w =>
+        by_cases h : cur = g <;> simp [h, SlotMachine.wf] at hwf ⊢
+        exact hwf
+      | Active cur => simp [SlotMachine.wf]
+    | RemoveIfStopped isTerm =>
+      unfold SlotMachine.on_remove_if_stopped
+      cases st with
+      | Absent => simp [SlotMachine.wf]
+      | Activating cur w =>
+        simp only [SlotMachine.wf] at hwf ⊢
+        simpa using hwf
+      | Active cur =>
+        cases isTerm <;> simp [SlotMachine.wf]
+
+/-- Spawn exclusivity: `StartActivation` can ONLY be emitted by `SlotEvent.Request`,
+and ONLY from `Absent` or a terminal `Active` slot. -/
+theorem SlotMachine.start_activation_only_on_request
+    (m : SlotMachine) (ev : SlotEvent) :
+    SlotMachine.step m ev ⦃ res =>
+      (∃ g, res.effect = SlotEffect.StartActivation g) →
+        (∃ isTerm, ev = SlotEvent.Request isTerm ∧
+          (m.state = SlotState.Absent ∨ (∃ cur, m.state = SlotState.Active cur ∧ isTerm = true))) ⦄ := by
+  unfold SlotMachine.step
+  cases m with
+  | mk st nextGen =>
+    cases ev with
+    | Request isTerm =>
+      unfold SlotMachine.on_request
+      cases st with
+      | Absent =>
+        unfold SlotMachine.start_fresh_activation
+        simp [lift]
+      | Activating cur w =>
+        simp [lift]
+      | Active cur =>
+        cases isTerm
+        · simp
+        · unfold SlotMachine.start_fresh_activation
+          simp [lift]
+    | ActivationSucceeded g =>
+      unfold SlotMachine.on_activation_succeeded
+      cases st with
+      | Absent => simp
+      | Activating cur w => by_cases h : cur = g <;> simp [h]
+      | Active cur => simp
+    | ActivationFailed g =>
+      unfold SlotMachine.on_activation_failed
+      cases st with
+      | Absent => simp
+      | Activating cur w => by_cases h : cur = g <;> simp [h]
+      | Active cur => simp
+    | RemoveIfStopped isTerm =>
+      unfold SlotMachine.on_remove_if_stopped
+      cases st with
+      | Absent => simp
+      | Activating cur w => simp
+      | Active cur => cases isTerm <;> simp
+
 end VActor.Verification.RegistrySlot

@@ -92,4 +92,17 @@ theorem RefAcquireMachine.strict_progress
   | mk st =>
     cases st <;> cases isTerm <;> simp [acquireRank] at hnotdone ⊢
 
+/-- End-to-end bounded termination: starting from `RefAcquireMachine.new`,
+any sequence of 3 inspection outcomes always terminates in `RefAcquireState.Done`. -/
+theorem RefAcquireMachine.terminates_in_at_most_3_steps (b1 b2 b3 : Bool) :
+    (do
+      let m0 ← RefAcquireMachine.new
+      let s1 ← RefAcquireMachine.step m0 b1
+      let s2 ← RefAcquireMachine.step s1.machine b2
+      let s3 ← RefAcquireMachine.step s2.machine b3
+      ok s3) ⦃ s3 =>
+      s3.machine.state = RefAcquireState.Done ⦄ := by
+  unfold RefAcquireMachine.new RefAcquireMachine.step
+  cases b1 <;> cases b2 <;> cases b3 <;> simp
+
 end VActor.Verification.PollAndRetry
