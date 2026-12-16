@@ -63,18 +63,7 @@ impl ExecutorJoinHandle {
     /// * true - finished
     /// * false - not finished
     pub async fn wait_for_finish(&self, poll_interval: Duration, wait_duration: Duration) -> bool {
-        let wait_us = u64::try_from(wait_duration.as_micros()).unwrap_or(u64::MAX);
-        let interval_us = u64::try_from(poll_interval.as_micros()).unwrap_or(u64::MAX);
-        let mut budget = v_verified_core::poll::PollBudget::new(wait_us, interval_us);
-        loop {
-            // at least one wait, because is_finished() can return `true` after thread start
-            DefaultRuntime::sleep(poll_interval).await;
-            match budget.on_check(self.is_finished()) {
-                v_verified_core::poll::PollDecision::Finished => return true,
-                v_verified_core::poll::PollDecision::TimedOut => return false,
-                v_verified_core::poll::PollDecision::Continue => {}
-            }
-        }
+        crate::utils::poll_until_finished(poll_interval, wait_duration, || self.is_finished()).await
     }
 
     fn join_handle(join_handle: RuntimeJoinHandle) -> Result<(), ExecutorError> {
