@@ -56,13 +56,13 @@ pub(super) struct LifecycleCell {
 impl LifecycleCell {
     pub(super) fn new() -> Self {
         Self {
-            bits: LifecycleFlags::new().to_bits().into(),
+            bits: LifecycleBits::from(LifecycleFlags::new()).into(),
             changed: Event::new(),
         }
     }
 
     pub(super) fn state(&self) -> ActorLifecycleState {
-        LifecycleFlags::from_bits(self.bits.load(Ordering::Acquire)).resolve()
+        LifecycleFlags::from(self.bits.load(Ordering::Acquire)).resolve()
     }
 
     pub(super) fn apply(&self, event: LifecycleEvent) {

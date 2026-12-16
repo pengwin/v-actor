@@ -258,6 +258,18 @@ impl Default for LifecycleFlags {
     }
 }
 
+impl From<LifecycleBits> for LifecycleFlags {
+    fn from(bits: LifecycleBits) -> Self {
+        Self::from_bits(bits)
+    }
+}
+
+impl From<LifecycleFlags> for LifecycleBits {
+    fn from(flags: LifecycleFlags) -> Self {
+        flags.to_bits()
+    }
+}
+
 /// Reason why sending a message to a mailbox was rejected with a retryable actor-stopped error.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SendRejectReason {
