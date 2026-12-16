@@ -233,7 +233,52 @@ impl Default for LocalDeliveryMachine {
 
 #[cfg(test)]
 mod tests {
-    use super::{RefAcquireEffect, RefAcquireMachine, RefAcquireState};
+    use crate::lifecycle::{ActorLifecycleState, SendRejectReason};
+
+    use super::{
+        DeliveryEffect, DeliveryError, DeliveryState, LocalDeliveryMachine, RefAcquireEffect,
+        RefAcquireMachine, RefAcquireState,
+    };
+
+    #[test]
+    fn test_local_delivery_machine_bounded_retry() {
+        let m = LocalDeliveryMachine::new();
+        let err = DeliveryError::RetryableStopped {
+            reason: SendRejectReason::GracefulCancellationRequested,
+            has_payload: true,
+        };
+
+        let s1 = m.on_error(err, ActorLifecycleState::GracefullyStopped);
+        assert_eq!(s1.machine.state, DeliveryState::RetryAttempt);
+        assert_eq!(s1.effect, DeliveryEffect::WaitForFinishThenRetry);
+
+        // Second error must never retry again
+        let s2 = s1
+            .machine
+            .on_error(err, ActorLifecycleState::GracefullyStopped);
+        assert_eq!(s2.machine.state, DeliveryState::Done);
+        assert_eq!(s2.effect, DeliveryEffect::Fail);
+
+        // Terminal state skips waiting and retries immediately
+        let s_term = m.on_error(err, ActorLifecycleState::Finished);
+        assert_eq!(s_term.machine.state, DeliveryState::RetryAttempt);
+        assert_eq!(s_term.effect, DeliveryEffect::RetryImmediately);
+
+        // Missing payload or non-retryable error fails immediately
+        let s_no_payload = m.on_error(
+            DeliveryError::RetryableStopped {
+                reason: SendRejectReason::ContextDropped,
+                has_payload: false,
+            },
+            ActorLifecycleState::ContextDropped,
+        );
+        assert_eq!(s_no_payload.effect, DeliveryEffect::Fail);
+        assert_eq!(
+            m.on_error(DeliveryError::NonRetryable, ActorLifecycleState::Started)
+                .effect,
+            DeliveryEffect::Fail
+        );
+    }
 
     #[test]
     fn test_cached_non_terminal_succeeds_immediately() {

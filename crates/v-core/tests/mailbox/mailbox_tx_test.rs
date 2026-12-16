@@ -174,3 +174,21 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     drop(rx);
     Ok(())
 }
+
+#[test(tokio::test)]
+async fn should_not_panic_on_zero_mailbox_size() -> Result<(), Box<dyn std::error::Error>> {
+    let runtime = Runtime::default();
+    let runtime_ref = runtime.weak();
+    let actor_ctx = TestActor::new_ctx(&7, &ActorParameters::default(), &runtime_ref);
+    let weak_ctx = actor_ctx.downgrade();
+
+    // Zero size must be clamped to >= 1 instead of panicking inside Tokio's mpsc::channel(0).
+    let (tx, mut rx) = new_mailbox::<TestVirtualActor>(0);
+    tx.send_message(TestMessage { value: 99 }.into(), None, &weak_ctx)
+        .await
+        .map_err(|e| format!("send failed: {:?}", e.error))?;
+
+    let received = rx.recv(&actor_ctx).await;
+    assert!(received.is_some());
+    Ok(())
+}
