@@ -14,6 +14,7 @@ readme = "../../README.md"
 
 [dev-dependencies]
 rstest = { workspace = true }
+proptest = { workspace = true }
 v-verified-core = { path = "../v-verified-core" }
 
 [lints]
