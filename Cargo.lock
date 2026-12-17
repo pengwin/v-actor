@@ -1713,7 +1713,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3008,7 +3008,6 @@ dependencies = [
  "v-async-runtime",
  "v-axum-transport",
  "v-core",
- "v-runtime",
 ]
 
 [[package]]
@@ -3036,11 +3035,9 @@ dependencies = [
 name = "v-tokio-runtime"
 version = "0.0.1"
 dependencies = [
- "futures-lite",
  "serde",
  "thiserror",
  "tokio",
- "tokio-util",
  "v-async-runtime",
 ]
 
