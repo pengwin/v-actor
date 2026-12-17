@@ -4,10 +4,10 @@ import VVerifiedCore
 namespace VActor.Verification.Shutdown
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.shutdown
+open v_verified_core.shutdown.tally v_verified_core.shutdown.machine
 
 /-!
-Formal verification of `crates/v-verified-core/src/shutdown.rs`:
+Formal verification of `crates/v-verified-core/src/shutdown/`:
 1. `WaitTally.new_spec` & `WaitTally.all_timed_out_spec`: establish `finished + timed_out ≤ total`
    (and exact equality `finished + timed_out = total` for `all_timed_out`).
 2. `WaitTally.record_spec`: panic-free, preserves `finished + timed_out ≤ total` and `total`,

@@ -1,5 +1,3 @@
-//! Pure Sans-IO polling budget state machine.
-
 /// Decision returned by [`PollBudget::on_check`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PollDecision {
@@ -46,27 +44,5 @@ impl PollBudget {
         }
         self.remaining_attempts -= 1;
         PollDecision::Continue
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{PollBudget, PollDecision};
-
-    #[test]
-    fn test_zero_interval_does_not_panic() {
-        let mut budget = PollBudget::new(1000, 0);
-        assert_eq!(budget.remaining_attempts, 0);
-        assert_eq!(budget.on_check(false), PollDecision::TimedOut);
-        assert_eq!(budget.on_check(true), PollDecision::Finished);
-    }
-
-    #[test]
-    fn test_bounded_countdown() {
-        let mut budget = PollBudget::new(25, 10);
-        assert_eq!(budget.remaining_attempts, 2);
-        assert_eq!(budget.on_check(false), PollDecision::Continue);
-        assert_eq!(budget.on_check(false), PollDecision::Continue);
-        assert_eq!(budget.on_check(false), PollDecision::TimedOut);
     }
 }

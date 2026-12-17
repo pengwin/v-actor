@@ -4,19 +4,19 @@ import VVerifiedCore
 namespace VActor.Verification.PollAndRetry
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.poll
-open v_verified_core.address_retry
-open v_verified_core.executor_start
-open v_verified_core.lifecycle
+open v_verified_core.poll.budget
+open v_verified_core.address_retry.ref_acquire v_verified_core.address_retry.delivery
+open v_verified_core.executor_start.executor v_verified_core.executor_start.spawn v_verified_core.executor_start.mailbox
+open v_verified_core.lifecycle.state v_verified_core.lifecycle.flags v_verified_core.lifecycle.send_policy
 
 /-!
 Formal verification of:
-- `crates/v-verified-core/src/poll.rs` (`PollBudget`):
+- `crates/v-verified-core/src/poll/` (`PollBudget`):
   1. `PollBudget.new_spec`: panic-free for all `wait_us`, `interval_us` (never divides by zero).
   2. `PollBudget.on_check_spec`: panic-free; `is_finished = true` returns `Finished`;
      `is_finished = false` returns `TimedOut` when `remaining_attempts = 0`, otherwise
      returns `Continue` and strictly decreases `remaining_attempts` (termination measure).
-- `crates/v-verified-core/src/address_retry.rs` (`RefAcquireMachine`):
+- `crates/v-verified-core/src/address_retry/` (`RefAcquireMachine`):
   3. `RefAcquireMachine.never_uses_terminal_ref`: `UseRef` is never emitted when
      `ref_is_terminal = true`.
   4. `RefAcquireMachine.retry_succeeds_on_live_ref`: in `FetchedRetry`, a non-terminal
