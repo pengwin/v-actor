@@ -42,6 +42,7 @@ test-log = { workspace = true, default-features = false, features = ["trace"] }
 googletest = { workspace = true }
 rstest = { workspace = true }
 shuttle = { workspace = true }
+proptest = { workspace = true }
 
 [lints]
 workspace = true

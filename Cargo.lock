@@ -2984,6 +2984,7 @@ dependencies = [
  "futures-lite",
  "googletest",
  "parking_lot",
+ "proptest",
  "rstest",
  "scc",
  "serde",
