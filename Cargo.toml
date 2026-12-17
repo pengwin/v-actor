@@ -71,3 +71,4 @@ googletest = "0.14.2"
 rstest = "0.26"
 proptest = "1.6"
 shuttle = "0.8"
+loom = { version = "0.7", features = ["futures"] }
