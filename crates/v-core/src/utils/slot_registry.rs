@@ -79,10 +79,12 @@ where
     /// longer the current one of its key; the handle is dropped then.
     #[must_use]
     pub fn attach(&self, handle: H) -> Option<Arc<H>> {
-        self.shared
-            .coordinator
-            .lock()
-            .attach(&self.key, self.generation, handle)
+        self.shared.coordinator.lock().attach(
+            &self.key,
+            self.generation,
+            handle,
+            &self.shared.read_index,
+        )
     }
 }
 
@@ -195,10 +197,11 @@ where
                 }
                 RequestOutcome::StartActivation { generation } => {
                     let Some(act) = activator.take() else {
-                        self.shared
-                            .coordinator
-                            .lock()
-                            .activation_failed(key, generation);
+                        self.shared.coordinator.lock().activation_failed(
+                            key,
+                            generation,
+                            &self.shared.read_index,
+                        );
                         return Err(failure(SlotFailure::ActivationCancelled));
                     };
                     return self.activate(key, generation, act, &failure).await;
@@ -238,10 +241,11 @@ where
                 .complete(key, generation, activated)
                 .ok_or_else(|| failure(SlotFailure::ActivationCancelled)),
             Err(err) => {
-                self.shared
-                    .coordinator
-                    .lock()
-                    .activation_failed(key, generation);
+                self.shared.coordinator.lock().activation_failed(
+                    key,
+                    generation,
+                    &self.shared.read_index,
+                );
                 Err(err)
             }
         }
@@ -252,14 +256,12 @@ where
             Activated::Attached => None,
             Activated::Handle(handle) => Some(handle),
         };
-        let mut coordinator = self.shared.coordinator.lock();
-        let item_ref =
-            coordinator.activation_succeeded(key, generation, handle, &self.shared.read_index);
-        if item_ref.is_none() {
-            coordinator.activation_failed(key, generation);
-        }
-        drop(coordinator);
-        item_ref
+        self.shared.coordinator.lock().activation_succeeded(
+            key,
+            generation,
+            handle,
+            &self.shared.read_index,
+        )
     }
 
     #[allow(clippy::significant_drop_tightening)]

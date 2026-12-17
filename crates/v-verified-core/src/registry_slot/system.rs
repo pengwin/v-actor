@@ -1,6 +1,6 @@
 use crate::lifecycle::{InstancePhase, LifecycleEvent, LifecycleFlags};
 
-use super::{SlotEffect, SlotEvent, SlotMachine};
+use super::{DriverEvent, InstanceAction, SlotMachine, SlotPlan};
 
 /// The instance a slot tracks, with the lifecycle flags only that instance changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,6 +25,8 @@ pub enum SystemEvent {
     ActivationSucceeded {
         /// Generation identifier of the activation.
         generation: u64,
+        /// The activator hands its instance over only now, with the result.
+        brings_instance: bool,
     },
     /// The in-flight activation `generation` failed.
     ActivationFailed {
@@ -40,6 +42,15 @@ pub enum SystemEvent {
     RemoveIfStopped,
     /// The tracked instance moved on in its lifecycle: it started, was stopped, finished.
     Lifecycle(LifecycleEvent),
+}
+
+/// Result of [`SlotSystem::step`]: the next state and the plan that produced it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SystemStep {
+    /// The slot and its instance after the event.
+    pub system: SlotSystem,
+    /// The plan the driver executed; `None` for an event of the instance itself.
+    pub plan: Option<SlotPlan>,
 }
 
 /// A slot together with the instance it tracks.
@@ -91,30 +102,85 @@ impl SlotSystem {
         }
     }
 
-    /// Stops tracking the current instance; a leak if it still exists.
-    const fn forget_instance(self, machine: SlotMachine) -> Self {
-        let leaked = self.leaked || self.instance_exists();
+    /// The event the slot machine is told for `event`; `None` for an event of the instance.
+    const fn driver_event(&self, event: SystemEvent) -> Option<DriverEvent> {
+        match event {
+            SystemEvent::Request => Some(DriverEvent::Request {
+                active: self.phase(),
+            }),
+            SystemEvent::Attach { generation } => Some(DriverEvent::Attach { generation }),
+            SystemEvent::ActivationSucceeded {
+                generation,
+                brings_instance,
+            } => Some(DriverEvent::Succeeded {
+                generation,
+                brings_instance,
+            }),
+            SystemEvent::ActivationFailed { generation } => {
+                Some(DriverEvent::Failed { generation })
+            }
+            SystemEvent::ActivationAbandoned { generation } => {
+                Some(DriverEvent::Abandoned { generation })
+            }
+            SystemEvent::RemoveIfStopped => Some(DriverEvent::RemoveIfStopped {
+                active: self.phase(),
+            }),
+            SystemEvent::Lifecycle(_) => None,
+        }
+    }
+
+    /// Generation of the activation `event` belongs to, for an instance it may bring.
+    const fn offered_generation(event: SystemEvent) -> u64 {
+        match event {
+            SystemEvent::Attach { generation }
+            | SystemEvent::ActivationSucceeded {
+                generation,
+                brings_instance: _,
+            } => generation,
+            _ => 0,
+        }
+    }
+
+    /// Executes `plan` the way the driver does: instance first, then the stop request, then
+    /// the slot itself.
+    const fn execute(self, plan: SlotPlan, offered_generation: u64) -> Self {
+        let (instance, leaked) = match plan.instance {
+            InstanceAction::Keep => (self.instance, self.leaked),
+            InstanceAction::Forget => (None, self.leaked || self.instance_exists()),
+            InstanceAction::Adopt => (
+                Some(TrackedInstance {
+                    generation: offered_generation,
+                    flags: LifecycleFlags::new(),
+                }),
+                self.leaked || self.instance_exists(),
+            ),
+        };
+        let instance = match (plan.stop_instance, instance) {
+            (true, Some(tracked)) => Some(TrackedInstance {
+                generation: tracked.generation,
+                flags: tracked.flags.apply_event(LifecycleEvent::Stop),
+            }),
+            (_, other) => other,
+        };
+        let machine = if plan.drop_slot {
+            // The driver drops the slot; the next request starts from a new machine.
+            SlotMachine::new()
+        } else {
+            plan.machine
+        };
         Self {
             machine,
-            instance: None,
+            instance,
             leaked,
         }
     }
 
-    const fn with_machine(self, machine: SlotMachine) -> Self {
-        Self {
-            machine,
-            instance: self.instance,
-            leaked: self.leaked,
-        }
-    }
-
     /// Applies `event` to the instance flags, if an instance is tracked.
-    const fn apply_lifecycle(self, machine: SlotMachine, event: LifecycleEvent) -> Self {
+    const fn apply_lifecycle(self, event: LifecycleEvent) -> Self {
         match self.instance {
-            None => self.with_machine(machine),
+            None => self,
             Some(instance) => Self {
-                machine,
+                machine: self.machine,
                 instance: Some(TrackedInstance {
                     generation: instance.generation,
                     flags: instance.flags.apply_event(event),
@@ -126,78 +192,33 @@ impl SlotSystem {
 
     /// Executes one transition of the slot and its instance.
     #[must_use]
-    pub const fn step(self, event: SystemEvent) -> Self {
+    pub const fn step(self, event: SystemEvent) -> SystemStep {
         match event {
-            SystemEvent::Request => {
-                let step = self.machine.step(SlotEvent::Request {
-                    active: self.phase(),
-                });
-                match step.effect {
-                    SlotEffect::StartActivation { generation: _ } => {
-                        self.forget_instance(step.machine)
+            SystemEvent::Lifecycle(lifecycle_event) => SystemStep {
+                system: self.apply_lifecycle(lifecycle_event),
+                plan: None,
+            },
+            _ => match self.driver_event(event) {
+                None => SystemStep {
+                    system: self,
+                    plan: None,
+                },
+                Some(driver_event) => {
+                    let plan = self.machine.plan(driver_event);
+                    SystemStep {
+                        system: self.execute(plan, Self::offered_generation(event)),
+                        plan: Some(plan),
                     }
-                    _ => self.with_machine(step.machine),
                 }
-            }
-            SystemEvent::Attach { generation } => {
-                let step = self
-                    .machine
-                    .step(SlotEvent::InstanceAttached { generation });
-                if step.machine.state.is_attached_activation()
-                    && !self.machine.state.is_attached_activation()
-                {
-                    let forgotten = self.forget_instance(step.machine);
-                    Self {
-                        machine: forgotten.machine,
-                        instance: Some(TrackedInstance {
-                            generation,
-                            flags: LifecycleFlags::new(),
-                        }),
-                        leaked: forgotten.leaked,
-                    }
-                } else {
-                    self.with_machine(step.machine)
-                }
-            }
-            SystemEvent::ActivationSucceeded { generation } => {
-                let step = self
-                    .machine
-                    .step(SlotEvent::ActivationSucceeded { generation });
-                self.with_machine(step.machine)
-            }
-            SystemEvent::ActivationFailed { generation } => {
-                let step = self
-                    .machine
-                    .step(SlotEvent::ActivationFailed { generation });
-                match step.effect {
-                    SlotEffect::StopAndFailWaiters {
-                        generation: _,
-                        waiters: _,
-                    } => self.apply_lifecycle(step.machine, LifecycleEvent::Stop),
-                    _ => self.with_machine(step.machine),
-                }
-            }
-            SystemEvent::ActivationAbandoned { generation } => {
-                let step = self
-                    .machine
-                    .step(SlotEvent::ActivationAbandoned { generation });
-                self.with_machine(step.machine)
-            }
-            SystemEvent::RemoveIfStopped => {
-                let step = self.machine.step(SlotEvent::RemoveIfStopped {
-                    active: self.phase(),
-                });
-                match step.effect {
-                    SlotEffect::RemoveFromIndex { generation: _ } => {
-                        self.forget_instance(step.machine)
-                    }
-                    _ => self.with_machine(step.machine),
-                }
-            }
-            SystemEvent::Lifecycle(lifecycle_event) => {
-                self.apply_lifecycle(self.machine, lifecycle_event)
-            }
+            },
         }
+    }
+
+    /// Whether the slot and the instance agree: the slot tracks an instance exactly in the
+    /// states that say so.
+    #[must_use]
+    pub const fn is_consistent(&self) -> bool {
+        self.instance.is_some() == self.machine.state.tracks_instance()
     }
 }
 

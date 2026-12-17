@@ -5,27 +5,34 @@ namespace VActor.Verification.SlotInstance
 
 open Aeneas Aeneas.Std Result WP
 open v_verified_core.registry_slot.slot v_verified_core.registry_slot.machine
-open v_verified_core.registry_slot.system
+open v_verified_core.registry_slot.system v_verified_core.registry_slot.plan
 open v_verified_core.lifecycle.state v_verified_core.lifecycle.flags
 
 /-!
 Formal verification of the slot together with the instance it tracks
-(`crates/v-verified-core/src/registry_slot/system.rs`).
+(`crates/v-verified-core/src/registry_slot/{plan,system}.rs`).
 
-`SlotMachine` alone is told the phase of its instance by the driver. `SlotSystem` closes
-that gap: it owns the lifecycle flags of the tracked instance, computes the phase from them
-and records in `leaked` whether the slot ever stopped tracking an instance that still
-existed, which is the only way a second instance of one key could be started.
+`SlotMachine.plan` spells out everything the driver does for one event: what to tell the
+caller, what to do with the tracked instance, the read index and the waiters, whether to
+stop the instance and whether to drop the slot. The driver in `v-core` executes that plan
+field by field and decides nothing itself. `SlotSystem` executes the same plan in the model:
+it owns the lifecycle flags of the tracked instance, computes the phase from them and
+records in `leaked` whether the slot ever stopped tracking an instance that still existed,
+which is the only way a second instance of one key could be started.
 
 Proved properties:
 1. `phase_released_only_if_released`: the phase is `Released` only when the task finished
    or the context was dropped; a stopped actor that still runs is never `Released`.
 2. `SlotSystem.new_inv`, `SlotSystem.step_preserves_inv`, `run_preserves_inv`: the invariant
-   `Inv` (nothing leaked; an `Absent` slot and an activation without an instance track no
-   instance) holds initially and after every event, and `step` never panics.
+   `Inv` (nothing leaked; the slot tracks an instance exactly in the states that say so)
+   holds initially and after every event, and `step` never panics.
 3. `no_instance_is_ever_leaked`: for every sequence of events applied to a fresh slot the
    `leaked` flag stays `false`.
-4. `attach_only_without_instance`: an instance is never replaced by attaching another one.
+4. `SlotSystem.consistent_of_inv`: the consistency check the driver runs on the real
+   registry holds in every reachable state of the model.
+5. `plan_forgets_only_released`, `plan_shape`: the driver is told to forget an instance only
+   for the phase `Released`, to drop a slot only when it is `Absent`, to adopt an instance
+   only for an activation that has none, and a caller told to activate owns the slot.
 -/
 
 /-- The instance with these flags no longer exists: its task finished or its context is gone. -/
@@ -47,6 +54,17 @@ private theorem released_intersects (f : Std.U8) (h : released f) :
   · have : f.bv &&& 16#8 = 0#8 := by bv_decide
     simpa [UScalar.bv_and] using this
 
+private theorem released_val (f : Std.U8) (h : released f) : ¬ (f.val &&& 24 = 0) := by
+  intro h0
+  have hb : f.bv &&& 24#8 = 0#8 := by
+    apply BitVec.eq_of_toNat_eq
+    simpa [BitVec.toNat_and] using h0
+  rcases h with h | h <;> apply h <;> apply u8_eq_of_bv
+  · have : f.bv &&& 8#8 = 0#8 := by bv_decide
+    simpa [UScalar.bv_and] using this
+  · have : f.bv &&& 16#8 = 0#8 := by bv_decide
+    simpa [UScalar.bv_and] using this
+
 /-- The phase the slot is told is `Released` only for an instance that no longer exists. -/
 theorem phase_released_only_if_released (f : LifecycleFlags) :
     (do
@@ -61,130 +79,184 @@ theorem phase_released_only_if_released (f : LifecycleFlags) :
     by_cases h4 : (f &&& 4#u8) = 0#u8 <;> by_cases h2 : (f &&& 2#u8) = 0#u8 <;>
     by_cases h1 : (f &&& 1#u8) = 0#u8 <;> simp [lift, released, *]
 
+/-- The slot tracks no instance, or one that no longer exists. -/
+def NoLiveInstance (s : SlotSystem) : Prop :=
+  match s.instance with
+  | none => True
+  | some i => released i.flags
+
 /-- The phase reported for the tracked instance is `Released` only if that instance no
 longer exists (or no instance is tracked). -/
 theorem SlotSystem.phase_spec (s : SlotSystem) :
-    SlotSystem.phase s ⦃ p =>
-      p = InstancePhase.Released →
-        match s.instance with
-        | none => True
-        | some i => released i.flags ⦄ := by
-  unfold SlotSystem.phase
+    SlotSystem.phase s ⦃ p => p = InstancePhase.Released → NoLiveInstance s ⦄ := by
+  unfold SlotSystem.phase NoLiveInstance
   cases h : s.instance with
   | none => simp
   | some i => simpa using phase_released_only_if_released i.flags
 
+/-- An instance that no longer exists is not counted as existing. -/
+theorem SlotSystem.instance_exists_of_no_live (s : SlotSystem) (h : NoLiveInstance s) :
+    SlotSystem.instance_exists s = ok false := by
+  unfold SlotSystem.instance_exists
+  unfold NoLiveInstance at h
+  cases hi : s.instance with
+  | none => simp
+  | some i =>
+    rw [hi] at h
+    have hne := released_intersects _ h
+    unfold LifecycleFlags.union LifecycleFlags.intersects LifecycleFlags.FINISHED
+      LifecycleFlags.CONTEXT_DROPPED
+    simp [lift, hne]
+
 /-- The invariant of the slot together with the instance it tracks: nothing was leaked, and
-a slot that is `Absent` or whose activation created no instance yet tracks no instance. -/
+the slot tracks an instance exactly in the states that say so (an `Absent` slot and an
+activation that created no instance yet track none; an activation with an attached instance
+and an `Active` slot track one). -/
 def Inv (s : SlotSystem) : Prop :=
   s.leaked = false ∧
   match s.machine.state with
   | SlotState.Absent => s.instance = none
   | SlotState.Activating _ _ false => s.instance = none
-  | _ => True
+  | SlotState.Activating _ _ true => s.instance ≠ none
+  | SlotState.Active _ => s.instance ≠ none
 
 /-- A fresh slot satisfies the invariant. -/
 theorem SlotSystem.new_inv : SlotSystem.new ⦃ s => Inv s ⦄ := by
   unfold SlotSystem.new SlotMachine.new
   simp [Inv]
 
-/-- Every event keeps the invariant: `step` never panics, and it never stops tracking an
-instance that still exists. -/
+/-- What the slot machine is told for an event of the system: the phase it gets with a
+`Request` or `RemoveIfStopped` is `Released` only when no live instance is tracked. -/
+theorem SlotSystem.driver_event_spec (s : SlotSystem) (ev : SystemEvent) :
+    SlotSystem.driver_event s ev ⦃ o =>
+      match ev with
+      | SystemEvent.Request =>
+        ∃ ip, o = some (DriverEvent.Request ip) ∧
+          (ip = InstancePhase.Released → NoLiveInstance s)
+      | SystemEvent.RemoveIfStopped =>
+        ∃ ip, o = some (DriverEvent.RemoveIfStopped ip) ∧
+          (ip = InstancePhase.Released → NoLiveInstance s)
+      | SystemEvent.Attach g => o = some (DriverEvent.Attach g)
+      | SystemEvent.ActivationSucceeded g b => o = some (DriverEvent.Succeeded g b)
+      | SystemEvent.ActivationFailed g => o = some (DriverEvent.Failed g)
+      | SystemEvent.ActivationAbandoned g => o = some (DriverEvent.Abandoned g)
+      | SystemEvent.Lifecycle _ => o = none ⦄ := by
+  unfold SlotSystem.driver_event
+  cases ev with
+  | Request =>
+    apply spec_bind (SlotSystem.phase_spec s)
+    intro ip hip
+    simpa using hip
+  | RemoveIfStopped =>
+    apply spec_bind (SlotSystem.phase_spec s)
+    intro ip hip
+    simpa using hip
+  | Attach g => simp
+  | ActivationSucceeded g b => simp
+  | ActivationFailed g => simp
+  | ActivationAbandoned g => simp
+  | Lifecycle e => simp
+
+/-- Unfolds the plan, the slot machine and the execution of a plan. -/
+local macro "slot_simp" : tactic =>
+  `(tactic| simp_all [Inv, lift,
+      v_verified_core.registry_slot.plan.SlotMachine.plan,
+      v_verified_core.registry_slot.plan.SlotMachine.plan_request,
+      v_verified_core.registry_slot.plan.SlotMachine.plan_attach,
+      v_verified_core.registry_slot.plan.SlotMachine.plan_succeeded,
+      v_verified_core.registry_slot.plan.SlotMachine.plan_failed,
+      v_verified_core.registry_slot.plan.SlotMachine.plan_abandoned,
+      v_verified_core.registry_slot.plan.SlotMachine.plan_remove,
+      SlotPlan.quiet, SlotPlan.cleared, SlotPlan.published, SlotPlan.impl.reply,
+      SlotPlan.impl.instance, SlotPlan.impl.index, SlotPlan.impl.waiters,
+      SlotPlan.stopping_instance, SlotPlan.dropping_slot,
+      SlotMachine.step, SlotMachine.on_request, SlotMachine.on_instance_attached,
+      SlotMachine.on_activation_succeeded, SlotMachine.on_activation_failed,
+      SlotMachine.on_activation_abandoned, SlotMachine.on_remove_if_stopped,
+      SlotMachine.unchanged, SlotMachine.with_state, SlotMachine.start_fresh_activation,
+      SlotMachine.new, SlotState.is_attached_activation,
+      SlotSystem.execute, SlotSystem.offered_generation, SlotSystem.instance_exists,
+      LifecycleFlags.new, LifecycleFlags.apply_event, LifecycleEvent.mask,
+      LifecycleFlags.union, LifecycleFlags.intersects, LifecycleFlags.STOPPED,
+      LifecycleFlags.FINISHED, LifecycleFlags.CONTEXT_DROPPED])
+
+/-- Every event keeps the invariant: `step` never panics, it never stops tracking an
+instance that still exists, and the slot and its instance stay consistent. -/
 theorem SlotSystem.step_preserves_inv (s : SlotSystem) (ev : SystemEvent) (h : Inv s) :
-    SlotSystem.step s ev ⦃ s' => Inv s' ⦄ := by
+    SlotSystem.step s ev ⦃ r => Inv r.system ⦄ := by
   obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
   obtain ⟨hleak, hinst⟩ := h
   simp only at hleak hinst
   subst hleak
   unfold SlotSystem.step
   cases ev with
-  | Request =>
-    apply spec_bind (SlotSystem.phase_spec _)
-    intro ip hip
-    unfold SlotMachine.step SlotMachine.on_request SlotMachine.start_fresh_activation
-      SlotMachine.with_state SlotSystem.forget_instance SlotSystem.instance_exists
-      SlotSystem.with_machine
-    cases st with
-    | Absent => simp_all [Inv, lift]
-    | Activating cur w a => cases a <;> simp_all [Inv, lift]
-    | Active cur =>
-      cases ip <;> cases inst <;> simp_all [Inv, lift]
-      have hne := released_intersects _ hip
-      unfold LifecycleFlags.union LifecycleFlags.intersects LifecycleFlags.FINISHED
-        LifecycleFlags.CONTEXT_DROPPED
-      simp [lift, hne]
-  | Attach g =>
-    unfold SlotMachine.step SlotMachine.on_instance_attached SlotMachine.unchanged
-      SlotMachine.with_state SlotSystem.forget_instance SlotSystem.instance_exists
-      SlotSystem.with_machine SlotState.is_attached_activation LifecycleFlags.new
-    cases st with
-    | Absent => simp_all [Inv]
-    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> simp_all [Inv]
-    | Active cur => simp_all [Inv]
-  | ActivationSucceeded g =>
-    unfold SlotMachine.step SlotMachine.on_activation_succeeded SlotMachine.unchanged SlotMachine.with_state SlotSystem.with_machine
-    cases st with
-    | Absent => simp_all [Inv]
-    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> simp_all [Inv]
-    | Active cur => simp_all [Inv]
-  | ActivationFailed g =>
-    unfold SlotMachine.step SlotMachine.on_activation_failed SlotMachine.unchanged
-      SlotMachine.with_state SlotSystem.apply_lifecycle SlotSystem.with_machine
-      LifecycleFlags.apply_event LifecycleEvent.mask
-      LifecycleFlags.union LifecycleFlags.STOPPED
-    cases st with
-    | Absent => simp_all [Inv]
-    | Activating cur w a =>
-      by_cases hg : cur = g <;> cases a <;> cases inst <;> simp_all [Inv, lift]
-    | Active cur => simp_all [Inv]
-  | ActivationAbandoned g =>
-    unfold SlotMachine.step SlotMachine.on_activation_abandoned SlotMachine.unchanged SlotMachine.with_state SlotSystem.with_machine
-    cases st with
-    | Absent => simp_all [Inv]
-    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> simp_all [Inv]
-    | Active cur => simp_all [Inv]
-  | RemoveIfStopped =>
-    cases st with
-    | Absent =>
-      unfold SlotSystem.phase SlotMachine.step SlotMachine.on_remove_if_stopped
-        SlotMachine.unchanged SlotSystem.with_machine
-      simp_all [Inv]
-    | Activating cur w a =>
-      apply spec_bind (SlotSystem.phase_spec _)
-      intro ip hip
-      unfold SlotMachine.step SlotMachine.on_remove_if_stopped
-        SlotMachine.unchanged SlotSystem.with_machine
-      cases a <;> simp_all [Inv]
-    | Active cur =>
-      apply spec_bind (SlotSystem.phase_spec _)
-      intro ip hip
-      unfold SlotMachine.step SlotMachine.on_remove_if_stopped
-        SlotMachine.unchanged SlotMachine.with_state SlotSystem.forget_instance
-        SlotSystem.instance_exists SlotSystem.with_machine
-      cases ip <;> cases inst <;> simp_all [Inv]
-      have hne := released_intersects _ hip
-      unfold LifecycleFlags.union LifecycleFlags.intersects LifecycleFlags.FINISHED
-        LifecycleFlags.CONTEXT_DROPPED
-      simp [lift, hne]
   | Lifecycle e =>
-    unfold SlotSystem.apply_lifecycle SlotSystem.with_machine LifecycleFlags.apply_event
+    unfold SlotSystem.apply_lifecycle LifecycleFlags.apply_event
       LifecycleEvent.mask LifecycleFlags.union LifecycleFlags.STARTED
       LifecycleFlags.GRACEFUL_STOPPED LifecycleFlags.STOPPED LifecycleFlags.FINISHED
       LifecycleFlags.CONTEXT_DROPPED
     cases inst with
     | none => simpa [Inv] using hinst
-    | some i =>
-      cases st with
-      | Absent => simp at hinst
-      | Activating cur w a => cases a <;> cases e <;> simp_all [Inv, lift]
-      | Active cur => cases e <;> simp [Inv, lift]
+    | some i => cases st <;> cases e <;> simp_all [Inv, lift]
+  | Request =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    obtain ⟨ip, rfl, hip⟩ := ho
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => cases a <;> slot_simp
+    | Active cur =>
+      cases ip <;> cases inst <;> simp [NoLiveInstance] at hip hinst <;> slot_simp
+      exact released_val _ hip
+  | RemoveIfStopped =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    obtain ⟨ip, rfl, hip⟩ := ho
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => cases a <;> slot_simp
+    | Active cur =>
+      cases ip <;> cases inst <;> simp [NoLiveInstance] at hip hinst <;> slot_simp
+      exact released_val _ hip
+  | Attach g =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
+  | ActivationSucceeded g b =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> cases b <;> slot_simp
+    | Active cur => slot_simp
+  | ActivationFailed g =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> cases inst <;> slot_simp
+    | Active cur => slot_simp
+  | ActivationAbandoned g =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
 
 /-- Applies a sequence of events to the slot and its instance. -/
 def run (s : SlotSystem) : List SystemEvent → Result SlotSystem
   | [] => ok s
   | ev :: rest => do
-    let s' ← SlotSystem.step s ev
-    run s' rest
+    let r ← SlotSystem.step s ev
+    run r.system rest
 
 /-- Any sequence of events keeps the invariant. -/
 theorem run_preserves_inv (events : List SystemEvent) (s : SlotSystem) (h : Inv s) :
@@ -193,7 +265,7 @@ theorem run_preserves_inv (events : List SystemEvent) (s : SlotSystem) (h : Inv 
   | nil => simpa [run] using h
   | cons ev rest ih =>
     unfold run
-    exact spec_bind (SlotSystem.step_preserves_inv s ev h) (fun s' hs' => ih s' hs')
+    exact spec_bind (SlotSystem.step_preserves_inv s ev h) (fun r hr => ih r.system hr)
 
 /-- One instance per key. Whatever requests, activations (attached, completed, failed or
 abandoned), removals and lifecycle events of the instance happen to a fresh slot, and in
@@ -208,22 +280,84 @@ theorem no_instance_is_ever_leaked (events : List SystemEvent) :
   intro s hs
   exact spec_mono (run_preserves_inv events s hs) (fun _ h => h.1)
 
-/-- An instance is attached only to a slot that tracks none: `Attach` never replaces an
-instance, so two instances of one key are never tracked, let alone alive, together. -/
-theorem attach_only_without_instance (s : SlotSystem) (g : Std.U64) (h : Inv s)
-    (i : TrackedInstance) (hi : s.instance = some i) :
-    SlotSystem.step s (SystemEvent.Attach g) ⦃ s' => s'.instance = some i ⦄ := by
+/-- The check the driver runs on the real registry after every step holds in the model:
+the slot tracks an instance exactly in the states that say so. -/
+theorem SlotSystem.consistent_of_inv (s : SlotSystem) (h : Inv s) :
+    SlotSystem.is_consistent s ⦃ b => b = true ⦄ := by
   obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
-  obtain ⟨hleak, hinst⟩ := h
-  simp only at hleak hinst hi
-  subst hi
-  unfold SlotSystem.step SlotMachine.step SlotMachine.on_instance_attached
-    SlotMachine.unchanged SlotMachine.with_state SlotSystem.forget_instance
-    SlotSystem.instance_exists SlotSystem.with_machine SlotState.is_attached_activation
-    LifecycleFlags.new
+  obtain ⟨_, hinst⟩ := h
+  unfold SlotSystem.is_consistent v_verified_core.registry_slot.plan.SlotState.tracks_instance
   cases st with
-  | Absent => simp at hinst
-  | Activating cur w a => by_cases hg : cur = g <;> cases a <;> simp_all
-  | Active cur => simp
+  | Absent => simp_all
+  | Activating cur w a => cases a <;> cases inst <;> simp_all
+  | Active cur => cases inst <;> simp_all
+
+/-! ### The plan the driver executes -/
+
+/-- The driver is told to stop tracking an instance only by a `Request` or a
+`RemoveIfStopped` that reports the phase `Released`, or for an `Absent` slot. -/
+theorem plan_forgets_only_released (m : SlotMachine) (ev : DriverEvent) :
+    v_verified_core.registry_slot.plan.SlotMachine.plan m ev ⦃ p =>
+      p.instance = InstanceAction.Forget →
+        ∃ ip, (ev = DriverEvent.Request ip ∨ ev = DriverEvent.RemoveIfStopped ip) ∧
+          (m.state = SlotState.Absent ∨ ip = InstancePhase.Released) ⦄ := by
+  obtain ⟨st, nextGen⟩ := m
+  cases ev with
+  | Request ip => cases st <;> cases ip <;> slot_simp
+  | RemoveIfStopped ip => cases st <;> cases ip <;> slot_simp
+  | Attach g =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
+  | Succeeded g b =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> cases b <;> slot_simp
+    | Active cur => slot_simp
+  | Failed g =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
+  | Abandoned g =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
+
+/-- A slot is dropped only when it is `Absent`, and a caller is told to activate only when
+the slot then holds exactly that activation, with no instance yet. -/
+theorem plan_shape (m : SlotMachine) (ev : DriverEvent) :
+    v_verified_core.registry_slot.plan.SlotMachine.plan m ev ⦃ p =>
+      (p.drop_slot = true → p.machine.state = SlotState.Absent) ∧
+      (∀ g, p.reply = Reply.Activate g →
+        p.machine.state = SlotState.Activating g 1#usize false) ∧
+      (p.instance = InstanceAction.Adopt →
+        ∃ g w, m.state = SlotState.Activating g w false) ⦄ := by
+  obtain ⟨st, nextGen⟩ := m
+  cases ev with
+  | Request ip => cases st <;> cases ip <;> slot_simp
+  | RemoveIfStopped ip => cases st <;> cases ip <;> slot_simp
+  | Attach g =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
+  | Succeeded g b =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> cases b <;> slot_simp
+    | Active cur => slot_simp
+  | Failed g =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
+  | Abandoned g =>
+    cases st with
+    | Absent => slot_simp
+    | Activating cur w a => by_cases hg : cur = g <;> cases a <;> slot_simp
+    | Active cur => slot_simp
 
 end VActor.Verification.SlotInstance

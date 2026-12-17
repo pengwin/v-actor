@@ -1,5 +1,6 @@
 //! Activation slot state machine of a single virtual actor id.
 //!
+//! `SlotPlan` spells out everything the driver does for an event, so the driver decides nothing.
 //! `SlotSystem` pairs the slot with the instance it tracks and states the guarantee the slot
 //! exists for: an id never has two instances.
 //!
@@ -8,11 +9,15 @@
 mod machine;
 #[cfg(test)]
 mod machine_tests;
+mod plan;
+#[cfg(test)]
+mod plan_tests;
 mod slot;
 mod system;
 #[cfg(test)]
 mod system_tests;
 
 pub use machine::*;
+pub use plan::*;
 pub use slot::*;
 pub use system::*;

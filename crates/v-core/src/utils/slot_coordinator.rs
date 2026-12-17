@@ -4,7 +4,9 @@ use scc::HashMap as SccHashMap;
 use v_async_runtime::{AsyncRuntime, OneshotSender, RuntimeOneshotSender};
 use v_verified_core::{
     lifecycle::InstancePhase,
-    registry_slot::{SlotEffect, SlotEvent, SlotMachine},
+    registry_slot::{
+        DriverEvent, IndexAction, InstanceAction, Reply, SlotMachine, SlotPlan, WaiterAction,
+    },
 };
 
 use crate::DefaultRuntime;
@@ -16,8 +18,7 @@ pub type WaiterRx<R> = <<DefaultRuntime as AsyncRuntime>::OneshotChannel<Option<
 
 struct SlotEntry<H: SlotHandle> {
     machine: SlotMachine,
-    /// The instance the slot tracks: set as soon as an activation creates it, cleared only
-    /// when the machine starts a new activation or removes the slot.
+    /// The instance the slot tracks.
     instance: Option<Arc<H>>,
     waiters: Vec<WaiterTx<H::Ref>>,
 }
@@ -37,17 +38,24 @@ impl<H: SlotHandle> SlotEntry<H> {
             .map_or(InstancePhase::Released, |handle| handle.phase())
     }
 
-    fn step(&mut self, event: SlotEvent) -> SlotEffect {
-        let step = self.machine.step(event);
-        self.machine = step.machine;
-        step.effect
-    }
-
     fn wake(&mut self, item_ref: Option<&H::Ref>) {
         for waiter in self.waiters.drain(..) {
             let _ = waiter.send(item_ref.cloned());
         }
     }
+}
+
+/// What executing a [`SlotPlan`] left behind for the caller.
+struct Executed<H: SlotHandle> {
+    reply: Reply,
+    /// The instance the slot tracks after the plan.
+    instance: Option<Arc<H>>,
+    /// The instance the slot stopped tracking.
+    forgotten: Option<Arc<H>>,
+    /// Whether the offered instance is now the tracked one.
+    adopted: bool,
+    /// Where the caller waits when it was enqueued.
+    waiter: Option<WaiterRx<H::Ref>>,
 }
 
 /// What a caller of [`SlotCoordinator::request`] has to do next.
@@ -65,8 +73,9 @@ pub enum RequestOutcome<H: SlotHandle> {
 
 /// Single-writer coordinator owning all [`SlotMachine`] instances for a registry.
 ///
-/// Never held across `.await`. It takes no decisions of its own: every transition comes
-/// from `v_verified_core::registry_slot`, and this type only executes the effects.
+/// Never held across `.await`. It takes no decisions of its own: for every event
+/// `v_verified_core::registry_slot` returns a [`SlotPlan`], and [`SlotCoordinator::execute`]
+/// carries it out field by field.
 pub struct SlotCoordinator<K, H: SlotHandle> {
     slots: HashMap<K, SlotEntry<H>>,
 }
@@ -82,61 +91,129 @@ where
         }
     }
 
-    pub fn request(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> RequestOutcome<H> {
-        let entry = self.slots.entry(key.clone()).or_insert_with(SlotEntry::new);
-        let active = entry.phase();
+    /// Plans `event` for the slot of `key` and executes the plan. `offered` is the instance
+    /// that comes with the event; the plan says whether the slot takes it.
+    fn execute(
+        &mut self,
+        key: &K,
+        event: impl FnOnce(InstancePhase) -> DriverEvent,
+        offered: Option<H>,
+        read_index: &SccHashMap<K, H::Ref>,
+    ) -> Option<Executed<H>> {
+        let entry = self.slots.get_mut(key)?;
+        let plan: SlotPlan = entry.machine.plan(event(entry.phase()));
+        entry.machine = plan.machine;
 
-        match (entry.step(SlotEvent::Request { active }), &entry.instance) {
-            (SlotEffect::ReturnActive { .. }, Some(handle)) => {
-                RequestOutcome::Active(handle.to_ref())
+        let (forgotten, adopted) = match plan.instance {
+            InstanceAction::Keep => (None, false),
+            InstanceAction::Forget => (entry.instance.take(), false),
+            InstanceAction::Adopt => {
+                entry.instance = offered.map(Arc::new);
+                (None, true)
             }
-            (SlotEffect::AwaitRelease { .. }, Some(handle)) => {
+        };
+        if plan.stop_instance
+            && let Some(handle) = &entry.instance
+        {
+            handle.stop();
+        }
+        let item_ref = entry.instance.as_ref().map(|handle| handle.to_ref());
+        match (plan.index, &item_ref) {
+            (IndexAction::Publish, Some(item_ref)) => {
+                let _ = read_index.upsert_sync(key.clone(), item_ref.clone());
+            }
+            (IndexAction::Unpublish, _) => {
                 let _ = read_index.remove_sync(key);
-                RequestOutcome::AwaitRelease(Arc::clone(handle))
             }
-            (SlotEffect::EnqueueWaiter { .. }, _) => {
+            (IndexAction::Keep | IndexAction::Publish, _) => {}
+        }
+        let waiter = match plan.waiters {
+            WaiterAction::Keep => None,
+            WaiterAction::Enqueue => {
                 let (tx, rx) = DefaultRuntime::new_oneshot::<Option<H::Ref>>();
                 entry.waiters.push(tx);
-                RequestOutcome::Wait(rx)
+                Some(rx)
             }
-            (SlotEffect::StartActivation { generation }, _) => {
-                entry.instance = None;
-                let _ = read_index.remove_sync(key);
-                RequestOutcome::StartActivation { generation }
+            WaiterAction::WakeWithInstance => {
+                entry.wake(item_ref.as_ref());
+                None
             }
-            (
-                SlotEffect::None
-                | SlotEffect::ReturnActive { .. }
-                | SlotEffect::AwaitRelease { .. }
-                | SlotEffect::PublishAndWake { .. }
-                | SlotEffect::FailWaiters { .. }
-                | SlotEffect::StopAndFailWaiters { .. }
-                | SlotEffect::RemoveFromIndex { .. },
-                _,
-            ) => {
-                unreachable!(
-                    "a request returns or awaits the tracked instance, enqueues a waiter or starts an activation"
-                )
+            WaiterAction::WakeEmpty => {
+                entry.wake(None);
+                None
             }
+        };
+        let instance = entry.instance.clone();
+        if plan.drop_slot {
+            self.slots.remove(key);
+        }
+
+        Some(Executed {
+            reply: plan.reply,
+            instance,
+            forgotten,
+            adopted,
+            waiter,
+        })
+    }
+
+    pub fn request(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> RequestOutcome<H> {
+        if !self.slots.contains_key(key) {
+            self.slots.insert(key.clone(), SlotEntry::new());
+        }
+        let executed = self.execute(
+            key,
+            |active| DriverEvent::Request { active },
+            None,
+            read_index,
+        );
+        match executed {
+            Some(Executed {
+                reply: Reply::Active,
+                instance: Some(handle),
+                ..
+            }) => RequestOutcome::Active(handle.to_ref()),
+            Some(Executed {
+                reply: Reply::AwaitRelease,
+                instance: Some(handle),
+                ..
+            }) => RequestOutcome::AwaitRelease(handle),
+            Some(Executed {
+                reply: Reply::Wait,
+                waiter: Some(rx),
+                ..
+            }) => RequestOutcome::Wait(rx),
+            Some(Executed {
+                reply: Reply::Activate { generation },
+                ..
+            }) => RequestOutcome::StartActivation { generation },
+            _ => unreachable!(
+                "a request returns or awaits the tracked instance, enqueues a waiter or starts an activation"
+            ),
         }
     }
 
     /// Hands the instance created by activation `generation` to the slot. Returns `None`
     /// when that activation is no longer the current one.
-    pub fn attach(&mut self, key: &K, generation: u64, handle: H) -> Option<Arc<H>> {
-        let entry = self.slots.get_mut(key)?;
-        let was_attached = entry.machine.state.is_attached_activation();
-        let _ = entry.step(SlotEvent::InstanceAttached { generation });
-        if was_attached || !entry.machine.state.is_attached_activation() {
-            return None;
-        }
-        let handle = Arc::new(handle);
-        entry.instance = Some(Arc::clone(&handle));
-        Some(handle)
+    pub fn attach(
+        &mut self,
+        key: &K,
+        generation: u64,
+        handle: H,
+        read_index: &SccHashMap<K, H::Ref>,
+    ) -> Option<Arc<H>> {
+        let executed = self.execute(
+            key,
+            |_| DriverEvent::Attach { generation },
+            Some(handle),
+            read_index,
+        )?;
+        executed.instance.filter(|_| executed.adopted)
     }
 
     /// Completes activation `generation`. `handle` is the instance of an activation that did
-    /// not attach one earlier.
+    /// not attach one earlier. Returns `None` when the activation did not produce the
+    /// tracked instance of the key.
     pub fn activation_succeeded(
         &mut self,
         key: &K,
@@ -144,38 +221,35 @@ where
         handle: Option<H>,
         read_index: &SccHashMap<K, H::Ref>,
     ) -> Option<H::Ref> {
-        let entry = self.slots.get_mut(key)?;
-        if handle.is_none() && entry.instance.is_none() {
-            // The activator reported an attached instance but never attached one.
-            return None;
+        let brings_instance = handle.is_some();
+        let executed = self.execute(
+            key,
+            |_| DriverEvent::Succeeded {
+                generation,
+                brings_instance,
+            },
+            handle,
+            read_index,
+        )?;
+        match executed.reply {
+            Reply::Active => executed.instance.map(|handle| handle.to_ref()),
+            _ => None,
         }
-        let effect = entry.step(SlotEvent::ActivationSucceeded { generation });
-        if !matches!(effect, SlotEffect::PublishAndWake { .. }) {
-            return None;
-        }
-        if let Some(handle) = handle {
-            entry.instance = Some(Arc::new(handle));
-        }
-        Self::publish(entry, key, read_index)
     }
 
-    pub fn activation_failed(&mut self, key: &K, generation: u64) {
-        let Some(entry) = self.slots.get_mut(key) else {
-            return;
-        };
-        match entry.step(SlotEvent::ActivationFailed { generation }) {
-            SlotEffect::FailWaiters { .. } => {
-                entry.wake(None);
-                self.slots.remove(key);
-            }
-            SlotEffect::StopAndFailWaiters { .. } => {
-                if let Some(handle) = &entry.instance {
-                    handle.stop();
-                }
-                entry.wake(None);
-            }
-            _ => {}
-        }
+    /// Activation `generation` failed. An instance it attached is stopped and stays tracked.
+    pub fn activation_failed(
+        &mut self,
+        key: &K,
+        generation: u64,
+        read_index: &SccHashMap<K, H::Ref>,
+    ) {
+        let _ = self.execute(
+            key,
+            |_| DriverEvent::Failed { generation },
+            None,
+            read_index,
+        );
     }
 
     /// The caller driving activation `generation` went away. An instance that already
@@ -186,49 +260,22 @@ where
         generation: u64,
         read_index: &SccHashMap<K, H::Ref>,
     ) {
-        let Some(entry) = self.slots.get_mut(key) else {
-            return;
-        };
-        match entry.step(SlotEvent::ActivationAbandoned { generation }) {
-            SlotEffect::PublishAndWake { .. } => {
-                let _ = Self::publish(entry, key, read_index);
-            }
-            SlotEffect::FailWaiters { .. } => {
-                entry.wake(None);
-                self.slots.remove(key);
-            }
-            _ => {}
-        }
-    }
-
-    fn publish(
-        entry: &mut SlotEntry<H>,
-        key: &K,
-        read_index: &SccHashMap<K, H::Ref>,
-    ) -> Option<H::Ref> {
-        let item_ref = entry.instance.as_ref().map(|handle| handle.to_ref());
-        if let Some(item_ref) = &item_ref {
-            let _ = read_index.upsert_sync(key.clone(), item_ref.clone());
-        }
-        entry.wake(item_ref.as_ref());
-        item_ref
+        let _ = self.execute(
+            key,
+            |_| DriverEvent::Abandoned { generation },
+            None,
+            read_index,
+        );
     }
 
     pub fn remove_if_stopped(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> Option<H> {
-        let entry = self.slots.get_mut(key)?;
-        let active = entry.phase();
-
-        if matches!(
-            entry.step(SlotEvent::RemoveIfStopped { active }),
-            SlotEffect::RemoveFromIndex { .. }
-        ) {
-            let handle = entry.instance.take();
-            let _ = read_index.remove_sync(key);
-            self.slots.remove(key);
-            return handle.and_then(Arc::into_inner);
-        }
-
-        None
+        let executed = self.execute(
+            key,
+            |active| DriverEvent::RemoveIfStopped { active },
+            None,
+            read_index,
+        )?;
+        executed.forgotten.and_then(Arc::into_inner)
     }
 
     pub fn snapshot_active(&self) -> Vec<Arc<H>> {
