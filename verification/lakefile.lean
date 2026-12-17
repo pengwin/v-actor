@@ -26,6 +26,9 @@ lean_lib RegistrySlotProofs
 lean_lib SlotSystemProofs
 
 @[default_target]
+lean_lib InterleavingProofs
+
+@[default_target]
 lean_lib PollAndRetryProofs
 
 @[default_target]

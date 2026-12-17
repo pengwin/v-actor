@@ -169,7 +169,7 @@ def offers (ev : SystemEvent) : Bool :=
   | _ => false
 
 /-- Unfolds the plan, the slot machine and the execution of a plan. -/
-local macro "slot_simp" : tactic =>
+macro "slot_simp" : tactic =>
   `(tactic| simp_all [Inv, lift, offers,
       v_verified_core.registry_slot.plan.SlotMachine.plan,
       v_verified_core.registry_slot.plan.SlotMachine.plan_request,
