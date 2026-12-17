@@ -16,6 +16,9 @@ pub enum ActorRunnerError {
     /// Message processing error
     #[error("Unable to process message {0}")]
     MessageProcessingError(#[from] MessageProcessingError),
+    /// The actor was stopped while its factory was still creating it
+    #[error("Actor stopped before it started")]
+    StoppedBeforeStart,
     /// Actor Panic
     #[error("ActorPanic: {0}")]
     ActorPanic(String),

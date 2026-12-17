@@ -1,8 +1,13 @@
 use futures_lite::FutureExt;
+use v_async_runtime::AsyncRuntime;
 use v_verified_core::executor_start::{ActorSpawnDecision, ActorSpawnEvent, decide_actor_spawn};
 
 use crate::{
-    actor_task::{ActorTaskHandle, SpawnActorMessage, SpawnContextFactory, VirtualActorSpawner},
+    DefaultRuntime,
+    actor_task::{
+        ActorSpawnContext, ActorTaskHandle, SpawnActorMessage, SpawnContextFactory,
+        VirtualActorSpawner,
+    },
     context::{ActorRef, MessageContext, RequestContext},
     executor::{ActorSpawnError, ExecutorName},
     message::Message,
@@ -34,27 +39,31 @@ impl ExecutorRef {
         self.inner.wait_for_finish().await;
     }
 
+    /// Creates the context of a new actor and the handle that tracks it, without starting it.
+    ///
+    /// The handle is the actor instance from this moment on: whoever keeps actors apart by id
+    /// must hold it before [`ExecutorRef::start`] is called, because the actor may start even
+    /// when that call is cancelled.
+    pub fn prepare<A, F>(
+        id: &A::Id,
+        factory: &F,
+        request_ctx: &RequestContext,
+        context: &RuntimeRef,
+    ) -> (ActorTaskHandle<A>, ActorSpawnContext<A>)
+    where
+        A: VirtualActor,
+        F: SpawnContextFactory<A>,
+    {
+        let (weak_ctx, spawn_ctx) = factory.create(id, request_ctx, context);
+        let handle = ActorTaskHandle::without_task(id.clone(), factory.name(), weak_ctx);
+        (handle, spawn_ctx)
+    }
+
     /// Spawns a new actor with the given id and spawn context builder.
     ///
     /// # Errors
     ///
-    /// This function will return an error if:
-    /// - The spawner mailbox cannot be resolved
-    /// - The actor mailbox cannot be resolved
-    /// - The spawner envelope cannot be sent
-    /// - The actor task unexpectedly finished without errors
-    /// - The actor task finished with errors
-    /// - The mailbox promise times out
-    #[tracing::instrument(
-        name = "spawn_actor",
-        skip(self, factory, request_ctx, context),
-        fields(
-            executor = ?self.name,
-            actor_id = ?id,
-            virtual_actor = ?A::name(),
-            actor = ?factory.name(),
-        )
-    )]
+    /// See [`ExecutorRef::start`].
     pub async fn spawn<A, F>(
         &self,
         id: &A::Id,
@@ -66,14 +75,44 @@ impl ExecutorRef {
         A: VirtualActor,
         F: SpawnContextFactory<A>,
     {
+        let (handle, spawn_ctx) = Self::prepare(id, factory, request_ctx, context);
+        self.start(&handle, spawn_ctx, request_ctx, context).await?;
+        Ok(handle)
+    }
+
+    /// Runs a prepared actor on this executor and waits until it has started.
+    ///
+    /// # Errors
+    ///
+    /// This function will return an error if:
+    /// - The spawner envelope cannot be sent
+    /// - The actor task finished before the actor started, with or without an error
+    /// - The actor did not start within the task start timeout
+    /// - The runtime was cancelled
+    #[tracing::instrument(
+        skip(self, handle, spawn_ctx, request_ctx, context),
+        fields(
+            executor = ?self.name,
+            actor_id = ?handle.id(),
+            virtual_actor = ?A::name(),
+            actor = ?handle.name(),
+        )
+    )]
+    pub async fn start<A>(
+        &self,
+        handle: &ActorTaskHandle<A>,
+        spawn_ctx: ActorSpawnContext<A>,
+        request_ctx: &RequestContext,
+        context: &RuntimeRef,
+    ) -> Result<(), ActorSpawnError>
+    where
+        A: VirtualActor,
+    {
         let runtime_ct = context.ct();
-
         let timeout = context.task_start_timeout();
+        let weak_ctx = handle.actor_ref();
 
-        let (weak_ctx, spawn_ctx) = factory.create(id, request_ctx, context);
-        let runner = spawn_ctx.runner;
-
-        let spawn_message = SpawnActorMessage::new::<A>(runner);
+        let spawn_message = SpawnActorMessage::new::<A>(spawn_ctx.runner);
         let message_context = MessageContext {
             message: spawn_message,
             request_context: RequestContext {
@@ -81,40 +120,34 @@ impl ExecutorRef {
                 request_cancellation_token: request_ctx.request_cancellation_token.clone(),
             },
         };
-        let mut actor_task = self.send(message_context).await??;
+        handle.set_task(self.send(message_context).await??);
 
         let wait_start = async {
             if weak_ctx.wait_for_start().await {
                 return (ActorSpawnEvent::ActorStarted, None);
             }
-            futures_lite::future::pending().await // never resolves
+            // The context was dropped before the actor started: the task is over, and
+            // joining it gives the reason at once.
+            if let Some(Err(err)) = handle.join_task().await {
+                tracing::error!(
+                    "Actor Task [{}] with id `{:?}` finished with error: {:?}",
+                    A::name(),
+                    handle.id(),
+                    &err
+                );
+                return (ActorSpawnEvent::TaskFinishedWithError, Some(err));
+            }
+            tracing::error!(
+                "Actor Task [{}] with id `{:?}` finished without errors",
+                A::name(),
+                handle.id(),
+            );
+            (ActorSpawnEvent::TaskFinishedWithoutError, None)
         };
 
-        let wait_task = async {
-            let is_finished = actor_task.wait_for_finish_with_ctx(&weak_ctx).await;
-
-            if !is_finished {
-                return (ActorSpawnEvent::TaskPollTimedOut, None);
-            }
-
-            if let Some(res) = actor_task.wait(timeout).await {
-                if let Err(err) = res {
-                    tracing::error!(
-                        "Actor Task [{}] with id `{:?}` finished with error: {:?}",
-                        A::name(),
-                        &id,
-                        &err
-                    );
-                    return (ActorSpawnEvent::TaskFinishedWithError, Some(err));
-                }
-                tracing::error!(
-                    "Actor Task [{}] with id `{:?}` finished without errors",
-                    A::name(),
-                    &id,
-                );
-                return (ActorSpawnEvent::TaskFinishedWithoutError, None);
-            }
-            (ActorSpawnEvent::TaskJoinTimedOut, None)
+        let wait_timeout = async {
+            DefaultRuntime::sleep(timeout).await;
+            (ActorSpawnEvent::TaskPollTimedOut, None)
         };
 
         let wait_ct = async {
@@ -122,15 +155,10 @@ impl ExecutorRef {
             (ActorSpawnEvent::RuntimeCancelled, None)
         };
 
-        let (spawn_event, task_err) = wait_ct.or(wait_task).or(wait_start).await;
+        let (spawn_event, task_err) = wait_ct.or(wait_start).or(wait_timeout).await;
 
         match decide_actor_spawn(spawn_event) {
-            ActorSpawnDecision::Started => Ok(ActorTaskHandle::new(
-                id.clone(),
-                factory.name(),
-                actor_task,
-                weak_ctx,
-            )),
+            ActorSpawnDecision::Started => Ok(()),
             ActorSpawnDecision::Cancelled => Err(ActorSpawnError::Cancelled),
             ActorSpawnDecision::StartWaitTimeout => Err(ActorSpawnError::ActorStartTimeout),
             ActorSpawnDecision::ActorFinishedWithoutError => {

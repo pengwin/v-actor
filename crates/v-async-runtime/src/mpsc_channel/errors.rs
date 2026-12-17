@@ -4,6 +4,9 @@ pub enum MpscSenderError {
     /// Underlying channel error
     #[error("Channel error: {0}")]
     ChannelError(String),
+    /// The send was cancelled before the channel had room for the value
+    #[error("Send cancelled")]
+    Cancelled,
 }
 
 /// Multi-producer, single-consumer receiver errors

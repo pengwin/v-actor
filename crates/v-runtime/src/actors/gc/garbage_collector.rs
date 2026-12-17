@@ -56,8 +56,8 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
         msg: MessageContext<AddActorMessage<A>>,
         self_ctx: &ActorContext<GcVirtualActor<A>>,
     ) {
-        if msg.message.actor_ref.is_terminal() {
-            // actor stopped
+        if msg.message.actor_ref.lifecycle_state().is_released() {
+            // actor instance is gone
             return;
         }
 
@@ -148,7 +148,9 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
                 continue;
             };
 
-            let is_terminal = state.actor_ref.is_terminal();
+            // Only a released instance leaves the registry: a stopped actor may still be
+            // handling a message, and its id must stay taken until it has finished.
+            let is_terminal = state.actor_ref.lifecycle_state().is_released();
             let current_stats = (!is_terminal).then(|| state.actor_ref.stats()).flatten();
 
             let last_activity_us = duration_to_us(

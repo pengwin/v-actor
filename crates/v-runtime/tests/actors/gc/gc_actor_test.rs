@@ -16,6 +16,11 @@ use crate::test_actors::{
     test_actor::{IncrementMessage, TestActorFactory, TestMessage, TestVirtualActor},
 };
 
+/// Upper bound for the graceful shutdown that ends a test. Shutdown returns as soon as the
+/// actors have stopped, so the bound only decides when a stuck shutdown is reported; a tight
+/// one fails whenever the machine is busy.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
+
 #[fixture]
 fn runtime_builder() -> VRuntimeBuilder {
     VRuntimeBuilder::default()
@@ -89,7 +94,7 @@ async fn should_register_gc_actor(
     assert!(res.is_empty());
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -123,7 +128,7 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified(
     }
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -157,7 +162,7 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified(
     }
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -190,7 +195,7 @@ async fn should_add_actor_to_gc(
     assert_that!(keys, contains_each![&42]);
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -240,7 +245,7 @@ async fn should_update_actor_stats(
     assert_eq!(data_after.processed_counter, 3, "After: processed_counter");
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -304,7 +309,7 @@ async fn should_update_actor_stats_multiple_actor_types(
     assert_eq!(res_default.len(), 1, "DefaultActor count");
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -401,7 +406,7 @@ async fn should_stop_idle_actors(
     assert_that!(val_2_after, eq(2));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }

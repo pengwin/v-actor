@@ -19,6 +19,11 @@ use crate::test_actors::{
     test_actor::{TestActor, TestActorFactory, TestVirtualActor},
 };
 
+/// Upper bound for the graceful shutdown that ends a test. Shutdown returns as soon as the
+/// actors have stopped, so the bound only decides when a stuck shutdown is reported; a tight
+/// one fails whenever the machine is busy.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
+
 struct TestTransport {
     endpoints: Vec<TransportEndpoint>,
 }
@@ -114,7 +119,7 @@ async fn should_register_node_actor(
     assert_that!(&res, eq(&expected_response));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }

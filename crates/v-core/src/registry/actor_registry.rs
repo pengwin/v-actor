@@ -1,9 +1,11 @@
 use std::time::Duration;
 
+use v_verified_core::lifecycle::InstancePhase;
+
 use crate::{
     actor_task::ActorTaskHandle,
     context::ActorRef,
-    utils::{SlotHandle, SlotRegistry, TasksLocalSet},
+    utils::{Activated, Activation, SlotFailure, SlotHandle, SlotRegistry, TasksLocalSet},
     virtual_actor::VirtualActor,
 };
 
@@ -16,14 +18,25 @@ impl<A: VirtualActor> SlotHandle for ActorTaskHandle<A> {
         self.actor_ref().clone()
     }
 
-    fn is_terminal(&self) -> bool {
-        Self::is_terminal(self)
+    fn phase(&self) -> InstancePhase {
+        Self::phase(self)
     }
 
-    fn is_ref_terminal(r: &Self::Ref) -> bool {
-        r.is_terminal()
+    fn ref_phase(r: &Self::Ref) -> InstancePhase {
+        r.lifecycle_state().phase()
+    }
+
+    fn stop(&self) {
+        self.actor_ref().stop();
+    }
+
+    async fn released(&self) -> bool {
+        self.actor_ref().wait_for_release().await
     }
 }
+
+/// One activation of an actor id, given to the activator to attach the created instance.
+pub type ActorActivation<A> = Activation<<A as VirtualActor>::Id, ActorTaskHandle<A>>;
 
 pub struct ActorRegistry<A>
 where
@@ -48,11 +61,16 @@ where
         activator: F,
     ) -> Result<ActorRef<A>, ActorActivationError>
     where
-        F: FnOnce(A::Id) -> Fut + Send,
-        Fut: Future<Output = Result<ActorTaskHandle<A>, ActorActivationError>> + Send,
+        F: FnOnce(A::Id, ActorActivation<A>) -> Fut + Send,
+        Fut: Future<Output = Result<Activated<ActorTaskHandle<A>>, ActorActivationError>> + Send,
     {
         self.slots
-            .get_or_init(id, activator, || ActorActivationError::ExecutorStopped)
+            .get_or_init(id, activator, |failure| match failure {
+                SlotFailure::ActivationCancelled => ActorActivationError::ExecutorStopped,
+                SlotFailure::InstanceStillStopping => {
+                    ActorActivationError::PreviousInstanceStillStopping(A::name())
+                }
+            })
             .await
     }
 

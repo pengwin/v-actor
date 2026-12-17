@@ -206,3 +206,54 @@ async fn should_not_panic_on_zero_mailbox_size(
     assert!(received.is_some());
     Ok(())
 }
+
+/// A send that waits for room in a full mailbox must hand the message back when the actor
+/// starts a graceful shutdown: the sender retries it with the next instance.
+#[rstest]
+#[test(tokio::test)]
+async fn should_return_the_message_when_graceful_shutdown_interrupts_a_waiting_send(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange: a mailbox with room for one message, already full
+    let runtime_ref = runtime.weak();
+    let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
+    let weak_ctx = actor_ctx.downgrade();
+    let (tx, rx) = new_mailbox::<TestVirtualActor>(1);
+    tx.send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
+
+    // act: the second send waits for room, then the actor shuts down gracefully
+    let res = tx
+        .send_message(TestMessage { value: 2 }.into(), None, &weak_ctx)
+        .or(async {
+            sleep(Duration::from_millis(20)).await;
+            actor_ctx.graceful_shutdown();
+            sleep(Duration::from_millis(500)).await;
+            panic!("Timeout")
+        })
+        .await;
+
+    // assert: a retryable error that carries the message
+    match res {
+        Err(e) => {
+            assert!(
+                matches!(
+                    e.error,
+                    MailboxSenderError::ActorStopped(
+                        v_core::mailbox::ActorStoppedReasons::GracefulCancellationRequested
+                    )
+                ),
+                "Expected `GracefulCancellationRequested`. Got: {:?}",
+                e.error
+            );
+            assert_eq!(e.data.map(|ctx| ctx.message.value), Some(2));
+        }
+        Ok(()) => panic!("Expected the send to be rejected"),
+    }
+
+    // cleanup
+    drop(tx);
+    drop(rx);
+    Ok(())
+}

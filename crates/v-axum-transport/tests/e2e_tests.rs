@@ -29,6 +29,11 @@ use v_core::{
 use v_reqwest_transport::client::ReqwestClientTransport;
 use v_runtime::VRuntime;
 
+/// Upper bound for the graceful shutdown that ends a test. Shutdown returns as soon as the
+/// actors have stopped, so the bound only decides when a stuck shutdown is reported; a tight
+/// one fails whenever the machine is busy.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// A node listening on a free local port, and a client transport pointed at it.
 struct Node {
     listener: TcpListener,
@@ -104,7 +109,7 @@ async fn should_send_reqwest_with_axum(
     assert_that!(remote_result, eq(84));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }

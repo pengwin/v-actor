@@ -1,4 +1,8 @@
+use parking_lot::Mutex;
+use v_verified_core::lifecycle::InstancePhase;
+
 use super::ActorTaskJoinHandle;
+use crate::actor_task::ActorRunnerError;
 use crate::context::ActorRef;
 use crate::virtual_actor::{ActorName, VirtualActor};
 use std::time::Duration;
@@ -12,7 +16,9 @@ where
     // Underlying local actor name for which handle was created
     actor_name: ActorName,
     actor_ref: ActorRef<A>,
-    task: Option<ActorTaskJoinHandle>,
+    /// Join handle of the actor task. The handle exists from the moment the actor context is
+    /// created, so the task is set later, once the executor has spawned it.
+    task: Mutex<Option<ActorTaskJoinHandle>>,
 }
 
 impl<A> ActorTaskHandle<A>
@@ -30,7 +36,7 @@ where
             id,
             actor_name,
             actor_ref,
-            task: Some(task),
+            task: Mutex::new(Some(task)),
         }
     }
 
@@ -40,7 +46,7 @@ where
             id,
             actor_name,
             actor_ref,
-            task: None,
+            task: Mutex::new(None),
         }
     }
 
@@ -48,7 +54,18 @@ where
         &self.actor_ref
     }
 
-    /// Returns true if the actor task is finished
+    /// Stores the join handle of the spawned actor task.
+    pub(crate) fn set_task(&self, task: ActorTaskJoinHandle) {
+        *self.task.lock() = Some(task);
+    }
+
+    /// Joins the actor task. Returns `None` when there is no task to join.
+    pub(crate) async fn join_task(&self) -> Option<Result<(), ActorRunnerError>> {
+        let mut task = self.task.lock().take()?;
+        task.join().await
+    }
+
+    /// Returns true if the actor no longer accepts messages
     #[must_use]
     pub fn is_terminal(&self) -> bool {
         if self.actor_ref.is_terminal() {
@@ -56,6 +73,16 @@ where
         }
 
         self.is_task_finished()
+    }
+
+    /// Phase of the actor instance. It is released once its task has finished or its
+    /// context was dropped; a stop that was only requested leaves it stopping.
+    #[must_use]
+    pub fn phase(&self) -> InstancePhase {
+        if self.is_task_finished() {
+            return InstancePhase::Released;
+        }
+        self.actor_ref.lifecycle_state().phase()
     }
 
     /// Returns actor name for which this handle was created
@@ -71,11 +98,11 @@ where
     }
 
     pub(crate) async fn wait_shutdown(&self, timeout: Duration) -> bool {
-        let Some(task) = &self.task else {
-            return true;
-        };
+        if self.task.lock().is_none() {
+            return self.actor_ref.wait_for_release().await;
+        }
         let poll_interval = Duration::from_millis(1);
-        task.wait_for_finish(poll_interval, timeout).await
+        crate::utils::poll_until_finished(poll_interval, timeout, || self.is_task_finished()).await
     }
 
     pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
@@ -85,10 +112,11 @@ where
         }
     }
 
-    /// Returns true if the executor has finished.
+    /// Returns true if the actor task has finished.
     #[must_use]
     pub fn is_task_finished(&self) -> bool {
         self.task
+            .lock()
             .as_ref()
             .is_some_and(ActorTaskJoinHandle::is_finished)
     }

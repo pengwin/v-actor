@@ -6,15 +6,15 @@ use v_verified_core::{
         ActorLifecycleState, LifecycleEvent, RetryAction, SendDecision, check_send, decide_retry,
     },
     poll::{PollBudget, PollDecision},
-    registry_slot::{SlotEffect, SlotEvent, SlotState},
+    registry_slot::SlotEffect,
     round_robin::{RoundRobin, step_index},
     shutdown::{ShutdownAction, ShutdownMachine, ShutdownPhase, WaitTally},
 };
 use v_verified_runtime::gc::{
-    ActorObservation, GcAction, GcPassSchedule, TrackedActor, evaluate_gc_actor, evaluate_gc_pass,
+    ActorObservation, GcAction, GcPassSchedule, evaluate_gc_actor, evaluate_gc_pass,
 };
 
-use super::{Rng, SimulatedInstance, SimulatedSlot};
+use super::{Rng, SimulatedSlot};
 
 /// Random walk over all machines of four actor slots, driven by a seed.
 pub struct SeededSimulation {
@@ -43,7 +43,7 @@ impl SeededSimulation {
         for _ in 0..steps {
             now_ms = now_ms.saturating_add(u64::from(rng.next_bool()) * 35);
             let id = rng.next_usize(4);
-            let action_kind = rng.next_usize(7);
+            let action_kind = rng.next_usize(9);
 
             let Some(entry) = slots.get_mut(&id) else {
                 panic!("slot id must exist");
@@ -63,13 +63,8 @@ impl SeededSimulation {
                         assert_eq!(acq.effect, RefAcquireEffect::FetchFromRegistry);
                     }
 
-                    let step = entry.slot.step(SlotEvent::Request { active_is_terminal });
-                    entry.slot = step.machine;
-                    match step.effect {
-                        SlotEffect::StartActivation { generation } => {
-                            entry.active = None;
-                            entry.read_index_gen = None;
-                            entry.in_flight_gens.push(generation);
+                    match entry.request() {
+                        SlotEffect::StartActivation { .. } => {
                             // Ensure round-robin placement never panics
                             let slot_idx = rr.next_slot();
                             assert!(slot_idx.is_some());
@@ -98,35 +93,20 @@ impl SeededSimulation {
                                 }
                             }
                         }
+                        SlotEffect::AwaitRelease { generation } => {
+                            // The caller waits for the stopping instance; nothing starts.
+                            assert!(entry.active.is_some_and(|inst| {
+                                inst.generation == generation && !inst.state().is_released()
+                            }));
+                        }
                         _ => panic!("unexpected effect from Request"),
                     }
                 }
                 // 1: Complete an in-flight activation (possibly stale!)
                 1 => {
-                    if !entry.in_flight_gens.is_empty() {
-                        let idx = rng.next_usize(entry.in_flight_gens.len());
-                        let generation = entry.in_flight_gens.swap_remove(idx);
-                        if rng.next_bool() {
-                            let step = entry
-                                .slot
-                                .step(SlotEvent::ActivationSucceeded { generation });
-                            entry.slot = step.machine;
-                            if matches!(step.effect, SlotEffect::PublishAndWake { .. }) {
-                                let mut inst = SimulatedInstance::new(generation);
-                                inst.apply(LifecycleEvent::Start);
-                                entry.active = Some(inst);
-                                entry.read_index_gen = Some(generation);
-                                entry.gc_tracker = Some(TrackedActor {
-                                    sent_counter: 0,
-                                    processed_counter: 0,
-                                    last_activity_ms: now_ms,
-                                });
-                            }
-                        } else {
-                            let step = entry.slot.step(SlotEvent::ActivationFailed { generation });
-                            entry.slot = step.machine;
-                        }
-                    }
+                    let pick = rng.next_usize(8);
+                    let succeed = rng.next_bool();
+                    entry.complete(pick, succeed, now_ms);
                 }
                 // 2: Active actor processes a message
                 2 => {
@@ -162,7 +142,7 @@ impl SeededSimulation {
                                 processed_messages: 0,
                             },
                             |inst| ActorObservation {
-                                is_terminal: inst.state().is_terminal(),
+                                is_terminal: inst.state().is_released(),
                                 has_stats: inst.state() != ActorLifecycleState::ContextDropped,
                                 sent_messages: inst.sent,
                                 processed_messages: inst.processed,
@@ -172,18 +152,7 @@ impl SeededSimulation {
                         match gc_step.action {
                             GcAction::Remove => {
                                 entry.gc_tracker = None;
-                                let active_is_terminal = entry
-                                    .active
-                                    .as_ref()
-                                    .is_none_or(|inst| inst.state().is_terminal());
-                                let rm = entry
-                                    .slot
-                                    .step(SlotEvent::RemoveIfStopped { active_is_terminal });
-                                entry.slot = rm.machine;
-                                if matches!(rm.effect, SlotEffect::RemoveFromIndex { .. }) {
-                                    entry.active = None;
-                                    entry.read_index_gen = None;
-                                }
+                                entry.remove_if_stopped();
                             }
                             GcAction::KeepActive => {
                                 entry.gc_tracker = Some(gc_step.tracker);
@@ -200,25 +169,13 @@ impl SeededSimulation {
                 }
                 // 5: Direct RemoveIfStopped race (including while Activating!)
                 5 => {
-                    let active_is_terminal = entry
-                        .active
-                        .as_ref()
-                        .is_none_or(|inst| inst.state().is_terminal());
-                    let was_activating = matches!(entry.slot.state, SlotState::Activating { .. });
-                    let rm = entry
-                        .slot
-                        .step(SlotEvent::RemoveIfStopped { active_is_terminal });
-                    if was_activating {
-                        assert_eq!(rm.effect, SlotEffect::None);
-                        assert_eq!(rm.machine, entry.slot);
-                    }
-                    entry.slot = rm.machine;
-                    if matches!(rm.effect, SlotEffect::RemoveFromIndex { .. }) {
-                        entry.active = None;
-                        entry.read_index_gen = None;
-                    }
+                    entry.remove_if_stopped();
                 }
-                // 6: PollBudget check (including interval_us == 0 edge case)
+                // 6: An in-flight activation creates its instance
+                6 => entry.attach(rng.next_usize(8)),
+                // 7: The caller driving an activation goes away
+                7 => entry.abandon(rng.next_usize(8), now_ms),
+                // 8: PollBudget check (including interval_us == 0 edge case)
                 _ => {
                     let wait_us = rng.next_u64() % 500;
                     let interval_us = rng.next_u64() % 50;

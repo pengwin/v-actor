@@ -5,7 +5,7 @@ use crate::{
     context::RequestContext,
     executor::ExecutorRef,
     runtime::RuntimeRef,
-    utils::{SlotRegistry, TasksLocalSet, TasksLocalSetWaitResult},
+    utils::{Activated, SlotRegistry, TasksLocalSet, TasksLocalSetWaitResult},
 };
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
@@ -48,8 +48,12 @@ impl ExecutorRegistry {
         self.executors
             .get_or_init(
                 name,
-                move |name| Self::activate(factories, name, request_ctx, runtime_ref),
-                || ExecutorsRegistryError::ExecutorNotFound { name: name.clone() },
+                async move |name, _| {
+                    Self::activate(factories, name, request_ctx, runtime_ref)
+                        .await
+                        .map(Activated::Handle)
+                },
+                |_| ExecutorsRegistryError::ExecutorNotFound { name: name.clone() },
             )
             .await
     }

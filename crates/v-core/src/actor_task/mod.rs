@@ -9,6 +9,7 @@ mod task_trait;
 
 pub use error::ActorRunnerError;
 pub use handle::{ActorTaskHandle, ActorTaskJoinHandle};
+pub use spawn_context::ActorSpawnContext;
 pub use spawn_context::SpawnContextBuilder;
 pub use spawn_context::SpawnContextFactory;
 pub use spawner_actor::ActorSpawner;
