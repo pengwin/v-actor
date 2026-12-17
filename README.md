@@ -100,7 +100,8 @@ just docs                  # API documentation
 just verify                # check the Lean proofs
 ```
 
-Metadata and lints are inherited from the root Cargo.toml. RTK wraps Cargo in Justfile; agent output
+Metadata and lints are inherited from the root Cargo.toml. Resolver 3 is MSRV-aware: it respects
+`rust-version` when choosing dependency versions. RTK wraps Cargo in Justfile; agent output
 handling is described in RTK.md.
 
 ## License
