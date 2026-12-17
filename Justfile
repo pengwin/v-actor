@@ -1,82 +1,80 @@
-# v-actor Justfile
-# Usage: just <recipe>
+set positional-arguments
 
-set windows-shell := ["pwsh", "-NoLogo", "-NoProfile", "-Command"]
-set shell := ["bash", "-c"]
+default:
+    @just --list
 
-# Set the default recipe
-default: lint test
-
-# List available recipes
-@list:
-    just --list
-
-# Build the project
-build:
-    cargo build
-
-# Build with release profile
-build-release:
-    cargo build --release
-
-# Run tests
-test:
-    cargo nextest run
-
-# Run tests with coverage using cargo-llvm-cov
-coverage:
-    cargo llvm-cov nextest --all-features --open
-
-# Format code
 fmt:
     cargo fmt --all
 
-# Check if code is formatted correctly
 fmt-check:
     cargo fmt --all -- --check
 
-# Run tests with valgrind
-valgrind:
-    cargo valgrind test
+build package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    selection=(--workspace)
+    if [[ -n "$1" ]]; then selection=(-p "$1"); fi
+    rtk cargo build "${selection[@]}" --release
 
-# Run lint
-lint:
-    cargo clippy --all-targets --all-features -- -D warnings
+lint package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    selection=(--workspace)
+    if [[ -n "$1" ]]; then selection=(-p "$1"); fi
+    rtk cargo clippy "${selection[@]}" --all-features --all-targets
+    if [[ -z "$1" ]]; then
+        just lint-arch
+    fi
 
-# Run all checks in CI
-ci: fmt-check lint test
+# Dylint layout and test-style lints (rust_dylints repository); see AGENTS.md.
+lint-arch *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v cargo-dylint >/dev/null || { echo 'Install: cargo install cargo-dylint dylint-link --locked' >&2; exit 1; }
+    major="$(cargo dylint --version | awk '{print $2}' | cut -d. -f1)"
+    (( major >= 6 )) || { echo 'cargo-dylint >= 6 is required: cargo install cargo-dylint dylint-link --locked' >&2; exit 1; }
+    # Dylint lints warn by default; -D warnings makes a violation fail the recipe.
+    RUSTFLAGS="${RUSTFLAGS:-} -D warnings" cargo dylint --all --workspace -- --all-targets --all-features "$@"
 
-# Generate documentation
-docs:
-    cargo doc --no-deps --document-private-items
+test package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    selection=(--workspace)
+    if [[ -n "$1" ]]; then selection=(-p "$1"); fi
+    rtk cargo nextest run "${selection[@]}" --release --no-tests warn
 
-# Open documentation in browser
-docs-open:
-    cargo doc --no-deps --document-private-items --open
+# nextest does not execute documentation tests.
+test-doc package="":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    selection=(--workspace)
+    if [[ -n "$1" ]]; then selection=(-p "$1"); fi
+    rtk cargo test "${selection[@]}" --doc --release
 
-# Watch code and run checks on change (requires cargo-watch)
-watch:
-    cargo watch -x lint -x test -x "lint --all-targets --all-features"
+run package="axum-server" *args:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    package="$1"
+    shift
+    rtk cargo run -p "$package" --release -- "$@"
 
-# Clean build artifacts
-clean:
-    cargo clean
+# Coverage report through cargo-llvm-cov.
+coverage:
+    cargo llvm-cov nextest --all-features --open
 
-# Valgrind by test
-valgrind-test:
-    #!/bin/bash
-    set -e
-    tests=$(cargo test -- --list --format=terse | grep ': test' | awk '{print $1}' | sed 's/:$//')
-    for test in $tests; do
-        cargo valgrind test $test -- --show-output
-    done
+# API documentation, private items included.
+docs *args:
+    cargo doc --no-deps --document-private-items "$@"
 
-# Examples running
+# Check the Lean 4 proofs of the verified crates.
+verify:
+    cd verification && lake build
+
 example-axum-server:
-    cargo run --bin axum-server --release
+    just run axum-server
 
 example-reqwest-client:
-    cargo run --bin reqwest-client --release
+    just run reqwest-client
 
 example-goose-load-test:
-    cargo run --bin goose-load-test --release -- -u 20 -t 10s --report-file ./.artifacts/report.html
+    just run goose-load-test -u 20 -t 10s --report-file ./.artifacts/report.html

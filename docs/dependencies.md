@@ -1,4 +1,0 @@
-- Cargo nextest `cargo install cargo-nextest`
-- Cargo llvm-cov `cargo install cargo-llvm-cov`
-- Cargo watch `cargo install watch`
-- Cargo valgrind `cargo install cargo-valgrind`
