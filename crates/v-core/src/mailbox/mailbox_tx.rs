@@ -1,6 +1,6 @@
 use futures_lite::FutureExt;
-use v_async_runtime::{MpscSender, RuntimeMpscSender};
-use v_verified_core::lifecycle::{SendDecision, check_send};
+use v_async_runtime::{MpscSender, MpscSenderError, RuntimeMpscSender};
+use v_verified_core::lifecycle::{ActorLifecycleState, SendDecision, check_send};
 
 use crate::DefaultRuntime;
 use crate::context::{ActorRef, MessageContext};
@@ -75,15 +75,36 @@ where
                 .cancellation()
                 .or(actor_ref.graceful_cancellation())
                 .await;
-            let err = MailboxSenderError::SendingCancelled;
-            Err((None, err).into())
         };
-        let data = async {
-            self.sender.send(envelope).await?;
-            actor_ref.increment_sent_count();
-            Ok(())
-        };
-        cancel.or(data).await
+        match self.sender.send_until(envelope, cancel).await {
+            Ok(()) => {
+                actor_ref.increment_sent_count();
+                Ok(())
+            }
+            Err((envelope, MpscSenderError::Cancelled)) => {
+                Err(Self::rejected(envelope, actor_ref.lifecycle_state()))
+            }
+            Err(err) => Err(err.into()),
+        }
+    }
+
+    /// The actor stopped while the envelope waited for room in a full mailbox. The envelope
+    /// goes back to the caller whenever the stop is one a sender may retry after, so a
+    /// message is not lost because the actor it was meant for shut down gracefully.
+    fn rejected(
+        envelope: A::Envelope,
+        state: ActorLifecycleState,
+    ) -> ErrWithData<A::Envelope, MailboxSenderError> {
+        match check_send(state) {
+            SendDecision::RejectStopped(reason) => (
+                Some(envelope),
+                MailboxSenderError::ActorStopped(reason.into()),
+            )
+                .into(),
+            SendDecision::Allow | SendDecision::RejectCancelled => {
+                (None, MailboxSenderError::SendingCancelled).into()
+            }
+        }
     }
 
     /// Sends a message to the mailbox.

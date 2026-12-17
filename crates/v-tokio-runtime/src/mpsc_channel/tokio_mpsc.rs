@@ -1,3 +1,9 @@
+use std::{
+    future::{Future, poll_fn},
+    pin::pin,
+    task::Poll,
+};
+
 use tokio::sync::mpsc::{Receiver, Sender, error::TryRecvError};
 use v_async_runtime::{MpscChannel, MpscReceiver, MpscSender, MpscSenderError};
 
@@ -19,6 +25,31 @@ impl<T: Send> MpscSender<T> for TokioMpscSender<T> {
             let err = MpscSenderError::ChannelError(format!("{e}"));
             (e.0, err)
         })
+    }
+
+    async fn send_until<C>(&self, value: T, cancel: C) -> Result<(), (T, MpscSenderError)>
+    where
+        C: Future<Output = ()> + Send,
+    {
+        let mut reserve = pin!(self.tx.reserve());
+        let mut cancel = pin!(cancel);
+        // A cancellation wins over room in the channel: nothing is sent once it completed.
+        let reserved = poll_fn(|cx| {
+            if cancel.as_mut().poll(cx).is_ready() {
+                return Poll::Ready(None);
+            }
+            reserve.as_mut().poll(cx).map(Some)
+        })
+        .await;
+
+        match reserved {
+            Some(Ok(permit)) => {
+                permit.send(value);
+                Ok(())
+            }
+            Some(Err(err)) => Err((value, MpscSenderError::ChannelError(format!("{err}")))),
+            None => Err((value, MpscSenderError::Cancelled)),
+        }
     }
 }
 

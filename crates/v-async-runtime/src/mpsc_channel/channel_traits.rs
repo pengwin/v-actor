@@ -3,6 +3,18 @@ use super::{MpscSenderError, MpscTryReceiverError};
 pub trait MpscSender<T: Send>: Clone + Send + Sync {
     /// Sends a data to the channel.
     fn send(&self, value: T) -> impl Future<Output = Result<(), (T, MpscSenderError)>> + Send;
+
+    /// Sends a data to the channel unless `cancel` completes first.
+    ///
+    /// The value is never lost: when the send is cancelled it comes back with
+    /// [`MpscSenderError::Cancelled`]. Nothing is sent once `cancel` has completed.
+    fn send_until<C>(
+        &self,
+        value: T,
+        cancel: C,
+    ) -> impl Future<Output = Result<(), (T, MpscSenderError)>> + Send
+    where
+        C: Future<Output = ()> + Send;
 }
 
 /// Multiple-producer, single-consumer channel receiver trait.
