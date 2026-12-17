@@ -17,13 +17,21 @@ use v_verified_runtime::gc::{
 use super::{Rng, SimulatedInstance, SimulatedSlot};
 
 /// Random walk over all machines of four actor slots, driven by a seed.
-pub struct SeededSimulation;
+pub struct SeededSimulation {
+    rng: Rng,
+}
 
 impl SeededSimulation {
+    pub const fn new(seed: u64) -> Self {
+        Self {
+            rng: Rng::new(seed),
+        }
+    }
+
     /// Runs `steps` random operations and checks the cross-machine invariants after each one.
     #[allow(clippy::too_many_lines)]
-    pub fn run(seed: u64, steps: usize) {
-        let mut rng = Rng::new(seed);
+    pub fn run(self, steps: usize) {
+        let mut rng = self.rng;
         let mut slots: HashMap<usize, SimulatedSlot> =
             (0..4).map(|id| (id, SimulatedSlot::new())).collect();
         let mut now_ms: u64 = 1_000;

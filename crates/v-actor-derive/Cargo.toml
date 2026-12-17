@@ -31,6 +31,7 @@ proc-macro2 = "1.0"
 [dev-dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
 trybuild = { version = "1.0", features = ["diff"] }
+rstest = { workspace = true }
 futures-lite = { workspace = true }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 tracing = { workspace = true }

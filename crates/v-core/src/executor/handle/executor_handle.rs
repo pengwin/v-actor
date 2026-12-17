@@ -38,7 +38,7 @@ impl ExecutorHandle {
     }
 
     /// Requests a graceful shutdown of the executor and optionally waits until it finishes.
-    pub async fn shutdown_gracefully(&self, with_wait: bool) {
+    pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
         self.spawner_handle.shutdown_gracefully(with_wait).await;
     }
 }

@@ -88,6 +88,27 @@ fn runtime(executor_registry: ExecutorRegistry, actor_registry: VirtualActorRegi
     )
 }
 
+#[fixture]
+fn default_runtime() -> Runtime {
+    Runtime::default()
+}
+
+/// A runtime without registered actors and executors.
+#[fixture]
+fn empty_runtime() -> Runtime {
+    Runtime::new(
+        tracing::Span::none(),
+        RuntimeConfig::default(),
+        RegistryBuilder::default().build(),
+        ExecutorRegistryBuilder::default().build(),
+    )
+}
+
+#[fixture]
+fn executor(round_robbin_params: RoundRobbinExecutorParams) -> RoundRobbinExecutor {
+    RoundRobbinExecutor::new(&round_robbin_params)
+}
+
 #[rstest]
 #[test(tokio::test)]
 async fn should_spawn_actor_on_different_threads(
@@ -126,12 +147,11 @@ async fn should_spawn_actor_on_different_threads(
 #[rstest]
 #[test(tokio::test)]
 async fn test_round_robbin_executor_drop_handle(
-    round_robbin_params: RoundRobbinExecutorParams,
+    #[from(default_runtime)] runtime: Runtime,
+    executor: RoundRobbinExecutor,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-    let executor = RoundRobbinExecutor::new(&round_robbin_params);
     let (executor_handle, mut join_handle) = executor
         .start(&RequestContext::default(), &runtime_ref)
         .await?;
@@ -154,19 +174,11 @@ async fn test_round_robbin_executor_drop_handle(
 #[rstest]
 #[test(tokio::test)]
 async fn test_robbin_executor_executor_cancel_token(
-    round_robbin_params: RoundRobbinExecutorParams,
+    #[from(empty_runtime)] runtime: Runtime,
+    executor: RoundRobbinExecutor,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let actor_registry = RegistryBuilder::default().build();
-    let executor_registry = ExecutorRegistryBuilder::default().build();
-    let runtime = Runtime::new(
-        tracing::Span::none(),
-        RuntimeConfig::default(),
-        actor_registry,
-        executor_registry,
-    );
     let runtime_ref = runtime.weak();
-    let executor = RoundRobbinExecutor::new(&round_robbin_params);
     let (executor_handle, join_handle) = executor
         .start(&RequestContext::default(), &runtime_ref)
         .await?;

@@ -19,7 +19,7 @@ pub struct AxumActorAddr<A: VirtualActor> {
 }
 
 impl<A: VirtualActor> AxumActorAddr<A> {
-    pub fn new(id: &A::Id, client: &Arc<Mutex<AxumServiceClient>>) -> Self {
+    pub(super) fn new(id: &A::Id, client: &Arc<Mutex<AxumServiceClient>>) -> Self {
         Self {
             id: id.clone(),
             client: client.clone(),

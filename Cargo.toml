@@ -6,7 +6,7 @@ exclude = ["docs"]
 # Layout and test-style lints, built by `just lint-arch` with the nightly pinned in that repository.
 [workspace.metadata.dylint]
 libraries = [
-    { git = "https://github.com/pengwin/rust_dylints", tag = "v0.0.1", pattern = ["lints/rust_layout", "lints/rust_testing"] },
+    { git = "https://github.com/pengwin/rust_dylints", tag = "v0.0.2", pattern = ["lints/rust_layout", "lints/rust_testing"] },
 ]
 
 [workspace.lints.rust]

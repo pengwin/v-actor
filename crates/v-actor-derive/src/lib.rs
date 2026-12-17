@@ -1,10 +1,5 @@
 //! This crate provides derive macros for the `v-actor` library.
 
-// Proc macro entry points must be declared in the crate root, so this file cannot be
-// declaration-only. The lint is reported for the whole crate, so an allow on the three
-// functions has no effect; the functions only delegate to the `impl_*` modules.
-#![cfg_attr(dylint_lib = "rust_layout", allow(layout_root_file_logic))]
-
 mod impl_actor;
 mod impl_message;
 mod impl_virtual_actor;

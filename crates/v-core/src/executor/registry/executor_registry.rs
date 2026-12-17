@@ -20,7 +20,7 @@ pub struct ExecutorRegistry {
 impl ExecutorRegistry {
     /// Creates a new executor registry
     #[must_use]
-    pub fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>) -> Self {
+    pub(crate) fn new(executor_factories: HashMap<ExecutorName, BoxedExecutorFactory>) -> Self {
         Self {
             executor_factories: Arc::new(executor_factories),
             executors: SlotRegistry::new(),

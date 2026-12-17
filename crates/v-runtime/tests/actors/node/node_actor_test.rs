@@ -1,6 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use googletest::prelude::{assert_that, eq};
+use rstest::{fixture, rstest};
 use test_log::test;
 
 use v_core::{
@@ -44,33 +45,32 @@ impl TransportRegistry for TestTransport {
     }
 }
 
-#[test(tokio::test)]
-async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
-    let endpoint: TransportEndpoint = ("test_transport", "test").into();
-    let transport = TestTransport {
-        endpoints: vec![endpoint.clone()],
-    };
-    let node_name: NodeName = "test_node".into();
-    let runtime_builder = VRuntimeBuilder::default();
+#[fixture]
+fn runtime_builder() -> VRuntimeBuilder {
+    VRuntimeBuilder::default()
+}
 
-    // act
-    let (runtime, ()) = runtime_builder
-        .with_transport(transport)
-        .with_executor("test_executor", |builder| {
-            builder
-                .register(TestActorFactory::default())
-                .register(DefaultActorFactory::<DefaultActor>::default())
-        })
-        .build_transport(node_name.clone());
-    let runtime_ref = runtime.weak();
+#[fixture]
+fn endpoint() -> TransportEndpoint {
+    ("test_transport", "test").into()
+}
 
-    // act
-    let addr = runtime_ref.addr::<NodeVirtualActor>(&()).await?;
-    let res = addr.send(DescribeSelf.into()).await?;
+#[fixture]
+fn transport(endpoint: TransportEndpoint) -> TestTransport {
+    TestTransport {
+        endpoints: vec![endpoint],
+    }
+}
 
-    // assert
-    let expected_actors = vec![
+#[fixture]
+fn node_name() -> NodeName {
+    "test_node".into()
+}
+
+/// What the node actor reports for `node_name` with the test and default actors registered.
+#[fixture]
+fn expected_description(node_name: NodeName, endpoint: TransportEndpoint) -> NodeDescription {
+    let actors = vec![
         RegisteredActor {
             virtual_actor_name: TestVirtualActor::name(),
             local_actor_name: TestActor::name(),
@@ -80,11 +80,37 @@ async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> 
             local_actor_name: DefaultActor::name(),
         },
     ];
-    let expected_response = NodeDescription {
-        node_name: node_name.clone(),
-        actors: Arc::from(expected_actors),
+    NodeDescription {
+        node_name,
+        actors: Arc::from(actors),
         endpoints: Arc::from(vec![endpoint]),
-    };
+    }
+}
+
+#[rstest]
+#[test(tokio::test)]
+async fn should_register_node_actor(
+    runtime_builder: VRuntimeBuilder,
+    transport: TestTransport,
+    node_name: NodeName,
+    #[from(expected_description)] expected_response: NodeDescription,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // act
+    let (runtime, ()) = runtime_builder
+        .with_transport(transport)
+        .with_executor("test_executor", |builder| {
+            builder
+                .register(TestActorFactory::default())
+                .register(DefaultActorFactory::<DefaultActor>::default())
+        })
+        .build_transport(node_name);
+    let runtime_ref = runtime.weak();
+
+    // act
+    let addr = runtime_ref.addr::<NodeVirtualActor>(&()).await?;
+    let res = addr.send(DescribeSelf.into()).await?;
+
+    // assert
     assert_that!(&res, eq(&expected_response));
 
     // cleanup

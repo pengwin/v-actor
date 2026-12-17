@@ -122,15 +122,15 @@ impl LifecycleCell {
 }
 
 pub struct Inner<A: VirtualActor> {
-    pub id: A::Id,
-    pub name: ActorName,
-    pub parameters: ActorParameters,
-    pub runtime_ref: RuntimeRef,
-    pub lifecycle: Arc<LifecycleCell>,
-    pub sent_messages: AtomicUsize,
-    pub processed_messages: AtomicUsize,
-    pub mailbox_tx: MailboxTx<A>,
-    pub mailbox_rx: RxTakeContainer<A>,
+    pub(super) id: A::Id,
+    pub(super) name: ActorName,
+    pub(super) parameters: ActorParameters,
+    pub(super) runtime_ref: RuntimeRef,
+    pub(super) lifecycle: Arc<LifecycleCell>,
+    pub(super) sent_messages: AtomicUsize,
+    pub(super) processed_messages: AtomicUsize,
+    pub(super) mailbox_tx: MailboxTx<A>,
+    pub(super) mailbox_rx: RxTakeContainer<A>,
 }
 
 impl<A: VirtualActor> Inner<A> {

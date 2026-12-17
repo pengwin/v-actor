@@ -18,7 +18,7 @@ pub struct ExecutorJoinHandle {
 impl ExecutorJoinHandle {
     /// Creates a new `ExecutorJoinHandle`.
     #[must_use]
-    pub fn new(join_handle: RuntimeJoinHandle) -> Self {
+    pub(crate) fn new(join_handle: RuntimeJoinHandle) -> Self {
         Self {
             handle: Some(join_handle),
         }

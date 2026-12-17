@@ -17,7 +17,7 @@ pub struct ActorTaskJoinHandle {
 
 impl ActorTaskJoinHandle {
     /// Creates a new `ActorTaskJoinHandle`.
-    pub fn new(join_handle: JoinHandle) -> Self {
+    pub(crate) fn new(join_handle: JoinHandle) -> Self {
         Self {
             handle: Some(join_handle),
         }

@@ -20,7 +20,6 @@ use super::messages::{
 pub struct TestVirtualActor;
 
 impl TestVirtualActor {
-    pub fn id_with_error() -> u8 {
-        255
-    }
+    /// Id for which the test factory fails.
+    pub const ID_WITH_ERROR: u8 = 255;
 }

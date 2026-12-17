@@ -1,4 +1,5 @@
 #![allow(missing_docs)]
+#![allow(clippy::future_not_send)]
 #![recursion_limit = "256"]
 
 mod test_actors;

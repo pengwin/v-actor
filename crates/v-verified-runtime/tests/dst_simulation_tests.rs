@@ -6,12 +6,12 @@ mod dst;
 use proptest::prelude::*;
 use rstest::rstest;
 
-use dst::{SeededSimulation, SimOp};
+use dst::{ScriptedSimulation, SeededSimulation, SimOp};
 
 #[rstest]
 fn dst_multi_machine_invariants_200_seeds() {
     for seed in 1u64..=200 {
-        SeededSimulation::run(seed, 300);
+        SeededSimulation::new(seed).run(300);
     }
 }
 
@@ -20,6 +20,6 @@ proptest! {
 
     #[test]
     fn proptest_dst_shrinking_sequences(ops in prop::collection::vec(SimOp::strategy(), 1..120)) {
-        SimOp::run_all(&ops);
+        ScriptedSimulation::new(ops).run();
     }
 }

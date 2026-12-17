@@ -3,6 +3,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use rstest::{fixture, rstest};
+
 use test_log::test;
 
 use v_core::actor::ActorParameters;
@@ -18,11 +20,17 @@ use crate::actors::test_actor::TestVirtualActor;
 
 type TestEnvelope = <TestVirtualActor as VirtualActor>::Envelope;
 
+#[fixture]
+fn runtime() -> Runtime {
+    Runtime::default()
+}
+
+#[rstest]
 #[test(tokio::test)]
-async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
--> Result<(), Box<dyn std::error::Error>> {
+async fn test_should_drain_messages_mailbox_if_graceful_shutdown(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
@@ -72,11 +80,12 @@ async fn test_should_drain_messages_mailbox_if_graceful_shutdown()
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn test_should_not_wait_for_messages_if_ctx_cancelled()
--> Result<(), Box<dyn std::error::Error>> {
+async fn test_should_not_wait_for_messages_if_ctx_cancelled(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();

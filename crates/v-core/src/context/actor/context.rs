@@ -28,7 +28,7 @@ pub struct ActorContext<A: VirtualActor> {
 
 impl<A: VirtualActor> ActorContext<A> {
     /// Creates a new [`ActorContext`]
-    pub fn new<LA: Actor<VirtualActor = A>>(
+    pub(super) fn new<LA: Actor<VirtualActor = A>>(
         id: &A::Id,
         parameters: &ActorParameters,
         runtime_ref: &RuntimeRef,

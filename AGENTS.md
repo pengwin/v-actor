@@ -28,8 +28,10 @@ Before editing code:
 - Keep main.rs, lib.rs and mod.rs limited to declarations, module wiring and
   intended re-exports. Allow minimum entry-point delegation in main.rs.
 - Put business logic in separate implementation files.
-- Keep implementation details private. Use plain `pub` or private: `pub(crate)`,
-  `pub(super)` and `pub(in ...)` are rejected by `layout_restricted_visibility`.
+- Keep implementation details private. Items are plain `pub` or private, and `mod.rs` re-exports
+  decide what leaves a module. `pub(crate)`, `pub(super)` and `pub(in ...)` are for what
+  re-exports cannot narrow: fields and inherent methods of a `pub` type, and re-exports
+  themselves (`pub(crate) use`). Anywhere else `layout_restricted_visibility` rejects them.
 - Layout is enforced by the Dylint library `rust_layout` (`just lint-arch`): the crate root
   `src/` holds only `lib.rs`/`main.rs` and module directories (a module is `foo/mod.rs`, never a
   lone `src/foo.rs`; `layout_flat_crate_root`); `lib.rs`, `mod.rs` and `main.rs` only declare
@@ -41,9 +43,10 @@ Before editing code:
   structure (a narrow `#[cfg_attr(dylint_lib = "rust_layout", allow(layout_...))]` on one item is
   the exception to explain).
 - Tests use rstest (`rust_testing`): `#[rstest]`, never a plain `#[test]` (`testing_plain_test`);
-  shared setup is a `#[fixture]` taken as an argument, not a helper function or a `let` that builds
-  test data in the body (`testing_helper_fn`, `testing_inline_arrange`); variants of one test are
-  `#[case]` arguments. Put tests in `*_tests.rs` beside the code.
+  an async test puts `#[rstest]` above `#[test(tokio::test)]`, and property tests use `proptest!`;
+  shared setup is a `#[fixture]` taken as an argument, not a helper function (free or associated)
+  or a `let` that builds test data in the body (`testing_helper_fn`, `testing_inline_arrange`);
+  variants of one test are `#[case]` arguments. Put tests in `*_tests.rs` beside the code.
 - Add tests for application behavior. The starter's `app/run_tests.rs` contains a bootstrap
   smoke test; extend or replace it as the application grows.
 

@@ -75,7 +75,7 @@ impl ActorWithId<ExecutorName> for RoundRobbinOrchestrator {
 }
 
 impl RoundRobbinOrchestrator {
-    pub fn new(
+    pub(super) fn new(
         executor_name: &ExecutorName,
         executors: &Arc<[ExecutorHandle]>,
     ) -> Result<Self, RoundRobbinOrchestratorError> {

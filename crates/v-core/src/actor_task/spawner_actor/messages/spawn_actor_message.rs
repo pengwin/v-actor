@@ -7,7 +7,7 @@ use crate::{
 use std::fmt::Debug;
 
 pub struct SpawnActorMessage {
-    pub actor_name: ActorName,
+    pub(crate) actor_name: ActorName,
     pub runner: Box<dyn VirtualActorTask>,
 }
 

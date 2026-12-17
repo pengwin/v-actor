@@ -1,4 +1,5 @@
 #![allow(missing_docs)]
+#![allow(clippy::future_not_send)]
 #![recursion_limit = "256"]
 
 #[path = "test_actors/mod.rs"]
@@ -10,6 +11,7 @@ use axum::Router;
 use tokio::net::TcpListener;
 
 use googletest::prelude::{assert_that, eq};
+use rstest::{fixture, rstest};
 use test_log::test;
 
 use test_actors::{
@@ -25,16 +27,20 @@ use v_core::{
     transport::{ClientTransport, RemoteActorAddr},
 };
 use v_reqwest_transport::client::ReqwestClientTransport;
+use v_runtime::VRuntime;
 
-#[allow(clippy::expect_used)]
-#[test(tokio::test)]
-async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
-    let endpoint = "127.0.0.1:0";
-    let listener = TcpListener::bind(endpoint).await?;
-    let server_addr = listener.local_addr()?;
+/// A node listening on a free local port, and a client transport pointed at it.
+struct Node {
+    listener: TcpListener,
+    runtime: VRuntime,
+    router: Router,
+    client: ReqwestClientTransport,
+}
 
-    let url = format!("http://{server_addr}");
+#[fixture]
+async fn node() -> Result<Node, Box<dyn std::error::Error>> {
+    let listener = TcpListener::bind("127.0.0.1:0").await?;
+    let url = format!("http://{}", listener.local_addr()?);
 
     let (runtime, router) = v_runtime::VRuntimeBuilder::default()
         .with_transport(Router::new().into_axum_transport(&url))
@@ -45,6 +51,28 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
                 .register(DefaultActorFactory::<DefaultActor>::default())
         })
         .build_transport("test_node");
+    let client = ReqwestClientTransport::new(&url)?;
+    Ok(Node {
+        listener,
+        runtime,
+        router,
+        client,
+    })
+}
+
+#[rstest]
+#[allow(clippy::expect_used)]
+#[test(tokio::test)]
+async fn should_send_reqwest_with_axum(
+    #[future(awt)] node: Result<Node, Box<dyn std::error::Error>>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let Node {
+        listener,
+        runtime,
+        router,
+        client: reqwest_transport,
+    } = node?;
     let runtime_ref = runtime.weak();
 
     // set state of actors
@@ -62,7 +90,6 @@ async fn should_send_reqwest_with_axum() -> Result<(), Box<dyn std::error::Error
             .expect("Failed to start server");
     });
 
-    let reqwest_transport = ReqwestClientTransport::new(&url)?;
     let test_addr = reqwest_transport.addr::<TestVirtualActor>(&42).await?;
     let remote_addr = reqwest_transport.addr::<RemoteVirtualActor>(&42).await?;
     let default_addr = reqwest_transport.addr::<DefaultVirtualActor>(&()).await?;

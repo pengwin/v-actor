@@ -35,7 +35,7 @@ where
     }
 
     /// Creates a new actor handle from the mailbox sender.
-    pub fn without_task(id: A::Id, actor_name: ActorName, actor_ref: ActorRef<A>) -> Self {
+    pub(crate) fn without_task(id: A::Id, actor_name: ActorName, actor_ref: ActorRef<A>) -> Self {
         Self {
             id,
             actor_name,
@@ -44,7 +44,7 @@ where
         }
     }
 
-    pub fn actor_ref(&self) -> &ActorRef<A> {
+    pub(crate) fn actor_ref(&self) -> &ActorRef<A> {
         &self.actor_ref
     }
 
@@ -70,7 +70,7 @@ where
         &self.id
     }
 
-    pub async fn wait_shutdown(&self, timeout: Duration) -> bool {
+    pub(crate) async fn wait_shutdown(&self, timeout: Duration) -> bool {
         let Some(task) = &self.task else {
             return true;
         };
@@ -78,7 +78,7 @@ where
         task.wait_for_finish(poll_interval, timeout).await
     }
 
-    pub async fn shutdown_gracefully(&self, with_wait: bool) {
+    pub(crate) async fn shutdown_gracefully(&self, with_wait: bool) {
         self.actor_ref.graceful_shutdown();
         if with_wait {
             self.actor_ref.wait_for_finish().await;

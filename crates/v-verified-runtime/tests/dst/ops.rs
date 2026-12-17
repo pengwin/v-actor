@@ -67,10 +67,21 @@ impl SimOp {
             }),
         ]
     }
+}
+
+/// A fixed sequence of operations, as proptest generates and shrinks it.
+pub struct ScriptedSimulation {
+    ops: Vec<SimOp>,
+}
+
+impl ScriptedSimulation {
+    pub const fn new(ops: Vec<SimOp>) -> Self {
+        Self { ops }
+    }
 
     /// Applies the operations in order and checks the cross-machine invariants after each one.
     #[allow(clippy::too_many_lines)]
-    pub fn run_all(ops: &[Self]) {
+    pub fn run(&self) {
         let mut slots: HashMap<usize, SimulatedSlot> =
             (0..4).map(|id| (id, SimulatedSlot::new())).collect();
         let mut now_ms: u64 = 1_000;
@@ -79,9 +90,9 @@ impl SimOp {
             panic!("RoundRobin::new(4) must succeed");
         };
 
-        for op in ops {
+        for op in &self.ops {
             match *op {
-                Self::Request { id, advance_ms } => {
+                SimOp::Request { id, advance_ms } => {
                     now_ms = now_ms.saturating_add(advance_ms);
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
@@ -131,7 +142,7 @@ impl SimOp {
                     }
                     entry.assert_invariants();
                 }
-                Self::CompleteActivation { id, pick, succeed } => {
+                SimOp::CompleteActivation { id, pick, succeed } => {
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
                     };
@@ -161,7 +172,7 @@ impl SimOp {
                     }
                     entry.assert_invariants();
                 }
-                Self::ProcessMessage { id } => {
+                SimOp::ProcessMessage { id } => {
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
                     };
@@ -172,7 +183,7 @@ impl SimOp {
                     }
                     entry.assert_invariants();
                 }
-                Self::Lifecycle { id, event_idx } => {
+                SimOp::Lifecycle { id, event_idx } => {
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
                     };
@@ -187,7 +198,7 @@ impl SimOp {
                     }
                     entry.assert_invariants();
                 }
-                Self::GcTick { id, advance_ms } => {
+                SimOp::GcTick { id, advance_ms } => {
                     now_ms = now_ms.saturating_add(advance_ms);
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
@@ -236,7 +247,7 @@ impl SimOp {
                     }
                     entry.assert_invariants();
                 }
-                Self::RemoveIfStopped { id } => {
+                SimOp::RemoveIfStopped { id } => {
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
                     };
@@ -259,7 +270,7 @@ impl SimOp {
                     }
                     entry.assert_invariants();
                 }
-                Self::PollCheck {
+                SimOp::PollCheck {
                     wait_us,
                     interval_us,
                     finish_at,

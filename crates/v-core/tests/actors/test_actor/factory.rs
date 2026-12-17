@@ -24,7 +24,7 @@ impl ActorFactory for TestActorFactory {
         id: ActorId<Self::Actor>,
         _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
-        if id == TestVirtualActor::id_with_error() {
+        if id == TestVirtualActor::ID_WITH_ERROR {
             let err = TestFactoryError {
                 details: "Cannot create TestActor with id 255".to_string(),
             };

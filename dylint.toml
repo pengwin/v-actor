@@ -16,3 +16,5 @@ min_doc_words = 3
 
 [rust_testing]
 # Tests use #[rstest] and #[fixture]; see AGENTS.md.
+# Property tests are written with proptest! and take their data from strategies, not fixtures.
+test_macros = ["rstest", "proptest"]

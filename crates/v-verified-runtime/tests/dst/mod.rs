@@ -5,5 +5,5 @@ mod ops;
 mod seeded;
 
 pub use model::*;
-pub use ops::SimOp;
+pub use ops::{ScriptedSimulation, SimOp};
 pub use seeded::SeededSimulation;

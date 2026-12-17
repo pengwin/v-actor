@@ -1,6 +1,7 @@
 use std::{sync::atomic::Ordering, time::Duration};
 
 use googletest::prelude::{assert_that, contains_each, eq};
+use rstest::{fixture, rstest};
 use test_log::test;
 
 use v_core::{
@@ -15,10 +16,65 @@ use crate::test_actors::{
     test_actor::{IncrementMessage, TestActorFactory, TestMessage, TestVirtualActor},
 };
 
+#[fixture]
+fn runtime_builder() -> VRuntimeBuilder {
+    VRuntimeBuilder::default()
+}
+
+#[fixture]
+fn request_ctx() -> RequestContext {
+    RequestContext::default()
+}
+
+#[fixture]
+fn gc_period() -> Duration {
+    Duration::from_millis(1)
+}
+
+/// Actors which stay alive long enough for the collector to record their statistics.
+#[fixture]
+fn stats_parameters(gc_period: Duration) -> ActorRunnerParameters<TestActorFactory> {
+    ActorRunnerParameters::<TestActorFactory>::new(
+        ActorParameters {
+            idle_timeout: Some(Duration::from_millis(100)),
+            gc_period: Some(gc_period),
+            ..Default::default()
+        },
+        TestActorFactory::default(),
+    )
+}
+
+/// Actors which become idle after a millisecond, with the factory that counts their drops.
+struct IdleActors {
+    factory: TestActorFactory,
+    parameters: ActorRunnerParameters<TestActorFactory>,
+}
+
+#[fixture]
+fn idle_actors() -> IdleActors {
+    let factory = TestActorFactory::default();
+    let idle_timeout = Duration::from_millis(1);
+    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
+        ActorParameters {
+            idle_timeout: Some(idle_timeout),
+            gc_period: Some(idle_timeout / 100),
+            ..Default::default()
+        },
+        factory.clone(),
+    );
+    IdleActors {
+        factory,
+        parameters,
+    }
+}
+
+#[rstest]
 #[test(tokio::test)]
-async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_register_gc_actor(
+    runtime_builder: VRuntimeBuilder,
+    request_ctx: RequestContext,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -26,8 +82,6 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
         })
         .build("test_node");
     let runtime_ref = runtime.weak();
-
-    let request_ctx = RequestContext::default();
 
     // assert
     let addr = runtime_ref.gc_addr::<TestVirtualActor>()?;
@@ -40,11 +94,12 @@ async fn should_register_gc_actor() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
--> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_register_gc_actor_if_idle_timeout_not_specified(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder
@@ -73,11 +128,12 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified()
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_register_gc_actor_if_gc_period_not_specified()
--> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_register_gc_actor_if_gc_period_not_specified(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder
@@ -106,10 +162,13 @@ async fn should_not_register_gc_actor_if_gc_period_not_specified()
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_add_actor_to_gc(
+    runtime_builder: VRuntimeBuilder,
+    request_ctx: RequestContext,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
             builder.register(TestActorFactory::default())
@@ -121,8 +180,6 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     tets_addr
         .send_local(TestMessage { value: 10 }.into())
         .await?;
-
-    let request_ctx = RequestContext::default();
 
     // act
     let addr = runtime_ref.gc_addr::<TestVirtualActor>()?;
@@ -138,27 +195,21 @@ async fn should_add_actor_to_gc() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_update_actor_stats(
+    runtime_builder: VRuntimeBuilder,
+    request_ctx: RequestContext,
+    gc_period: Duration,
+    #[from(stats_parameters)] parameters: ActorRunnerParameters<TestActorFactory>,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
-    let gc_period = Duration::from_millis(1);
-    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
-        ActorParameters {
-            idle_timeout: Some(Duration::from_millis(100)),
-            gc_period: Some(gc_period),
-            ..Default::default()
-        },
-        TestActorFactory::default(),
-    );
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| builder.register(parameters))
         .build("test_node");
     let runtime_ref = runtime.weak();
 
     let addr = runtime_ref.gc_addr::<TestVirtualActor>()?;
-
-    let request_ctx = RequestContext::default();
 
     let test_addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
     test_addr
@@ -194,20 +245,15 @@ async fn should_update_actor_stats() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn std::error::Error>>
-{
+async fn should_update_actor_stats_multiple_actor_types(
+    runtime_builder: VRuntimeBuilder,
+    request_ctx: RequestContext,
+    gc_period: Duration,
+    #[from(stats_parameters)] parameters: ActorRunnerParameters<TestActorFactory>,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
-    let gc_period = Duration::from_millis(1);
-    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
-        ActorParameters {
-            idle_timeout: Some(Duration::from_millis(100)),
-            gc_period: Some(gc_period),
-            ..Default::default()
-        },
-        TestActorFactory::default(),
-    );
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
             builder
@@ -248,7 +294,6 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     def_addr.send_local(().into()).await?;
     def_addr.send_local(().into()).await?;
     tokio::time::sleep(gc_period * 2).await;
-    let request_ctx = RequestContext::default();
     let res_test = gc_test.get_stats(&request_ctx).await?;
     let res_default = gc_default.get_stats(&request_ctx).await?;
 
@@ -264,25 +309,20 @@ async fn should_update_actor_stats_multiple_actor_types() -> Result<(), Box<dyn 
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_stop_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_stop_idle_actors(
+    runtime_builder: VRuntimeBuilder,
+    idle_actors: IdleActors,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
-    let idle_timeout = Duration::from_millis(1);
-    let gc_period = idle_timeout / 100;
-
-    let factory = TestActorFactory::default();
-    let counters = factory.counters.clone();
-    let drop_notifies = factory.drop_notifies.clone();
-
-    let parameters = ActorRunnerParameters::<TestActorFactory>::new(
-        ActorParameters {
-            idle_timeout: Some(idle_timeout),
-            gc_period: Some(gc_period),
-            ..Default::default()
-        },
+    let IdleActors {
         factory,
-    );
+        parameters,
+    } = idle_actors;
+    let counters = factory.counters;
+    let drop_notifies = factory.drop_notifies;
+
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| builder.register(parameters))
         .build("test_node");

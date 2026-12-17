@@ -53,7 +53,7 @@ where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
-    pub fn new(
+    pub(crate) fn new(
         id: &ActorId<F::Actor>,
         parameters: ActorRunnerParameters<F>,
         ctx: FactoryCtx<F>,

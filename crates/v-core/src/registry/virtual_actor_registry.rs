@@ -39,7 +39,7 @@ impl VirtualActorRegistry {
     /// # Errors
     ///
     /// Returns an error when the actor type is not registered or the activation fails.
-    pub async fn get<A>(
+    pub(crate) async fn get<A>(
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,

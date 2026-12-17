@@ -79,7 +79,7 @@ impl<T: ServerTransport> NodeBuilder<T> {
         NodeActorFactory::new(node_name.clone(), actors, endpoints)
     }
 
-    pub fn with_runtime(self, runtime: &RuntimeRef) -> T::WithRuntime {
+    pub(crate) fn with_runtime(self, runtime: &RuntimeRef) -> T::WithRuntime {
         self.transport.with_runtime(runtime)
     }
 }

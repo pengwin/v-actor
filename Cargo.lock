@@ -2932,6 +2932,7 @@ dependencies = [
  "futures-lite",
  "proc-macro2",
  "quote",
+ "rstest",
  "serde",
  "syn 2.0.111",
  "test-log",

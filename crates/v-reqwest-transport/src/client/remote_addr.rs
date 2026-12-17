@@ -17,7 +17,7 @@ pub struct ReqwestActorAddr<A: VirtualActor> {
 }
 
 impl<A: VirtualActor> ReqwestActorAddr<A> {
-    pub fn new(id: &A::Id, client: &Arc<ReqwestClient>) -> Self {
+    pub(super) fn new(id: &A::Id, client: &Arc<ReqwestClient>) -> Self {
         Self {
             id: id.clone(),
             client: client.clone(),
