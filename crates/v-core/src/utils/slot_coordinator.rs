@@ -5,7 +5,7 @@ use v_async_runtime::{AsyncRuntime, OneshotSender, RuntimeOneshotSender};
 use v_verified_core::{
     lifecycle::InstancePhase,
     registry_slot::{
-        DriverEvent, IndexAction, InstanceAction, Observed, Reply, SlotMachine, SlotPlan,
+        DriverEvent, Held, IndexAction, InstanceAction, Observed, Reply, SlotMachine, SlotPlan,
         WaiterAction,
     },
 };
@@ -160,7 +160,10 @@ where
                 // Read again from the handle itself, not from what the plan was told.
                 forgotten: forgotten.as_ref().map(|handle| handle.phase()),
                 offered: offered_instance,
-                tracked_after: instance.is_some(),
+                after: Held {
+                    tracked: instance.is_some(),
+                    published: read_index.contains_sync(key),
+                },
             },
         );
 

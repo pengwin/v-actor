@@ -28,12 +28,13 @@ Proved for every reachable world (`Reachable.inv`), for any number of callers:
 3. `Reachable.waiter_has_activator`: a waiting caller always has an activator that will
    wake it; all waiters are woken in the step that ends the activation.
 4. `Reachable.activation_has_driver`: an activation in flight is never orphaned.
+5. `Reachable.published_is_tracked`: the read index holds a reference only while the slot is
+   `Active` and tracks an instance, which is what the lock-free fast path relies on.
 
 What stays outside the proof: that each critical section of the real coordinator does what
 `SlotSystem.step` does (checked at run time by `SlotPlan::audit`), that the mutex makes it
-atomic, and that a cancelled activator reports `ActivationAbandoned` (its drop guard). The
-lock-free fast path, which only hands out references to live instances from the read index,
-is not part of the model either.
+atomic, and that a cancelled activator reports `ActivationAbandoned` (its drop guard). These
+are exercised on the real registry under a schedule explorer in `v-core`.
 -/
 
 /-- Generation of the activation in flight, if the slot has one. -/
@@ -87,9 +88,9 @@ set_option maxHeartbeats 4000000 in
 /-- Every step of the slot has the shape `Shape`. -/
 theorem SlotSystem.step_shape (s : SlotSystem) (ev : SystemEvent) (h : Inv s) :
     SlotSystem.step s ev ⦃ r => Shape s.machine.state ev r ⦄ := by
-  obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
-  obtain ⟨hleak, hinst⟩ := h
-  simp only at hleak hinst
+  obtain ⟨⟨st, nextGen⟩, inst, leaked, published⟩ := s
+  obtain ⟨hleak, hinst, hpub⟩ := h
+  simp only at hleak hinst hpub
   subst hleak
   unfold SlotSystem.step
   cases ev with
@@ -431,6 +432,17 @@ theorem Reachable.inv {w : World} (h : Reachable w) : WInv w := by
 that still exists. -/
 theorem Reachable.no_leak {w : World} (h : Reachable w) : w.sys.leaked = false :=
   h.inv.1.1
+
+/-- The lock-free fast path is safe: whenever the read index holds a reference, the slot is
+`Active` and tracks an instance, so the reference handed out without the lock is to the one
+instance the slot tracks. -/
+theorem Reachable.published_is_tracked {w : World} (h : Reachable w)
+    (hp : w.sys.published = true) :
+    (∃ g, w.sys.machine.state = SlotState.Active g) ∧ w.sys.instance ≠ none := by
+  obtain ⟨_, hinst, hpub⟩ := h.inv.1
+  obtain ⟨g, hg⟩ := hpub hp
+  rw [hg] at hinst
+  exact ⟨⟨g, hg⟩, hinst⟩
 
 /-- Single flight: at most one caller drives an activation at any time, and it drives the
 activation the slot has in flight. Generations restart when a slot is dropped, yet two

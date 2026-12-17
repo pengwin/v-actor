@@ -115,14 +115,16 @@ theorem SlotSystem.instance_exists_of_no_live (s : SlotSystem) (h : NoLiveInstan
 /-- The invariant of the slot together with the instance it tracks: nothing was leaked, and
 the slot tracks an instance exactly in the states that say so (an `Absent` slot and an
 activation that created no instance yet track none; an activation with an attached instance
-and an `Active` slot track one). -/
+and an `Active` slot track one), and the read index holds a reference only for an `Active`
+slot, so the lock-free fast path can only hand out the tracked instance. -/
 def Inv (s : SlotSystem) : Prop :=
   s.leaked = false ∧
-  match s.machine.state with
+  (match s.machine.state with
   | SlotState.Absent => s.instance = none
   | SlotState.Activating _ _ false => s.instance = none
   | SlotState.Activating _ _ true => s.instance ≠ none
-  | SlotState.Active _ => s.instance ≠ none
+  | SlotState.Active _ => s.instance ≠ none)
+  ∧ (s.published = true → ∃ g, s.machine.state = SlotState.Active g)
 
 /-- A fresh slot satisfies the invariant. -/
 theorem SlotSystem.new_inv : SlotSystem.new ⦃ s => Inv s ⦄ := by
@@ -196,9 +198,9 @@ macro "slot_simp" : tactic =>
 instance that still exists, and the slot and its instance stay consistent. -/
 theorem SlotSystem.step_preserves_inv (s : SlotSystem) (ev : SystemEvent) (h : Inv s) :
     SlotSystem.step s ev ⦃ r => Inv r.system ⦄ := by
-  obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
-  obtain ⟨hleak, hinst⟩ := h
-  simp only at hleak hinst
+  obtain ⟨⟨st, nextGen⟩, inst, leaked, published⟩ := s
+  obtain ⟨hleak, hinst, hpub⟩ := h
+  simp only at hleak hinst hpub
   subst hleak
   unfold SlotSystem.step
   cases ev with
@@ -208,7 +210,7 @@ theorem SlotSystem.step_preserves_inv (s : SlotSystem) (ev : SystemEvent) (h : I
       LifecycleFlags.GRACEFUL_STOPPED LifecycleFlags.STOPPED LifecycleFlags.FINISHED
       LifecycleFlags.CONTEXT_DROPPED
     cases inst with
-    | none => simpa [Inv] using hinst
+    | none => simp [Inv] at hinst ⊢; exact ⟨hinst, hpub⟩
     | some i => cases st <;> cases e <;> simp_all [Inv, lift]
   | Request =>
     apply spec_bind (SlotSystem.driver_event_spec _ _)
@@ -296,8 +298,9 @@ theorem no_instance_is_ever_leaked (events : List SystemEvent) :
 the slot tracks an instance exactly in the states that say so. -/
 theorem SlotSystem.consistent_of_inv (s : SlotSystem) (h : Inv s) :
     SlotSystem.is_consistent s ⦃ b => b = true ⦄ := by
-  obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
-  obtain ⟨_, hinst⟩ := h
+  obtain ⟨⟨st, nextGen⟩, inst, leaked, published⟩ := s
+  obtain ⟨_, hinst, hpub⟩ := h
+  simp only at hpub
   unfold SlotSystem.is_consistent v_verified_core.registry_slot.plan.SlotState.tracks_instance
   cases st with
   | Absent => simp_all
@@ -317,10 +320,12 @@ theorem SlotSystem.step_passes_audit (s : SlotSystem) (ev : SystemEvent) (h : In
       ∀ p, r.plan = some p →
         SlotPlan.audit p
           { tracked_before := s.instance.isSome, forgotten := forgotten,
-            offered := offers ev, tracked_after := r.system.instance.isSome } = ok none ⦄ := by
-  obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
-  obtain ⟨hleak, hinst⟩ := h
-  simp only at hleak hinst
+            offered := offers ev,
+            after := { tracked := r.system.instance.isSome,
+                       published := r.system.published } } = ok none ⦄ := by
+  obtain ⟨⟨st, nextGen⟩, inst, leaked, published⟩ := s
+  obtain ⟨hleak, hinst, hpub⟩ := h
+  simp only at hleak hinst hpub
   subst hleak
   unfold SlotSystem.step
   cases ev with

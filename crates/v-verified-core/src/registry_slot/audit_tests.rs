@@ -4,7 +4,7 @@ use rstest::{fixture, rstest};
 use crate::lifecycle::{InstancePhase, LifecycleEvent};
 
 use super::{
-    DriverEvent, InstanceAction, Observed, SlotMachine, SlotPlan, SlotSystem, SlotViolation,
+    DriverEvent, Held, InstanceAction, Observed, SlotMachine, SlotPlan, SlotSystem, SlotViolation,
     SystemEvent,
 };
 
@@ -56,7 +56,10 @@ fn test_forgetting_an_instance_that_exists_is_a_violation(
             tracked_before: forgotten.is_some(),
             forgotten,
             offered: false,
-            tracked_after: false,
+            after: Held {
+                tracked: false,
+                published: false,
+            },
         }),
         violation
     );
@@ -80,9 +83,28 @@ fn test_adopting_takes_exactly_the_offered_instance(
             tracked_before,
             forgotten: None,
             offered,
-            tracked_after,
+            after: Held {
+                tracked: tracked_after,
+                published: false,
+            },
         }),
         violation
+    );
+}
+
+#[rstest]
+fn test_a_reference_published_for_an_activating_slot_is_a_violation(adopting: SlotPlan) {
+    assert_eq!(
+        adopting.audit(Observed {
+            tracked_before: false,
+            forgotten: None,
+            offered: true,
+            after: Held {
+                tracked: true,
+                published: true,
+            },
+        }),
+        Some(SlotViolation::PublishedWithoutActive)
     );
 }
 
@@ -120,7 +142,10 @@ proptest! {
                         SystemEvent::Attach { .. }
                             | SystemEvent::ActivationSucceeded { brings_instance: true, .. }
                     ),
-                    tracked_after: step.system.instance.is_some(),
+                    after: Held {
+                        tracked: step.system.instance.is_some(),
+                        published: step.system.published,
+                    },
                 };
                 assert_eq!(plan.audit(observed), None, "{event:?} from {system:?}");
             }

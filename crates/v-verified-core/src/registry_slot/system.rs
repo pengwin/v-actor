@@ -1,6 +1,6 @@
 use crate::lifecycle::{InstancePhase, LifecycleEvent, LifecycleFlags};
 
-use super::{DriverEvent, InstanceAction, SlotMachine, SlotPlan};
+use super::{DriverEvent, IndexAction, InstanceAction, SlotMachine, SlotPlan, SlotState};
 
 /// The instance a slot tracks, with the lifecycle flags only that instance changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +67,8 @@ pub struct SlotSystem {
     pub instance: Option<TrackedInstance>,
     /// Whether the slot ever stopped tracking an instance that was not released.
     pub leaked: bool,
+    /// Whether the lock-free read index holds a reference for the key.
+    pub published: bool,
 }
 
 impl SlotSystem {
@@ -77,6 +79,7 @@ impl SlotSystem {
             machine: SlotMachine::new(),
             instance: None,
             leaked: false,
+            published: false,
         }
     }
 
@@ -168,10 +171,17 @@ impl SlotSystem {
         } else {
             plan.machine
         };
+        let published = match plan.index {
+            IndexAction::Keep => self.published,
+            // The driver publishes a reference to the tracked instance, if there is one.
+            IndexAction::Publish => instance.is_some(),
+            IndexAction::Unpublish => false,
+        };
         Self {
             machine,
             instance,
             leaked,
+            published,
         }
     }
 
@@ -186,6 +196,7 @@ impl SlotSystem {
                     flags: instance.flags.apply_event(event),
                 }),
                 leaked: self.leaked,
+                published: self.published,
             },
         }
     }
@@ -219,6 +230,8 @@ impl SlotSystem {
     #[must_use]
     pub const fn is_consistent(&self) -> bool {
         self.instance.is_some() == self.machine.state.tracks_instance()
+            && (!self.published
+                || matches!(self.machine.state, SlotState::Active { generation: _ }))
     }
 }
 

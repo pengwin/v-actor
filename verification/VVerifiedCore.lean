@@ -3047,6 +3047,13 @@ def poll.budget.PollBudget.on_check
       let i ← self.remaining_attempts - 1#u64
       ok (poll.budget.PollDecision.Continue, { remaining_attempts := i })
 
+/-- [v_verified_core::registry_slot::audit::Held]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:0-25:1
+    Visibility: public -/
+structure registry_slot.audit.Held where
+  tracked : Bool
+  published : Bool
+
 /-- [v_verified_core::registry_slot::audit::Observed]
     Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 7:0-16:1
     Visibility: public -/
@@ -3054,7 +3061,27 @@ structure registry_slot.audit.Observed where
   tracked_before : Bool
   forgotten : Option lifecycle.state.InstancePhase
   offered : Bool
-  tracked_after : Bool
+  after : registry_slot.audit.Held
+
+/-- [v_verified_core::registry_slot::audit::{impl core::fmt::Debug for v_verified_core::registry_slot::audit::Held}::fmt]:
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:9-19:14
+    Visibility: public -/
+def registry_slot.audit.Held.Insts.CoreFmtDebug.fmt
+  (self : registry_slot.audit.Held) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.tracked
+  let dyn1 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.published
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "Held tracked published") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::fmt::Debug for v_verified_core::registry_slot::audit::Held}]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:9-19:14 -/
+@[reducible]
+def registry_slot.audit.Held.Insts.CoreFmtDebug : core.fmt.Debug
+  registry_slot.audit.Held := {
+  fmt := registry_slot.audit.Held.Insts.CoreFmtDebug.fmt
+}
 
 /-- [v_verified_core::registry_slot::audit::{impl core::fmt::Debug for v_verified_core::registry_slot::audit::Observed}::fmt]:
     Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 6:9-6:14
@@ -3069,10 +3096,10 @@ def registry_slot.audit.Observed.Insts.CoreFmtDebug.fmt
       lifecycle.state.InstancePhase.Insts.CoreFmtDebug) self.forgotten
   let dyn2 := Dyn.mk _ core.fmt.DebugBool self.offered
   let dyn3 :=
-    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.tracked_after
+    Dyn.mk _ (core.fmt.DebugShared registry_slot.audit.Held.Insts.CoreFmtDebug)
+      self.after
   core.fmt.Formatter.debug_struct_field4_finish f (toStr
-    "Observed tracked_before forgotten offered tracked_after") dyn dyn1 dyn2
-    dyn3
+    "Observed tracked_before forgotten offered after") dyn dyn1 dyn2 dyn3
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::fmt::Debug for v_verified_core::registry_slot::audit::Observed}]
     Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 6:9-6:14 -/
@@ -3107,6 +3134,17 @@ def registry_slot.audit.Observed.Insts.CoreMarkerCopy : core.marker.Copy
   cloneInst := registry_slot.audit.Observed.Insts.CoreCloneClone
 }
 
+/-- [v_verified_core::registry_slot::audit::{impl core::cmp::PartialEq<v_verified_core::registry_slot::audit::Held> for v_verified_core::registry_slot::audit::Held}::eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:29-19:38
+    Visibility: public -/
+def registry_slot.audit.Held.Insts.CoreCmpPartialEqHeld.eq
+  (self : registry_slot.audit.Held) (other : registry_slot.audit.Held) :
+  Result Bool
+  := do
+  if self.tracked = other.tracked
+  then ok (self.published = other.published)
+  else ok false
+
 /-- [v_verified_core::registry_slot::audit::{impl core::cmp::PartialEq<v_verified_core::registry_slot::audit::Observed> for v_verified_core::registry_slot::audit::Observed}::eq]:
     Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 6:29-6:38
     Visibility: public -/
@@ -3119,11 +3157,14 @@ def registry_slot.audit.Observed.Insts.CoreCmpPartialEqObserved.eq
   then
     if self.offered = other.offered
     then
-      if self.tracked_after = other.tracked_after
-      then
+      let b ←
         core.option.Option.Insts.CoreCmpPartialEqOption.eq
           lifecycle.state.InstancePhase.Insts.CoreCmpPartialEqInstancePhase
           self.forgotten other.forgotten
+      if b
+      then
+        registry_slot.audit.Held.Insts.CoreCmpPartialEqHeld.eq self.after
+          other.after
       else ok false
     else ok false
   else ok false
@@ -3161,8 +3202,63 @@ def registry_slot.audit.Observed.Insts.CoreCmpEq : core.cmp.Eq
     registry_slot.audit.Observed.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
+/-- [v_verified_core::registry_slot::audit::{impl core::clone::Clone for v_verified_core::registry_slot::audit::Held}::clone]:
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:16-19:21
+    Visibility: public -/
+def registry_slot.audit.Held.Insts.CoreCloneClone.clone
+  (self : registry_slot.audit.Held) : Result registry_slot.audit.Held := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::clone::Clone for v_verified_core::registry_slot::audit::Held}]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:16-19:21 -/
+@[reducible]
+def registry_slot.audit.Held.Insts.CoreCloneClone : core.clone.Clone
+  registry_slot.audit.Held := {
+  clone := registry_slot.audit.Held.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::marker::Copy for v_verified_core::registry_slot::audit::Held}]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:23-19:27 -/
+@[reducible]
+def registry_slot.audit.Held.Insts.CoreMarkerCopy : core.marker.Copy
+  registry_slot.audit.Held := {
+  cloneInst := registry_slot.audit.Held.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::cmp::PartialEq<v_verified_core::registry_slot::audit::Held> for v_verified_core::registry_slot::audit::Held}]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:29-19:38 -/
+@[reducible]
+def registry_slot.audit.Held.Insts.CoreCmpPartialEqHeld : core.cmp.PartialEq
+  registry_slot.audit.Held registry_slot.audit.Held := {
+  eq := registry_slot.audit.Held.Insts.CoreCmpPartialEqHeld.eq
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::audit::Held}]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:29-19:38 -/
+@[reducible]
+def registry_slot.audit.Held.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq registry_slot.audit.Held := {
+}
+
+/-- [v_verified_core::registry_slot::audit::{impl core::cmp::Eq for v_verified_core::registry_slot::audit::Held}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:40-19:42
+    Visibility: public -/
+def registry_slot.audit.Held.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : registry_slot.audit.Held) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::cmp::Eq for v_verified_core::registry_slot::audit::Held}]
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 19:40-19:42 -/
+@[reducible]
+def registry_slot.audit.Held.Insts.CoreCmpEq : core.cmp.Eq
+  registry_slot.audit.Held := {
+  partialEqInst := registry_slot.audit.Held.Insts.CoreCmpPartialEqHeld
+  assert_fields_are_eq :=
+    registry_slot.audit.Held.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
 /-- [v_verified_core::registry_slot::audit::SlotViolation]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 21:0-31:1
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 30:0-43:1
     Visibility: public -/
 @[discriminant isize]
 inductive registry_slot.audit.SlotViolation where
@@ -3170,9 +3266,10 @@ inductive registry_slot.audit.SlotViolation where
 | AdoptedOverInstance : registry_slot.audit.SlotViolation
 | AdoptedNothing : registry_slot.audit.SlotViolation
 | InstanceMismatch : registry_slot.audit.SlotViolation
+| PublishedWithoutActive : registry_slot.audit.SlotViolation
 
 /-- [v_verified_core::registry_slot::audit::{impl core::fmt::Debug for v_verified_core::registry_slot::audit::SlotViolation}::fmt]:
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:9-20:14
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:9-29:14
     Visibility: public -/
 def registry_slot.audit.SlotViolation.Insts.CoreFmtDebug.fmt
   (self : registry_slot.audit.SlotViolation) (f : core.fmt.Formatter) :
@@ -3180,16 +3277,28 @@ def registry_slot.audit.SlotViolation.Insts.CoreFmtDebug.fmt
   := do
   match self with
   | registry_slot.audit.SlotViolation.ForgotLiveInstance =>
-    core.fmt.Formatter.write_str f (toStr "ForgotLiveInstance")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ForgotLiveInstance AdoptedOverInstance AdoptedNothing InstanceMismatch PublishedWithoutActive")
+      0#usize
   | registry_slot.audit.SlotViolation.AdoptedOverInstance =>
-    core.fmt.Formatter.write_str f (toStr "AdoptedOverInstance")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ForgotLiveInstance AdoptedOverInstance AdoptedNothing InstanceMismatch PublishedWithoutActive")
+      19#usize
   | registry_slot.audit.SlotViolation.AdoptedNothing =>
-    core.fmt.Formatter.write_str f (toStr "AdoptedNothing")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ForgotLiveInstance AdoptedOverInstance AdoptedNothing InstanceMismatch PublishedWithoutActive")
+      39#usize
   | registry_slot.audit.SlotViolation.InstanceMismatch =>
-    core.fmt.Formatter.write_str f (toStr "InstanceMismatch")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ForgotLiveInstance AdoptedOverInstance AdoptedNothing InstanceMismatch PublishedWithoutActive")
+      54#usize
+  | registry_slot.audit.SlotViolation.PublishedWithoutActive =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "ForgotLiveInstance AdoptedOverInstance AdoptedNothing InstanceMismatch PublishedWithoutActive")
+      71#usize
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::fmt::Debug for v_verified_core::registry_slot::audit::SlotViolation}]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:9-20:14 -/
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:9-29:14 -/
 @[reducible]
 def registry_slot.audit.SlotViolation.Insts.CoreFmtDebug : core.fmt.Debug
   registry_slot.audit.SlotViolation := {
@@ -3197,7 +3306,7 @@ def registry_slot.audit.SlotViolation.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_core::registry_slot::audit::{impl core::clone::Clone for v_verified_core::registry_slot::audit::SlotViolation}::clone]:
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:16-20:21
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:16-29:21
     Visibility: public -/
 def registry_slot.audit.SlotViolation.Insts.CoreCloneClone.clone
   (self : registry_slot.audit.SlotViolation) :
@@ -3206,7 +3315,7 @@ def registry_slot.audit.SlotViolation.Insts.CoreCloneClone.clone
   ok self
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::clone::Clone for v_verified_core::registry_slot::audit::SlotViolation}]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:16-20:21 -/
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:16-29:21 -/
 @[reducible]
 def registry_slot.audit.SlotViolation.Insts.CoreCloneClone : core.clone.Clone
   registry_slot.audit.SlotViolation := {
@@ -3214,7 +3323,7 @@ def registry_slot.audit.SlotViolation.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::marker::Copy for v_verified_core::registry_slot::audit::SlotViolation}]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:23-20:27 -/
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:23-29:27 -/
 @[reducible]
 def registry_slot.audit.SlotViolation.Insts.CoreMarkerCopy : core.marker.Copy
   registry_slot.audit.SlotViolation := {
@@ -3222,7 +3331,7 @@ def registry_slot.audit.SlotViolation.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_core::registry_slot::audit::{impl core::cmp::PartialEq<v_verified_core::registry_slot::audit::SlotViolation> for v_verified_core::registry_slot::audit::SlotViolation}::eq]:
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:29-20:38
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:29-29:38
     Visibility: public -/
 def registry_slot.audit.SlotViolation.Insts.CoreCmpPartialEqSlotViolation.eq
   (self : registry_slot.audit.SlotViolation)
@@ -3234,7 +3343,7 @@ def registry_slot.audit.SlotViolation.Insts.CoreCmpPartialEqSlotViolation.eq
   ok (self1 = other1)
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::cmp::PartialEq<v_verified_core::registry_slot::audit::SlotViolation> for v_verified_core::registry_slot::audit::SlotViolation}]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:29-20:38 -/
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:29-29:38 -/
 @[reducible]
 def registry_slot.audit.SlotViolation.Insts.CoreCmpPartialEqSlotViolation :
   core.cmp.PartialEq registry_slot.audit.SlotViolation
@@ -3244,14 +3353,14 @@ def registry_slot.audit.SlotViolation.Insts.CoreCmpPartialEqSlotViolation :
 }
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::audit::SlotViolation}]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:29-20:38 -/
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:29-29:38 -/
 @[reducible]
 def registry_slot.audit.SlotViolation.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq registry_slot.audit.SlotViolation := {
 }
 
 /-- Trait implementation: [v_verified_core::registry_slot::audit::{impl core::cmp::Eq for v_verified_core::registry_slot::audit::SlotViolation}]
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 20:40-20:42 -/
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 29:40-29:42 -/
 @[reducible]
 impl_def registry_slot.audit.SlotViolation.Insts.CoreCmpEq : core.cmp.Eq
   registry_slot.audit.SlotViolation := {
@@ -3339,7 +3448,7 @@ structure registry_slot.plan.SlotPlan where
   drop_slot : Bool
 
 /-- [v_verified_core::registry_slot::audit::{v_verified_core::registry_slot::plan::SlotPlan}::audit]:
-    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 36:4-58:5
+    Source: 'crates/v-verified-core/src/registry_slot/audit.rs', lines 48:4-75:5
     Visibility: public -/
 def registry_slot.audit.SlotPlan.audit
   (self : registry_slot.plan.SlotPlan)
@@ -3349,16 +3458,39 @@ def registry_slot.audit.SlotPlan.audit
   match self.instance with
   | registry_slot.plan.InstanceAction.Keep =>
     let b ← registry_slot.plan.SlotState.tracks_instance self.machine.state
-    if observed.tracked_after != b
+    if observed.after.tracked != b
     then ok (some registry_slot.audit.SlotViolation.InstanceMismatch)
-    else ok none
+    else
+      if observed.after.published
+      then
+        let b1 ←
+          match self.machine.state with
+          | registry_slot.slot.SlotState.Absent => ok false
+          | registry_slot.slot.SlotState.Activating _ _ _ => ok false
+          | registry_slot.slot.SlotState.Active _ => ok true
+        if b1
+        then ok none
+        else ok (some registry_slot.audit.SlotViolation.PublishedWithoutActive)
+      else ok none
   | registry_slot.plan.InstanceAction.Forget =>
     match observed.forgotten with
     | none =>
       let b ← registry_slot.plan.SlotState.tracks_instance self.machine.state
-      if observed.tracked_after != b
+      if observed.after.tracked != b
       then ok (some registry_slot.audit.SlotViolation.InstanceMismatch)
-      else ok none
+      else
+        if observed.after.published
+        then
+          let b1 ←
+            match self.machine.state with
+            | registry_slot.slot.SlotState.Absent => ok false
+            | registry_slot.slot.SlotState.Activating _ _ _ => ok false
+            | registry_slot.slot.SlotState.Active _ => ok true
+          if b1
+          then ok none
+          else
+            ok (some registry_slot.audit.SlotViolation.PublishedWithoutActive)
+        else ok none
     | some ip =>
       match ip with
       | lifecycle.state.InstancePhase.Live =>
@@ -3368,9 +3500,22 @@ def registry_slot.audit.SlotPlan.audit
       | lifecycle.state.InstancePhase.Released =>
         let b ←
           registry_slot.plan.SlotState.tracks_instance self.machine.state
-        if observed.tracked_after != b
+        if observed.after.tracked != b
         then ok (some registry_slot.audit.SlotViolation.InstanceMismatch)
-        else ok none
+        else
+          if observed.after.published
+          then
+            let b1 ←
+              match self.machine.state with
+              | registry_slot.slot.SlotState.Absent => ok false
+              | registry_slot.slot.SlotState.Activating _ _ _ => ok false
+              | registry_slot.slot.SlotState.Active _ => ok true
+            if b1
+            then ok none
+            else
+              ok (some
+                registry_slot.audit.SlotViolation.PublishedWithoutActive)
+          else ok none
   | registry_slot.plan.InstanceAction.Adopt =>
     if observed.tracked_before
     then ok (some registry_slot.audit.SlotViolation.AdoptedOverInstance)
@@ -3379,9 +3524,22 @@ def registry_slot.audit.SlotPlan.audit
       then
         let b ←
           registry_slot.plan.SlotState.tracks_instance self.machine.state
-        if observed.tracked_after != b
+        if observed.after.tracked != b
         then ok (some registry_slot.audit.SlotViolation.InstanceMismatch)
-        else ok none
+        else
+          if observed.after.published
+          then
+            let b1 ←
+              match self.machine.state with
+              | registry_slot.slot.SlotState.Absent => ok false
+              | registry_slot.slot.SlotState.Activating _ _ _ => ok false
+              | registry_slot.slot.SlotState.Active _ => ok true
+            if b1
+            then ok none
+            else
+              ok (some
+                registry_slot.audit.SlotViolation.PublishedWithoutActive)
+          else ok none
       else ok (some registry_slot.audit.SlotViolation.AdoptedNothing)
 
 /-- [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotState}::fmt]:
@@ -5704,12 +5862,13 @@ def registry_slot.system.SystemEvent.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_core::registry_slot::system::SlotSystem]
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 63:0-70:1
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 63:0-72:1
     Visibility: public -/
 structure registry_slot.system.SlotSystem where
   machine : registry_slot.machine.SlotMachine
   «instance» : Option registry_slot.system.TrackedInstance
   leaked : Bool
+  published : Bool
 
 /-- [v_verified_core::registry_slot::system::SystemStep]
     Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 49:0-54:1
@@ -5730,9 +5889,10 @@ def registry_slot.system.SlotSystem.Insts.CoreFmtDebug.fmt
   let dyn1 :=
     Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
       registry_slot.system.TrackedInstance.Insts.CoreFmtDebug) self.instance
-  let dyn2 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.leaked
-  core.fmt.Formatter.debug_struct_field3_finish f (toStr
-    "SlotSystem machine instance leaked") dyn dyn1 dyn2
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.leaked
+  let dyn3 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.published
+  core.fmt.Formatter.debug_struct_field4_finish f (toStr
+    "SlotSystem machine instance leaked published") dyn dyn1 dyn2 dyn3
 
 /-- Trait implementation: [v_verified_core::registry_slot::system::{impl core::fmt::Debug for v_verified_core::registry_slot::system::SlotSystem}]
     Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 62:9-62:14 -/
@@ -5800,14 +5960,17 @@ def registry_slot.system.SlotSystem.Insts.CoreCmpPartialEqSlotSystem.eq
   := do
   if self.leaked = other.leaked
   then
-    let b ←
-      registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
-        self.machine other.machine
-    if b
+    if self.published = other.published
     then
-      core.option.Option.Insts.CoreCmpPartialEqOption.eq
-        registry_slot.system.TrackedInstance.Insts.CoreCmpPartialEqTrackedInstance
-        self.instance other.instance
+      let b ←
+        registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
+          self.machine other.machine
+      if b
+      then
+        core.option.Option.Insts.CoreCmpPartialEqOption.eq
+          registry_slot.system.TrackedInstance.Insts.CoreCmpPartialEqTrackedInstance
+          self.instance other.instance
+      else ok false
     else ok false
   else ok false
 
@@ -5923,15 +6086,17 @@ def registry_slot.system.SlotSystem.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::new]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 75:4-81:5
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 77:4-84:5
     Visibility: public -/
 def registry_slot.system.SlotSystem.new
   : Result registry_slot.system.SlotSystem := do
   let sm ← registry_slot.machine.SlotMachine.new
-  ok { machine := sm, «instance» := none, leaked := false }
+  ok
+    { machine := sm, «instance» := none, leaked := false, published := false
+    }
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::phase]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 85:4-90:5
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 88:4-93:5
     Visibility: public -/
 def registry_slot.system.SlotSystem.phase
   (self : registry_slot.system.SlotSystem) :
@@ -5944,7 +6109,7 @@ def registry_slot.system.SlotSystem.phase
     lifecycle.state.ActorLifecycleState.phase als
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::instance_exists]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 96:4-103:5
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 99:4-106:5
     Visibility: public -/
 def registry_slot.system.SlotSystem.instance_exists
   (self : registry_slot.system.SlotSystem) : Result Bool := do
@@ -5959,7 +6124,7 @@ def registry_slot.system.SlotSystem.instance_exists
     ok (¬ b)
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::driver_event]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 106:4-130:5 -/
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 109:4-133:5 -/
 def registry_slot.system.SlotSystem.driver_event
   (self : registry_slot.system.SlotSystem)
   (event : registry_slot.system.SystemEvent) :
@@ -5985,7 +6150,7 @@ def registry_slot.system.SlotSystem.driver_event
   | registry_slot.system.SystemEvent.Lifecycle _ => ok none
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::offered_generation]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 133:4-142:5 -/
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 136:4-145:5 -/
 def registry_slot.system.SlotSystem.offered_generation
   (event : registry_slot.system.SystemEvent) : Result Std.U64 := do
   match event with
@@ -5999,7 +6164,7 @@ def registry_slot.system.SlotSystem.offered_generation
   | registry_slot.system.SystemEvent.Lifecycle _ => ok 0#u64
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::execute]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 146:4-176:5 -/
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 149:4-186:5 -/
 def registry_slot.system.SlotSystem.execute
   (self : registry_slot.system.SlotSystem) (plan : registry_slot.plan.SlotPlan)
   (offered_generation : Std.U64) :
@@ -6036,14 +6201,21 @@ def registry_slot.system.SlotSystem.execute
             lifecycle.flags.LifecycleEvent.Stop
         ok (some { tracked with flags := lf })
     else ok «instance»
-  if plan.drop_slot
-  then
-    let machine ← registry_slot.machine.SlotMachine.new
-    ok { machine, «instance» := instance1, leaked }
-  else ok { machine := plan.machine, «instance» := instance1, leaked }
+  let machine ←
+    if plan.drop_slot
+    then registry_slot.machine.SlotMachine.new
+    else ok plan.machine
+  match plan.index with
+  | registry_slot.plan.IndexAction.Keep =>
+    ok { self with machine, «instance» := instance1, leaked }
+  | registry_slot.plan.IndexAction.Publish =>
+    let published := core.option.Option.is_some instance1
+    ok { machine, «instance» := instance1, leaked, published }
+  | registry_slot.plan.IndexAction.Unpublish =>
+    ok { machine, «instance» := instance1, leaked, published := false }
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::apply_lifecycle]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 179:4-191:5 -/
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 189:4-202:5 -/
 def registry_slot.system.SlotSystem.apply_lifecycle
   (self : registry_slot.system.SlotSystem)
   (event : lifecycle.flags.LifecycleEvent) :
@@ -6057,7 +6229,7 @@ def registry_slot.system.SlotSystem.apply_lifecycle
     ok { self with «instance» := (some { «instance» with flags := lf }) }
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::step]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 195:4-215:5
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 206:4-226:5
     Visibility: public -/
 def registry_slot.system.SlotSystem.step
   (self : registry_slot.system.SlotSystem)
@@ -6139,23 +6311,32 @@ def registry_slot.system.SlotSystem.step
     ok { system := ss, plan := none }
 
 /-- [v_verified_core::registry_slot::system::{v_verified_core::registry_slot::system::SlotSystem}::is_consistent]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 220:4-222:5
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 231:4-235:5
     Visibility: public -/
 def registry_slot.system.SlotSystem.is_consistent
   (self : registry_slot.system.SlotSystem) : Result Bool := do
   let b := core.option.Option.is_some self.instance
   let b1 ← registry_slot.plan.SlotState.tracks_instance self.machine.state
-  ok (b = b1)
+  if b = b1
+  then
+    if self.published
+    then
+      match self.machine.state with
+      | registry_slot.slot.SlotState.Absent => ok false
+      | registry_slot.slot.SlotState.Activating _ _ _ => ok false
+      | registry_slot.slot.SlotState.Active _ => ok true
+    else ok true
+  else ok false
 
 /-- [v_verified_core::registry_slot::system::{impl core::default::Default for v_verified_core::registry_slot::system::SlotSystem}::default]:
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 226:4-228:5
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 239:4-241:5
     Visibility: public -/
 def registry_slot.system.SlotSystem.Insts.CoreDefaultDefault.default
   : Result registry_slot.system.SlotSystem := do
   registry_slot.system.SlotSystem.new
 
 /-- Trait implementation: [v_verified_core::registry_slot::system::{impl core::default::Default for v_verified_core::registry_slot::system::SlotSystem}]
-    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 225:0-229:1 -/
+    Source: 'crates/v-verified-core/src/registry_slot/system.rs', lines 238:0-242:1 -/
 @[reducible]
 def registry_slot.system.SlotSystem.Insts.CoreDefaultDefault :
   core.default.Default registry_slot.system.SlotSystem := {
