@@ -53,7 +53,7 @@ pub fn map_envelope_variant(ty: &Type) -> (proc_macro2::TokenStream, proc_macro2
 }
 
 fn sanitize_type_name(type_ident: &Ident) -> Ident {
-    let str = format!("Message{type_ident}",).replace(['>', '<', '.', ':'], "_");
+    let str = format!("Message{type_ident}").replace(['>', '<', '.', ':'], "_");
     Ident::new(&str, type_ident.span())
 }
 

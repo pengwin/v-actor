@@ -396,7 +396,6 @@ async fn should_return_start_timeout_when_factory_hangs(
     let config = RuntimeConfig {
         actor_shutdown_timeout: Duration::from_millis(30),
         task_start_timeout: Duration::from_millis(30),
-        ..RuntimeConfig::default()
     };
     let runtime = Runtime::new(
         tracing::Span::none(),

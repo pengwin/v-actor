@@ -8,7 +8,7 @@ missing_docs = "warn"
 unsafe_code = "forbid"
 
 rust_2018_idioms = { level = "deny", priority = -1 } # set priority to not interfere with unsafe_code
-rust-2024-compatibility = "deny"
+rust_2024_compatibility = { level = "deny", priority = -1 }
 
 [workspace.lints.clippy]
 cargo = "deny"
@@ -19,6 +19,8 @@ unwrap_used = "deny"
 expect_used = "deny"
 print_stdout = "deny"
 multiple_crate_versions = { level = "allow", priority = 2 }
+# Actor and factory trait methods are `async fn` by design, even when a given impl never awaits.
+unused_async_trait_impl = { level = "allow", priority = 2 }
 
 
 [workspace.package]
@@ -54,8 +56,6 @@ parking_lot = { version = "0.12" }
 
 # dev-dependencies
 test-log = { version = "0.2", default-features = false, features = ["trace"] }
-criterion = "0.8"
-mockall = "0.14"
 googletest = "0.14.2"
 rstest = "0.26.1"
 proptest = "1.6"

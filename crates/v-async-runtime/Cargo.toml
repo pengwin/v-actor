@@ -15,7 +15,6 @@ readme = "../../README.md"
 [dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
 thiserror = { workspace = true }
-futures-lite = { workspace = true }
 
 [lints]
 workspace = true

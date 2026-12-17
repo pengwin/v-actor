@@ -39,6 +39,8 @@ impl<A: VirtualActor> ActorPlacementStrategy<A> for RoundRobbinPlacement<A> {
         Self: 'a,
     {
         let count = self.count;
+        // `try_update` replaces `fetch_update` only since Rust 1.95; keep the old name for the MSRV.
+        #[allow(deprecated)]
         let next_index = self
             .next_index
             .fetch_update(Ordering::Acquire, Ordering::Relaxed, |v| {

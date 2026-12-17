@@ -87,7 +87,7 @@ where
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
                 F::Actor::name(),
-                &self.id
+                self.id
             )));
         };
 

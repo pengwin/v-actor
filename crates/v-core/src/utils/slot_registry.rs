@@ -267,6 +267,11 @@ where
 
     /// Returns a live reference for `key`, activating it with `activator` if absent or terminal.
     ///
+    ///
+    /// # Errors
+    ///
+    /// Returns the error produced by `activator`, or `cancelled_err()` when the activation
+    /// this call was waiting on did not complete and this call can no longer start its own.
     /// Hot path reads directly from `read_index` with zero coordinator lock overhead.
     pub async fn get_or_init<F, Fut, E>(
         &self,

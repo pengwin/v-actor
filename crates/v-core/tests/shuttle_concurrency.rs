@@ -2,6 +2,8 @@
 //! multi-task interleavings of `v-core`'s synchronization wrappers around
 //! `v-verified-core` Sans-IO state machines.
 
+#![allow(clippy::expect_used, clippy::significant_drop_tightening)]
+
 use std::collections::HashMap;
 
 use shuttle::sync::{
