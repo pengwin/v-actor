@@ -109,12 +109,12 @@ impl LifecycleCell {
             .await
     }
 
-    pub async fn wait_finished(&self) {
+    /// Waits until the instance no longer exists: its task finished or its context was
+    /// dropped. A requested stop is not enough, the actor may still be handling a message.
+    pub async fn wait_released(&self) {
         let _ = self
             .wait_for(
-                LifecycleFlags::FINISHED
-                    | LifecycleFlags::STOPPED
-                    | LifecycleFlags::CONTEXT_DROPPED,
+                LifecycleFlags::FINISHED | LifecycleFlags::CONTEXT_DROPPED,
                 LifecycleFlags::EMPTY,
             )
             .await;
@@ -167,6 +167,11 @@ impl<A: VirtualActor> Inner<A> {
     /// Marks the actor as started.
     pub fn notify_started(&self) {
         self.lifecycle.apply(LifecycleEvent::Start);
+    }
+
+    /// Marks the actor task as finished: the actor value no longer exists.
+    pub fn notify_finished(&self) {
+        self.lifecycle.apply(LifecycleEvent::Finish);
     }
 
     /// Gracefully shuts down the actor.

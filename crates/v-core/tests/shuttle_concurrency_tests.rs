@@ -14,7 +14,10 @@ use shuttle::sync::{
 };
 use shuttle::thread;
 use v_verified_core::{
-    lifecycle::{ActorLifecycleState, LifecycleEvent, LifecycleFlags, SendDecision, check_send},
+    lifecycle::{
+        ActorLifecycleState, InstancePhase, LifecycleEvent, LifecycleFlags, SendDecision,
+        check_send,
+    },
     registry_slot::{SlotEffect, SlotEvent, SlotMachine},
     round_robin::step_index,
 };
@@ -138,6 +141,14 @@ impl ShuttleSlotEntry {
             waiters: Vec::new(),
         }
     }
+
+    /// The instances of this model are either live or released, never stopping.
+    fn phase(&self) -> InstancePhase {
+        match &self.active_gen {
+            Some((_, released)) if !released.load(Ordering::Acquire) => InstancePhase::Live,
+            _ => InstancePhase::Released,
+        }
+    }
 }
 
 struct ShuttleRegistry {
@@ -176,14 +187,9 @@ impl ShuttleRegistry {
             let action = {
                 let mut coord = self.coordinator.lock().expect("coordinator poisoned");
                 let entry = coord.entry(id).or_insert_with(ShuttleSlotEntry::new);
-                let active_is_terminal = entry
-                    .active_gen
-                    .as_ref()
-                    .is_none_or(|(_, term)| term.load(Ordering::Acquire));
+                let active = entry.phase();
 
-                let step = entry
-                    .machine
-                    .step(SlotEvent::Request { active_is_terminal });
+                let step = entry.machine.step(SlotEvent::Request { active });
                 entry.machine = step.machine;
                 match step.effect {
                     SlotEffect::ReturnActive { generation } => Action::Return(generation),
@@ -247,14 +253,9 @@ impl ShuttleRegistry {
         let Some(entry) = coord.get_mut(&id) else {
             return false;
         };
-        let active_is_terminal = entry
-            .active_gen
-            .as_ref()
-            .is_none_or(|(_, term)| term.load(Ordering::Acquire));
+        let active = entry.phase();
 
-        let step = entry
-            .machine
-            .step(SlotEvent::RemoveIfStopped { active_is_terminal });
+        let step = entry.machine.step(SlotEvent::RemoveIfStopped { active });
         entry.machine = step.machine;
         if matches!(step.effect, SlotEffect::RemoveFromIndex { .. }) {
             entry.active_gen = None;

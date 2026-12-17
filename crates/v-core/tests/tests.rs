@@ -14,6 +14,9 @@ mod single_threaded_executor;
 #[path = "registry/virtual_actor_registry.rs"]
 mod virtual_actor_registry;
 
+#[path = "registry/single_instance.rs"]
+mod single_instance;
+
 #[path = "address/local_address.rs"]
 mod local_address;
 

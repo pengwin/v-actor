@@ -2,6 +2,9 @@ use std::sync::Weak;
 use std::sync::atomic::Ordering;
 
 use futures_lite::FutureExt;
+use v_async_runtime::AsyncRuntime;
+
+use crate::DefaultRuntime;
 
 use crate::context::MessageContext;
 use crate::mailbox::{ActorStoppedReasons, MailboxSenderError};
@@ -112,11 +115,29 @@ impl<A: VirtualActor> ActorRef<A> {
         let _ = self.inner.map(Inner::stop);
     }
 
-    /// Waits for the actor to finish
+    /// Waits until the actor instance no longer exists: its task finished or its context
+    /// was dropped. A stop that was only requested does not end the wait.
     pub async fn wait_for_finish(&self) {
         if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
-            lifecycle.wait_finished().await;
+            lifecycle.wait_released().await;
         }
+    }
+
+    /// Waits for the actor instance to be released, for at most the runtime's actor shutdown
+    /// timeout. Returns `false` when the instance still exists after that.
+    pub async fn wait_for_release(&self) -> bool {
+        let Some(timeout) = self.runtime_ref().map(|r| r.actor_shutdown_timeout()) else {
+            return true;
+        };
+        let released = async {
+            self.wait_for_finish().await;
+            true
+        };
+        let timed_out = async {
+            DefaultRuntime::sleep(timeout).await;
+            self.lifecycle_state().is_released()
+        };
+        released.or(timed_out).await
     }
 
     /// Returns true if the actor is in a terminal state

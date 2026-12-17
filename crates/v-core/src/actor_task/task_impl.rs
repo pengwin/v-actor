@@ -105,6 +105,8 @@ where
 
         match res {
             Ok(actor_ctx) => {
+                // The actor value is gone: the instance is released.
+                actor_ctx.notify_finished();
                 // actor context should be dropped here
                 drop(actor_ctx);
                 tracing::info!("Actor finished");
@@ -112,6 +114,7 @@ where
             }
             Err(err) => {
                 let actor_ctx = err.ctx;
+                actor_ctx.notify_finished();
                 // actor context should be dropped here
                 drop(actor_ctx);
                 let err = err.error;
@@ -125,18 +128,23 @@ where
         &self,
         actor_ctx: FactoryCtx<F>,
     ) -> Result<FactoryCtx<F>, ActorErrorWithCtx<F>> {
-        let factory_result = self
-            .parameters
-            .factory
-            .create(self.id.clone(), actor_ctx.runtime_ref())
-            .await;
+        // A stop requested while the factory is still working ends the task here, so an
+        // actor whose start timed out releases its id instead of appearing later.
+        let create = async {
+            self.parameters
+                .factory
+                .create(self.id.clone(), actor_ctx.runtime_ref())
+                .await
+                .map_err(ActorRunnerError::from)
+        };
+        let stopped = async {
+            actor_ctx.cancellation().await;
+            Err(ActorRunnerError::StoppedBeforeStart)
+        };
 
-        let mut local_actor = match factory_result {
+        let mut local_actor = match create.or(stopped).await {
             Ok(actor) => actor,
-            Err(err) => {
-                let err = ActorRunnerError::from(err);
-                return Err((err, actor_ctx).into());
-            }
+            Err(err) => return Err((err, actor_ctx).into()),
         };
 
         tracing::debug!("Actor starting processing messages");

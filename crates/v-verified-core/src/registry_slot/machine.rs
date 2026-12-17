@@ -1,3 +1,5 @@
+use crate::lifecycle::InstancePhase;
+
 use super::{SlotEffect, SlotEvent, SlotState};
 
 /// Pure Sans-IO state machine for a single virtual actor slot.
@@ -32,14 +34,16 @@ impl SlotMachine {
     #[must_use]
     pub const fn step(self, event: SlotEvent) -> SlotStep {
         match event {
-            SlotEvent::Request { active_is_terminal } => self.on_request(active_is_terminal),
+            SlotEvent::Request { active } => self.on_request(active),
+            SlotEvent::InstanceAttached { generation } => self.on_instance_attached(generation),
             SlotEvent::ActivationSucceeded { generation } => {
                 self.on_activation_succeeded(generation)
             }
             SlotEvent::ActivationFailed { generation } => self.on_activation_failed(generation),
-            SlotEvent::RemoveIfStopped { active_is_terminal } => {
-                self.on_remove_if_stopped(active_is_terminal)
+            SlotEvent::ActivationAbandoned { generation } => {
+                self.on_activation_abandoned(generation)
             }
+            SlotEvent::RemoveIfStopped { active } => self.on_remove_if_stopped(active),
         }
     }
 
@@ -51,6 +55,7 @@ impl SlotMachine {
                 state: SlotState::Activating {
                     generation,
                     waiters: 1,
+                    attached: false,
                 },
                 next_generation,
             },
@@ -58,35 +63,67 @@ impl SlotMachine {
         }
     }
 
-    const fn on_request(self, active_is_terminal: bool) -> SlotStep {
+    const fn unchanged(self) -> SlotStep {
+        SlotStep {
+            machine: self,
+            effect: SlotEffect::None,
+        }
+    }
+
+    const fn with_state(self, state: SlotState, effect: SlotEffect) -> SlotStep {
+        SlotStep {
+            machine: Self {
+                state,
+                next_generation: self.next_generation,
+            },
+            effect,
+        }
+    }
+
+    const fn on_request(self, active: InstancePhase) -> SlotStep {
         match self.state {
             SlotState::Absent => self.start_fresh_activation(),
             SlotState::Activating {
                 generation,
                 waiters,
-            } => {
-                let next_waiters = waiters.saturating_add(1);
-                SlotStep {
-                    machine: Self {
-                        state: SlotState::Activating {
-                            generation,
-                            waiters: next_waiters,
-                        },
-                        next_generation: self.next_generation,
-                    },
-                    effect: SlotEffect::EnqueueWaiter { generation },
-                }
-            }
-            SlotState::Active { generation } => {
-                if active_is_terminal {
-                    self.start_fresh_activation()
-                } else {
-                    SlotStep {
-                        machine: self,
-                        effect: SlotEffect::ReturnActive { generation },
-                    }
-                }
-            }
+                attached,
+            } => self.with_state(
+                SlotState::Activating {
+                    generation,
+                    waiters: waiters.saturating_add(1),
+                    attached,
+                },
+                SlotEffect::EnqueueWaiter { generation },
+            ),
+            SlotState::Active { generation } => match active {
+                InstancePhase::Live => SlotStep {
+                    machine: self,
+                    effect: SlotEffect::ReturnActive { generation },
+                },
+                InstancePhase::Stopping => SlotStep {
+                    machine: self,
+                    effect: SlotEffect::AwaitRelease { generation },
+                },
+                InstancePhase::Released => self.start_fresh_activation(),
+            },
+        }
+    }
+
+    const fn on_instance_attached(self, generation: u64) -> SlotStep {
+        match self.state {
+            SlotState::Activating {
+                generation: current,
+                waiters,
+                attached: false,
+            } if current == generation => self.with_state(
+                SlotState::Activating {
+                    generation,
+                    waiters,
+                    attached: true,
+                },
+                SlotEffect::None,
+            ),
+            _ => self.unchanged(),
         }
     }
 
@@ -95,60 +132,91 @@ impl SlotMachine {
             SlotState::Activating {
                 generation: current,
                 waiters,
-            } if current == generation => SlotStep {
-                machine: Self {
-                    state: SlotState::Active { generation },
-                    next_generation: self.next_generation,
-                },
-                effect: SlotEffect::PublishAndWake {
+                attached: _,
+            } if current == generation => self.with_state(
+                SlotState::Active { generation },
+                SlotEffect::PublishAndWake {
                     generation,
                     waiters,
                 },
-            },
-            _ => SlotStep {
-                machine: self,
-                effect: SlotEffect::None,
-            },
+            ),
+            _ => self.unchanged(),
         }
     }
 
+    /// A failed activation frees the slot only when no instance was created. Otherwise the
+    /// instance is stopped and stays tracked, so the id is not activated again before it is
+    /// released.
     const fn on_activation_failed(self, generation: u64) -> SlotStep {
         match self.state {
             SlotState::Activating {
                 generation: current,
                 waiters,
-            } if current == generation => SlotStep {
-                machine: Self {
-                    state: SlotState::Absent,
-                    next_generation: self.next_generation,
-                },
-                effect: SlotEffect::FailWaiters {
-                    generation,
-                    waiters,
-                },
-            },
-            _ => SlotStep {
-                machine: self,
-                effect: SlotEffect::None,
-            },
+                attached,
+            } if current == generation => {
+                if attached {
+                    self.with_state(
+                        SlotState::Active { generation },
+                        SlotEffect::StopAndFailWaiters {
+                            generation,
+                            waiters,
+                        },
+                    )
+                } else {
+                    self.with_state(
+                        SlotState::Absent,
+                        SlotEffect::FailWaiters {
+                            generation,
+                            waiters,
+                        },
+                    )
+                }
+            }
+            _ => self.unchanged(),
         }
     }
 
-    const fn on_remove_if_stopped(self, active_is_terminal: bool) -> SlotStep {
+    /// The caller left, the activation goes on: an instance that already exists becomes the
+    /// active one and is published to the waiters.
+    const fn on_activation_abandoned(self, generation: u64) -> SlotStep {
         match self.state {
-            SlotState::Active { generation } if active_is_terminal => SlotStep {
-                machine: Self {
-                    state: SlotState::Absent,
-                    next_generation: self.next_generation,
-                },
-                effect: SlotEffect::RemoveFromIndex { generation },
-            },
-            SlotState::Absent | SlotState::Activating { .. } | SlotState::Active { .. } => {
-                SlotStep {
-                    machine: self,
-                    effect: SlotEffect::None,
+            SlotState::Activating {
+                generation: current,
+                waiters,
+                attached,
+            } if current == generation => {
+                if attached {
+                    self.with_state(
+                        SlotState::Active { generation },
+                        SlotEffect::PublishAndWake {
+                            generation,
+                            waiters,
+                        },
+                    )
+                } else {
+                    self.with_state(
+                        SlotState::Absent,
+                        SlotEffect::FailWaiters {
+                            generation,
+                            waiters,
+                        },
+                    )
                 }
             }
+            _ => self.unchanged(),
+        }
+    }
+
+    const fn on_remove_if_stopped(self, active: InstancePhase) -> SlotStep {
+        match self.state {
+            SlotState::Active { generation } => match active {
+                InstancePhase::Released => self.with_state(
+                    SlotState::Absent,
+                    SlotEffect::RemoveFromIndex { generation },
+                ),
+                InstancePhase::Live | InstancePhase::Stopping => self.unchanged(),
+            },
+            SlotState::Absent | SlotState::Activating { .. } => self.unchanged(),
         }
     }
 }

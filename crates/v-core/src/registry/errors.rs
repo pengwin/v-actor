@@ -29,6 +29,9 @@ pub enum ActorActivationError {
     /// Remote activator error
     #[error("Remote actor activation error: {0}")]
     RemoteActorActivationError(String),
+    /// The previous instance of the actor was stopped but has not finished yet
+    #[error("Previous instance of actor `{0}` is still stopping")]
+    PreviousInstanceStillStopping(ActorName),
     /// Actor registry is dropped
     #[error("Runtime is dropped")]
     RuntimeIsDropped,

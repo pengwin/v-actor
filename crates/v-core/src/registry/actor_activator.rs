@@ -9,12 +9,13 @@ use crate::{
     placement::ActorPlacementStrategy,
     prelude::ActorName,
     runtime::RuntimeRef,
-    utils::TasksLocalSet,
+    utils::{Activated, TasksLocalSet},
     virtual_actor::VirtualActor,
 };
 
 use super::{
-    ActorActivationError, OnActorActivation, actor_registry::ActorRegistry,
+    ActorActivationError, OnActorActivation,
+    actor_registry::{ActorActivation, ActorRegistry},
     any_actor_activator_trait::AnyActorActivator,
 };
 
@@ -58,9 +59,10 @@ where
             .await?;
         let on_activation = self.on_activation.clone();
         self.registry
-            .get_or_init(id, async move |id| {
+            .get_or_init(id, async move |id, activation| {
                 self.activate_actor(
                     id,
+                    activation,
                     executor_handler_weak,
                     on_activation,
                     request_ctx,
@@ -79,24 +81,41 @@ where
         self.ctx_factory.placement_strategy()
     }
 
-    #[tracing::instrument(skip(self, executor_ref, on_activation, request_ctx, runtime_ref))]
+    /// Activates the actor `id` on the executor.
+    ///
+    /// The instance is attached to its registry slot before anything is sent to the
+    /// executor, and the activation hook runs before the actor is started. So whatever
+    /// happens later, an instance that may run is known to the registry and to the hook:
+    /// a start that fails or times out stops it, and a caller that goes away leaves it
+    /// running as the one instance of its id.
+    #[tracing::instrument(skip(
+        self,
+        activation,
+        executor_ref,
+        on_activation,
+        request_ctx,
+        runtime_ref
+    ))]
     async fn activate_actor(
         &self,
         id: A::Id,
+        activation: ActorActivation<A>,
         executor_ref: ExecutorRef,
         on_activation: OnActorActivation<A>,
         request_ctx: &RequestContext,
         runtime_ref: &RuntimeRef,
-    ) -> Result<ActorTaskHandle<A>, ActorActivationError> {
+    ) -> Result<Activated<ActorTaskHandle<A>>, ActorActivationError> {
         tracing::trace!(
             "Actor[{}] with id `{:?}` activating on `{}`",
             A::name(),
             &id,
             self.executor_name,
         );
-        let handle = executor_ref
-            .spawn(&id, &self.ctx_factory, request_ctx, runtime_ref)
-            .await?;
+        let (handle, spawn_ctx) =
+            ExecutorRef::prepare(&id, &self.ctx_factory, request_ctx, runtime_ref);
+        let Some(handle) = activation.attach(handle) else {
+            return Err(ActorActivationError::ExecutorStopped);
+        };
         if let Some(on_activation) = on_activation {
             on_activation
                 .call(&id, handle.actor_ref(), request_ctx, runtime_ref)
@@ -109,13 +128,16 @@ where
                 )
                 .await;
         }
+        executor_ref
+            .start(&handle, spawn_ctx, request_ctx, runtime_ref)
+            .await?;
         tracing::trace!(
             "Actor[{}] with id `{:?}` activated on executor `{}`",
             A::name(),
             &id,
             self.executor_name,
         );
-        Ok(handle)
+        Ok(Activated::Attached)
     }
 }
 

@@ -8,12 +8,12 @@ use v_verified_core::{
         ActorLifecycleState, LifecycleEvent, RetryAction, SendDecision, check_send, decide_retry,
     },
     poll::{PollBudget, PollDecision},
-    registry_slot::{SlotEffect, SlotEvent, SlotState},
+    registry_slot::SlotEffect,
     round_robin::{RoundRobin, step_index},
 };
-use v_verified_runtime::gc::{ActorObservation, GcAction, TrackedActor, evaluate_gc_actor};
+use v_verified_runtime::gc::{ActorObservation, GcAction, evaluate_gc_actor};
 
-use super::{SimulatedInstance, SimulatedSlot};
+use super::SimulatedSlot;
 
 #[derive(Debug, Clone)]
 pub enum SimOp {
@@ -25,6 +25,14 @@ pub enum SimOp {
         id: usize,
         pick: usize,
         succeed: bool,
+    },
+    Attach {
+        id: usize,
+        pick: usize,
+    },
+    AbandonActivation {
+        id: usize,
+        pick: usize,
     },
     ProcessMessage {
         id: usize,
@@ -54,6 +62,8 @@ impl SimOp {
             (0usize..4, 0u64..80).prop_map(|(id, advance_ms)| Self::Request { id, advance_ms }),
             (0usize..4, 0usize..8, any::<bool>())
                 .prop_map(|(id, pick, succeed)| { Self::CompleteActivation { id, pick, succeed } }),
+            (0usize..4, 0usize..8).prop_map(|(id, pick)| Self::Attach { id, pick }),
+            (0usize..4, 0usize..8).prop_map(|(id, pick)| Self::AbandonActivation { id, pick }),
             (0usize..4).prop_map(|id| Self::ProcessMessage { id }),
             (0usize..4, 0usize..4).prop_map(|(id, event_idx)| Self::Lifecycle { id, event_idx }),
             (0usize..4, 0u64..150).prop_map(|(id, advance_ms)| Self::GcTick { id, advance_ms }),
@@ -105,13 +115,8 @@ impl ScriptedSimulation {
                     if active_is_terminal {
                         assert_eq!(acq.effect, RefAcquireEffect::FetchFromRegistry);
                     }
-                    let step = entry.slot.step(SlotEvent::Request { active_is_terminal });
-                    entry.slot = step.machine;
-                    match step.effect {
-                        SlotEffect::StartActivation { generation } => {
-                            entry.active = None;
-                            entry.read_index_gen = None;
-                            entry.in_flight_gens.push(generation);
+                    match entry.request() {
+                        SlotEffect::StartActivation { .. } => {
                             assert!(rr.next_slot().is_some());
                             assert!(step_index(id, 4).is_some());
                         }
@@ -138,6 +143,12 @@ impl ScriptedSimulation {
                                 }
                             }
                         }
+                        SlotEffect::AwaitRelease { generation } => {
+                            // The caller waits for the stopping instance; nothing starts.
+                            assert!(entry.active.is_some_and(|inst| {
+                                inst.generation == generation && !inst.state().is_released()
+                            }));
+                        }
                         _ => panic!("unexpected effect from Request"),
                     }
                     entry.assert_invariants();
@@ -146,30 +157,21 @@ impl ScriptedSimulation {
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
                     };
-                    if !entry.in_flight_gens.is_empty() {
-                        let idx = pick % entry.in_flight_gens.len();
-                        let generation = entry.in_flight_gens.swap_remove(idx);
-                        if succeed {
-                            let step = entry
-                                .slot
-                                .step(SlotEvent::ActivationSucceeded { generation });
-                            entry.slot = step.machine;
-                            if matches!(step.effect, SlotEffect::PublishAndWake { .. }) {
-                                let mut inst = SimulatedInstance::new(generation);
-                                inst.apply(LifecycleEvent::Start);
-                                entry.active = Some(inst);
-                                entry.read_index_gen = Some(generation);
-                                entry.gc_tracker = Some(TrackedActor {
-                                    sent_counter: 0,
-                                    processed_counter: 0,
-                                    last_activity_ms: now_ms,
-                                });
-                            }
-                        } else {
-                            let step = entry.slot.step(SlotEvent::ActivationFailed { generation });
-                            entry.slot = step.machine;
-                        }
-                    }
+                    entry.complete(pick, succeed, now_ms);
+                    entry.assert_invariants();
+                }
+                SimOp::Attach { id, pick } => {
+                    let Some(entry) = slots.get_mut(&id) else {
+                        panic!("slot id must exist");
+                    };
+                    entry.attach(pick);
+                    entry.assert_invariants();
+                }
+                SimOp::AbandonActivation { id, pick } => {
+                    let Some(entry) = slots.get_mut(&id) else {
+                        panic!("slot id must exist");
+                    };
+                    entry.abandon(pick, now_ms);
                     entry.assert_invariants();
                 }
                 SimOp::ProcessMessage { id } => {
@@ -212,7 +214,7 @@ impl ScriptedSimulation {
                                 processed_messages: 0,
                             },
                             |inst| ActorObservation {
-                                is_terminal: inst.state().is_terminal(),
+                                is_terminal: inst.state().is_released(),
                                 has_stats: inst.state() != ActorLifecycleState::ContextDropped,
                                 sent_messages: inst.sent,
                                 processed_messages: inst.processed,
@@ -222,18 +224,7 @@ impl ScriptedSimulation {
                         match gc_step.action {
                             GcAction::Remove => {
                                 entry.gc_tracker = None;
-                                let active_is_terminal = entry
-                                    .active
-                                    .as_ref()
-                                    .is_none_or(|inst| inst.state().is_terminal());
-                                let rm = entry
-                                    .slot
-                                    .step(SlotEvent::RemoveIfStopped { active_is_terminal });
-                                entry.slot = rm.machine;
-                                if matches!(rm.effect, SlotEffect::RemoveFromIndex { .. }) {
-                                    entry.active = None;
-                                    entry.read_index_gen = None;
-                                }
+                                entry.remove_if_stopped();
                             }
                             GcAction::KeepActive => {
                                 entry.gc_tracker = Some(gc_step.tracker);
@@ -251,23 +242,7 @@ impl ScriptedSimulation {
                     let Some(entry) = slots.get_mut(&id) else {
                         panic!("slot id must exist");
                     };
-                    let active_is_terminal = entry
-                        .active
-                        .as_ref()
-                        .is_none_or(|inst| inst.state().is_terminal());
-                    let was_activating = matches!(entry.slot.state, SlotState::Activating { .. });
-                    let rm = entry
-                        .slot
-                        .step(SlotEvent::RemoveIfStopped { active_is_terminal });
-                    if was_activating {
-                        assert_eq!(rm.effect, SlotEffect::None);
-                        assert_eq!(rm.machine, entry.slot);
-                    }
-                    entry.slot = rm.machine;
-                    if matches!(rm.effect, SlotEffect::RemoveFromIndex { .. }) {
-                        entry.active = None;
-                        entry.read_index_gen = None;
-                    }
+                    entry.remove_if_stopped();
                     entry.assert_invariants();
                 }
                 SimOp::PollCheck {

@@ -1,3 +1,5 @@
+use v_verified_core::lifecycle::InstancePhase;
+
 use crate::{
     executor::{ExecutorHandle, ExecutorJoinHandle, ExecutorRef},
     utils::SlotHandle,
@@ -15,11 +17,17 @@ impl SlotHandle for ExecutorEntry {
         self.handle.weak()
     }
 
-    fn is_terminal(&self) -> bool {
-        false
+    fn phase(&self) -> InstancePhase {
+        InstancePhase::Live
     }
 
-    fn is_ref_terminal(_: &Self::Ref) -> bool {
-        false
+    fn ref_phase(_: &Self::Ref) -> InstancePhase {
+        InstancePhase::Live
+    }
+
+    fn stop(&self) {}
+
+    async fn released(&self) -> bool {
+        true
     }
 }

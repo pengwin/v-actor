@@ -58,6 +58,11 @@ impl<A: VirtualActor> ActorContext<A> {
         self.inner.notify_started();
     }
 
+    /// Notifies that the actor task has finished and the actor value was dropped.
+    pub fn notify_finished(&self) {
+        self.inner.notify_finished();
+    }
+
     /// Runtime reference
     #[must_use]
     pub fn runtime_ref(&self) -> &RuntimeRef {
