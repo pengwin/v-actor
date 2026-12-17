@@ -179,7 +179,9 @@ impl ShuttleRegistry {
                     .as_ref()
                     .is_none_or(|(_, term)| term.load(Ordering::Acquire));
 
-                let step = entry.machine.step(SlotEvent::Request { active_is_terminal });
+                let step = entry
+                    .machine
+                    .step(SlotEvent::Request { active_is_terminal });
                 entry.machine = step.machine;
                 match step.effect {
                     SlotEffect::ReturnActive { generation } => Action::Return(generation),
@@ -196,7 +198,9 @@ impl ShuttleRegistry {
                             .remove(&id);
                         Action::Start(generation)
                     }
-                    _ => unreachable!("Request only emits ReturnActive/EnqueueWaiter/StartActivation"),
+                    _ => unreachable!(
+                        "Request only emits ReturnActive/EnqueueWaiter/StartActivation"
+                    ),
                 }
             };
 
@@ -263,7 +267,12 @@ impl ShuttleRegistry {
     }
 
     fn mark_terminal(&self, id: u64) {
-        if let Some((_, term)) = self.read_index.read().expect("read_index poisoned").get(&id) {
+        if let Some((_, term)) = self
+            .read_index
+            .read()
+            .expect("read_index poisoned")
+            .get(&id)
+        {
             term.store(true, Ordering::Release);
         }
     }

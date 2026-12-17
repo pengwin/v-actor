@@ -135,7 +135,8 @@ impl SimulatedSlot {
 #[allow(clippy::too_many_lines)]
 fn run_simulation(seed: u64, steps: usize) {
     let mut rng = Rng::new(seed);
-    let mut slots: HashMap<usize, SimulatedSlot> = (0..4).map(|id| (id, SimulatedSlot::new())).collect();
+    let mut slots: HashMap<usize, SimulatedSlot> =
+        (0..4).map(|id| (id, SimulatedSlot::new())).collect();
     let mut now_ms: u64 = 1_000;
     let idle_timeout_ms: u64 = 100;
     let Ok(mut rr) = RoundRobin::new(4) else {
@@ -366,21 +367,41 @@ fn run_simulation(seed: u64, steps: usize) {
 
 #[derive(Debug, Clone)]
 enum SimOp {
-    Request { id: usize, advance_ms: u64 },
-    CompleteActivation { id: usize, pick: usize, succeed: bool },
-    ProcessMessage { id: usize },
-    Lifecycle { id: usize, event_idx: usize },
-    GcTick { id: usize, advance_ms: u64 },
-    RemoveIfStopped { id: usize },
-    PollCheck { wait_us: u64, interval_us: u64, finish_at: u64 },
+    Request {
+        id: usize,
+        advance_ms: u64,
+    },
+    CompleteActivation {
+        id: usize,
+        pick: usize,
+        succeed: bool,
+    },
+    ProcessMessage {
+        id: usize,
+    },
+    Lifecycle {
+        id: usize,
+        event_idx: usize,
+    },
+    GcTick {
+        id: usize,
+        advance_ms: u64,
+    },
+    RemoveIfStopped {
+        id: usize,
+    },
+    PollCheck {
+        wait_us: u64,
+        interval_us: u64,
+        finish_at: u64,
+    },
 }
 
 fn sim_op_strategy() -> impl Strategy<Value = SimOp> {
     prop_oneof![
         (0usize..4, 0u64..80).prop_map(|(id, advance_ms)| SimOp::Request { id, advance_ms }),
-        (0usize..4, 0usize..8, any::<bool>()).prop_map(|(id, pick, succeed)| {
-            SimOp::CompleteActivation { id, pick, succeed }
-        }),
+        (0usize..4, 0usize..8, any::<bool>())
+            .prop_map(|(id, pick, succeed)| { SimOp::CompleteActivation { id, pick, succeed } }),
         (0usize..4).prop_map(|id| SimOp::ProcessMessage { id }),
         (0usize..4, 0usize..4).prop_map(|(id, event_idx)| SimOp::Lifecycle { id, event_idx }),
         (0usize..4, 0u64..150).prop_map(|(id, advance_ms)| SimOp::GcTick { id, advance_ms }),

@@ -266,13 +266,9 @@ where
                     return Ok(current_ref);
                 }
                 RefAcquireEffect::FetchFromRegistry => {
-                    current_ref = Self::ref_from_reg(
-                        &self.id,
-                        &message_name,
-                        request_ctx,
-                        &self.runtime_ref,
-                    )
-                    .await?;
+                    current_ref =
+                        Self::ref_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref)
+                            .await?;
                 }
                 RefAcquireEffect::FailHandleDropped => {
                     return Err(ActorAddressError::handle_dropped::<A>(
