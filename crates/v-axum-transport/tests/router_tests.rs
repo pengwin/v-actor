@@ -28,6 +28,11 @@ use v_runtime::{
     actors::node::{DescribeSelf, NodeVirtualActor},
 };
 
+/// Upper bound for the graceful shutdown that ends a test. Shutdown returns as soon as the
+/// actors have stopped, so the bound only decides when a stuck shutdown is reported; a tight
+/// one fails whenever the machine is busy.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
+
 const NUM_NODES: usize = 10;
 
 struct Node {
@@ -156,7 +161,7 @@ async fn should_register_actor(node: Node) -> Result<(), Box<dyn std::error::Err
     assert_that!(response, eq(4));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -172,7 +177,7 @@ async fn should_register_node_actor(node: Node) -> Result<(), Box<dyn std::error
     assert_that!(&response.node_name, eq(&"test_node".into()));
 
     // cleanup
-    node.runtime.shutdown(Duration::from_millis(1)).await?;
+    node.runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -201,11 +206,11 @@ async fn should_send_remote_message(
     // cleanup
     linked_nodes
         .local_runtime
-        .shutdown(Duration::from_millis(1))
+        .shutdown(SHUTDOWN_TIMEOUT)
         .await?;
     linked_nodes
         .remote_runtime
-        .shutdown(Duration::from_millis(1))
+        .shutdown(SHUTDOWN_TIMEOUT)
         .await?;
 
     Ok(())
@@ -263,9 +268,9 @@ async fn should_send_round_robbin(
     assert_that!(results, container_eq(expected));
 
     // cleanup
-    local_runtime.shutdown(Duration::from_millis(1)).await?;
+    local_runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
     for runtime in runtimes {
-        runtime.shutdown(Duration::from_millis(1)).await?;
+        runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
     }
 
     Ok(())

@@ -13,6 +13,11 @@ use crate::test_actors::{
     test_actor::{TestActorFactory, TestMessage, TestVirtualActor},
 };
 
+/// Upper bound for the graceful shutdown that ends a test. Shutdown returns as soon as the
+/// actors have stopped, so the bound only decides when a stuck shutdown is reported; a tight
+/// one fails whenever the machine is busy.
+const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
+
 static TEST_NODE_NAME: NodeName = name_literal!("test_node");
 
 #[fixture]
@@ -33,7 +38,7 @@ async fn builder_should_build_runtime(
     // assert
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -58,7 +63,7 @@ async fn builder_should_register_default_actor(
     addr.send_local(().into()).await?;
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -83,7 +88,7 @@ async fn builder_should_register_actor(
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -108,7 +113,7 @@ async fn builder_should_register_factory_fn(
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
@@ -133,7 +138,7 @@ async fn builder_should_register_factory_async_fn(
     assert_eq!(res, 20);
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
 
     Ok(())
 }
