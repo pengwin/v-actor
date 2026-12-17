@@ -5,9 +5,9 @@ mod cancellation;
 #[cfg(test)]
 mod cancellation_tests;
 mod error_with_data;
-#[cfg(test)]
+#[cfg(all(test, loom))]
 mod loom_backend;
-#[cfg(test)]
+#[cfg(all(test, loom))]
 mod loom_primitives;
 mod name_type;
 mod notifier;
@@ -17,7 +17,7 @@ mod promise;
 mod slot_backend;
 mod slot_coordinator;
 mod slot_registry;
-#[cfg(test)]
+#[cfg(all(test, loom))]
 mod slot_registry_loom_tests;
 mod swappable;
 #[cfg(test)]
@@ -27,8 +27,6 @@ mod tasks_set;
 pub use boxed_future::{BoxedFuture, BoxedSendFuture};
 pub use cancellation::{CancellationHandle, CancellationToken};
 pub use error_with_data::ErrWithData;
-#[cfg(test)]
-pub use loom_primitives::{LoomListener, LoomSignal};
 pub use notifier::{Notifier, NotifierHandle};
 pub use panic_utils::unwrap_panic_message;
 pub use poll::poll_until_finished;

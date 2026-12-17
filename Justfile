@@ -43,6 +43,14 @@ test package="":
     if [[ -n "$1" ]]; then selection=(-p "$1"); fi
     rtk cargo nextest run "${selection[@]}" --release --no-tests warn
 
+# Model checking with loom: the tests behind `cfg(loom)`, in their own target directory
+# because the flag rebuilds every dependency.
+test-loom package="v-core":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    RUSTFLAGS="${RUSTFLAGS:-} --cfg loom" CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-target}/loom" \
+        rtk cargo nextest run -p "$1" --release -E 'test(loom_)'
+
 # nextest does not execute documentation tests.
 test-doc package="":
     #!/usr/bin/env bash

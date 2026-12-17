@@ -62,6 +62,9 @@ Use Justfile as the interface for development:
 - `just lint-arch` runs the Dylint lints (rust_dylints repository: layout and test style).
 - `just test [package]` runs nextest in release mode.
 - `just test-doc [package]` runs documentation tests separately from nextest.
+- `just test-loom [package]` runs the loom model-checking tests (`cfg(loom)`; `v-core` by default).
+  They are not part of `just test`: the flag rebuilds every dependency. Run it after changing
+  the lifecycle cell or the slot registry.
 - `just run [package] [arguments]` runs an application in release mode.
 
 Do not invoke Cargo directly to build, test or lint. Cargo commands inside

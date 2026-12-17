@@ -31,6 +31,14 @@ v-verified-core = { path = "../v-verified-core" }
 async-channel = "2.5"
 event-listener = "5.4"
 
+# Model checking with loom is opt-in: `just test-loom` builds with `--cfg loom`.
+[target.'cfg(loom)'.dependencies]
+loom = { workspace = true }
+# `--cfg loom` reaches every dependency. These switch to loom types on it and need their
+# own `loom` feature to compile.
+concurrent-queue = { version = "2", features = ["loom"] }
+event-listener = { version = "5.4", features = ["loom"] }
+
 [dev-dependencies]
 v-actor-derive = { path = "../v-actor-derive" }
 tokio = { workspace = true, default-features = false, features = [
@@ -42,7 +50,6 @@ test-log = { workspace = true, default-features = false, features = ["trace"] }
 googletest = { workspace = true }
 rstest = { workspace = true }
 shuttle = { workspace = true }
-loom = { workspace = true }
 proptest = { workspace = true }
 
 [lints]

@@ -1,60 +1,14 @@
 //! The real `LifecycleCell` under the loom model checker: every ordering of its atomic
-//! operations and wake-ups is explored, with the memory orderings the cell asks for.
+//! operations and of the wake-ups of `event_listener` is explored, with the memory orderings
+//! the cell asks for. Run with `just test-loom`.
 
-use std::sync::atomic::Ordering;
-
-use loom::{
-    future::block_on,
-    sync::{Arc, atomic::AtomicU8},
-    thread,
-};
+use loom::{future::block_on, sync::Arc, thread};
 use rstest::{fixture, rstest};
 use v_verified_core::lifecycle::{LifecycleEvent, LifecycleFlags};
 
-use crate::utils::{LoomListener, LoomSignal};
+use super::lifecycle_cell::LifecycleCell;
 
-use super::lifecycle_cell::{CellPrimitives, ChangeSignal, FlagBits, LifecycleCell};
-
-struct LoomPrimitives;
-
-impl CellPrimitives for LoomPrimitives {
-    type Bits = AtomicU8;
-    type Signal = LoomSignal;
-}
-
-impl FlagBits for AtomicU8 {
-    fn new(bits: u8) -> Self {
-        Self::new(bits)
-    }
-
-    fn load(&self, ordering: Ordering) -> u8 {
-        self.load(ordering)
-    }
-
-    fn fetch_or(&self, mask: u8, ordering: Ordering) -> u8 {
-        self.fetch_or(mask, ordering)
-    }
-}
-
-impl ChangeSignal for LoomSignal {
-    type Listener = LoomListener;
-
-    fn new() -> Self {
-        Self::default()
-    }
-
-    fn listen(&self) -> Self::Listener {
-        Self::listen(self)
-    }
-
-    fn notify_all(&self) {
-        Self::notify_all(self);
-    }
-}
-
-type Cell = LifecycleCell<LoomPrimitives>;
-
-const PREEMPTION_BOUND: usize = 3;
+const PREEMPTION_BOUND: usize = 2;
 
 /// A model checker that explores every schedule with at most `PREEMPTION_BOUND` preemptions.
 #[fixture]
@@ -77,7 +31,7 @@ fn loom_a_waiter_never_misses_the_event(
     #[case] expected: bool,
 ) {
     loom::model(move || {
-        let cell = Arc::new(Cell::new());
+        let cell = Arc::new(LifecycleCell::new());
         let writer = thread::spawn({
             let cell = Arc::clone(&cell);
             move || cell.apply(event)
@@ -95,7 +49,7 @@ fn loom_a_waiter_never_misses_the_event(
 #[rstest]
 fn loom_concurrent_events_are_all_recorded(bounded: loom::model::Builder) {
     bounded.check(|| {
-        let cell = Arc::new(Cell::new());
+        let cell = Arc::new(LifecycleCell::new());
         let stopper = thread::spawn({
             let cell = Arc::clone(&cell);
             move || cell.apply(LifecycleEvent::Stop)

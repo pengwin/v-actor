@@ -93,6 +93,7 @@ just lint                  # Clippy, all targets and features, then lint-arch
 just lint-arch             # only the Dylint layout and test-style lints
 just test                  # nextest, release
 just test-doc              # documentation tests, separately
+just test-loom             # loom model checking of v-core (builds with --cfg loom)
 just run                   # axum-server example, release
 just run reqwest-client    # another example
 just coverage              # coverage report (cargo-llvm-cov)

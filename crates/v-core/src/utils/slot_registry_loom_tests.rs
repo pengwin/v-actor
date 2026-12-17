@@ -1,6 +1,6 @@
 //! The real `SlotRegistry` under the loom model checker. The scenarios are small on
 //! purpose: loom explores every schedule of them (up to a bound on preemptions), where
-//! the shuttle tests sample schedules of a larger race.
+//! the shuttle tests sample schedules of a larger race. Run with `just test-loom`.
 
 use std::sync::{Arc as StdArc, PoisonError, atomic::Ordering};
 
