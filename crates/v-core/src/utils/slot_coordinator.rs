@@ -1,6 +1,5 @@
 use std::{collections::HashMap, hash::Hash, sync::Arc};
 
-use v_async_runtime::{AsyncRuntime, OneshotSender, RuntimeOneshotSender};
 use v_verified_core::{
     lifecycle::InstancePhase,
     registry_slot::{
@@ -9,21 +8,16 @@ use v_verified_core::{
     },
 };
 
-use crate::DefaultRuntime;
+use super::{SlotHandle, SlotIndex, SlotWaiters};
 
-use super::{SlotHandle, SlotIndex};
-
-type WaiterTx<R> = RuntimeOneshotSender<DefaultRuntime, Option<R>>;
-pub type WaiterRx<R> = <<DefaultRuntime as AsyncRuntime>::OneshotChannel<Option<R>> as v_async_runtime::OneshotChannel<Option<R>>>::Receiver;
-
-struct SlotEntry<H: SlotHandle> {
+struct SlotEntry<H: SlotHandle, W: SlotWaiters<H::Ref>> {
     machine: SlotMachine,
     /// The instance the slot tracks.
     instance: Option<Arc<H>>,
-    waiters: Vec<WaiterTx<H::Ref>>,
+    waiters: Vec<W::Tx>,
 }
 
-impl<H: SlotHandle> SlotEntry<H> {
+impl<H: SlotHandle, W: SlotWaiters<H::Ref>> SlotEntry<H, W> {
     const fn new() -> Self {
         Self {
             machine: SlotMachine::new(),
@@ -40,13 +34,13 @@ impl<H: SlotHandle> SlotEntry<H> {
 
     fn wake(&mut self, item_ref: Option<&H::Ref>) {
         for waiter in self.waiters.drain(..) {
-            let _ = waiter.send(item_ref.cloned());
+            W::wake(waiter, item_ref.cloned());
         }
     }
 }
 
 /// What executing a [`SlotPlan`] left behind for the caller.
-struct Executed<H: SlotHandle> {
+struct Executed<H: SlotHandle, W: SlotWaiters<H::Ref>> {
     reply: Reply,
     /// The instance the slot tracks after the plan.
     instance: Option<Arc<H>>,
@@ -55,16 +49,16 @@ struct Executed<H: SlotHandle> {
     /// Whether the offered instance is now the tracked one.
     adopted: bool,
     /// Where the caller waits when it was enqueued.
-    waiter: Option<WaiterRx<H::Ref>>,
+    waiter: Option<W::Rx>,
 }
 
 /// What a caller of [`SlotCoordinator::request`] has to do next.
-pub enum RequestOutcome<H: SlotHandle> {
+pub enum RequestOutcome<H: SlotHandle, W: SlotWaiters<H::Ref>> {
     /// The instance is live: use it.
     Active(H::Ref),
     /// An activation is in flight: wait for its result, then request again unless it
     /// delivered a reference.
-    Wait(WaiterRx<H::Ref>),
+    Wait(W::Rx),
     /// The instance is stopping: wait until it is released, then request again.
     AwaitRelease(Arc<H>),
     /// Activate the key as `generation`.
@@ -76,16 +70,17 @@ pub enum RequestOutcome<H: SlotHandle> {
 /// Never held across `.await`. It takes no decisions of its own: for every event
 /// `v_verified_core::registry_slot` returns a [`SlotPlan`], and [`SlotCoordinator::execute`]
 /// carries it out field by field.
-pub struct SlotCoordinator<K, H: SlotHandle> {
-    slots: HashMap<K, SlotEntry<H>>,
+pub struct SlotCoordinator<K, H: SlotHandle, W: SlotWaiters<H::Ref>> {
+    slots: HashMap<K, SlotEntry<H, W>>,
     /// Steps that disagreed with the model.
     violations: u64,
 }
 
-impl<K, H> SlotCoordinator<K, H>
+impl<K, H, W> SlotCoordinator<K, H, W>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    W: SlotWaiters<H::Ref>,
 {
     pub fn new() -> Self {
         Self {
@@ -102,7 +97,7 @@ where
         event: impl FnOnce(InstancePhase) -> DriverEvent,
         offered: Option<H>,
         read_index: &impl SlotIndex<K, H::Ref>,
-    ) -> Option<Executed<H>> {
+    ) -> Option<Executed<H, W>> {
         let entry = self.slots.get_mut(key)?;
         let plan: SlotPlan = entry.machine.plan(event(entry.phase()));
         entry.machine = plan.machine;
@@ -133,7 +128,7 @@ where
         let waiter = match plan.waiters {
             WaiterAction::Keep => None,
             WaiterAction::Enqueue => {
-                let (tx, rx) = DefaultRuntime::new_oneshot::<Option<H::Ref>>();
+                let (tx, rx) = W::channel();
                 entry.waiters.push(tx);
                 Some(rx)
             }
@@ -201,7 +196,7 @@ where
         &mut self,
         key: &K,
         read_index: &impl SlotIndex<K, H::Ref>,
-    ) -> RequestOutcome<H> {
+    ) -> RequestOutcome<H, W> {
         if !self.slots.contains_key(key) {
             self.slots.insert(key.clone(), SlotEntry::new());
         }

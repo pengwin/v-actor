@@ -1,10 +1,9 @@
 use std::{hash::Hash, sync::Arc};
 
-use v_async_runtime::OneshotReceiver;
 use v_verified_core::lifecycle::InstancePhase;
 
 use super::{
-    DefaultBackend, SlotBackend, SlotIndex, SlotLock,
+    DefaultBackend, SlotBackend, SlotIndex, SlotLock, SlotWaiters,
     slot_coordinator::{RequestOutcome, SlotCoordinator},
 };
 
@@ -49,6 +48,9 @@ pub enum Activated<H> {
     Handle(H),
 }
 
+type Coordinator<K, H, B> =
+    SlotCoordinator<K, H, <B as SlotBackend>::Waiters<<H as SlotHandle>::Ref>>;
+
 struct Shared<K, H, B>
 where
     K: Eq + Hash + Clone,
@@ -56,7 +58,7 @@ where
     B: SlotBackend,
 {
     read_index: B::Index<K, H::Ref>,
-    coordinator: B::Lock<SlotCoordinator<K, H>>,
+    coordinator: B::Lock<Coordinator<K, H, B>>,
 }
 
 impl<K, H, B> Shared<K, H, B>
@@ -68,7 +70,7 @@ where
     /// Runs one critical section of the coordinator.
     fn section<R>(
         &self,
-        section: impl FnOnce(&mut SlotCoordinator<K, H>, &B::Index<K, H::Ref>) -> R,
+        section: impl FnOnce(&mut Coordinator<K, H, B>, &B::Index<K, H::Ref>) -> R,
     ) -> R {
         self.coordinator
             .with(|coordinator| section(coordinator, &self.read_index))
@@ -171,7 +173,7 @@ where
         Self {
             shared: Arc::new(Shared {
                 read_index: <B::Index<K, H::Ref> as SlotIndex<K, H::Ref>>::new(),
-                coordinator: <B::Lock<SlotCoordinator<K, H>> as SlotLock<_>>::new(
+                coordinator: <B::Lock<Coordinator<K, H, B>> as SlotLock<_>>::new(
                     SlotCoordinator::new(),
                 ),
             }),
@@ -210,7 +212,8 @@ where
             match outcome {
                 RequestOutcome::Active(item_ref) => return Ok(item_ref),
                 RequestOutcome::Wait(rx) => {
-                    if let Ok(Some(item_ref)) = rx.recv().await {
+                    let woken = <B::Waiters<H::Ref> as SlotWaiters<H::Ref>>::wait(rx).await;
+                    if let Some(item_ref) = woken {
                         return Ok(item_ref);
                     }
                 }

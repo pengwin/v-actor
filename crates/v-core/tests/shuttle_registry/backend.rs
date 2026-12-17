@@ -1,7 +1,7 @@
 use std::{collections::HashMap, hash::Hash, sync::PoisonError};
 
 use shuttle::sync::{Mutex, RwLock};
-use v_core::utils::{SlotBackend, SlotIndex, SlotLock};
+use v_core::utils::{RuntimeWaiters, SlotBackend, SlotIndex, SlotLock};
 
 /// Registry primitives whose every acquisition is a scheduling point of shuttle, so the
 /// explorer can switch threads around each critical section and each read of the index.
@@ -10,6 +10,8 @@ pub struct ShuttleBackend;
 impl SlotBackend for ShuttleBackend {
     type Lock<T> = ShuttleLock<T>;
     type Index<K: Eq + Hash + Clone, V: Clone> = ShuttleIndex<K, V>;
+    // The channels only pass a value and a waker; who runs next is up to shuttle anyway.
+    type Waiters<V: Send> = RuntimeWaiters;
 }
 
 pub struct ShuttleLock<T>(Mutex<T>);

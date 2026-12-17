@@ -25,7 +25,9 @@ pub use notifier::{Notifier, NotifierHandle};
 pub use panic_utils::unwrap_panic_message;
 pub use poll::poll_until_finished;
 pub use promise::*;
-pub use slot_backend::{DefaultBackend, SlotBackend, SlotIndex, SlotLock};
+pub use slot_backend::{
+    DefaultBackend, RuntimeWaiters, SlotBackend, SlotIndex, SlotLock, SlotWaiters,
+};
 pub use slot_registry::{Activated, Activation, SlotFailure, SlotHandle, SlotRegistry};
 pub use swappable::Swappable;
 pub use tasks_set::{TasksLocalSet, TasksLocalSetWaitResult};
