@@ -336,6 +336,43 @@ async fn should_process_dispatched_messages_after_graceful_shutdown(
     Ok(())
 }
 
+/// The factory error is known as soon as the actor task ends; the caller must not sit out
+/// the start timeout (one second by default) before it gets the error.
+#[rstest]
+#[test(tokio::test)]
+async fn should_return_factory_error_without_waiting_for_the_start_timeout(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&TestVirtualActor::ID_WITH_ERROR)?;
+
+    // act
+    let res = tokio::time::timeout(
+        Duration::from_millis(250),
+        addr.send_local(IncrementMessage.into()),
+    )
+    .await;
+
+    // assert
+    assert!(
+        matches!(
+            res,
+            Ok(Err(ActorAddressError {
+                error: ActorAddressInnerError::ActorActivationError(
+                    ActorActivationError::ActorSpawnError(ActorSpawnError::ActorFinishedWithError(
+                        ActorRunnerError::ActorFactoryError(_)
+                    ))
+                ),
+                ..
+            }))
+        ),
+        "expected a prompt factory error, got {res:?}"
+    );
+
+    Ok(())
+}
+
 #[rstest]
 #[test(tokio::test)]
 async fn should_return_factory_error(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
