@@ -73,10 +73,6 @@ pub mod virtual_actor;
 // Internal modules
 mod actor_task;
 
-/// Default async runtime
-pub type DefaultRuntime = v_tokio_runtime::TokioRuntime;
+mod defaults;
 
-// Re-export modules
-
-/// Version of the crate
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub use defaults::{DefaultRuntime, VERSION};

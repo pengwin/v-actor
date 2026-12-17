@@ -1,3 +1,5 @@
+//! Message envelope traits and the default envelope.
+
 mod default_envelope;
 mod envelope_trait;
 mod from_message_trait;

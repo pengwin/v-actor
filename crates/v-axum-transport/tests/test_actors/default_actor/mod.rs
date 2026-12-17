@@ -1,3 +1,5 @@
+//! Test actor built by the default actor factory.
+
 mod actor;
 mod virtual_actor;
 

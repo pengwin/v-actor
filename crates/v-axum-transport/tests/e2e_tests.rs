@@ -1,4 +1,5 @@
 #![allow(missing_docs)]
+#![recursion_limit = "256"]
 
 #[path = "test_actors/mod.rs"]
 mod test_actors;

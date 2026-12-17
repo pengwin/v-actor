@@ -32,7 +32,7 @@ impl ActorWithId<ExecutorName> for ActorSpawner {
 }
 
 impl ActorSpawner {
-    pub(super) fn new(executor_name: &ExecutorName, spawner: &Spawner) -> Self {
+    pub fn new(executor_name: &ExecutorName, spawner: &Spawner) -> Self {
         Self {
             executor_name: executor_name.clone(),
             spawner: spawner.clone(),

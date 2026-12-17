@@ -9,7 +9,7 @@ mod transport_error_trait;
 
 pub use client_transport::ClientTransport;
 pub use endpoint::TransportEndpoint;
-pub(crate) use registry::MarkerTransportRegistry;
+pub use registry::MarkerTransportRegistry;
 pub use registry::TransportRegistry;
 pub use registry::TransportRegistryForActor;
 pub use remote_addr::RemoteActorAddr;

@@ -1,3 +1,5 @@
+//! Actor task that runs an actor on an executor.
+
 mod error;
 mod handle;
 mod spawn_context;

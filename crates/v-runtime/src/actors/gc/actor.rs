@@ -25,7 +25,9 @@ impl<A: VirtualActor> ActorWithId<ActorName> for GcActor<A> {
 }
 
 impl<A: VirtualActor> GcActor<A> {
-    pub(crate) fn new(id: ActorName, idle_timeout: Duration, gc_period: Duration) -> Self {
+    /// Creates the garbage collector actor.
+    #[must_use]
+    pub fn new(id: ActorName, idle_timeout: Duration, gc_period: Duration) -> Self {
         Self {
             id,
             collector: GarbageCollectorForActor::new(idle_timeout, gc_period),

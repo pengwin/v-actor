@@ -1,3 +1,5 @@
+//! Messages of the stateful test actor.
+
 mod increment_message;
 mod send_remote_message;
 mod test_message;

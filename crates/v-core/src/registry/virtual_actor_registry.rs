@@ -34,7 +34,12 @@ impl VirtualActorRegistry {
         Ok(activator.placement_strategy())
     }
 
-    pub(crate) async fn get<A>(
+    /// Returns the handle of the actor with the given id, activating it when needed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor type is not registered or the activation fails.
+    pub async fn get<A>(
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,

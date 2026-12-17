@@ -37,6 +37,7 @@ tokio = { workspace = true, default-features = false, features = [
 
 [dev-dependencies]
 googletest = { workspace = true }
+rstest = { workspace = true }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 
 v-tokio-runtime = { path = "../v-tokio-runtime" }

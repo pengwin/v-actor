@@ -48,24 +48,24 @@ impl From<AtomicU8> for AtomicLifecycleFlags {
 }
 
 /// Atomic lifecycle bitmask cell with race-free async waiters.
-pub(super) struct LifecycleCell {
+pub struct LifecycleCell {
     flags: AtomicLifecycleFlags,
     changed: Event,
 }
 
 impl LifecycleCell {
-    pub(super) fn new() -> Self {
+    pub fn new() -> Self {
         Self {
             flags: LifecycleFlags::new().into(),
             changed: Event::new(),
         }
     }
 
-    pub(super) fn state(&self) -> ActorLifecycleState {
+    pub fn state(&self) -> ActorLifecycleState {
         self.flags.load(Ordering::Acquire).resolve()
     }
 
-    pub(super) fn apply(&self, event: LifecycleEvent) {
+    pub fn apply(&self, event: LifecycleEvent) {
         let mask = event.mask();
         let prev = self.flags.fetch_or(mask, Ordering::AcqRel);
         if !prev.contains(mask) {
@@ -75,7 +75,7 @@ impl LifecycleCell {
 
     /// Waits until any flag in `target | abort` is set.
     /// Returns `true` if any flag in `target` is set, `false` otherwise.
-    pub(super) async fn wait_for(&self, target: LifecycleFlags, abort: LifecycleFlags) -> bool {
+    pub async fn wait_for(&self, target: LifecycleFlags, abort: LifecycleFlags) -> bool {
         let watch = target | abort;
         loop {
             let current = self.flags.load(Ordering::Acquire);
@@ -91,12 +91,12 @@ impl LifecycleCell {
         }
     }
 
-    pub(super) async fn wait_started(&self) -> bool {
+    pub async fn wait_started(&self) -> bool {
         self.wait_for(LifecycleFlags::STARTED, LifecycleFlags::CONTEXT_DROPPED)
             .await
     }
 
-    pub(super) async fn wait_graceful_stopped(&self) -> bool {
+    pub async fn wait_graceful_stopped(&self) -> bool {
         self.wait_for(
             LifecycleFlags::GRACEFUL_STOPPED,
             LifecycleFlags::CONTEXT_DROPPED,
@@ -104,12 +104,12 @@ impl LifecycleCell {
         .await
     }
 
-    pub(super) async fn wait_stopped(&self) -> bool {
+    pub async fn wait_stopped(&self) -> bool {
         self.wait_for(LifecycleFlags::STOPPED, LifecycleFlags::CONTEXT_DROPPED)
             .await
     }
 
-    pub(super) async fn wait_finished(&self) {
+    pub async fn wait_finished(&self) {
         let _ = self
             .wait_for(
                 LifecycleFlags::FINISHED
@@ -122,15 +122,15 @@ impl LifecycleCell {
 }
 
 pub struct Inner<A: VirtualActor> {
-    pub(super) id: A::Id,
-    pub(super) name: ActorName,
-    pub(super) parameters: ActorParameters,
-    pub(super) runtime_ref: RuntimeRef,
-    pub(super) lifecycle: Arc<LifecycleCell>,
-    pub(super) sent_messages: AtomicUsize,
-    pub(super) processed_messages: AtomicUsize,
-    pub(super) mailbox_tx: MailboxTx<A>,
-    pub(super) mailbox_rx: RxTakeContainer<A>,
+    pub id: A::Id,
+    pub name: ActorName,
+    pub parameters: ActorParameters,
+    pub runtime_ref: RuntimeRef,
+    pub lifecycle: Arc<LifecycleCell>,
+    pub sent_messages: AtomicUsize,
+    pub processed_messages: AtomicUsize,
+    pub mailbox_tx: MailboxTx<A>,
+    pub mailbox_rx: RxTakeContainer<A>,
 }
 
 impl<A: VirtualActor> Inner<A> {

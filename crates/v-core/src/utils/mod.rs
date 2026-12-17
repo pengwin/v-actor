@@ -2,6 +2,8 @@
 
 mod boxed_future;
 mod cancellation;
+#[cfg(test)]
+mod cancellation_tests;
 mod error_with_data;
 mod name_type;
 mod notifier;
@@ -10,6 +12,8 @@ mod poll;
 mod promise;
 mod slot_registry;
 mod swappable;
+#[cfg(test)]
+mod swappable_tests;
 mod tasks_set;
 
 pub use boxed_future::{BoxedFuture, BoxedSendFuture};

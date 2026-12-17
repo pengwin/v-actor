@@ -13,7 +13,7 @@ use crate::{
 use v_verified_core::round_robin::{RoundRobin, RoundRobinError};
 
 #[derive(Debug, thiserror::Error)]
-pub(super) enum RoundRobbinOrchestratorError {
+pub enum RoundRobbinOrchestratorError {
     #[error("Cannot create round-robin orchestrator with zero executors")]
     EmptyExecutors,
 }
@@ -75,7 +75,7 @@ impl ActorWithId<ExecutorName> for RoundRobbinOrchestrator {
 }
 
 impl RoundRobbinOrchestrator {
-    pub(super) fn new(
+    pub fn new(
         executor_name: &ExecutorName,
         executors: &Arc<[ExecutorHandle]>,
     ) -> Result<Self, RoundRobbinOrchestratorError> {

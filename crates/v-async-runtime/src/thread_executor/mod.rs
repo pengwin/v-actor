@@ -1,23 +1,7 @@
-mod error;
+//! Abstraction of an executor that runs a future on a dedicated thread.
 
-use std::thread::JoinHandle;
+mod error;
+mod executor_trait;
 
 pub use self::error::ThreadExecutorError;
-
-/// A trait for thread executors to run async runtime and given future on it.
-pub trait ThreadExecutor: Send + Sync {
-    /// Starts a thread, async runtime and runs the given future on it.
-    ///
-    /// # Errors
-    ///
-    /// - `ThreadExecutorError::ThreadStartError` if the thread cannot be started.
-    /// - `ThreadExecutorError::UnderlyingRuntimeError` error from the underlying runtime.
-    fn start<T, F, Fut>(
-        self,
-        f: F,
-    ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
-    where
-        T: Send + Sync + 'static,
-        F: FnOnce() -> Fut + Send + 'static,
-        Fut: Future<Output = T> + 'static;
-}
+pub use executor_trait::*;

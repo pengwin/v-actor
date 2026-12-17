@@ -6,6 +6,8 @@
 
 use std::collections::HashMap;
 
+use rstest::rstest;
+
 use shuttle::sync::{
     Arc, Condvar, Mutex, RwLock,
     atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
@@ -67,7 +69,7 @@ impl ShuttleLifecycleCell {
     }
 }
 
-#[test]
+#[rstest]
 fn shuttle_lifecycle_bitmask_concurrent_waiters() {
     shuttle::check_random(
         || {
@@ -278,7 +280,7 @@ impl ShuttleRegistry {
     }
 }
 
-#[test]
+#[rstest]
 fn shuttle_registry_slot_single_flight_and_gc_race() {
     shuttle::check_pct(
         || {
@@ -322,7 +324,7 @@ fn shuttle_registry_slot_single_flight_and_gc_race() {
     );
 }
 
-#[test]
+#[rstest]
 fn shuttle_round_robin_atomic_fetch_update() {
     shuttle::check_random(
         || {

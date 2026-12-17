@@ -26,7 +26,7 @@ pub struct RuntimeRef {
 impl RuntimeRef {
     /// Creates a weak reference to the runtime from the given strong reference.
     #[must_use]
-    pub(super) fn new(handle: &Arc<Inner>) -> Self {
+    pub fn new(handle: &Arc<Inner>) -> Self {
         let token = handle.ct().clone();
         let weak = Arc::downgrade(handle);
         Self {
@@ -78,7 +78,11 @@ impl RuntimeRef {
     }
 
     /// Returns a locally activated actor handle for the given actor id.
-    pub(crate) async fn weak_handle<A: VirtualActor>(
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the runtime is dropped or the activation fails.
+    pub async fn weak_handle<A: VirtualActor>(
         &self,
         id: &A::Id,
         request_ctx: &RequestContext,
@@ -106,7 +110,12 @@ impl RuntimeRef {
             .await
     }
 
-    pub(crate) async fn get_executor(
+    /// Returns the executor with the given name, starting it when needed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the runtime is dropped, the executor is unknown or fails to start.
+    pub async fn get_executor(
         &self,
         name: &ExecutorName,
         request_ctx: &RequestContext,

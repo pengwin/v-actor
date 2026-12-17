@@ -1,12 +1,13 @@
 use std::time::Duration;
 
 use googletest::prelude::{assert_that, contains_each, eq};
+use rstest::{fixture, rstest};
 use test_log::test;
 
 use v_core::{
-    actor::{Actor, ActorId, ActorParameters},
-    context::{ActorContext, ActorLifecycleState, ActorRef, ActorWithContext},
-    runtime::{Runtime, RuntimeRef},
+    actor::ActorParameters,
+    context::{ActorContext, ActorLifecycleState, ActorWithContext},
+    runtime::Runtime,
     virtual_actor::VirtualActor,
 };
 use v_runtime::actors::gc::{
@@ -16,25 +17,57 @@ use v_runtime::actors::gc::{
 
 use crate::test_actors::test_actor::{TestActor, TestVirtualActor};
 
-#[test(tokio::test)]
-async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
+type Gc = GarbageCollectorForActor<TestVirtualActor>;
+
+/// A tracked test actor with the message that adds it to the collector and the collector context.
+struct GcEnv {
+    actor_ctx: ActorContext<TestVirtualActor>,
+    add_msg: AddActorMessage<TestVirtualActor>,
+    gc_ctx: ActorContext<GcVirtualActor<TestVirtualActor>>,
+    _runtime: Runtime,
+}
+
+#[fixture]
+fn env(#[default(false)] start_gc: bool) -> GcEnv {
     let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
-
-    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
-
-    let add_msg = AddActorMessage::<TestVirtualActor> {
-        id: 42,
-        actor_ref,
-        start_gc: false,
-    };
-
-    let gc_ctx = create_gc_ctx::<TestVirtualActor>(&runtime_ref);
-    let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
-        Duration::from_secs(1),
-        Duration::from_secs(1),
+    let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
+    let gc_ctx = GcActor::<TestVirtualActor>::new_ctx(
+        &TestVirtualActor::name(),
+        &ActorParameters::default(),
+        &runtime_ref,
     );
+
+    GcEnv {
+        add_msg: AddActorMessage {
+            id: 42,
+            actor_ref: actor_ctx.downgrade(),
+            start_gc,
+        },
+        actor_ctx,
+        gc_ctx,
+        _runtime: runtime,
+    }
+}
+
+#[fixture]
+fn gc(#[default(Duration::from_secs(1))] idle_timeout: Duration) -> Gc {
+    Gc::new(idle_timeout, Duration::from_secs(1))
+}
+
+#[rstest]
+#[test(tokio::test)]
+async fn should_add_actor_to_list(
+    env: GcEnv,
+    mut gc: Gc,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let GcEnv {
+        actor_ctx,
+        add_msg,
+        gc_ctx,
+        ..
+    } = env;
 
     // act
     gc.add_actor(add_msg.into(), &gc_ctx).await;
@@ -52,26 +85,20 @@ async fn should_add_actor_to_list() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_add_actor_with_dropped_ctx(
+    env: GcEnv,
+    mut gc: Gc,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
-    let runtime_ref = runtime.weak();
-
-    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
+    let GcEnv {
+        actor_ctx,
+        add_msg,
+        gc_ctx,
+        ..
+    } = env;
     drop(actor_ctx);
-
-    let add_msg = AddActorMessage::<TestVirtualActor> {
-        id: 42,
-        actor_ref,
-        start_gc: false,
-    };
-
-    let gc_ctx = create_gc_ctx::<TestVirtualActor>(&runtime_ref);
-    let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
-        Duration::from_secs(1),
-        Duration::from_secs(1),
-    );
 
     // act
     gc.add_actor(add_msg.into(), &gc_ctx).await;
@@ -85,25 +112,19 @@ async fn should_not_add_actor_with_dropped_ctx() -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_collect_actors_with_dropped_ctx(
+    env: GcEnv,
+    mut gc: Gc,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
-    let runtime_ref = runtime.weak();
-
-    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
-
-    let add_msg = AddActorMessage::<TestVirtualActor> {
-        id: 42,
-        actor_ref,
-        start_gc: false,
-    };
-
-    let gc_ctx = create_gc_ctx::<TestVirtualActor>(&runtime_ref);
-    let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
-        Duration::from_secs(1),
-        Duration::from_secs(1),
-    );
+    let GcEnv {
+        actor_ctx,
+        add_msg,
+        gc_ctx,
+        ..
+    } = env;
 
     // act
     gc.add_actor(add_msg.into(), &gc_ctx).await;
@@ -129,23 +150,19 @@ async fn should_collect_actors_with_dropped_ctx() -> Result<(), Box<dyn std::err
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_graceful_shutdown_idle_actors(
+    env: GcEnv,
+    #[with(Duration::from_millis(1))] mut gc: Gc,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
-    let runtime_ref = runtime.weak();
-    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
-
-    let add_msg = AddActorMessage::<TestVirtualActor> {
-        id: 42,
-        actor_ref,
-        start_gc: false,
-    };
-
-    let idle_timeout = Duration::from_millis(1);
-    let gc_ctx = create_gc_ctx::<TestVirtualActor>(&runtime_ref);
-    let mut gc =
-        GarbageCollectorForActor::<TestVirtualActor>::new(idle_timeout, Duration::from_secs(1));
+    let GcEnv {
+        actor_ctx,
+        add_msg,
+        gc_ctx,
+        ..
+    } = env;
 
     gc.add_actor(add_msg.into(), &gc_ctx).await;
 
@@ -159,7 +176,7 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     let keys_before = stats.keys().copied().collect::<Vec<_>>();
 
     // wait for idle timeout
-    tokio::time::sleep(idle_timeout).await;
+    tokio::time::sleep(Duration::from_millis(1)).await;
 
     gc.gc_actors(&GcActorsMessage { start_gc: false }.into(), &gc_ctx);
 
@@ -177,26 +194,19 @@ async fn should_graceful_shutdown_idle_actors() -> Result<(), Box<dyn std::error
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_start_gc_on_add(
+    #[with(true)] env: GcEnv,
+    mut gc: Gc,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
-    let runtime_ref = runtime.weak();
-
-    let (actor_ref, actor_ctx) = create_actor_ctx::<TestActor>(&42, &runtime_ref);
-
-    let add_msg = AddActorMessage::<TestVirtualActor> {
-        id: 42,
-        actor_ref,
-        start_gc: true,
-    };
-
-    let gc_ctx = create_gc_ctx(&runtime_ref);
-
-    let mut gc = GarbageCollectorForActor::<TestVirtualActor>::new(
-        Duration::from_secs(1),
-        Duration::from_secs(1),
-    );
+    let GcEnv {
+        actor_ctx,
+        add_msg,
+        gc_ctx,
+        ..
+    } = env;
 
     // act
     gc.add_actor(add_msg.into(), &gc_ctx).await;
@@ -222,18 +232,4 @@ async fn should_start_gc_on_add() -> Result<(), Box<dyn std::error::Error>> {
     drop(actor_ctx);
 
     Ok(())
-}
-
-fn create_gc_ctx<A: VirtualActor>(runtime_ref: &RuntimeRef) -> ActorContext<GcVirtualActor<A>> {
-    let (_, ctx) = create_actor_ctx::<GcActor<A>>(&A::name(), runtime_ref);
-    ctx
-}
-
-fn create_actor_ctx<A: Actor>(
-    id: &ActorId<A>,
-    runtime_ref: &RuntimeRef,
-) -> (ActorRef<A::VirtualActor>, ActorContext<A::VirtualActor>) {
-    let ctx = A::new_ctx(id, &ActorParameters::default(), runtime_ref);
-    let weak = ctx.downgrade();
-    (weak, ctx)
 }

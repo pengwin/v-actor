@@ -1,4 +1,4 @@
-//! Contexts
+//! Actor, message and request contexts.
 
 mod actor;
 mod message_context;

@@ -1,6 +1,10 @@
+//! Actor context, its weak reference and lifecycle state.
+
 mod context;
 mod inner;
 mod life_cycle_state;
+#[cfg(test)]
+mod life_cycle_state_tests;
 mod r#ref;
 mod rx_container;
 mod stats;

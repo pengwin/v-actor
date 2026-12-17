@@ -102,31 +102,3 @@ impl CancellationToken {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::CancellationHandle;
-
-    #[test]
-    fn should_be_canceled_after_cancel() {
-        let handle = CancellationHandle::default();
-        let token = handle.cancellation_token();
-
-        assert!(!token.is_cancelled());
-
-        handle.cancel();
-        assert!(token.is_cancelled());
-    }
-
-    #[test]
-    fn should_be_canceled_after_drop() {
-        let handle = CancellationHandle::default();
-        let token = handle.cancellation_token();
-
-        assert!(!token.is_cancelled());
-
-        drop(handle);
-
-        assert!(token.is_cancelled());
-    }
-}

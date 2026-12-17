@@ -1,3 +1,5 @@
+//! Tests of the built-in runtime actors.
+
 #[path = "gc/gc_actor_test.rs"]
 mod gc_actor_test;
 

@@ -1,3 +1,5 @@
+//! Stateful test actor and its factory.
+
 mod actor;
 mod factory;
 mod messages;

@@ -1,3 +1,5 @@
+//! Test actor that lives on a remote node.
+
 mod actor;
 mod factory;
 mod messages;

@@ -19,7 +19,8 @@ pub struct ExecutorRef {
 
 impl ExecutorRef {
     /// Creates a new executor reference from the given actor context.
-    pub(super) const fn new(name: ExecutorName, inner: ActorRef<VirtualActorSpawner>) -> Self {
+    #[must_use]
+    pub const fn new(name: ExecutorName, inner: ActorRef<VirtualActorSpawner>) -> Self {
         Self { name, inner }
     }
 

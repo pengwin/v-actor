@@ -1,3 +1,5 @@
+//! Context and factories used to spawn an actor task.
+
 mod context;
 mod factory_impl;
 mod factory_trait;

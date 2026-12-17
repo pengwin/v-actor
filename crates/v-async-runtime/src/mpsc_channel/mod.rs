@@ -1,38 +1,7 @@
+//! Abstraction of a bounded multi-producer channel.
+
+mod channel_traits;
 mod errors;
 
+pub use channel_traits::*;
 pub use errors::*;
-
-/// Multiple-producer, single-consumer channel sender trait.
-pub trait MpscSender<T: Send>: Clone + Send + Sync {
-    /// Sends a data to the channel.
-    fn send(&self, value: T) -> impl Future<Output = Result<(), (T, MpscSenderError)>> + Send;
-}
-
-/// Multiple-producer, single-consumer channel receiver trait.
-pub trait MpscReceiver<T: Send>: Send {
-    /// Receives a data from the channel.
-    ///
-    /// # Returns
-    ///
-    /// Returns `None` if the channel is closed.
-    fn recv(&mut self) -> impl Future<Output = Option<T>> + Send;
-
-    /// Tries to receive a data from the channel.
-    ///
-    /// # Errors
-    ///
-    /// Returns `Err(MpscTryReceiverError::Empty)` if the channel is empty.
-    /// Returns `Err(MpscTryReceiverError::Closed)` if the channel is closed.
-    /// Returns `Err(MpscTryReceiverError::ChannelError)` if the underlying channel error occurs.
-    fn try_recv(&mut self) -> Result<T, MpscTryReceiverError>;
-}
-
-/// Multiple-producer, single-consumer channel trait.
-pub trait MpscChannel<T: Send> {
-    /// The sender type of the channel.
-    type Sender: MpscSender<T>;
-    /// The receiver type of the channel.
-    type Receiver: MpscReceiver<T>;
-    /// Creates a new channel with the given size.
-    fn channel(size: usize) -> (Self::Sender, Self::Receiver);
-}
