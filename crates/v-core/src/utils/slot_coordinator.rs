@@ -5,7 +5,8 @@ use v_async_runtime::{AsyncRuntime, OneshotSender, RuntimeOneshotSender};
 use v_verified_core::{
     lifecycle::InstancePhase,
     registry_slot::{
-        DriverEvent, IndexAction, InstanceAction, Reply, SlotMachine, SlotPlan, WaiterAction,
+        DriverEvent, IndexAction, InstanceAction, Observed, Reply, SlotMachine, SlotPlan,
+        WaiterAction,
     },
 };
 
@@ -78,6 +79,8 @@ pub enum RequestOutcome<H: SlotHandle> {
 /// carries it out field by field.
 pub struct SlotCoordinator<K, H: SlotHandle> {
     slots: HashMap<K, SlotEntry<H>>,
+    /// Steps that disagreed with the model.
+    violations: u64,
 }
 
 impl<K, H> SlotCoordinator<K, H>
@@ -88,6 +91,7 @@ where
     pub fn new() -> Self {
         Self {
             slots: HashMap::new(),
+            violations: 0,
         }
     }
 
@@ -103,6 +107,8 @@ where
         let entry = self.slots.get_mut(key)?;
         let plan: SlotPlan = entry.machine.plan(event(entry.phase()));
         entry.machine = plan.machine;
+        let tracked_before = entry.instance.is_some();
+        let offered_instance = offered.is_some();
 
         let (forgotten, adopted) = match plan.instance {
             InstanceAction::Keep => (None, false),
@@ -147,6 +153,16 @@ where
         if plan.drop_slot {
             self.slots.remove(key);
         }
+        self.audit(
+            &plan,
+            Observed {
+                tracked_before,
+                // Read again from the handle itself, not from what the plan was told.
+                forgotten: forgotten.as_ref().map(|handle| handle.phase()),
+                offered: offered_instance,
+                tracked_after: instance.is_some(),
+            },
+        );
 
         Some(Executed {
             reply: plan.reply,
@@ -155,6 +171,30 @@ where
             adopted,
             waiter,
         })
+    }
+
+    /// Compares what just happened with what the model guarantees. The model is proved
+    /// never to violate these checks, so a violation means this driver and the model have
+    /// diverged: a bug here. It is counted and logged, and it panics in debug builds.
+    fn audit(&mut self, plan: &SlotPlan, observed: Observed) {
+        if let Some(violation) = plan.audit(observed) {
+            self.violations += 1;
+            tracing::error!(
+                ?violation,
+                ?plan,
+                ?observed,
+                "slot registry diverged from its model"
+            );
+            debug_assert!(
+                false,
+                "slot registry diverged from its model: {violation:?} for {plan:?}, {observed:?}"
+            );
+        }
+    }
+
+    /// How many times a step of this coordinator disagreed with the model.
+    pub const fn violations(&self) -> u64 {
+        self.violations
     }
 
     pub fn request(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> RequestOutcome<H> {

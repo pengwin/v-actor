@@ -165,6 +165,11 @@ impl World {
             self.ledger.max_existing() <= 1,
             "two instances of one key existed at the same time"
         );
+        assert_eq!(
+            self.registry.model_violations(),
+            0,
+            "the registry diverged from its model"
+        );
         assert!(
             !self.ledger.leaked(),
             "the registry dropped an instance that still exists"

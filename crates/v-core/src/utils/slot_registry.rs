@@ -282,6 +282,13 @@ where
             .remove_if_stopped(key, &self.shared.read_index)
     }
 
+    /// How many steps of this registry disagreed with its verified model. Always `0` unless
+    /// the registry has a bug; debug builds panic on the first one.
+    #[must_use]
+    pub fn model_violations(&self) -> u64 {
+        self.shared.coordinator.lock().violations()
+    }
+
     /// Returns a consistent snapshot of all instances the registry tracks.
     #[must_use]
     pub fn snapshot_active(&self) -> Vec<Arc<H>> {

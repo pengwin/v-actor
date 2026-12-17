@@ -6,6 +6,7 @@ namespace VActor.Verification.SlotInstance
 open Aeneas Aeneas.Std Result WP
 open v_verified_core.registry_slot.slot v_verified_core.registry_slot.machine
 open v_verified_core.registry_slot.system v_verified_core.registry_slot.plan
+open v_verified_core.registry_slot.audit
 open v_verified_core.lifecycle.state v_verified_core.lifecycle.flags
 
 /-!
@@ -33,6 +34,9 @@ Proved properties:
 5. `plan_forgets_only_released`, `plan_shape`: the driver is told to forget an instance only
    for the phase `Released`, to drop a slot only when it is `Absent`, to adopt an instance
    only for an activation that has none, and a caller told to activate owns the slot.
+6. `SlotSystem.step_passes_audit`: the model never trips `SlotPlan.audit`, the check the
+   driver in `v-core` runs on the real registry after every step. A violation at run time
+   therefore means the driver did something the model does not do.
 -/
 
 /-- The instance with these flags no longer exists: its task finished or its context is gone. -/
@@ -157,9 +161,16 @@ theorem SlotSystem.driver_event_spec (s : SlotSystem) (ev : SystemEvent) :
   | ActivationAbandoned g => simp
   | Lifecycle e => simp
 
+/-- Whether an instance comes with the event. -/
+def offers (ev : SystemEvent) : Bool :=
+  match ev with
+  | SystemEvent.Attach _ => true
+  | SystemEvent.ActivationSucceeded _ b => b
+  | _ => false
+
 /-- Unfolds the plan, the slot machine and the execution of a plan. -/
 local macro "slot_simp" : tactic =>
-  `(tactic| simp_all [Inv, lift,
+  `(tactic| simp_all [Inv, lift, offers,
       v_verified_core.registry_slot.plan.SlotMachine.plan,
       v_verified_core.registry_slot.plan.SlotMachine.plan_request,
       v_verified_core.registry_slot.plan.SlotMachine.plan_attach,
@@ -175,7 +186,8 @@ local macro "slot_simp" : tactic =>
       SlotMachine.on_activation_abandoned, SlotMachine.on_remove_if_stopped,
       SlotMachine.unchanged, SlotMachine.with_state, SlotMachine.start_fresh_activation,
       SlotMachine.new, SlotState.is_attached_activation,
-      SlotSystem.execute, SlotSystem.offered_generation, SlotSystem.instance_exists,
+      SlotSystem.execute, SlotSystem.offered_generation, SlotPlan.audit,
+      v_verified_core.registry_slot.plan.SlotState.tracks_instance, SlotSystem.instance_exists,
       LifecycleFlags.new, LifecycleFlags.apply_event, LifecycleEvent.mask,
       LifecycleFlags.union, LifecycleFlags.intersects, LifecycleFlags.STOPPED,
       LifecycleFlags.FINISHED, LifecycleFlags.CONTEXT_DROPPED])
@@ -291,6 +303,85 @@ theorem SlotSystem.consistent_of_inv (s : SlotSystem) (h : Inv s) :
   | Absent => simp_all
   | Activating cur w a => cases a <;> cases inst <;> simp_all
   | Active cur => cases inst <;> simp_all
+
+set_option maxHeartbeats 4000000 in
+/-- The model passes the audit the driver runs on the real registry. For every reachable
+state and every event, the plan that was executed and what the model observed while
+executing it satisfy `SlotPlan.audit`, provided the forgotten instance (if any) is reported
+`Released`, which is what `plan_forgets_only_released` guarantees. So a violation at run
+time can only come from the driver doing something else than the model. -/
+theorem SlotSystem.step_passes_audit (s : SlotSystem) (ev : SystemEvent) (h : Inv s)
+    (forgotten : Option InstancePhase)
+    (hf : forgotten = none ∨ forgotten = some InstancePhase.Released) :
+    SlotSystem.step s ev ⦃ r =>
+      ∀ p, r.plan = some p →
+        SlotPlan.audit p
+          { tracked_before := s.instance.isSome, forgotten := forgotten,
+            offered := offers ev, tracked_after := r.system.instance.isSome } = ok none ⦄ := by
+  obtain ⟨⟨st, nextGen⟩, inst, leaked⟩ := s
+  obtain ⟨hleak, hinst⟩ := h
+  simp only at hleak hinst
+  subst hleak
+  unfold SlotSystem.step
+  cases ev with
+  | Lifecycle e =>
+    unfold SlotSystem.apply_lifecycle LifecycleFlags.apply_event
+      LifecycleEvent.mask LifecycleFlags.union LifecycleFlags.STARTED
+      LifecycleFlags.GRACEFUL_STOPPED LifecycleFlags.STOPPED LifecycleFlags.FINISHED
+      LifecycleFlags.CONTEXT_DROPPED
+    cases inst <;> cases e <;> simp [lift]
+  | Request =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    obtain ⟨ip, rfl, hip⟩ := ho
+    rcases hf with rfl | rfl <;> cases st with
+    | Absent => slot_simp
+    | Activating cur w a => cases a <;> cases inst <;> slot_simp
+    | Active cur => cases ip <;> cases inst <;> slot_simp
+  | RemoveIfStopped =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    obtain ⟨ip, rfl, hip⟩ := ho
+    rcases hf with rfl | rfl <;> cases st with
+    | Absent => slot_simp
+    | Activating cur w a => cases a <;> cases inst <;> slot_simp
+    | Active cur => cases ip <;> cases inst <;> slot_simp
+  | Attach g =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    rcases hf with rfl | rfl <;> cases st with
+    | Absent => slot_simp
+    | Activating cur w a =>
+      by_cases hg : cur = g <;> cases a <;> cases inst <;> slot_simp
+    | Active cur => cases inst <;> slot_simp
+  | ActivationSucceeded g b =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    rcases hf with rfl | rfl <;> cases st with
+    | Absent => slot_simp
+    | Activating cur w a =>
+      by_cases hg : cur = g <;> cases a <;> cases b <;> cases inst <;> slot_simp
+    | Active cur => cases inst <;> slot_simp
+  | ActivationFailed g =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    rcases hf with rfl | rfl <;> cases st with
+    | Absent => slot_simp
+    | Activating cur w a =>
+      by_cases hg : cur = g <;> cases a <;> cases inst <;> slot_simp
+    | Active cur => cases inst <;> slot_simp
+  | ActivationAbandoned g =>
+    apply spec_bind (SlotSystem.driver_event_spec _ _)
+    intro o ho
+    subst ho
+    rcases hf with rfl | rfl <;> cases st with
+    | Absent => slot_simp
+    | Activating cur w a =>
+      by_cases hg : cur = g <;> cases a <;> cases inst <;> slot_simp
+    | Active cur => cases inst <;> slot_simp
 
 /-! ### The plan the driver executes -/
 
