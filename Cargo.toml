@@ -25,6 +25,9 @@ nursery = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 print_stdout = "deny"
+# The slot coordinator is proved per critical section; a lock held across `.await` would let
+# other steps run inside one. Part of `all`, named here so it survives a change of the groups.
+await_holding_lock = { level = "deny", priority = 1 }
 multiple_crate_versions = { level = "allow", priority = 1 }
 # Actor and factory trait methods are `async fn` by design, even when a given impl never awaits.
 unused_async_trait_impl = { level = "allow", priority = 1 }
