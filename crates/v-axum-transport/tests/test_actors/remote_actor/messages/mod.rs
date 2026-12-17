@@ -1,3 +1,5 @@
+//! Messages of the remote test actor.
+
 mod calculate_message;
 mod set_state_message;
 

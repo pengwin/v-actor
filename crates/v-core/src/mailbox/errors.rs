@@ -59,6 +59,7 @@ pub enum MailboxSenderError {
 }
 
 impl MailboxSenderError {
+    /// Splits an error that carries the rejected envelope into the error and the original message.
     pub(crate) fn map_with_data<A, M>(
         e: ErrWithData<A::Envelope, Self>,
     ) -> ErrWithData<MessageContext<M>, Self>

@@ -1,0 +1,20 @@
+use super::ThreadExecutorError;
+use std::thread::JoinHandle;
+
+/// A trait for thread executors to run async runtime and given future on it.
+pub trait ThreadExecutor: Send + Sync {
+    /// Starts a thread, async runtime and runs the given future on it.
+    ///
+    /// # Errors
+    ///
+    /// - `ThreadExecutorError::ThreadStartError` if the thread cannot be started.
+    /// - `ThreadExecutorError::UnderlyingRuntimeError` error from the underlying runtime.
+    fn start<T, F, Fut>(
+        self,
+        f: F,
+    ) -> Result<JoinHandle<Result<T, ThreadExecutorError>>, ThreadExecutorError>
+    where
+        T: Send + Sync + 'static,
+        F: FnOnce() -> Fut + Send + 'static,
+        Fut: Future<Output = T> + 'static;
+}

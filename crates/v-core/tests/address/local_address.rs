@@ -37,6 +37,7 @@ use crate::actors::test_actor::{
 };
 use crate::actors::test_actor::{TestActor, TestActorFactory, TestVirtualActor};
 
+#[rstest]
 #[test]
 fn assert_actor_send_error_size() {
     // Check that the size of the ActorAddressError enum is 128 bytes
@@ -71,6 +72,21 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
     RegistryBuilder::default()
         .register_with_parameters(executor_name, params, None)
         .build()
+}
+
+#[fixture]
+fn counter() -> Arc<AtomicU8> {
+    Arc::new(AtomicU8::new(0))
+}
+
+#[fixture]
+fn wait_msg() -> WaitMessage {
+    WaitMessage::new(Duration::from_millis(100))
+}
+
+#[fixture]
+fn signal_msg() -> SignalMessage {
+    SignalMessage::new()
 }
 
 #[fixture]
@@ -250,10 +266,11 @@ async fn should_communicate_other_actors(
     let runtime_ref = runtime.weak();
 
     let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
-    let msg = CommunicateMessage { value: 5 };
 
     // act
-    let res = addr.send_local(msg.into()).await??;
+    let res = addr
+        .send_local(CommunicateMessage { value: 5 }.into())
+        .await??;
 
     // asserts
     assert_eq!(res, 15);
@@ -265,16 +282,15 @@ async fn should_communicate_other_actors(
 #[test(tokio::test)]
 async fn should_process_dispatched_messages_after_graceful_shutdown(
     runtime: Runtime,
+    counter: Arc<AtomicU8>,
+    #[from(wait_msg)] wait_mgs: WaitMessage,
+    // message should be executed at the end
+    signal_msg: SignalMessage,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
     let runtime_ref = runtime.weak();
 
     let addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
-
-    let counter = Arc::new(AtomicU8::new(0));
-
-    let wait_mgs = WaitMessage::new(Duration::from_millis(100));
-    let signal_msg = SignalMessage::new(); // message should be executed at the end
 
     let wait_ct = signal_msg.notify.clone();
     let ct = wait_mgs.notify.clone();
@@ -326,7 +342,7 @@ async fn should_return_factory_error(runtime: Runtime) -> Result<(), Box<dyn std
     // arrange
     let runtime_ref = runtime.weak();
 
-    let id = TestVirtualActor::id_with_error();
+    let id = TestVirtualActor::ID_WITH_ERROR;
     let addr = runtime_ref.local_addr::<TestVirtualActor>(&id)?;
 
     // send messages to get factory error
@@ -376,12 +392,9 @@ impl v_core::actor::ActorFactory for SlowStartActorFactory {
     }
 }
 
-#[rstest]
-#[test(tokio::test)]
-async fn should_return_start_timeout_when_factory_hangs(
-    executor_name: ExecutorName,
-    executor_registry: ExecutorRegistry,
-) -> Result<(), Box<dyn std::error::Error>> {
+/// A runtime whose actor factory takes longer than the start timeout.
+#[fixture]
+fn slow_start_runtime(executor_name: ExecutorName, executor_registry: ExecutorRegistry) -> Runtime {
     let params = ActorRunnerParameters::<SlowStartActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
@@ -396,15 +409,20 @@ async fn should_return_start_timeout_when_factory_hangs(
     let config = RuntimeConfig {
         actor_shutdown_timeout: Duration::from_millis(30),
         task_start_timeout: Duration::from_millis(30),
-        ..RuntimeConfig::default()
     };
-    let runtime = Runtime::new(
+    Runtime::new(
         tracing::Span::none(),
         config,
         actor_registry,
         executor_registry,
-    );
+    )
+}
 
+#[rstest]
+#[test(tokio::test)]
+async fn should_return_start_timeout_when_factory_hangs(
+    #[from(slow_start_runtime)] runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     let runtime_ref = runtime.weak();
     let addr = runtime_ref.local_addr::<TestVirtualActor>(&7)?;
     let res = addr.send_local(IncrementMessage.into()).await;

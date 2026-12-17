@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
+publish.workspace = true
 license.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -25,12 +26,12 @@ path = "tests/runner.rs"
 [dependencies]
 syn = { version = "2.0", features = ["full", "parsing"] }
 quote = "1.0"
-uuid = { version = "1.18", features = ["v4", "fast-rng"] }
 proc-macro2 = "1.0"
 
 [dev-dependencies]
 serde = { workspace = true, features = ["derive", "rc"] }
 trybuild = { version = "1.0", features = ["diff"] }
+rstest = { workspace = true }
 futures-lite = { workspace = true }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 tracing = { workspace = true }

@@ -108,7 +108,7 @@ impl MessageHandler<WaitMessage> for TestActor {
         let timeout_fut = async {
             DefaultRuntime::sleep(duration).await;
 
-            panic!("Timeout after {:?}", duration);
+            panic!("Timeout after {duration:?}");
         };
         msg.message.notify.notified().or(timeout_fut).await;
     }

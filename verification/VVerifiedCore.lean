@@ -51,719 +51,228 @@ structure core.ops.bit.BitOr (Self : Type _) (Rhs : Type _) (Self_Output :
 structure core.ops.bit.BitOrAssign (Self : Type _) (Rhs : Type _) where
   bitor_assign : Self → Rhs → Result Self
 
-/-- [v_verified_core::address_retry::RefAcquireState]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 7:0-16:1
+/-- [v_verified_core::address_retry::delivery::DeliveryState]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 5:0-12:1
     Visibility: public -/
 @[discriminant isize]
-inductive address_retry.RefAcquireState where
-| CheckCached : address_retry.RefAcquireState
-| FetchedFirst : address_retry.RefAcquireState
-| FetchedRetry : address_retry.RefAcquireState
-| Done : address_retry.RefAcquireState
+inductive address_retry.delivery.DeliveryState where
+| InitialAttempt : address_retry.delivery.DeliveryState
+| RetryAttempt : address_retry.delivery.DeliveryState
+| Done : address_retry.delivery.DeliveryState
 
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireState}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:9-6:14
+/-- [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryState}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:9-4:14
     Visibility: public -/
-def address_retry.RefAcquireState.Insts.CoreFmtDebug.fmt
-  (self : address_retry.RefAcquireState) (f : core.fmt.Formatter) :
+def address_retry.delivery.DeliveryState.Insts.CoreFmtDebug.fmt
+  (self : address_retry.delivery.DeliveryState) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | address_retry.RefAcquireState.CheckCached =>
-    core.fmt.Formatter.write_str f (toStr "CheckCached")
-  | address_retry.RefAcquireState.FetchedFirst =>
-    core.fmt.Formatter.write_str f (toStr "FetchedFirst")
-  | address_retry.RefAcquireState.FetchedRetry =>
-    core.fmt.Formatter.write_str f (toStr "FetchedRetry")
-  | address_retry.RefAcquireState.Done =>
-    core.fmt.Formatter.write_str f (toStr "Done")
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:9-6:14 -/
-@[reducible]
-def address_retry.RefAcquireState.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.RefAcquireState := {
-  fmt := address_retry.RefAcquireState.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireState}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:16-6:21
-    Visibility: public -/
-def address_retry.RefAcquireState.Insts.CoreCloneClone.clone
-  (self : address_retry.RefAcquireState) :
-  Result address_retry.RefAcquireState
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:16-6:21 -/
-@[reducible]
-def address_retry.RefAcquireState.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.RefAcquireState := {
-  clone := address_retry.RefAcquireState.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::RefAcquireState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:23-6:27 -/
-@[reducible]
-def address_retry.RefAcquireState.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.RefAcquireState := {
-  cloneInst := address_retry.RefAcquireState.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireState> for v_verified_core::address_retry::RefAcquireState}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:29-6:38
-    Visibility: public -/
-def address_retry.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState.eq
-  (self : address_retry.RefAcquireState)
-  (other : address_retry.RefAcquireState) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireState> for v_verified_core::address_retry::RefAcquireState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:29-6:38 -/
-@[reducible]
-def address_retry.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState :
-  core.cmp.PartialEq address_retry.RefAcquireState
-  address_retry.RefAcquireState := {
-  eq := address_retry.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState.eq
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::RefAcquireState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:29-6:38 -/
-@[reducible]
-def address_retry.RefAcquireState.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.RefAcquireState := {
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 6:40-6:42 -/
-@[reducible]
-impl_def address_retry.RefAcquireState.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.RefAcquireState := {
-  partialEqInst :=
-    address_retry.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState
-  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    address_retry.RefAcquireState.Insts.CoreCmpEq
-}
-
-/-- [v_verified_core::address_retry::RefAcquireEffect]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 20:0-30:1
-    Visibility: public -/
-@[discriminant isize]
-inductive address_retry.RefAcquireEffect where
-| UseRef : Bool → address_retry.RefAcquireEffect
-| FetchFromRegistry : address_retry.RefAcquireEffect
-| FailHandleDropped : address_retry.RefAcquireEffect
-
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireEffect}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:9-19:14
-    Visibility: public -/
-def address_retry.RefAcquireEffect.Insts.CoreFmtDebug.fmt
-  (self : address_retry.RefAcquireEffect) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | address_retry.RefAcquireEffect.UseRef __self_0 =>
-    let __self_01 :=
-      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "UseRef update_cache") __self_01
-  | address_retry.RefAcquireEffect.FetchFromRegistry =>
-    core.fmt.Formatter.write_str f (toStr "FetchFromRegistry")
-  | address_retry.RefAcquireEffect.FailHandleDropped =>
-    core.fmt.Formatter.write_str f (toStr "FailHandleDropped")
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:9-19:14 -/
-@[reducible]
-def address_retry.RefAcquireEffect.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.RefAcquireEffect := {
-  fmt := address_retry.RefAcquireEffect.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireEffect}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:16-19:21
-    Visibility: public -/
-def address_retry.RefAcquireEffect.Insts.CoreCloneClone.clone
-  (self : address_retry.RefAcquireEffect) :
-  Result address_retry.RefAcquireEffect
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:16-19:21 -/
-@[reducible]
-def address_retry.RefAcquireEffect.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.RefAcquireEffect := {
-  clone := address_retry.RefAcquireEffect.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::RefAcquireEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:23-19:27 -/
-@[reducible]
-def address_retry.RefAcquireEffect.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.RefAcquireEffect := {
-  cloneInst := address_retry.RefAcquireEffect.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireEffect> for v_verified_core::address_retry::RefAcquireEffect}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:29-19:38
-    Visibility: public -/
-def address_retry.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect.eq
-  (self : address_retry.RefAcquireEffect)
-  (other : address_retry.RefAcquireEffect) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | address_retry.RefAcquireEffect.UseRef __self_0 =>
-      match other with
-      | address_retry.RefAcquireEffect.UseRef __arg1_0 =>
-        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
-      | address_retry.RefAcquireEffect.FetchFromRegistry => ok true
-      | address_retry.RefAcquireEffect.FailHandleDropped => ok true
-    | address_retry.RefAcquireEffect.FetchFromRegistry => ok true
-    | address_retry.RefAcquireEffect.FailHandleDropped => ok true
-  else ok false
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireEffect> for v_verified_core::address_retry::RefAcquireEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:29-19:38 -/
-@[reducible]
-def address_retry.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect :
-  core.cmp.PartialEq address_retry.RefAcquireEffect
-  address_retry.RefAcquireEffect := {
-  eq :=
-    address_retry.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect.eq
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::RefAcquireEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:29-19:38 -/
-@[reducible]
-def address_retry.RefAcquireEffect.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.RefAcquireEffect := {
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireEffect}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:40-19:42
-    Visibility: public -/
-def address_retry.RefAcquireEffect.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : address_retry.RefAcquireEffect) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 19:40-19:42 -/
-@[reducible]
-def address_retry.RefAcquireEffect.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.RefAcquireEffect := {
-  partialEqInst :=
-    address_retry.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect
-  assert_fields_are_eq :=
-    address_retry.RefAcquireEffect.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::address_retry::RefAcquireMachine]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 34:0-37:1
-    Visibility: public -/
-structure address_retry.RefAcquireMachine where
-  state : address_retry.RefAcquireState
-
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireMachine}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:9-33:14
-    Visibility: public -/
-def address_retry.RefAcquireMachine.Insts.CoreFmtDebug.fmt
-  (self : address_retry.RefAcquireMachine) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ (core.fmt.DebugShared
-      address_retry.RefAcquireState.Insts.CoreFmtDebug) self.state
-  core.fmt.Formatter.debug_struct_field1_finish f (toStr
-    "RefAcquireMachine state") dyn
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:9-33:14 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.RefAcquireMachine := {
-  fmt := address_retry.RefAcquireMachine.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireMachine}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:16-33:21
-    Visibility: public -/
-def address_retry.RefAcquireMachine.Insts.CoreCloneClone.clone
-  (self : address_retry.RefAcquireMachine) :
-  Result address_retry.RefAcquireMachine
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:16-33:21 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.RefAcquireMachine := {
-  clone := address_retry.RefAcquireMachine.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:23-33:27 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.RefAcquireMachine := {
-  cloneInst := address_retry.RefAcquireMachine.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireMachine> for v_verified_core::address_retry::RefAcquireMachine}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:29-33:38
-    Visibility: public -/
-def address_retry.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine.eq
-  (self : address_retry.RefAcquireMachine)
-  (other : address_retry.RefAcquireMachine) :
-  Result Bool
-  := do
-  address_retry.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState.eq
-    self.state other.state
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireMachine> for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:29-33:38 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine :
-  core.cmp.PartialEq address_retry.RefAcquireMachine
-  address_retry.RefAcquireMachine := {
-  eq :=
-    address_retry.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine.eq
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:29-33:38 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.RefAcquireMachine := {
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireMachine}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:40-33:42
-    Visibility: public -/
-def address_retry.RefAcquireMachine.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : address_retry.RefAcquireMachine) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 33:40-33:42 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.RefAcquireMachine := {
-  partialEqInst :=
-    address_retry.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine
-  assert_fields_are_eq :=
-    address_retry.RefAcquireMachine.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::address_retry::RefAcquireStep]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 41:0-46:1
-    Visibility: public -/
-structure address_retry.RefAcquireStep where
-  machine : address_retry.RefAcquireMachine
-  effect : address_retry.RefAcquireEffect
-
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireStep}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:9-40:14
-    Visibility: public -/
-def address_retry.RefAcquireStep.Insts.CoreFmtDebug.fmt
-  (self : address_retry.RefAcquireStep) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ address_retry.RefAcquireMachine.Insts.CoreFmtDebug self.machine
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared
-      address_retry.RefAcquireEffect.Insts.CoreFmtDebug) self.effect
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "RefAcquireStep machine effect") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::RefAcquireStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:9-40:14 -/
-@[reducible]
-def address_retry.RefAcquireStep.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.RefAcquireStep := {
-  fmt := address_retry.RefAcquireStep.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireStep}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:16-40:21
-    Visibility: public -/
-def address_retry.RefAcquireStep.Insts.CoreCloneClone.clone
-  (self : address_retry.RefAcquireStep) :
-  Result address_retry.RefAcquireStep
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::RefAcquireStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:16-40:21 -/
-@[reducible]
-def address_retry.RefAcquireStep.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.RefAcquireStep := {
-  clone := address_retry.RefAcquireStep.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::RefAcquireStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:23-40:27 -/
-@[reducible]
-def address_retry.RefAcquireStep.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.RefAcquireStep := {
-  cloneInst := address_retry.RefAcquireStep.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireStep> for v_verified_core::address_retry::RefAcquireStep}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:29-40:38
-    Visibility: public -/
-def address_retry.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep.eq
-  (self : address_retry.RefAcquireStep) (other : address_retry.RefAcquireStep)
-  :
-  Result Bool
-  := do
-  let b ←
-    address_retry.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine.eq
-      self.machine other.machine
-  if b
-  then
-    address_retry.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect.eq
-      self.effect other.effect
-  else ok false
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::RefAcquireStep> for v_verified_core::address_retry::RefAcquireStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:29-40:38 -/
-@[reducible]
-def address_retry.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep :
-  core.cmp.PartialEq address_retry.RefAcquireStep address_retry.RefAcquireStep
-  := {
-  eq := address_retry.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep.eq
-}
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::RefAcquireStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:29-40:38 -/
-@[reducible]
-def address_retry.RefAcquireStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.RefAcquireStep := {
-}
-
-/-- [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:40-40:42
-    Visibility: public -/
-def address_retry.RefAcquireStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : address_retry.RefAcquireStep) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::RefAcquireStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 40:40-40:42 -/
-@[reducible]
-def address_retry.RefAcquireStep.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.RefAcquireStep := {
-  partialEqInst :=
-    address_retry.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep
-  assert_fields_are_eq :=
-    address_retry.RefAcquireStep.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::address_retry::{v_verified_core::address_retry::RefAcquireMachine}::new]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 51:4-55:5
-    Visibility: public -/
-def address_retry.RefAcquireMachine.new
-  : Result address_retry.RefAcquireMachine := do
-  ok { state := address_retry.RefAcquireState.CheckCached }
-
-/-- [v_verified_core::address_retry::{v_verified_core::address_retry::RefAcquireMachine}::step]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 59:4-119:5
-    Visibility: public -/
-def address_retry.RefAcquireMachine.step
-  (self : address_retry.RefAcquireMachine) (ref_is_terminal : Bool) :
-  Result address_retry.RefAcquireStep
-  := do
-  match self.state with
-  | address_retry.RefAcquireState.CheckCached =>
-    if ref_is_terminal
-    then
-      ok
-        {
-          machine := { state := address_retry.RefAcquireState.FetchedFirst },
-          effect := address_retry.RefAcquireEffect.FetchFromRegistry
-        }
-    else
-      ok
-        {
-          machine := { state := address_retry.RefAcquireState.Done },
-          effect := (address_retry.RefAcquireEffect.UseRef false)
-        }
-  | address_retry.RefAcquireState.FetchedFirst =>
-    if ref_is_terminal
-    then
-      ok
-        {
-          machine := { state := address_retry.RefAcquireState.FetchedRetry },
-          effect := address_retry.RefAcquireEffect.FetchFromRegistry
-        }
-    else
-      ok
-        {
-          machine := { state := address_retry.RefAcquireState.Done },
-          effect := (address_retry.RefAcquireEffect.UseRef true)
-        }
-  | address_retry.RefAcquireState.FetchedRetry =>
-    if ref_is_terminal
-    then
-      ok
-        {
-          machine := { state := address_retry.RefAcquireState.Done },
-          effect := address_retry.RefAcquireEffect.FailHandleDropped
-        }
-    else
-      ok
-        {
-          machine := { state := address_retry.RefAcquireState.Done },
-          effect := (address_retry.RefAcquireEffect.UseRef true)
-        }
-  | address_retry.RefAcquireState.Done =>
-    ok
-      {
-        machine := { state := address_retry.RefAcquireState.Done },
-        effect := address_retry.RefAcquireEffect.FailHandleDropped
-      }
-
-/-- [v_verified_core::address_retry::{impl core::default::Default for v_verified_core::address_retry::RefAcquireMachine}::default]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 123:4-125:5
-    Visibility: public -/
-def address_retry.RefAcquireMachine.Insts.CoreDefaultDefault.default
-  : Result address_retry.RefAcquireMachine := do
-  address_retry.RefAcquireMachine.new
-
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::default::Default for v_verified_core::address_retry::RefAcquireMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 122:0-126:1 -/
-@[reducible]
-def address_retry.RefAcquireMachine.Insts.CoreDefaultDefault :
-  core.default.Default address_retry.RefAcquireMachine := {
-  default := address_retry.RefAcquireMachine.Insts.CoreDefaultDefault.default
-}
-
-/-- [v_verified_core::address_retry::DeliveryState]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 130:0-137:1
-    Visibility: public -/
-@[discriminant isize]
-inductive address_retry.DeliveryState where
-| InitialAttempt : address_retry.DeliveryState
-| RetryAttempt : address_retry.DeliveryState
-| Done : address_retry.DeliveryState
-
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryState}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:9-129:14
-    Visibility: public -/
-def address_retry.DeliveryState.Insts.CoreFmtDebug.fmt
-  (self : address_retry.DeliveryState) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | address_retry.DeliveryState.InitialAttempt =>
+  | address_retry.delivery.DeliveryState.InitialAttempt =>
     core.fmt.Formatter.write_str f (toStr "InitialAttempt")
-  | address_retry.DeliveryState.RetryAttempt =>
+  | address_retry.delivery.DeliveryState.RetryAttempt =>
     core.fmt.Formatter.write_str f (toStr "RetryAttempt")
-  | address_retry.DeliveryState.Done =>
+  | address_retry.delivery.DeliveryState.Done =>
     core.fmt.Formatter.write_str f (toStr "Done")
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:9-129:14 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryState}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:9-4:14 -/
 @[reducible]
-def address_retry.DeliveryState.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.DeliveryState := {
-  fmt := address_retry.DeliveryState.Insts.CoreFmtDebug.fmt
+def address_retry.delivery.DeliveryState.Insts.CoreFmtDebug : core.fmt.Debug
+  address_retry.delivery.DeliveryState := {
+  fmt := address_retry.delivery.DeliveryState.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryState}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:16-129:21
+/-- [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryState}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:16-4:21
     Visibility: public -/
-def address_retry.DeliveryState.Insts.CoreCloneClone.clone
-  (self : address_retry.DeliveryState) :
-  Result address_retry.DeliveryState
+def address_retry.delivery.DeliveryState.Insts.CoreCloneClone.clone
+  (self : address_retry.delivery.DeliveryState) :
+  Result address_retry.delivery.DeliveryState
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:16-129:21 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryState}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:16-4:21 -/
 @[reducible]
-def address_retry.DeliveryState.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.DeliveryState := {
-  clone := address_retry.DeliveryState.Insts.CoreCloneClone.clone
+def address_retry.delivery.DeliveryState.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.delivery.DeliveryState := {
+  clone := address_retry.delivery.DeliveryState.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::DeliveryState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:23-129:27 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::Copy for v_verified_core::address_retry::delivery::DeliveryState}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:23-4:27 -/
 @[reducible]
-def address_retry.DeliveryState.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.DeliveryState := {
-  cloneInst := address_retry.DeliveryState.Insts.CoreCloneClone
+def address_retry.delivery.DeliveryState.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.delivery.DeliveryState := {
+  cloneInst := address_retry.delivery.DeliveryState.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryState> for v_verified_core::address_retry::DeliveryState}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:29-129:38
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryState> for v_verified_core::address_retry::delivery::DeliveryState}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:29-4:38
     Visibility: public -/
-def address_retry.DeliveryState.Insts.CoreCmpPartialEqDeliveryState.eq
-  (self : address_retry.DeliveryState) (other : address_retry.DeliveryState) :
+def address_retry.delivery.DeliveryState.Insts.CoreCmpPartialEqDeliveryState.eq
+  (self : address_retry.delivery.DeliveryState)
+  (other : address_retry.delivery.DeliveryState) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryState> for v_verified_core::address_retry::DeliveryState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:29-129:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryState> for v_verified_core::address_retry::delivery::DeliveryState}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:29-4:38 -/
 @[reducible]
-def address_retry.DeliveryState.Insts.CoreCmpPartialEqDeliveryState :
-  core.cmp.PartialEq address_retry.DeliveryState address_retry.DeliveryState
-  := {
-  eq := address_retry.DeliveryState.Insts.CoreCmpPartialEqDeliveryState.eq
+def address_retry.delivery.DeliveryState.Insts.CoreCmpPartialEqDeliveryState :
+  core.cmp.PartialEq address_retry.delivery.DeliveryState
+  address_retry.delivery.DeliveryState := {
+  eq :=
+    address_retry.delivery.DeliveryState.Insts.CoreCmpPartialEqDeliveryState.eq
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::DeliveryState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:29-129:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::delivery::DeliveryState}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:29-4:38 -/
 @[reducible]
-def address_retry.DeliveryState.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.DeliveryState := {
+def address_retry.delivery.DeliveryState.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq address_retry.delivery.DeliveryState := {
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::DeliveryState}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 129:40-129:42 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::DeliveryState}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 4:40-4:42 -/
 @[reducible]
-impl_def address_retry.DeliveryState.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.DeliveryState := {
+impl_def address_retry.delivery.DeliveryState.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.delivery.DeliveryState := {
   partialEqInst :=
-    address_retry.DeliveryState.Insts.CoreCmpPartialEqDeliveryState
+    address_retry.delivery.DeliveryState.Insts.CoreCmpPartialEqDeliveryState
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    address_retry.DeliveryState.Insts.CoreCmpEq
+    address_retry.delivery.DeliveryState.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::lifecycle::SendRejectReason]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 181:0-188:1
+/-- [v_verified_core::lifecycle::send_policy::SendRejectReason]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 5:0-12:1
     Visibility: public -/
 @[discriminant isize]
-inductive lifecycle.SendRejectReason where
-| ContextDropped : lifecycle.SendRejectReason
-| GracefulCancellationRequested : lifecycle.SendRejectReason
-| TaskFinished : lifecycle.SendRejectReason
+inductive lifecycle.send_policy.SendRejectReason where
+| ContextDropped : lifecycle.send_policy.SendRejectReason
+| GracefulCancellationRequested : lifecycle.send_policy.SendRejectReason
+| TaskFinished : lifecycle.send_policy.SendRejectReason
 
-/-- [v_verified_core::address_retry::DeliveryError]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 141:0-151:1
+/-- [v_verified_core::address_retry::delivery::DeliveryError]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 16:0-26:1
     Visibility: public -/
 @[discriminant isize]
-inductive address_retry.DeliveryError where
+inductive address_retry.delivery.DeliveryError where
 | RetryableStopped :
-  lifecycle.SendRejectReason →
+  lifecycle.send_policy.SendRejectReason →
   Bool →
-  address_retry.DeliveryError
-| NonRetryable : address_retry.DeliveryError
+  address_retry.delivery.DeliveryError
+| NonRetryable : address_retry.delivery.DeliveryError
 
-/-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendRejectReason}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:9-180:14
+/-- [v_verified_core::lifecycle::send_policy::{impl core::fmt::Debug for v_verified_core::lifecycle::send_policy::SendRejectReason}::fmt]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:9-4:14
     Visibility: public -/
-def lifecycle.SendRejectReason.Insts.CoreFmtDebug.fmt
-  (self : lifecycle.SendRejectReason) (f : core.fmt.Formatter) :
+def lifecycle.send_policy.SendRejectReason.Insts.CoreFmtDebug.fmt
+  (self : lifecycle.send_policy.SendRejectReason) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | lifecycle.SendRejectReason.ContextDropped =>
+  | lifecycle.send_policy.SendRejectReason.ContextDropped =>
     core.fmt.Formatter.write_str f (toStr "ContextDropped")
-  | lifecycle.SendRejectReason.GracefulCancellationRequested =>
+  | lifecycle.send_policy.SendRejectReason.GracefulCancellationRequested =>
     core.fmt.Formatter.write_str f (toStr "GracefulCancellationRequested")
-  | lifecycle.SendRejectReason.TaskFinished =>
+  | lifecycle.send_policy.SendRejectReason.TaskFinished =>
     core.fmt.Formatter.write_str f (toStr "TaskFinished")
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:9-180:14 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::fmt::Debug for v_verified_core::lifecycle::send_policy::SendRejectReason}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:9-4:14 -/
 @[reducible]
-def lifecycle.SendRejectReason.Insts.CoreFmtDebug : core.fmt.Debug
-  lifecycle.SendRejectReason := {
-  fmt := lifecycle.SendRejectReason.Insts.CoreFmtDebug.fmt
+def lifecycle.send_policy.SendRejectReason.Insts.CoreFmtDebug : core.fmt.Debug
+  lifecycle.send_policy.SendRejectReason := {
+  fmt := lifecycle.send_policy.SendRejectReason.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryError}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:9-140:14
+/-- [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryError}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:9-15:14
     Visibility: public -/
-def address_retry.DeliveryError.Insts.CoreFmtDebug.fmt
-  (self : address_retry.DeliveryError) (f : core.fmt.Formatter) :
+def address_retry.delivery.DeliveryError.Insts.CoreFmtDebug.fmt
+  (self : address_retry.delivery.DeliveryError) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | address_retry.DeliveryError.RetryableStopped __self_0 __self_1 =>
+  | address_retry.delivery.DeliveryError.RetryableStopped __self_0 __self_1 =>
     let __self_01 :=
-      Dyn.mk _ lifecycle.SendRejectReason.Insts.CoreFmtDebug __self_0
+      Dyn.mk _ lifecycle.send_policy.SendRejectReason.Insts.CoreFmtDebug
+        __self_0
     let __self_11 :=
       Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_1
     core.fmt.Formatter.debug_struct_field2_finish f (toStr
       "RetryableStopped reason has_payload") __self_01 __self_11
-  | address_retry.DeliveryError.NonRetryable =>
+  | address_retry.delivery.DeliveryError.NonRetryable =>
     core.fmt.Formatter.write_str f (toStr "NonRetryable")
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryError}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:9-140:14 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryError}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:9-15:14 -/
 @[reducible]
-def address_retry.DeliveryError.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.DeliveryError := {
-  fmt := address_retry.DeliveryError.Insts.CoreFmtDebug.fmt
+def address_retry.delivery.DeliveryError.Insts.CoreFmtDebug : core.fmt.Debug
+  address_retry.delivery.DeliveryError := {
+  fmt := address_retry.delivery.DeliveryError.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryError}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:16-140:21
+/-- [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryError}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:16-15:21
     Visibility: public -/
-def address_retry.DeliveryError.Insts.CoreCloneClone.clone
-  (self : address_retry.DeliveryError) :
-  Result address_retry.DeliveryError
+def address_retry.delivery.DeliveryError.Insts.CoreCloneClone.clone
+  (self : address_retry.delivery.DeliveryError) :
+  Result address_retry.delivery.DeliveryError
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryError}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:16-140:21 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryError}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:16-15:21 -/
 @[reducible]
-def address_retry.DeliveryError.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.DeliveryError := {
-  clone := address_retry.DeliveryError.Insts.CoreCloneClone.clone
+def address_retry.delivery.DeliveryError.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.delivery.DeliveryError := {
+  clone := address_retry.delivery.DeliveryError.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::DeliveryError}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:23-140:27 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::Copy for v_verified_core::address_retry::delivery::DeliveryError}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:23-15:27 -/
 @[reducible]
-def address_retry.DeliveryError.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.DeliveryError := {
-  cloneInst := address_retry.DeliveryError.Insts.CoreCloneClone
+def address_retry.delivery.DeliveryError.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.delivery.DeliveryError := {
+  cloneInst := address_retry.delivery.DeliveryError.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendRejectReason> for v_verified_core::lifecycle::SendRejectReason}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:29-180:38
+/-- [v_verified_core::lifecycle::send_policy::{impl core::cmp::PartialEq<v_verified_core::lifecycle::send_policy::SendRejectReason> for v_verified_core::lifecycle::send_policy::SendRejectReason}::eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:29-4:38
     Visibility: public -/
-def lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
-  (self : lifecycle.SendRejectReason) (other : lifecycle.SendRejectReason) :
+def
+  lifecycle.send_policy.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
+  (self : lifecycle.send_policy.SendRejectReason)
+  (other : lifecycle.send_policy.SendRejectReason) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendRejectReason> for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:29-180:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::cmp::PartialEq<v_verified_core::lifecycle::send_policy::SendRejectReason> for v_verified_core::lifecycle::send_policy::SendRejectReason}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:29-4:38 -/
 @[reducible]
-def lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason :
-  core.cmp.PartialEq lifecycle.SendRejectReason lifecycle.SendRejectReason := {
-  eq := lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
+def
+  lifecycle.send_policy.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason
+  : core.cmp.PartialEq lifecycle.send_policy.SendRejectReason
+  lifecycle.send_policy.SendRejectReason := {
+  eq :=
+    lifecycle.send_policy.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryError> for v_verified_core::address_retry::DeliveryError}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:29-140:38
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryError> for v_verified_core::address_retry::delivery::DeliveryError}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:29-15:38
     Visibility: public -/
-def address_retry.DeliveryError.Insts.CoreCmpPartialEqDeliveryError.eq
-  (self : address_retry.DeliveryError) (other : address_retry.DeliveryError) :
+def address_retry.delivery.DeliveryError.Insts.CoreCmpPartialEqDeliveryError.eq
+  (self : address_retry.delivery.DeliveryError)
+  (other : address_retry.delivery.DeliveryError) :
   Result Bool
   := do
   let self1 := read_discriminant self
@@ -771,1628 +280,2135 @@ def address_retry.DeliveryError.Insts.CoreCmpPartialEqDeliveryError.eq
   if self1 = other1
   then
     match self with
-    | address_retry.DeliveryError.RetryableStopped __self_0 __self_1 =>
+    | address_retry.delivery.DeliveryError.RetryableStopped __self_0 __self_1
+      =>
       match other with
-      | address_retry.DeliveryError.RetryableStopped __arg1_0 __arg1_1 =>
+      | address_retry.delivery.DeliveryError.RetryableStopped __arg1_0 __arg1_1
+        =>
         let b ← core.cmp.impls.PartialEqBool.eq __self_1 __arg1_1
         if b
         then
-          lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
+          lifecycle.send_policy.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
             __self_0 __arg1_0
         else ok false
-      | address_retry.DeliveryError.NonRetryable => ok true
-    | address_retry.DeliveryError.NonRetryable => ok true
+      | address_retry.delivery.DeliveryError.NonRetryable => ok true
+    | address_retry.delivery.DeliveryError.NonRetryable => ok true
   else ok false
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryError> for v_verified_core::address_retry::DeliveryError}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:29-140:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryError> for v_verified_core::address_retry::delivery::DeliveryError}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:29-15:38 -/
 @[reducible]
-def address_retry.DeliveryError.Insts.CoreCmpPartialEqDeliveryError :
-  core.cmp.PartialEq address_retry.DeliveryError address_retry.DeliveryError
-  := {
-  eq := address_retry.DeliveryError.Insts.CoreCmpPartialEqDeliveryError.eq
+def address_retry.delivery.DeliveryError.Insts.CoreCmpPartialEqDeliveryError :
+  core.cmp.PartialEq address_retry.delivery.DeliveryError
+  address_retry.delivery.DeliveryError := {
+  eq :=
+    address_retry.delivery.DeliveryError.Insts.CoreCmpPartialEqDeliveryError.eq
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::DeliveryError}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:29-140:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::delivery::DeliveryError}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:29-15:38 -/
 @[reducible]
-def address_retry.DeliveryError.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.DeliveryError := {
+def address_retry.delivery.DeliveryError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq address_retry.delivery.DeliveryError := {
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::DeliveryError}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:40-140:42
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::DeliveryError}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:40-15:42
     Visibility: public -/
-def address_retry.DeliveryError.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : address_retry.DeliveryError) : Result Unit := do
+def address_retry.delivery.DeliveryError.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : address_retry.delivery.DeliveryError) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::DeliveryError}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 140:40-140:42 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::DeliveryError}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 15:40-15:42 -/
 @[reducible]
-def address_retry.DeliveryError.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.DeliveryError := {
+def address_retry.delivery.DeliveryError.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.delivery.DeliveryError := {
   partialEqInst :=
-    address_retry.DeliveryError.Insts.CoreCmpPartialEqDeliveryError
+    address_retry.delivery.DeliveryError.Insts.CoreCmpPartialEqDeliveryError
   assert_fields_are_eq :=
-    address_retry.DeliveryError.Insts.CoreCmpEq.assert_fields_are_eq
+    address_retry.delivery.DeliveryError.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::address_retry::DeliveryEffect]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 155:0-162:1
+/-- [v_verified_core::address_retry::delivery::DeliveryEffect]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 30:0-37:1
     Visibility: public -/
 @[discriminant isize]
-inductive address_retry.DeliveryEffect where
-| WaitForFinishThenRetry : address_retry.DeliveryEffect
-| RetryImmediately : address_retry.DeliveryEffect
-| Fail : address_retry.DeliveryEffect
+inductive address_retry.delivery.DeliveryEffect where
+| WaitForFinishThenRetry : address_retry.delivery.DeliveryEffect
+| RetryImmediately : address_retry.delivery.DeliveryEffect
+| Fail : address_retry.delivery.DeliveryEffect
 
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryEffect}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:9-154:14
+/-- [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryEffect}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:9-29:14
     Visibility: public -/
-def address_retry.DeliveryEffect.Insts.CoreFmtDebug.fmt
-  (self : address_retry.DeliveryEffect) (f : core.fmt.Formatter) :
+def address_retry.delivery.DeliveryEffect.Insts.CoreFmtDebug.fmt
+  (self : address_retry.delivery.DeliveryEffect) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | address_retry.DeliveryEffect.WaitForFinishThenRetry =>
+  | address_retry.delivery.DeliveryEffect.WaitForFinishThenRetry =>
     core.fmt.Formatter.write_str f (toStr "WaitForFinishThenRetry")
-  | address_retry.DeliveryEffect.RetryImmediately =>
+  | address_retry.delivery.DeliveryEffect.RetryImmediately =>
     core.fmt.Formatter.write_str f (toStr "RetryImmediately")
-  | address_retry.DeliveryEffect.Fail =>
+  | address_retry.delivery.DeliveryEffect.Fail =>
     core.fmt.Formatter.write_str f (toStr "Fail")
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:9-154:14 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:9-29:14 -/
 @[reducible]
-def address_retry.DeliveryEffect.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.DeliveryEffect := {
-  fmt := address_retry.DeliveryEffect.Insts.CoreFmtDebug.fmt
+def address_retry.delivery.DeliveryEffect.Insts.CoreFmtDebug : core.fmt.Debug
+  address_retry.delivery.DeliveryEffect := {
+  fmt := address_retry.delivery.DeliveryEffect.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryEffect}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:16-154:21
+/-- [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryEffect}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:16-29:21
     Visibility: public -/
-def address_retry.DeliveryEffect.Insts.CoreCloneClone.clone
-  (self : address_retry.DeliveryEffect) :
-  Result address_retry.DeliveryEffect
+def address_retry.delivery.DeliveryEffect.Insts.CoreCloneClone.clone
+  (self : address_retry.delivery.DeliveryEffect) :
+  Result address_retry.delivery.DeliveryEffect
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:16-154:21 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:16-29:21 -/
 @[reducible]
-def address_retry.DeliveryEffect.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.DeliveryEffect := {
-  clone := address_retry.DeliveryEffect.Insts.CoreCloneClone.clone
+def address_retry.delivery.DeliveryEffect.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.delivery.DeliveryEffect := {
+  clone := address_retry.delivery.DeliveryEffect.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::DeliveryEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:23-154:27 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::Copy for v_verified_core::address_retry::delivery::DeliveryEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:23-29:27 -/
 @[reducible]
-def address_retry.DeliveryEffect.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.DeliveryEffect := {
-  cloneInst := address_retry.DeliveryEffect.Insts.CoreCloneClone
+def address_retry.delivery.DeliveryEffect.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.delivery.DeliveryEffect := {
+  cloneInst := address_retry.delivery.DeliveryEffect.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryEffect> for v_verified_core::address_retry::DeliveryEffect}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:29-154:38
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryEffect> for v_verified_core::address_retry::delivery::DeliveryEffect}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:29-29:38
     Visibility: public -/
-def address_retry.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect.eq
-  (self : address_retry.DeliveryEffect) (other : address_retry.DeliveryEffect)
-  :
+def
+  address_retry.delivery.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect.eq
+  (self : address_retry.delivery.DeliveryEffect)
+  (other : address_retry.delivery.DeliveryEffect) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryEffect> for v_verified_core::address_retry::DeliveryEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:29-154:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryEffect> for v_verified_core::address_retry::delivery::DeliveryEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:29-29:38 -/
 @[reducible]
-def address_retry.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect :
-  core.cmp.PartialEq address_retry.DeliveryEffect address_retry.DeliveryEffect
-  := {
-  eq := address_retry.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect.eq
+def address_retry.delivery.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect
+  : core.cmp.PartialEq address_retry.delivery.DeliveryEffect
+  address_retry.delivery.DeliveryEffect := {
+  eq :=
+    address_retry.delivery.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect.eq
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::DeliveryEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:29-154:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::delivery::DeliveryEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:29-29:38 -/
 @[reducible]
-def address_retry.DeliveryEffect.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.DeliveryEffect := {
+def address_retry.delivery.DeliveryEffect.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq address_retry.delivery.DeliveryEffect := {
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::DeliveryEffect}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 154:40-154:42 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::DeliveryEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 29:40-29:42 -/
 @[reducible]
-impl_def address_retry.DeliveryEffect.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.DeliveryEffect := {
+impl_def address_retry.delivery.DeliveryEffect.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.delivery.DeliveryEffect := {
   partialEqInst :=
-    address_retry.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect
+    address_retry.delivery.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    address_retry.DeliveryEffect.Insts.CoreCmpEq
+    address_retry.delivery.DeliveryEffect.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::address_retry::LocalDeliveryMachine]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 167:0-170:1
+/-- [v_verified_core::address_retry::delivery::LocalDeliveryMachine]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 42:0-45:1
     Visibility: public -/
-structure address_retry.LocalDeliveryMachine where
-  state : address_retry.DeliveryState
+structure address_retry.delivery.LocalDeliveryMachine where
+  state : address_retry.delivery.DeliveryState
 
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::LocalDeliveryMachine}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:9-166:14
+/-- [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::LocalDeliveryMachine}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:9-41:14
     Visibility: public -/
-def address_retry.LocalDeliveryMachine.Insts.CoreFmtDebug.fmt
-  (self : address_retry.LocalDeliveryMachine) (f : core.fmt.Formatter) :
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreFmtDebug.fmt
+  (self : address_retry.delivery.LocalDeliveryMachine) (f : core.fmt.Formatter)
+  :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn :=
     Dyn.mk _ (core.fmt.DebugShared
-      address_retry.DeliveryState.Insts.CoreFmtDebug) self.state
+      address_retry.delivery.DeliveryState.Insts.CoreFmtDebug) self.state
   core.fmt.Formatter.debug_struct_field1_finish f (toStr
     "LocalDeliveryMachine state") dyn
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:9-166:14 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:9-41:14 -/
 @[reducible]
-def address_retry.LocalDeliveryMachine.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.LocalDeliveryMachine := {
-  fmt := address_retry.LocalDeliveryMachine.Insts.CoreFmtDebug.fmt
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreFmtDebug :
+  core.fmt.Debug address_retry.delivery.LocalDeliveryMachine := {
+  fmt := address_retry.delivery.LocalDeliveryMachine.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::LocalDeliveryMachine}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:16-166:21
+/-- [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::LocalDeliveryMachine}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:16-41:21
     Visibility: public -/
-def address_retry.LocalDeliveryMachine.Insts.CoreCloneClone.clone
-  (self : address_retry.LocalDeliveryMachine) :
-  Result address_retry.LocalDeliveryMachine
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreCloneClone.clone
+  (self : address_retry.delivery.LocalDeliveryMachine) :
+  Result address_retry.delivery.LocalDeliveryMachine
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:16-166:21 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:16-41:21 -/
 @[reducible]
-def address_retry.LocalDeliveryMachine.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.LocalDeliveryMachine := {
-  clone := address_retry.LocalDeliveryMachine.Insts.CoreCloneClone.clone
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.delivery.LocalDeliveryMachine := {
+  clone :=
+    address_retry.delivery.LocalDeliveryMachine.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:23-166:27 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::Copy for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:23-41:27 -/
 @[reducible]
-def address_retry.LocalDeliveryMachine.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.LocalDeliveryMachine := {
-  cloneInst := address_retry.LocalDeliveryMachine.Insts.CoreCloneClone
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.delivery.LocalDeliveryMachine := {
+  cloneInst := address_retry.delivery.LocalDeliveryMachine.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::LocalDeliveryMachine> for v_verified_core::address_retry::LocalDeliveryMachine}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:29-166:38
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::LocalDeliveryMachine> for v_verified_core::address_retry::delivery::LocalDeliveryMachine}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:29-41:38
     Visibility: public -/
 def
-  address_retry.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine.eq
-  (self : address_retry.LocalDeliveryMachine)
-  (other : address_retry.LocalDeliveryMachine) :
+  address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine.eq
+  (self : address_retry.delivery.LocalDeliveryMachine)
+  (other : address_retry.delivery.LocalDeliveryMachine) :
   Result Bool
   := do
-  address_retry.DeliveryState.Insts.CoreCmpPartialEqDeliveryState.eq 
+  address_retry.delivery.DeliveryState.Insts.CoreCmpPartialEqDeliveryState.eq
     self.state other.state
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::LocalDeliveryMachine> for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:29-166:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::LocalDeliveryMachine> for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:29-41:38 -/
 @[reducible]
 def
-  address_retry.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine
-  : core.cmp.PartialEq address_retry.LocalDeliveryMachine
-  address_retry.LocalDeliveryMachine := {
+  address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine
+  : core.cmp.PartialEq address_retry.delivery.LocalDeliveryMachine
+  address_retry.delivery.LocalDeliveryMachine := {
   eq :=
-    address_retry.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine.eq
+    address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine.eq
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:29-166:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:29-41:38 -/
 @[reducible]
-def address_retry.LocalDeliveryMachine.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.LocalDeliveryMachine := {
+def
+  address_retry.delivery.LocalDeliveryMachine.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq address_retry.delivery.LocalDeliveryMachine
+  := {
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::LocalDeliveryMachine}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:40-166:42
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::LocalDeliveryMachine}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:40-41:42
     Visibility: public -/
-def address_retry.LocalDeliveryMachine.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : address_retry.LocalDeliveryMachine) : Result Unit := do
+def
+  address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : address_retry.delivery.LocalDeliveryMachine) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 166:40-166:42 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 41:40-41:42 -/
 @[reducible]
-def address_retry.LocalDeliveryMachine.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.LocalDeliveryMachine := {
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.delivery.LocalDeliveryMachine := {
   partialEqInst :=
-    address_retry.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine
+    address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine
   assert_fields_are_eq :=
-    address_retry.LocalDeliveryMachine.Insts.CoreCmpEq.assert_fields_are_eq
+    address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::address_retry::DeliveryStep]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 174:0-179:1
+/-- [v_verified_core::address_retry::delivery::DeliveryStep]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 49:0-54:1
     Visibility: public -/
-structure address_retry.DeliveryStep where
-  machine : address_retry.LocalDeliveryMachine
-  effect : address_retry.DeliveryEffect
+structure address_retry.delivery.DeliveryStep where
+  machine : address_retry.delivery.LocalDeliveryMachine
+  effect : address_retry.delivery.DeliveryEffect
 
-/-- [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryStep}::fmt]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:9-173:14
+/-- [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryStep}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:9-48:14
     Visibility: public -/
-def address_retry.DeliveryStep.Insts.CoreFmtDebug.fmt
-  (self : address_retry.DeliveryStep) (f : core.fmt.Formatter) :
+def address_retry.delivery.DeliveryStep.Insts.CoreFmtDebug.fmt
+  (self : address_retry.delivery.DeliveryStep) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn :=
-    Dyn.mk _ address_retry.LocalDeliveryMachine.Insts.CoreFmtDebug self.machine
+    Dyn.mk _ address_retry.delivery.LocalDeliveryMachine.Insts.CoreFmtDebug
+      self.machine
   let dyn1 :=
     Dyn.mk _ (core.fmt.DebugShared
-      address_retry.DeliveryEffect.Insts.CoreFmtDebug) self.effect
+      address_retry.delivery.DeliveryEffect.Insts.CoreFmtDebug) self.effect
   core.fmt.Formatter.debug_struct_field2_finish f (toStr
     "DeliveryStep machine effect") dyn dyn1
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::fmt::Debug for v_verified_core::address_retry::DeliveryStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:9-173:14 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::fmt::Debug for v_verified_core::address_retry::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:9-48:14 -/
 @[reducible]
-def address_retry.DeliveryStep.Insts.CoreFmtDebug : core.fmt.Debug
-  address_retry.DeliveryStep := {
-  fmt := address_retry.DeliveryStep.Insts.CoreFmtDebug.fmt
+def address_retry.delivery.DeliveryStep.Insts.CoreFmtDebug : core.fmt.Debug
+  address_retry.delivery.DeliveryStep := {
+  fmt := address_retry.delivery.DeliveryStep.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryStep}::clone]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:16-173:21
+/-- [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryStep}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:16-48:21
     Visibility: public -/
-def address_retry.DeliveryStep.Insts.CoreCloneClone.clone
-  (self : address_retry.DeliveryStep) : Result address_retry.DeliveryStep := do
+def address_retry.delivery.DeliveryStep.Insts.CoreCloneClone.clone
+  (self : address_retry.delivery.DeliveryStep) :
+  Result address_retry.delivery.DeliveryStep
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::clone::Clone for v_verified_core::address_retry::DeliveryStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:16-173:21 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::clone::Clone for v_verified_core::address_retry::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:16-48:21 -/
 @[reducible]
-def address_retry.DeliveryStep.Insts.CoreCloneClone : core.clone.Clone
-  address_retry.DeliveryStep := {
-  clone := address_retry.DeliveryStep.Insts.CoreCloneClone.clone
+def address_retry.delivery.DeliveryStep.Insts.CoreCloneClone : core.clone.Clone
+  address_retry.delivery.DeliveryStep := {
+  clone := address_retry.delivery.DeliveryStep.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::Copy for v_verified_core::address_retry::DeliveryStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:23-173:27 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::Copy for v_verified_core::address_retry::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:23-48:27 -/
 @[reducible]
-def address_retry.DeliveryStep.Insts.CoreMarkerCopy : core.marker.Copy
-  address_retry.DeliveryStep := {
-  cloneInst := address_retry.DeliveryStep.Insts.CoreCloneClone
+def address_retry.delivery.DeliveryStep.Insts.CoreMarkerCopy : core.marker.Copy
+  address_retry.delivery.DeliveryStep := {
+  cloneInst := address_retry.delivery.DeliveryStep.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryStep> for v_verified_core::address_retry::DeliveryStep}::eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:29-173:38
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryStep> for v_verified_core::address_retry::delivery::DeliveryStep}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:29-48:38
     Visibility: public -/
-def address_retry.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep.eq
-  (self : address_retry.DeliveryStep) (other : address_retry.DeliveryStep) :
+def address_retry.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep.eq
+  (self : address_retry.delivery.DeliveryStep)
+  (other : address_retry.delivery.DeliveryStep) :
   Result Bool
   := do
   let b ←
-    address_retry.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine.eq
+    address_retry.delivery.LocalDeliveryMachine.Insts.CoreCmpPartialEqLocalDeliveryMachine.eq
       self.machine other.machine
   if b
   then
-    address_retry.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect.eq
+    address_retry.delivery.DeliveryEffect.Insts.CoreCmpPartialEqDeliveryEffect.eq
       self.effect other.effect
   else ok false
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::PartialEq<v_verified_core::address_retry::DeliveryStep> for v_verified_core::address_retry::DeliveryStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:29-173:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::PartialEq<v_verified_core::address_retry::delivery::DeliveryStep> for v_verified_core::address_retry::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:29-48:38 -/
 @[reducible]
-def address_retry.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep :
-  core.cmp.PartialEq address_retry.DeliveryStep address_retry.DeliveryStep := {
-  eq := address_retry.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep.eq
+def address_retry.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep :
+  core.cmp.PartialEq address_retry.delivery.DeliveryStep
+  address_retry.delivery.DeliveryStep := {
+  eq :=
+    address_retry.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep.eq
 }
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::DeliveryStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:29-173:38 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:29-48:38 -/
 @[reducible]
-def address_retry.DeliveryStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq address_retry.DeliveryStep := {
+def address_retry.delivery.DeliveryStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq address_retry.delivery.DeliveryStep := {
 }
 
-/-- [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::DeliveryStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:40-173:42
+/-- [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::DeliveryStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:40-48:42
     Visibility: public -/
-def address_retry.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : address_retry.DeliveryStep) : Result Unit := do
+def address_retry.delivery.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : address_retry.delivery.DeliveryStep) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::cmp::Eq for v_verified_core::address_retry::DeliveryStep}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 173:40-173:42 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::cmp::Eq for v_verified_core::address_retry::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 48:40-48:42 -/
 @[reducible]
-def address_retry.DeliveryStep.Insts.CoreCmpEq : core.cmp.Eq
-  address_retry.DeliveryStep := {
+def address_retry.delivery.DeliveryStep.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.delivery.DeliveryStep := {
   partialEqInst :=
-    address_retry.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep
+    address_retry.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep
   assert_fields_are_eq :=
-    address_retry.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
+    address_retry.delivery.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::address_retry::{v_verified_core::address_retry::LocalDeliveryMachine}::new]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 184:4-188:5
+/-- [v_verified_core::address_retry::delivery::{v_verified_core::address_retry::delivery::LocalDeliveryMachine}::new]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 59:4-63:5
     Visibility: public -/
-def address_retry.LocalDeliveryMachine.new
-  : Result address_retry.LocalDeliveryMachine := do
-  ok { state := address_retry.DeliveryState.InitialAttempt }
+def address_retry.delivery.LocalDeliveryMachine.new
+  : Result address_retry.delivery.LocalDeliveryMachine := do
+  ok { state := address_retry.delivery.DeliveryState.InitialAttempt }
 
-/-- [v_verified_core::lifecycle::RetryAction]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 221:0-226:1
+/-- [v_verified_core::lifecycle::state::ActorLifecycleState]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 3:0-16:1
     Visibility: public -/
 @[discriminant isize]
-inductive lifecycle.RetryAction where
-| WaitForFinishThenRetry : lifecycle.RetryAction
-| RetryImmediately : lifecycle.RetryAction
+inductive lifecycle.state.ActorLifecycleState where
+| Starting : lifecycle.state.ActorLifecycleState
+| Started : lifecycle.state.ActorLifecycleState
+| Stopped : lifecycle.state.ActorLifecycleState
+| Finished : lifecycle.state.ActorLifecycleState
+| GracefullyStopped : lifecycle.state.ActorLifecycleState
+| ContextDropped : lifecycle.state.ActorLifecycleState
 
-/-- [v_verified_core::lifecycle::ActorLifecycleState]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 6:0-19:1
+/-- [v_verified_core::lifecycle::state::{v_verified_core::lifecycle::state::ActorLifecycleState}::is_terminal]:
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 23:4-25:5
     Visibility: public -/
-@[discriminant isize]
-inductive lifecycle.ActorLifecycleState where
-| Starting : lifecycle.ActorLifecycleState
-| Started : lifecycle.ActorLifecycleState
-| Stopped : lifecycle.ActorLifecycleState
-| Finished : lifecycle.ActorLifecycleState
-| GracefullyStopped : lifecycle.ActorLifecycleState
-| ContextDropped : lifecycle.ActorLifecycleState
-
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::ActorLifecycleState}::is_terminal]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 26:4-28:5
-    Visibility: public -/
-def lifecycle.ActorLifecycleState.is_terminal
-  (self : lifecycle.ActorLifecycleState) : Result Bool := do
+def lifecycle.state.ActorLifecycleState.is_terminal
+  (self : lifecycle.state.ActorLifecycleState) : Result Bool := do
   match self with
-  | lifecycle.ActorLifecycleState.Starting => ok false
-  | lifecycle.ActorLifecycleState.Started => ok false
-  | lifecycle.ActorLifecycleState.Stopped => ok true
-  | lifecycle.ActorLifecycleState.Finished => ok true
-  | lifecycle.ActorLifecycleState.GracefullyStopped => ok false
-  | lifecycle.ActorLifecycleState.ContextDropped => ok true
+  | lifecycle.state.ActorLifecycleState.Starting => ok false
+  | lifecycle.state.ActorLifecycleState.Started => ok false
+  | lifecycle.state.ActorLifecycleState.Stopped => ok true
+  | lifecycle.state.ActorLifecycleState.Finished => ok true
+  | lifecycle.state.ActorLifecycleState.GracefullyStopped => ok false
+  | lifecycle.state.ActorLifecycleState.ContextDropped => ok true
 
-/-- [v_verified_core::lifecycle::decide_retry]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 230:0-241:1
+/-- [v_verified_core::lifecycle::send_policy::RetryAction]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 45:0-50:1
     Visibility: public -/
-def lifecycle.decide_retry
-  (reason : lifecycle.SendRejectReason)
-  (current_state : lifecycle.ActorLifecycleState) :
-  Result lifecycle.RetryAction
+@[discriminant isize]
+inductive lifecycle.send_policy.RetryAction where
+| WaitForFinishThenRetry : lifecycle.send_policy.RetryAction
+| RetryImmediately : lifecycle.send_policy.RetryAction
+
+/-- [v_verified_core::lifecycle::send_policy::decide_retry]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 54:0-65:1
+    Visibility: public -/
+def lifecycle.send_policy.decide_retry
+  (reason : lifecycle.send_policy.SendRejectReason)
+  (current_state : lifecycle.state.ActorLifecycleState) :
+  Result lifecycle.send_policy.RetryAction
   := do
   let b ←
     match reason with
-    | lifecycle.SendRejectReason.ContextDropped => ok false
-    | lifecycle.SendRejectReason.GracefulCancellationRequested => ok true
-    | lifecycle.SendRejectReason.TaskFinished => ok false
+    | lifecycle.send_policy.SendRejectReason.ContextDropped => ok false
+    | lifecycle.send_policy.SendRejectReason.GracefulCancellationRequested =>
+      ok true
+    | lifecycle.send_policy.SendRejectReason.TaskFinished => ok false
   if b
   then
-    let b1 ← lifecycle.ActorLifecycleState.is_terminal current_state
+    let b1 ← lifecycle.state.ActorLifecycleState.is_terminal current_state
     if b1
-    then ok lifecycle.RetryAction.RetryImmediately
-    else ok lifecycle.RetryAction.WaitForFinishThenRetry
-  else ok lifecycle.RetryAction.RetryImmediately
+    then ok lifecycle.send_policy.RetryAction.RetryImmediately
+    else ok lifecycle.send_policy.RetryAction.WaitForFinishThenRetry
+  else ok lifecycle.send_policy.RetryAction.RetryImmediately
 
-/-- [v_verified_core::address_retry::{v_verified_core::address_retry::LocalDeliveryMachine}::on_error]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 194:4-225:5
+/-- [v_verified_core::address_retry::delivery::{v_verified_core::address_retry::delivery::LocalDeliveryMachine}::on_error]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 69:4-100:5
     Visibility: public -/
-def address_retry.LocalDeliveryMachine.on_error
-  (self : address_retry.LocalDeliveryMachine)
-  (err : address_retry.DeliveryError)
-  (actor_state : lifecycle.ActorLifecycleState) :
-  Result address_retry.DeliveryStep
+def address_retry.delivery.LocalDeliveryMachine.on_error
+  (self : address_retry.delivery.LocalDeliveryMachine)
+  (err : address_retry.delivery.DeliveryError)
+  (actor_state : lifecycle.state.ActorLifecycleState) :
+  Result address_retry.delivery.DeliveryStep
   := do
   match self.state with
-  | address_retry.DeliveryState.InitialAttempt =>
+  | address_retry.delivery.DeliveryState.InitialAttempt =>
     match err with
-    | address_retry.DeliveryError.RetryableStopped reason b =>
+    | address_retry.delivery.DeliveryError.RetryableStopped reason b =>
       if b
       then
-        let ra ← lifecycle.decide_retry reason actor_state
+        let ra ← lifecycle.send_policy.decide_retry reason actor_state
         match ra with
-        | lifecycle.RetryAction.WaitForFinishThenRetry =>
+        | lifecycle.send_policy.RetryAction.WaitForFinishThenRetry =>
           ok
             {
-              machine := { state := address_retry.DeliveryState.RetryAttempt },
-              effect := address_retry.DeliveryEffect.WaitForFinishThenRetry
+              machine :=
+                { state := address_retry.delivery.DeliveryState.RetryAttempt },
+              effect :=
+                address_retry.delivery.DeliveryEffect.WaitForFinishThenRetry
             }
-        | lifecycle.RetryAction.RetryImmediately =>
+        | lifecycle.send_policy.RetryAction.RetryImmediately =>
           ok
             {
-              machine := { state := address_retry.DeliveryState.RetryAttempt },
-              effect := address_retry.DeliveryEffect.RetryImmediately
+              machine :=
+                { state := address_retry.delivery.DeliveryState.RetryAttempt },
+              effect := address_retry.delivery.DeliveryEffect.RetryImmediately
             }
       else
         ok
           {
-            machine := { state := address_retry.DeliveryState.Done },
-            effect := address_retry.DeliveryEffect.Fail
+            machine := { state := address_retry.delivery.DeliveryState.Done },
+            effect := address_retry.delivery.DeliveryEffect.Fail
           }
-    | address_retry.DeliveryError.NonRetryable =>
+    | address_retry.delivery.DeliveryError.NonRetryable =>
       ok
         {
-          machine := { state := address_retry.DeliveryState.Done },
-          effect := address_retry.DeliveryEffect.Fail
+          machine := { state := address_retry.delivery.DeliveryState.Done },
+          effect := address_retry.delivery.DeliveryEffect.Fail
         }
-  | address_retry.DeliveryState.RetryAttempt =>
+  | address_retry.delivery.DeliveryState.RetryAttempt =>
     ok
       {
-        machine := { state := address_retry.DeliveryState.Done },
-        effect := address_retry.DeliveryEffect.Fail
+        machine := { state := address_retry.delivery.DeliveryState.Done },
+        effect := address_retry.delivery.DeliveryEffect.Fail
       }
-  | address_retry.DeliveryState.Done =>
+  | address_retry.delivery.DeliveryState.Done =>
     ok
       {
-        machine := { state := address_retry.DeliveryState.Done },
-        effect := address_retry.DeliveryEffect.Fail
+        machine := { state := address_retry.delivery.DeliveryState.Done },
+        effect := address_retry.delivery.DeliveryEffect.Fail
       }
 
-/-- [v_verified_core::address_retry::{impl core::default::Default for v_verified_core::address_retry::LocalDeliveryMachine}::default]:
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 229:4-231:5
+/-- [v_verified_core::address_retry::delivery::{impl core::default::Default for v_verified_core::address_retry::delivery::LocalDeliveryMachine}::default]:
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 104:4-106:5
     Visibility: public -/
-def address_retry.LocalDeliveryMachine.Insts.CoreDefaultDefault.default
-  : Result address_retry.LocalDeliveryMachine := do
-  address_retry.LocalDeliveryMachine.new
+def
+  address_retry.delivery.LocalDeliveryMachine.Insts.CoreDefaultDefault.default
+  : Result address_retry.delivery.LocalDeliveryMachine := do
+  address_retry.delivery.LocalDeliveryMachine.new
 
-/-- Trait implementation: [v_verified_core::address_retry::{impl core::default::Default for v_verified_core::address_retry::LocalDeliveryMachine}]
-    Source: 'crates/v-verified-core/src/address_retry.rs', lines 228:0-232:1 -/
+/-- Trait implementation: [v_verified_core::address_retry::delivery::{impl core::default::Default for v_verified_core::address_retry::delivery::LocalDeliveryMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/delivery.rs', lines 103:0-107:1 -/
 @[reducible]
-def address_retry.LocalDeliveryMachine.Insts.CoreDefaultDefault :
-  core.default.Default address_retry.LocalDeliveryMachine := {
+def address_retry.delivery.LocalDeliveryMachine.Insts.CoreDefaultDefault :
+  core.default.Default address_retry.delivery.LocalDeliveryMachine := {
   default :=
-    address_retry.LocalDeliveryMachine.Insts.CoreDefaultDefault.default
+    address_retry.delivery.LocalDeliveryMachine.Insts.CoreDefaultDefault.default
 }
 
-/-- [v_verified_core::executor_start::ExecutorStartEvent]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 6:0-19:1
+/-- [v_verified_core::address_retry::ref_acquire::RefAcquireState]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 3:0-12:1
     Visibility: public -/
 @[discriminant isize]
-inductive executor_start.ExecutorStartEvent where
-| ActorStarted : executor_start.ExecutorStartEvent
-| ActorContextDropped : executor_start.ExecutorStartEvent
-| PollTimedOut : executor_start.ExecutorStartEvent
-| JoinTimedOut : executor_start.ExecutorStartEvent
-| ThreadFinishedOk : executor_start.ExecutorStartEvent
-| ThreadFailed : executor_start.ExecutorStartEvent
+inductive address_retry.ref_acquire.RefAcquireState where
+| CheckCached : address_retry.ref_acquire.RefAcquireState
+| FetchedFirst : address_retry.ref_acquire.RefAcquireState
+| FetchedRetry : address_retry.ref_acquire.RefAcquireState
+| Done : address_retry.ref_acquire.RefAcquireState
 
-/-- [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ExecutorStartEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:9-5:14
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireState}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:9-2:14
     Visibility: public -/
-def executor_start.ExecutorStartEvent.Insts.CoreFmtDebug.fmt
-  (self : executor_start.ExecutorStartEvent) (f : core.fmt.Formatter) :
+def address_retry.ref_acquire.RefAcquireState.Insts.CoreFmtDebug.fmt
+  (self : address_retry.ref_acquire.RefAcquireState) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | executor_start.ExecutorStartEvent.ActorStarted =>
+  | address_retry.ref_acquire.RefAcquireState.CheckCached =>
+    core.fmt.Formatter.write_str f (toStr "CheckCached")
+  | address_retry.ref_acquire.RefAcquireState.FetchedFirst =>
+    core.fmt.Formatter.write_str f (toStr "FetchedFirst")
+  | address_retry.ref_acquire.RefAcquireState.FetchedRetry =>
+    core.fmt.Formatter.write_str f (toStr "FetchedRetry")
+  | address_retry.ref_acquire.RefAcquireState.Done =>
+    core.fmt.Formatter.write_str f (toStr "Done")
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireState}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:9-2:14 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireState.Insts.CoreFmtDebug :
+  core.fmt.Debug address_retry.ref_acquire.RefAcquireState := {
+  fmt := address_retry.ref_acquire.RefAcquireState.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireState}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:16-2:21
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireState.Insts.CoreCloneClone.clone
+  (self : address_retry.ref_acquire.RefAcquireState) :
+  Result address_retry.ref_acquire.RefAcquireState
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireState}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:16-2:21 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireState.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.ref_acquire.RefAcquireState := {
+  clone := address_retry.ref_acquire.RefAcquireState.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::Copy for v_verified_core::address_retry::ref_acquire::RefAcquireState}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:23-2:27 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireState.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.ref_acquire.RefAcquireState := {
+  cloneInst := address_retry.ref_acquire.RefAcquireState.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireState> for v_verified_core::address_retry::ref_acquire::RefAcquireState}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:29-2:38
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState.eq
+  (self : address_retry.ref_acquire.RefAcquireState)
+  (other : address_retry.ref_acquire.RefAcquireState) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireState> for v_verified_core::address_retry::ref_acquire::RefAcquireState}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:29-2:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState
+  : core.cmp.PartialEq address_retry.ref_acquire.RefAcquireState
+  address_retry.ref_acquire.RefAcquireState := {
+  eq :=
+    address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState.eq
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::ref_acquire::RefAcquireState}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:29-2:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireState.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq address_retry.ref_acquire.RefAcquireState
+  := {
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireState}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 2:40-2:42 -/
+@[reducible]
+impl_def address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpEq :
+  core.cmp.Eq address_retry.ref_acquire.RefAcquireState := {
+  partialEqInst :=
+    address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpEq
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::RefAcquireEffect]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 16:0-26:1
+    Visibility: public -/
+@[discriminant isize]
+inductive address_retry.ref_acquire.RefAcquireEffect where
+| UseRef : Bool → address_retry.ref_acquire.RefAcquireEffect
+| FetchFromRegistry : address_retry.ref_acquire.RefAcquireEffect
+| FailHandleDropped : address_retry.ref_acquire.RefAcquireEffect
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:9-15:14
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireEffect.Insts.CoreFmtDebug.fmt
+  (self : address_retry.ref_acquire.RefAcquireEffect) (f : core.fmt.Formatter)
+  :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | address_retry.ref_acquire.RefAcquireEffect.UseRef __self_0 =>
+    let __self_01 :=
+      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "UseRef update_cache") __self_01
+  | address_retry.ref_acquire.RefAcquireEffect.FetchFromRegistry =>
+    core.fmt.Formatter.write_str f (toStr "FetchFromRegistry")
+  | address_retry.ref_acquire.RefAcquireEffect.FailHandleDropped =>
+    core.fmt.Formatter.write_str f (toStr "FailHandleDropped")
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:9-15:14 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireEffect.Insts.CoreFmtDebug :
+  core.fmt.Debug address_retry.ref_acquire.RefAcquireEffect := {
+  fmt := address_retry.ref_acquire.RefAcquireEffect.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:16-15:21
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCloneClone.clone
+  (self : address_retry.ref_acquire.RefAcquireEffect) :
+  Result address_retry.ref_acquire.RefAcquireEffect
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:16-15:21 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.ref_acquire.RefAcquireEffect := {
+  clone :=
+    address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::Copy for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:23-15:27 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireEffect.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.ref_acquire.RefAcquireEffect := {
+  cloneInst := address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireEffect> for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:29-15:38
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect.eq
+  (self : address_retry.ref_acquire.RefAcquireEffect)
+  (other : address_retry.ref_acquire.RefAcquireEffect) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | address_retry.ref_acquire.RefAcquireEffect.UseRef __self_0 =>
+      match other with
+      | address_retry.ref_acquire.RefAcquireEffect.UseRef __arg1_0 =>
+        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
+      | address_retry.ref_acquire.RefAcquireEffect.FetchFromRegistry => ok true
+      | address_retry.ref_acquire.RefAcquireEffect.FailHandleDropped => ok true
+    | address_retry.ref_acquire.RefAcquireEffect.FetchFromRegistry => ok true
+    | address_retry.ref_acquire.RefAcquireEffect.FailHandleDropped => ok true
+  else ok false
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireEffect> for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:29-15:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect
+  : core.cmp.PartialEq address_retry.ref_acquire.RefAcquireEffect
+  address_retry.ref_acquire.RefAcquireEffect := {
+  eq :=
+    address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect.eq
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:29-15:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireEffect.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq address_retry.ref_acquire.RefAcquireEffect
+  := {
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:40-15:42
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : address_retry.ref_acquire.RefAcquireEffect) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireEffect}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 15:40-15:42 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.ref_acquire.RefAcquireEffect := {
+  partialEqInst :=
+    address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect
+  assert_fields_are_eq :=
+    address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::RefAcquireMachine]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 30:0-33:1
+    Visibility: public -/
+structure address_retry.ref_acquire.RefAcquireMachine where
+  state : address_retry.ref_acquire.RefAcquireState
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:9-29:14
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreFmtDebug.fmt
+  (self : address_retry.ref_acquire.RefAcquireMachine) (f : core.fmt.Formatter)
+  :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ (core.fmt.DebugShared
+      address_retry.ref_acquire.RefAcquireState.Insts.CoreFmtDebug) self.state
+  core.fmt.Formatter.debug_struct_field1_finish f (toStr
+    "RefAcquireMachine state") dyn
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:9-29:14 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreFmtDebug :
+  core.fmt.Debug address_retry.ref_acquire.RefAcquireMachine := {
+  fmt := address_retry.ref_acquire.RefAcquireMachine.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:16-29:21
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCloneClone.clone
+  (self : address_retry.ref_acquire.RefAcquireMachine) :
+  Result address_retry.ref_acquire.RefAcquireMachine
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:16-29:21 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.ref_acquire.RefAcquireMachine := {
+  clone :=
+    address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::Copy for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:23-29:27 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.ref_acquire.RefAcquireMachine := {
+  cloneInst := address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireMachine> for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:29-29:38
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine.eq
+  (self : address_retry.ref_acquire.RefAcquireMachine)
+  (other : address_retry.ref_acquire.RefAcquireMachine) :
+  Result Bool
+  := do
+  address_retry.ref_acquire.RefAcquireState.Insts.CoreCmpPartialEqRefAcquireState.eq
+    self.state other.state
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireMachine> for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:29-29:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine
+  : core.cmp.PartialEq address_retry.ref_acquire.RefAcquireMachine
+  address_retry.ref_acquire.RefAcquireMachine := {
+  eq :=
+    address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine.eq
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:29-29:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireMachine.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq address_retry.ref_acquire.RefAcquireMachine
+  := {
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:40-29:42
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : address_retry.ref_acquire.RefAcquireMachine) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 29:40-29:42 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.ref_acquire.RefAcquireMachine := {
+  partialEqInst :=
+    address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine
+  assert_fields_are_eq :=
+    address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::RefAcquireStep]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 37:0-42:1
+    Visibility: public -/
+structure address_retry.ref_acquire.RefAcquireStep where
+  machine : address_retry.ref_acquire.RefAcquireMachine
+  effect : address_retry.ref_acquire.RefAcquireEffect
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireStep}::fmt]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:9-36:14
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireStep.Insts.CoreFmtDebug.fmt
+  (self : address_retry.ref_acquire.RefAcquireStep) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ address_retry.ref_acquire.RefAcquireMachine.Insts.CoreFmtDebug
+      self.machine
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      address_retry.ref_acquire.RefAcquireEffect.Insts.CoreFmtDebug)
+      self.effect
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "RefAcquireStep machine effect") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::fmt::Debug for v_verified_core::address_retry::ref_acquire::RefAcquireStep}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:9-36:14 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireStep.Insts.CoreFmtDebug :
+  core.fmt.Debug address_retry.ref_acquire.RefAcquireStep := {
+  fmt := address_retry.ref_acquire.RefAcquireStep.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireStep}::clone]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:16-36:21
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireStep.Insts.CoreCloneClone.clone
+  (self : address_retry.ref_acquire.RefAcquireStep) :
+  Result address_retry.ref_acquire.RefAcquireStep
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::clone::Clone for v_verified_core::address_retry::ref_acquire::RefAcquireStep}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:16-36:21 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireStep.Insts.CoreCloneClone :
+  core.clone.Clone address_retry.ref_acquire.RefAcquireStep := {
+  clone := address_retry.ref_acquire.RefAcquireStep.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::Copy for v_verified_core::address_retry::ref_acquire::RefAcquireStep}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:23-36:27 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireStep.Insts.CoreMarkerCopy :
+  core.marker.Copy address_retry.ref_acquire.RefAcquireStep := {
+  cloneInst := address_retry.ref_acquire.RefAcquireStep.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireStep> for v_verified_core::address_retry::ref_acquire::RefAcquireStep}::eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:29-36:38
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep.eq
+  (self : address_retry.ref_acquire.RefAcquireStep)
+  (other : address_retry.ref_acquire.RefAcquireStep) :
+  Result Bool
+  := do
+  let b ←
+    address_retry.ref_acquire.RefAcquireMachine.Insts.CoreCmpPartialEqRefAcquireMachine.eq
+      self.machine other.machine
+  if b
+  then
+    address_retry.ref_acquire.RefAcquireEffect.Insts.CoreCmpPartialEqRefAcquireEffect.eq
+      self.effect other.effect
+  else ok false
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::PartialEq<v_verified_core::address_retry::ref_acquire::RefAcquireStep> for v_verified_core::address_retry::ref_acquire::RefAcquireStep}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:29-36:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep
+  : core.cmp.PartialEq address_retry.ref_acquire.RefAcquireStep
+  address_retry.ref_acquire.RefAcquireStep := {
+  eq :=
+    address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep.eq
+}
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::marker::StructuralPartialEq for v_verified_core::address_retry::ref_acquire::RefAcquireStep}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:29-36:38 -/
+@[reducible]
+def
+  address_retry.ref_acquire.RefAcquireStep.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq address_retry.ref_acquire.RefAcquireStep
+  := {
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:40-36:42
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : address_retry.ref_acquire.RefAcquireStep) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::cmp::Eq for v_verified_core::address_retry::ref_acquire::RefAcquireStep}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 36:40-36:42 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpEq : core.cmp.Eq
+  address_retry.ref_acquire.RefAcquireStep := {
+  partialEqInst :=
+    address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpPartialEqRefAcquireStep
+  assert_fields_are_eq :=
+    address_retry.ref_acquire.RefAcquireStep.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::address_retry::ref_acquire::{v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::new]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 47:4-51:5
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireMachine.new
+  : Result address_retry.ref_acquire.RefAcquireMachine := do
+  ok { state := address_retry.ref_acquire.RefAcquireState.CheckCached }
+
+/-- [v_verified_core::address_retry::ref_acquire::{v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::step]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 55:4-115:5
+    Visibility: public -/
+def address_retry.ref_acquire.RefAcquireMachine.step
+  (self : address_retry.ref_acquire.RefAcquireMachine) (ref_is_terminal : Bool)
+  :
+  Result address_retry.ref_acquire.RefAcquireStep
+  := do
+  match self.state with
+  | address_retry.ref_acquire.RefAcquireState.CheckCached =>
+    if ref_is_terminal
+    then
+      ok
+        {
+          machine :=
+            { state := address_retry.ref_acquire.RefAcquireState.FetchedFirst },
+          effect :=
+            address_retry.ref_acquire.RefAcquireEffect.FetchFromRegistry
+        }
+    else
+      ok
+        {
+          machine :=
+            { state := address_retry.ref_acquire.RefAcquireState.Done },
+          effect := (address_retry.ref_acquire.RefAcquireEffect.UseRef false)
+        }
+  | address_retry.ref_acquire.RefAcquireState.FetchedFirst =>
+    if ref_is_terminal
+    then
+      ok
+        {
+          machine :=
+            { state := address_retry.ref_acquire.RefAcquireState.FetchedRetry },
+          effect :=
+            address_retry.ref_acquire.RefAcquireEffect.FetchFromRegistry
+        }
+    else
+      ok
+        {
+          machine :=
+            { state := address_retry.ref_acquire.RefAcquireState.Done },
+          effect := (address_retry.ref_acquire.RefAcquireEffect.UseRef true)
+        }
+  | address_retry.ref_acquire.RefAcquireState.FetchedRetry =>
+    if ref_is_terminal
+    then
+      ok
+        {
+          machine :=
+            { state := address_retry.ref_acquire.RefAcquireState.Done },
+          effect :=
+            address_retry.ref_acquire.RefAcquireEffect.FailHandleDropped
+        }
+    else
+      ok
+        {
+          machine :=
+            { state := address_retry.ref_acquire.RefAcquireState.Done },
+          effect := (address_retry.ref_acquire.RefAcquireEffect.UseRef true)
+        }
+  | address_retry.ref_acquire.RefAcquireState.Done =>
+    ok
+      {
+        machine := { state := address_retry.ref_acquire.RefAcquireState.Done },
+        effect := address_retry.ref_acquire.RefAcquireEffect.FailHandleDropped
+      }
+
+/-- [v_verified_core::address_retry::ref_acquire::{impl core::default::Default for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}::default]:
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 119:4-121:5
+    Visibility: public -/
+def
+  address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault.default
+  : Result address_retry.ref_acquire.RefAcquireMachine := do
+  address_retry.ref_acquire.RefAcquireMachine.new
+
+/-- Trait implementation: [v_verified_core::address_retry::ref_acquire::{impl core::default::Default for v_verified_core::address_retry::ref_acquire::RefAcquireMachine}]
+    Source: 'crates/v-verified-core/src/address_retry/ref_acquire.rs', lines 118:0-122:1 -/
+@[reducible]
+def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault :
+  core.default.Default address_retry.ref_acquire.RefAcquireMachine := {
+  default :=
+    address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault.default
+}
+
+/-- [v_verified_core::executor_start::executor::ExecutorStartEvent]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 4:0-17:1
+    Visibility: public -/
+@[discriminant isize]
+inductive executor_start.executor.ExecutorStartEvent where
+| ActorStarted : executor_start.executor.ExecutorStartEvent
+| ActorContextDropped : executor_start.executor.ExecutorStartEvent
+| PollTimedOut : executor_start.executor.ExecutorStartEvent
+| JoinTimedOut : executor_start.executor.ExecutorStartEvent
+| ThreadFinishedOk : executor_start.executor.ExecutorStartEvent
+| ThreadFailed : executor_start.executor.ExecutorStartEvent
+
+/-- [v_verified_core::executor_start::executor::{impl core::fmt::Debug for v_verified_core::executor_start::executor::ExecutorStartEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:9-3:14
+    Visibility: public -/
+def executor_start.executor.ExecutorStartEvent.Insts.CoreFmtDebug.fmt
+  (self : executor_start.executor.ExecutorStartEvent) (f : core.fmt.Formatter)
+  :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | executor_start.executor.ExecutorStartEvent.ActorStarted =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "ActorStarted ActorContextDropped PollTimedOut JoinTimedOut ThreadFinishedOk ThreadFailed")
       0#usize
-  | executor_start.ExecutorStartEvent.ActorContextDropped =>
+  | executor_start.executor.ExecutorStartEvent.ActorContextDropped =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "ActorStarted ActorContextDropped PollTimedOut JoinTimedOut ThreadFinishedOk ThreadFailed")
       13#usize
-  | executor_start.ExecutorStartEvent.PollTimedOut =>
+  | executor_start.executor.ExecutorStartEvent.PollTimedOut =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "ActorStarted ActorContextDropped PollTimedOut JoinTimedOut ThreadFinishedOk ThreadFailed")
       33#usize
-  | executor_start.ExecutorStartEvent.JoinTimedOut =>
+  | executor_start.executor.ExecutorStartEvent.JoinTimedOut =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "ActorStarted ActorContextDropped PollTimedOut JoinTimedOut ThreadFinishedOk ThreadFailed")
       46#usize
-  | executor_start.ExecutorStartEvent.ThreadFinishedOk =>
+  | executor_start.executor.ExecutorStartEvent.ThreadFinishedOk =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "ActorStarted ActorContextDropped PollTimedOut JoinTimedOut ThreadFinishedOk ThreadFailed")
       59#usize
-  | executor_start.ExecutorStartEvent.ThreadFailed =>
+  | executor_start.executor.ExecutorStartEvent.ThreadFailed =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "ActorStarted ActorContextDropped PollTimedOut JoinTimedOut ThreadFinishedOk ThreadFailed")
       76#usize
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ExecutorStartEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:9-5:14 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::fmt::Debug for v_verified_core::executor_start::executor::ExecutorStartEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:9-3:14 -/
 @[reducible]
-def executor_start.ExecutorStartEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  executor_start.ExecutorStartEvent := {
-  fmt := executor_start.ExecutorStartEvent.Insts.CoreFmtDebug.fmt
+def executor_start.executor.ExecutorStartEvent.Insts.CoreFmtDebug :
+  core.fmt.Debug executor_start.executor.ExecutorStartEvent := {
+  fmt := executor_start.executor.ExecutorStartEvent.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ExecutorStartEvent}::clone]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:16-5:21
+/-- [v_verified_core::executor_start::executor::{impl core::clone::Clone for v_verified_core::executor_start::executor::ExecutorStartEvent}::clone]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:16-3:21
     Visibility: public -/
-def executor_start.ExecutorStartEvent.Insts.CoreCloneClone.clone
-  (self : executor_start.ExecutorStartEvent) :
-  Result executor_start.ExecutorStartEvent
+def executor_start.executor.ExecutorStartEvent.Insts.CoreCloneClone.clone
+  (self : executor_start.executor.ExecutorStartEvent) :
+  Result executor_start.executor.ExecutorStartEvent
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ExecutorStartEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:16-5:21 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::clone::Clone for v_verified_core::executor_start::executor::ExecutorStartEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:16-3:21 -/
 @[reducible]
-def executor_start.ExecutorStartEvent.Insts.CoreCloneClone : core.clone.Clone
-  executor_start.ExecutorStartEvent := {
-  clone := executor_start.ExecutorStartEvent.Insts.CoreCloneClone.clone
+def executor_start.executor.ExecutorStartEvent.Insts.CoreCloneClone :
+  core.clone.Clone executor_start.executor.ExecutorStartEvent := {
+  clone :=
+    executor_start.executor.ExecutorStartEvent.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::Copy for v_verified_core::executor_start::ExecutorStartEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:23-5:27 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::marker::Copy for v_verified_core::executor_start::executor::ExecutorStartEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:23-3:27 -/
 @[reducible]
-def executor_start.ExecutorStartEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  executor_start.ExecutorStartEvent := {
-  cloneInst := executor_start.ExecutorStartEvent.Insts.CoreCloneClone
+def executor_start.executor.ExecutorStartEvent.Insts.CoreMarkerCopy :
+  core.marker.Copy executor_start.executor.ExecutorStartEvent := {
+  cloneInst := executor_start.executor.ExecutorStartEvent.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ExecutorStartEvent> for v_verified_core::executor_start::ExecutorStartEvent}::eq]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:29-5:38
+/-- [v_verified_core::executor_start::executor::{impl core::cmp::PartialEq<v_verified_core::executor_start::executor::ExecutorStartEvent> for v_verified_core::executor_start::executor::ExecutorStartEvent}::eq]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:29-3:38
     Visibility: public -/
 def
-  executor_start.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent.eq
-  (self : executor_start.ExecutorStartEvent)
-  (other : executor_start.ExecutorStartEvent) :
+  executor_start.executor.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent.eq
+  (self : executor_start.executor.ExecutorStartEvent)
+  (other : executor_start.executor.ExecutorStartEvent) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ExecutorStartEvent> for v_verified_core::executor_start::ExecutorStartEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:29-5:38 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::cmp::PartialEq<v_verified_core::executor_start::executor::ExecutorStartEvent> for v_verified_core::executor_start::executor::ExecutorStartEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:29-3:38 -/
 @[reducible]
-def executor_start.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent
-  : core.cmp.PartialEq executor_start.ExecutorStartEvent
-  executor_start.ExecutorStartEvent := {
+def
+  executor_start.executor.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent
+  : core.cmp.PartialEq executor_start.executor.ExecutorStartEvent
+  executor_start.executor.ExecutorStartEvent := {
   eq :=
-    executor_start.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent.eq
+    executor_start.executor.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent.eq
 }
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::ExecutorStartEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:29-5:38 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::executor::ExecutorStartEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:29-3:38 -/
 @[reducible]
-def executor_start.ExecutorStartEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq executor_start.ExecutorStartEvent := {
+def
+  executor_start.executor.ExecutorStartEvent.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq executor_start.executor.ExecutorStartEvent
+  := {
 }
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::Eq for v_verified_core::executor_start::ExecutorStartEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 5:40-5:42 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::cmp::Eq for v_verified_core::executor_start::executor::ExecutorStartEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 3:40-3:42 -/
 @[reducible]
-impl_def executor_start.ExecutorStartEvent.Insts.CoreCmpEq : core.cmp.Eq
-  executor_start.ExecutorStartEvent := {
+impl_def executor_start.executor.ExecutorStartEvent.Insts.CoreCmpEq :
+  core.cmp.Eq executor_start.executor.ExecutorStartEvent := {
   partialEqInst :=
-    executor_start.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent
+    executor_start.executor.ExecutorStartEvent.Insts.CoreCmpPartialEqExecutorStartEvent
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    executor_start.ExecutorStartEvent.Insts.CoreCmpEq
+    executor_start.executor.ExecutorStartEvent.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::executor_start::ExecutorStartDecision]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 23:0-32:1
+/-- [v_verified_core::executor_start::executor::ExecutorStartDecision]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 21:0-30:1
     Visibility: public -/
 @[discriminant isize]
-inductive executor_start.ExecutorStartDecision where
-| Started : executor_start.ExecutorStartDecision
-| StartWaitTimeout : executor_start.ExecutorStartDecision
-| ThreadFinishedWithoutErrors : executor_start.ExecutorStartDecision
-| ThreadFailed : executor_start.ExecutorStartDecision
+inductive executor_start.executor.ExecutorStartDecision where
+| Started : executor_start.executor.ExecutorStartDecision
+| StartWaitTimeout : executor_start.executor.ExecutorStartDecision
+| ThreadFinishedWithoutErrors : executor_start.executor.ExecutorStartDecision
+| ThreadFailed : executor_start.executor.ExecutorStartDecision
 
-/-- [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ExecutorStartDecision}::fmt]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:9-22:14
+/-- [v_verified_core::executor_start::executor::{impl core::fmt::Debug for v_verified_core::executor_start::executor::ExecutorStartDecision}::fmt]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:9-20:14
     Visibility: public -/
-def executor_start.ExecutorStartDecision.Insts.CoreFmtDebug.fmt
-  (self : executor_start.ExecutorStartDecision) (f : core.fmt.Formatter) :
+def executor_start.executor.ExecutorStartDecision.Insts.CoreFmtDebug.fmt
+  (self : executor_start.executor.ExecutorStartDecision)
+  (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | executor_start.ExecutorStartDecision.Started =>
+  | executor_start.executor.ExecutorStartDecision.Started =>
     core.fmt.Formatter.write_str f (toStr "Started")
-  | executor_start.ExecutorStartDecision.StartWaitTimeout =>
+  | executor_start.executor.ExecutorStartDecision.StartWaitTimeout =>
     core.fmt.Formatter.write_str f (toStr "StartWaitTimeout")
-  | executor_start.ExecutorStartDecision.ThreadFinishedWithoutErrors =>
+  | executor_start.executor.ExecutorStartDecision.ThreadFinishedWithoutErrors
+    =>
     core.fmt.Formatter.write_str f (toStr "ThreadFinishedWithoutErrors")
-  | executor_start.ExecutorStartDecision.ThreadFailed =>
+  | executor_start.executor.ExecutorStartDecision.ThreadFailed =>
     core.fmt.Formatter.write_str f (toStr "ThreadFailed")
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ExecutorStartDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:9-22:14 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::fmt::Debug for v_verified_core::executor_start::executor::ExecutorStartDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:9-20:14 -/
 @[reducible]
-def executor_start.ExecutorStartDecision.Insts.CoreFmtDebug : core.fmt.Debug
-  executor_start.ExecutorStartDecision := {
-  fmt := executor_start.ExecutorStartDecision.Insts.CoreFmtDebug.fmt
+def executor_start.executor.ExecutorStartDecision.Insts.CoreFmtDebug :
+  core.fmt.Debug executor_start.executor.ExecutorStartDecision := {
+  fmt := executor_start.executor.ExecutorStartDecision.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ExecutorStartDecision}::clone]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:16-22:21
+/-- [v_verified_core::executor_start::executor::{impl core::clone::Clone for v_verified_core::executor_start::executor::ExecutorStartDecision}::clone]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:16-20:21
     Visibility: public -/
-def executor_start.ExecutorStartDecision.Insts.CoreCloneClone.clone
-  (self : executor_start.ExecutorStartDecision) :
-  Result executor_start.ExecutorStartDecision
+def executor_start.executor.ExecutorStartDecision.Insts.CoreCloneClone.clone
+  (self : executor_start.executor.ExecutorStartDecision) :
+  Result executor_start.executor.ExecutorStartDecision
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ExecutorStartDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:16-22:21 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::clone::Clone for v_verified_core::executor_start::executor::ExecutorStartDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:16-20:21 -/
 @[reducible]
-def executor_start.ExecutorStartDecision.Insts.CoreCloneClone :
-  core.clone.Clone executor_start.ExecutorStartDecision := {
-  clone := executor_start.ExecutorStartDecision.Insts.CoreCloneClone.clone
+def executor_start.executor.ExecutorStartDecision.Insts.CoreCloneClone :
+  core.clone.Clone executor_start.executor.ExecutorStartDecision := {
+  clone :=
+    executor_start.executor.ExecutorStartDecision.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::Copy for v_verified_core::executor_start::ExecutorStartDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:23-22:27 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::marker::Copy for v_verified_core::executor_start::executor::ExecutorStartDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:23-20:27 -/
 @[reducible]
-def executor_start.ExecutorStartDecision.Insts.CoreMarkerCopy :
-  core.marker.Copy executor_start.ExecutorStartDecision := {
-  cloneInst := executor_start.ExecutorStartDecision.Insts.CoreCloneClone
+def executor_start.executor.ExecutorStartDecision.Insts.CoreMarkerCopy :
+  core.marker.Copy executor_start.executor.ExecutorStartDecision := {
+  cloneInst :=
+    executor_start.executor.ExecutorStartDecision.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ExecutorStartDecision> for v_verified_core::executor_start::ExecutorStartDecision}::eq]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:29-22:38
+/-- [v_verified_core::executor_start::executor::{impl core::cmp::PartialEq<v_verified_core::executor_start::executor::ExecutorStartDecision> for v_verified_core::executor_start::executor::ExecutorStartDecision}::eq]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:29-20:38
     Visibility: public -/
 def
-  executor_start.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision.eq
-  (self : executor_start.ExecutorStartDecision)
-  (other : executor_start.ExecutorStartDecision) :
+  executor_start.executor.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision.eq
+  (self : executor_start.executor.ExecutorStartDecision)
+  (other : executor_start.executor.ExecutorStartDecision) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ExecutorStartDecision> for v_verified_core::executor_start::ExecutorStartDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:29-22:38 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::cmp::PartialEq<v_verified_core::executor_start::executor::ExecutorStartDecision> for v_verified_core::executor_start::executor::ExecutorStartDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:29-20:38 -/
 @[reducible]
 def
-  executor_start.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision
-  : core.cmp.PartialEq executor_start.ExecutorStartDecision
-  executor_start.ExecutorStartDecision := {
+  executor_start.executor.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision
+  : core.cmp.PartialEq executor_start.executor.ExecutorStartDecision
+  executor_start.executor.ExecutorStartDecision := {
   eq :=
-    executor_start.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision.eq
+    executor_start.executor.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision.eq
 }
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::ExecutorStartDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:29-22:38 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::executor::ExecutorStartDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:29-20:38 -/
 @[reducible]
-def executor_start.ExecutorStartDecision.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq executor_start.ExecutorStartDecision := {
+def
+  executor_start.executor.ExecutorStartDecision.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq
+  executor_start.executor.ExecutorStartDecision := {
 }
 
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::Eq for v_verified_core::executor_start::ExecutorStartDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 22:40-22:42 -/
+/-- Trait implementation: [v_verified_core::executor_start::executor::{impl core::cmp::Eq for v_verified_core::executor_start::executor::ExecutorStartDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 20:40-20:42 -/
 @[reducible]
-impl_def executor_start.ExecutorStartDecision.Insts.CoreCmpEq : core.cmp.Eq
-  executor_start.ExecutorStartDecision := {
+impl_def executor_start.executor.ExecutorStartDecision.Insts.CoreCmpEq :
+  core.cmp.Eq executor_start.executor.ExecutorStartDecision := {
   partialEqInst :=
-    executor_start.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision
+    executor_start.executor.ExecutorStartDecision.Insts.CoreCmpPartialEqExecutorStartDecision
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    executor_start.ExecutorStartDecision.Insts.CoreCmpEq
+    executor_start.executor.ExecutorStartDecision.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::executor_start::decide_executor_start]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 39:0-48:1
+/-- [v_verified_core::executor_start::executor::decide_executor_start]:
+    Source: 'crates/v-verified-core/src/executor_start/executor.rs', lines 37:0-46:1
     Visibility: public -/
-def executor_start.decide_executor_start
-  (event : executor_start.ExecutorStartEvent) :
-  Result executor_start.ExecutorStartDecision
+def executor_start.executor.decide_executor_start
+  (event : executor_start.executor.ExecutorStartEvent) :
+  Result executor_start.executor.ExecutorStartDecision
   := do
   match event with
-  | executor_start.ExecutorStartEvent.ActorStarted =>
-    ok executor_start.ExecutorStartDecision.Started
-  | executor_start.ExecutorStartEvent.ActorContextDropped =>
-    ok executor_start.ExecutorStartDecision.StartWaitTimeout
-  | executor_start.ExecutorStartEvent.PollTimedOut =>
-    ok executor_start.ExecutorStartDecision.StartWaitTimeout
-  | executor_start.ExecutorStartEvent.JoinTimedOut =>
-    ok executor_start.ExecutorStartDecision.StartWaitTimeout
-  | executor_start.ExecutorStartEvent.ThreadFinishedOk =>
-    ok executor_start.ExecutorStartDecision.ThreadFinishedWithoutErrors
-  | executor_start.ExecutorStartEvent.ThreadFailed =>
-    ok executor_start.ExecutorStartDecision.ThreadFailed
+  | executor_start.executor.ExecutorStartEvent.ActorStarted =>
+    ok executor_start.executor.ExecutorStartDecision.Started
+  | executor_start.executor.ExecutorStartEvent.ActorContextDropped =>
+    ok executor_start.executor.ExecutorStartDecision.StartWaitTimeout
+  | executor_start.executor.ExecutorStartEvent.PollTimedOut =>
+    ok executor_start.executor.ExecutorStartDecision.StartWaitTimeout
+  | executor_start.executor.ExecutorStartEvent.JoinTimedOut =>
+    ok executor_start.executor.ExecutorStartDecision.StartWaitTimeout
+  | executor_start.executor.ExecutorStartEvent.ThreadFinishedOk =>
+    ok
+      executor_start.executor.ExecutorStartDecision.ThreadFinishedWithoutErrors
+  | executor_start.executor.ExecutorStartEvent.ThreadFailed =>
+    ok executor_start.executor.ExecutorStartDecision.ThreadFailed
 
-/-- [v_verified_core::executor_start::ActorSpawnEvent]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 53:0-66:1
+/-- [v_verified_core::executor_start::mailbox::mailbox_capacity]:
+    Source: 'crates/v-verified-core/src/executor_start/mailbox.rs', lines 5:0-7:1
     Visibility: public -/
-@[discriminant isize]
-inductive executor_start.ActorSpawnEvent where
-| ActorStarted : executor_start.ActorSpawnEvent
-| RuntimeCancelled : executor_start.ActorSpawnEvent
-| TaskPollTimedOut : executor_start.ActorSpawnEvent
-| TaskJoinTimedOut : executor_start.ActorSpawnEvent
-| TaskFinishedWithoutError : executor_start.ActorSpawnEvent
-| TaskFinishedWithError : executor_start.ActorSpawnEvent
-
-/-- [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:9-52:14
-    Visibility: public -/
-def executor_start.ActorSpawnEvent.Insts.CoreFmtDebug.fmt
-  (self : executor_start.ActorSpawnEvent) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | executor_start.ActorSpawnEvent.ActorStarted =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
-      0#usize
-  | executor_start.ActorSpawnEvent.RuntimeCancelled =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
-      13#usize
-  | executor_start.ActorSpawnEvent.TaskPollTimedOut =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
-      30#usize
-  | executor_start.ActorSpawnEvent.TaskJoinTimedOut =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
-      47#usize
-  | executor_start.ActorSpawnEvent.TaskFinishedWithoutError =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
-      64#usize
-  | executor_start.ActorSpawnEvent.TaskFinishedWithError =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
-      89#usize
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:9-52:14 -/
-@[reducible]
-def executor_start.ActorSpawnEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  executor_start.ActorSpawnEvent := {
-  fmt := executor_start.ActorSpawnEvent.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnEvent}::clone]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:16-52:21
-    Visibility: public -/
-def executor_start.ActorSpawnEvent.Insts.CoreCloneClone.clone
-  (self : executor_start.ActorSpawnEvent) :
-  Result executor_start.ActorSpawnEvent
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:16-52:21 -/
-@[reducible]
-def executor_start.ActorSpawnEvent.Insts.CoreCloneClone : core.clone.Clone
-  executor_start.ActorSpawnEvent := {
-  clone := executor_start.ActorSpawnEvent.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::Copy for v_verified_core::executor_start::ActorSpawnEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:23-52:27 -/
-@[reducible]
-def executor_start.ActorSpawnEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  executor_start.ActorSpawnEvent := {
-  cloneInst := executor_start.ActorSpawnEvent.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnEvent> for v_verified_core::executor_start::ActorSpawnEvent}::eq]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:29-52:38
-    Visibility: public -/
-def executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent.eq
-  (self : executor_start.ActorSpawnEvent)
-  (other : executor_start.ActorSpawnEvent) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnEvent> for v_verified_core::executor_start::ActorSpawnEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:29-52:38 -/
-@[reducible]
-def executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent :
-  core.cmp.PartialEq executor_start.ActorSpawnEvent
-  executor_start.ActorSpawnEvent := {
-  eq := executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent.eq
-}
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::ActorSpawnEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:29-52:38 -/
-@[reducible]
-def executor_start.ActorSpawnEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq executor_start.ActorSpawnEvent := {
-}
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::Eq for v_verified_core::executor_start::ActorSpawnEvent}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 52:40-52:42 -/
-@[reducible]
-impl_def executor_start.ActorSpawnEvent.Insts.CoreCmpEq : core.cmp.Eq
-  executor_start.ActorSpawnEvent := {
-  partialEqInst :=
-    executor_start.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent
-  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    executor_start.ActorSpawnEvent.Insts.CoreCmpEq
-}
-
-/-- [v_verified_core::executor_start::ActorSpawnDecision]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 70:0-81:1
-    Visibility: public -/
-@[discriminant isize]
-inductive executor_start.ActorSpawnDecision where
-| Started : executor_start.ActorSpawnDecision
-| Cancelled : executor_start.ActorSpawnDecision
-| StartWaitTimeout : executor_start.ActorSpawnDecision
-| ActorFinishedWithoutError : executor_start.ActorSpawnDecision
-| ActorFinishedWithError : executor_start.ActorSpawnDecision
-
-/-- [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnDecision}::fmt]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:9-69:14
-    Visibility: public -/
-def executor_start.ActorSpawnDecision.Insts.CoreFmtDebug.fmt
-  (self : executor_start.ActorSpawnDecision) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | executor_start.ActorSpawnDecision.Started =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
-      0#usize
-  | executor_start.ActorSpawnDecision.Cancelled =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
-      8#usize
-  | executor_start.ActorSpawnDecision.StartWaitTimeout =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
-      18#usize
-  | executor_start.ActorSpawnDecision.ActorFinishedWithoutError =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
-      35#usize
-  | executor_start.ActorSpawnDecision.ActorFinishedWithError =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
-      61#usize
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::fmt::Debug for v_verified_core::executor_start::ActorSpawnDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:9-69:14 -/
-@[reducible]
-def executor_start.ActorSpawnDecision.Insts.CoreFmtDebug : core.fmt.Debug
-  executor_start.ActorSpawnDecision := {
-  fmt := executor_start.ActorSpawnDecision.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnDecision}::clone]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:16-69:21
-    Visibility: public -/
-def executor_start.ActorSpawnDecision.Insts.CoreCloneClone.clone
-  (self : executor_start.ActorSpawnDecision) :
-  Result executor_start.ActorSpawnDecision
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::clone::Clone for v_verified_core::executor_start::ActorSpawnDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:16-69:21 -/
-@[reducible]
-def executor_start.ActorSpawnDecision.Insts.CoreCloneClone : core.clone.Clone
-  executor_start.ActorSpawnDecision := {
-  clone := executor_start.ActorSpawnDecision.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::Copy for v_verified_core::executor_start::ActorSpawnDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:23-69:27 -/
-@[reducible]
-def executor_start.ActorSpawnDecision.Insts.CoreMarkerCopy : core.marker.Copy
-  executor_start.ActorSpawnDecision := {
-  cloneInst := executor_start.ActorSpawnDecision.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnDecision> for v_verified_core::executor_start::ActorSpawnDecision}::eq]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:29-69:38
-    Visibility: public -/
-def
-  executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision.eq
-  (self : executor_start.ActorSpawnDecision)
-  (other : executor_start.ActorSpawnDecision) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::PartialEq<v_verified_core::executor_start::ActorSpawnDecision> for v_verified_core::executor_start::ActorSpawnDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:29-69:38 -/
-@[reducible]
-def executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision
-  : core.cmp.PartialEq executor_start.ActorSpawnDecision
-  executor_start.ActorSpawnDecision := {
-  eq :=
-    executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision.eq
-}
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::ActorSpawnDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:29-69:38 -/
-@[reducible]
-def executor_start.ActorSpawnDecision.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq executor_start.ActorSpawnDecision := {
-}
-
-/-- Trait implementation: [v_verified_core::executor_start::{impl core::cmp::Eq for v_verified_core::executor_start::ActorSpawnDecision}]
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 69:40-69:42 -/
-@[reducible]
-impl_def executor_start.ActorSpawnDecision.Insts.CoreCmpEq : core.cmp.Eq
-  executor_start.ActorSpawnDecision := {
-  partialEqInst :=
-    executor_start.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision
-  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    executor_start.ActorSpawnDecision.Insts.CoreCmpEq
-}
-
-/-- [v_verified_core::executor_start::decide_actor_spawn]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 88:0-98:1
-    Visibility: public -/
-def executor_start.decide_actor_spawn
-  (event : executor_start.ActorSpawnEvent) :
-  Result executor_start.ActorSpawnDecision
-  := do
-  match event with
-  | executor_start.ActorSpawnEvent.ActorStarted =>
-    ok executor_start.ActorSpawnDecision.Started
-  | executor_start.ActorSpawnEvent.RuntimeCancelled =>
-    ok executor_start.ActorSpawnDecision.Cancelled
-  | executor_start.ActorSpawnEvent.TaskPollTimedOut =>
-    ok executor_start.ActorSpawnDecision.StartWaitTimeout
-  | executor_start.ActorSpawnEvent.TaskJoinTimedOut =>
-    ok executor_start.ActorSpawnDecision.StartWaitTimeout
-  | executor_start.ActorSpawnEvent.TaskFinishedWithoutError =>
-    ok executor_start.ActorSpawnDecision.ActorFinishedWithoutError
-  | executor_start.ActorSpawnEvent.TaskFinishedWithError =>
-    ok executor_start.ActorSpawnDecision.ActorFinishedWithError
-
-/-- [v_verified_core::executor_start::mailbox_capacity]:
-    Source: 'crates/v-verified-core/src/executor_start.rs', lines 104:0-106:1
-    Visibility: public -/
-def executor_start.mailbox_capacity
+def executor_start.mailbox.mailbox_capacity
   (requested : Std.Usize) : Result Std.Usize := do
   if requested = 0#usize
   then ok 1#usize
   else ok requested
 
-/-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::ActorLifecycleState}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:9-5:14
+/-- [v_verified_core::executor_start::spawn::ActorSpawnEvent]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 4:0-17:1
     Visibility: public -/
-def lifecycle.ActorLifecycleState.Insts.CoreFmtDebug.fmt
-  (self : lifecycle.ActorLifecycleState) (f : core.fmt.Formatter) :
+@[discriminant isize]
+inductive executor_start.spawn.ActorSpawnEvent where
+| ActorStarted : executor_start.spawn.ActorSpawnEvent
+| RuntimeCancelled : executor_start.spawn.ActorSpawnEvent
+| TaskPollTimedOut : executor_start.spawn.ActorSpawnEvent
+| TaskJoinTimedOut : executor_start.spawn.ActorSpawnEvent
+| TaskFinishedWithoutError : executor_start.spawn.ActorSpawnEvent
+| TaskFinishedWithError : executor_start.spawn.ActorSpawnEvent
+
+/-- [v_verified_core::executor_start::spawn::{impl core::fmt::Debug for v_verified_core::executor_start::spawn::ActorSpawnEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:9-3:14
+    Visibility: public -/
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreFmtDebug.fmt
+  (self : executor_start.spawn.ActorSpawnEvent) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | lifecycle.ActorLifecycleState.Starting =>
+  | executor_start.spawn.ActorSpawnEvent.ActorStarted =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
       0#usize
-  | lifecycle.ActorLifecycleState.Started =>
+  | executor_start.spawn.ActorSpawnEvent.RuntimeCancelled =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
-      9#usize
-  | lifecycle.ActorLifecycleState.Stopped =>
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      13#usize
+  | executor_start.spawn.ActorSpawnEvent.TaskPollTimedOut =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
-      17#usize
-  | lifecycle.ActorLifecycleState.Finished =>
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      30#usize
+  | executor_start.spawn.ActorSpawnEvent.TaskJoinTimedOut =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
-      25#usize
-  | lifecycle.ActorLifecycleState.GracefullyStopped =>
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      47#usize
+  | executor_start.spawn.ActorSpawnEvent.TaskFinishedWithoutError =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
-      34#usize
-  | lifecycle.ActorLifecycleState.ContextDropped =>
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      64#usize
+  | executor_start.spawn.ActorSpawnEvent.TaskFinishedWithError =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
-      52#usize
+      "ActorStarted RuntimeCancelled TaskPollTimedOut TaskJoinTimedOut TaskFinishedWithoutError TaskFinishedWithError")
+      89#usize
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::ActorLifecycleState}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:9-5:14 -/
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::fmt::Debug for v_verified_core::executor_start::spawn::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:9-3:14 -/
 @[reducible]
-def lifecycle.ActorLifecycleState.Insts.CoreFmtDebug : core.fmt.Debug
-  lifecycle.ActorLifecycleState := {
-  fmt := lifecycle.ActorLifecycleState.Insts.CoreFmtDebug.fmt
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  executor_start.spawn.ActorSpawnEvent := {
+  fmt := executor_start.spawn.ActorSpawnEvent.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::ActorLifecycleState}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:16-5:21
+/-- [v_verified_core::executor_start::spawn::{impl core::clone::Clone for v_verified_core::executor_start::spawn::ActorSpawnEvent}::clone]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:16-3:21
     Visibility: public -/
-def lifecycle.ActorLifecycleState.Insts.CoreCloneClone.clone
-  (self : lifecycle.ActorLifecycleState) :
-  Result lifecycle.ActorLifecycleState
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreCloneClone.clone
+  (self : executor_start.spawn.ActorSpawnEvent) :
+  Result executor_start.spawn.ActorSpawnEvent
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::ActorLifecycleState}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:16-5:21 -/
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::clone::Clone for v_verified_core::executor_start::spawn::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:16-3:21 -/
 @[reducible]
-def lifecycle.ActorLifecycleState.Insts.CoreCloneClone : core.clone.Clone
-  lifecycle.ActorLifecycleState := {
-  clone := lifecycle.ActorLifecycleState.Insts.CoreCloneClone.clone
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreCloneClone :
+  core.clone.Clone executor_start.spawn.ActorSpawnEvent := {
+  clone := executor_start.spawn.ActorSpawnEvent.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::ActorLifecycleState}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:23-5:27 -/
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::marker::Copy for v_verified_core::executor_start::spawn::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:23-3:27 -/
 @[reducible]
-def lifecycle.ActorLifecycleState.Insts.CoreMarkerCopy : core.marker.Copy
-  lifecycle.ActorLifecycleState := {
-  cloneInst := lifecycle.ActorLifecycleState.Insts.CoreCloneClone
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreMarkerCopy :
+  core.marker.Copy executor_start.spawn.ActorSpawnEvent := {
+  cloneInst := executor_start.spawn.ActorSpawnEvent.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::ActorLifecycleState> for v_verified_core::lifecycle::ActorLifecycleState}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:29-5:38
+/-- [v_verified_core::executor_start::spawn::{impl core::cmp::PartialEq<v_verified_core::executor_start::spawn::ActorSpawnEvent> for v_verified_core::executor_start::spawn::ActorSpawnEvent}::eq]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:29-3:38
     Visibility: public -/
-def lifecycle.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState.eq
-  (self : lifecycle.ActorLifecycleState)
-  (other : lifecycle.ActorLifecycleState) :
+def
+  executor_start.spawn.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent.eq
+  (self : executor_start.spawn.ActorSpawnEvent)
+  (other : executor_start.spawn.ActorSpawnEvent) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::ActorLifecycleState> for v_verified_core::lifecycle::ActorLifecycleState}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:29-5:38 -/
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::cmp::PartialEq<v_verified_core::executor_start::spawn::ActorSpawnEvent> for v_verified_core::executor_start::spawn::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:29-3:38 -/
 @[reducible]
-def lifecycle.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState :
-  core.cmp.PartialEq lifecycle.ActorLifecycleState
-  lifecycle.ActorLifecycleState := {
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent
+  : core.cmp.PartialEq executor_start.spawn.ActorSpawnEvent
+  executor_start.spawn.ActorSpawnEvent := {
   eq :=
-    lifecycle.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState.eq
+    executor_start.spawn.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent.eq
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::ActorLifecycleState}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:29-5:38 -/
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::spawn::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:29-3:38 -/
 @[reducible]
-def lifecycle.ActorLifecycleState.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq lifecycle.ActorLifecycleState := {
+def executor_start.spawn.ActorSpawnEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq executor_start.spawn.ActorSpawnEvent := {
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::ActorLifecycleState}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 5:40-5:42 -/
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::cmp::Eq for v_verified_core::executor_start::spawn::ActorSpawnEvent}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 3:40-3:42 -/
 @[reducible]
-impl_def lifecycle.ActorLifecycleState.Insts.CoreCmpEq : core.cmp.Eq
-  lifecycle.ActorLifecycleState := {
+impl_def executor_start.spawn.ActorSpawnEvent.Insts.CoreCmpEq : core.cmp.Eq
+  executor_start.spawn.ActorSpawnEvent := {
   partialEqInst :=
-    lifecycle.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState
+    executor_start.spawn.ActorSpawnEvent.Insts.CoreCmpPartialEqActorSpawnEvent
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    lifecycle.ActorLifecycleState.Insts.CoreCmpEq
+    executor_start.spawn.ActorSpawnEvent.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::lifecycle::LifecycleFlags]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 34:0-34:30
+/-- [v_verified_core::executor_start::spawn::ActorSpawnDecision]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 21:0-32:1
+    Visibility: public -/
+@[discriminant isize]
+inductive executor_start.spawn.ActorSpawnDecision where
+| Started : executor_start.spawn.ActorSpawnDecision
+| Cancelled : executor_start.spawn.ActorSpawnDecision
+| StartWaitTimeout : executor_start.spawn.ActorSpawnDecision
+| ActorFinishedWithoutError : executor_start.spawn.ActorSpawnDecision
+| ActorFinishedWithError : executor_start.spawn.ActorSpawnDecision
+
+/-- [v_verified_core::executor_start::spawn::{impl core::fmt::Debug for v_verified_core::executor_start::spawn::ActorSpawnDecision}::fmt]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:9-20:14
+    Visibility: public -/
+def executor_start.spawn.ActorSpawnDecision.Insts.CoreFmtDebug.fmt
+  (self : executor_start.spawn.ActorSpawnDecision) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | executor_start.spawn.ActorSpawnDecision.Started =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      0#usize
+  | executor_start.spawn.ActorSpawnDecision.Cancelled =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      8#usize
+  | executor_start.spawn.ActorSpawnDecision.StartWaitTimeout =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      18#usize
+  | executor_start.spawn.ActorSpawnDecision.ActorFinishedWithoutError =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      35#usize
+  | executor_start.spawn.ActorSpawnDecision.ActorFinishedWithError =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Started Cancelled StartWaitTimeout ActorFinishedWithoutError ActorFinishedWithError")
+      61#usize
+
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::fmt::Debug for v_verified_core::executor_start::spawn::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:9-20:14 -/
+@[reducible]
+def executor_start.spawn.ActorSpawnDecision.Insts.CoreFmtDebug : core.fmt.Debug
+  executor_start.spawn.ActorSpawnDecision := {
+  fmt := executor_start.spawn.ActorSpawnDecision.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::executor_start::spawn::{impl core::clone::Clone for v_verified_core::executor_start::spawn::ActorSpawnDecision}::clone]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:16-20:21
+    Visibility: public -/
+def executor_start.spawn.ActorSpawnDecision.Insts.CoreCloneClone.clone
+  (self : executor_start.spawn.ActorSpawnDecision) :
+  Result executor_start.spawn.ActorSpawnDecision
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::clone::Clone for v_verified_core::executor_start::spawn::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:16-20:21 -/
+@[reducible]
+def executor_start.spawn.ActorSpawnDecision.Insts.CoreCloneClone :
+  core.clone.Clone executor_start.spawn.ActorSpawnDecision := {
+  clone := executor_start.spawn.ActorSpawnDecision.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::marker::Copy for v_verified_core::executor_start::spawn::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:23-20:27 -/
+@[reducible]
+def executor_start.spawn.ActorSpawnDecision.Insts.CoreMarkerCopy :
+  core.marker.Copy executor_start.spawn.ActorSpawnDecision := {
+  cloneInst := executor_start.spawn.ActorSpawnDecision.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::executor_start::spawn::{impl core::cmp::PartialEq<v_verified_core::executor_start::spawn::ActorSpawnDecision> for v_verified_core::executor_start::spawn::ActorSpawnDecision}::eq]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:29-20:38
+    Visibility: public -/
+def
+  executor_start.spawn.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision.eq
+  (self : executor_start.spawn.ActorSpawnDecision)
+  (other : executor_start.spawn.ActorSpawnDecision) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::cmp::PartialEq<v_verified_core::executor_start::spawn::ActorSpawnDecision> for v_verified_core::executor_start::spawn::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:29-20:38 -/
+@[reducible]
+def
+  executor_start.spawn.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision
+  : core.cmp.PartialEq executor_start.spawn.ActorSpawnDecision
+  executor_start.spawn.ActorSpawnDecision := {
+  eq :=
+    executor_start.spawn.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision.eq
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::marker::StructuralPartialEq for v_verified_core::executor_start::spawn::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:29-20:38 -/
+@[reducible]
+def executor_start.spawn.ActorSpawnDecision.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq executor_start.spawn.ActorSpawnDecision
+  := {
+}
+
+/-- Trait implementation: [v_verified_core::executor_start::spawn::{impl core::cmp::Eq for v_verified_core::executor_start::spawn::ActorSpawnDecision}]
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 20:40-20:42 -/
+@[reducible]
+impl_def executor_start.spawn.ActorSpawnDecision.Insts.CoreCmpEq : core.cmp.Eq
+  executor_start.spawn.ActorSpawnDecision := {
+  partialEqInst :=
+    executor_start.spawn.ActorSpawnDecision.Insts.CoreCmpPartialEqActorSpawnDecision
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    executor_start.spawn.ActorSpawnDecision.Insts.CoreCmpEq
+}
+
+/-- [v_verified_core::executor_start::spawn::decide_actor_spawn]:
+    Source: 'crates/v-verified-core/src/executor_start/spawn.rs', lines 39:0-49:1
+    Visibility: public -/
+def executor_start.spawn.decide_actor_spawn
+  (event : executor_start.spawn.ActorSpawnEvent) :
+  Result executor_start.spawn.ActorSpawnDecision
+  := do
+  match event with
+  | executor_start.spawn.ActorSpawnEvent.ActorStarted =>
+    ok executor_start.spawn.ActorSpawnDecision.Started
+  | executor_start.spawn.ActorSpawnEvent.RuntimeCancelled =>
+    ok executor_start.spawn.ActorSpawnDecision.Cancelled
+  | executor_start.spawn.ActorSpawnEvent.TaskPollTimedOut =>
+    ok executor_start.spawn.ActorSpawnDecision.StartWaitTimeout
+  | executor_start.spawn.ActorSpawnEvent.TaskJoinTimedOut =>
+    ok executor_start.spawn.ActorSpawnDecision.StartWaitTimeout
+  | executor_start.spawn.ActorSpawnEvent.TaskFinishedWithoutError =>
+    ok executor_start.spawn.ActorSpawnDecision.ActorFinishedWithoutError
+  | executor_start.spawn.ActorSpawnEvent.TaskFinishedWithError =>
+    ok executor_start.spawn.ActorSpawnDecision.ActorFinishedWithError
+
+/-- [v_verified_core::lifecycle::flags::LifecycleFlags]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 6:0-6:30
     Visibility: public -/
 @[reducible]
-def lifecycle.LifecycleFlags := Std.U8
+def lifecycle.flags.LifecycleFlags := Std.U8
 
-/-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleFlags}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:9-32:14
+/-- [v_verified_core::lifecycle::flags::{impl core::fmt::Debug for v_verified_core::lifecycle::flags::LifecycleFlags}::fmt]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:9-4:14
     Visibility: public -/
-def lifecycle.LifecycleFlags.Insts.CoreFmtDebug.fmt
-  (self : lifecycle.LifecycleFlags) (f : core.fmt.Formatter) :
+def lifecycle.flags.LifecycleFlags.Insts.CoreFmtDebug.fmt
+  (self : lifecycle.flags.LifecycleFlags) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU8) self
   core.fmt.Formatter.debug_struct_field1_finish f (toStr "LifecycleFlags") dyn
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:9-32:14 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::fmt::Debug for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:9-4:14 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreFmtDebug : core.fmt.Debug
-  lifecycle.LifecycleFlags := {
-  fmt := lifecycle.LifecycleFlags.Insts.CoreFmtDebug.fmt
+def lifecycle.flags.LifecycleFlags.Insts.CoreFmtDebug : core.fmt.Debug
+  lifecycle.flags.LifecycleFlags := {
+  fmt := lifecycle.flags.LifecycleFlags.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleFlags}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:16-32:21
+/-- [v_verified_core::lifecycle::flags::{impl core::clone::Clone for v_verified_core::lifecycle::flags::LifecycleFlags}::clone]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:16-4:21
     Visibility: public -/
-def lifecycle.LifecycleFlags.Insts.CoreCloneClone.clone
-  (self : lifecycle.LifecycleFlags) : Result lifecycle.LifecycleFlags := do
+def lifecycle.flags.LifecycleFlags.Insts.CoreCloneClone.clone
+  (self : lifecycle.flags.LifecycleFlags) :
+  Result lifecycle.flags.LifecycleFlags
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:16-32:21 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::clone::Clone for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:16-4:21 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreCloneClone : core.clone.Clone
-  lifecycle.LifecycleFlags := {
-  clone := lifecycle.LifecycleFlags.Insts.CoreCloneClone.clone
+def lifecycle.flags.LifecycleFlags.Insts.CoreCloneClone : core.clone.Clone
+  lifecycle.flags.LifecycleFlags := {
+  clone := lifecycle.flags.LifecycleFlags.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:23-32:27 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::marker::Copy for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:23-4:27 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreMarkerCopy : core.marker.Copy
-  lifecycle.LifecycleFlags := {
-  cloneInst := lifecycle.LifecycleFlags.Insts.CoreCloneClone
+def lifecycle.flags.LifecycleFlags.Insts.CoreMarkerCopy : core.marker.Copy
+  lifecycle.flags.LifecycleFlags := {
+  cloneInst := lifecycle.flags.LifecycleFlags.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:29-32:38
+/-- [v_verified_core::lifecycle::flags::{impl core::cmp::PartialEq<v_verified_core::lifecycle::flags::LifecycleFlags> for v_verified_core::lifecycle::flags::LifecycleFlags}::eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:29-4:38
     Visibility: public -/
-def lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags.eq
-  (self : lifecycle.LifecycleFlags) (other : lifecycle.LifecycleFlags) :
+def lifecycle.flags.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags.eq
+  (self : lifecycle.flags.LifecycleFlags)
+  (other : lifecycle.flags.LifecycleFlags) :
   Result Bool
   := do
   ok (self = other)
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:29-32:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::cmp::PartialEq<v_verified_core::lifecycle::flags::LifecycleFlags> for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:29-4:38 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags :
-  core.cmp.PartialEq lifecycle.LifecycleFlags lifecycle.LifecycleFlags := {
-  eq := lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags.eq
+def lifecycle.flags.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags :
+  core.cmp.PartialEq lifecycle.flags.LifecycleFlags
+  lifecycle.flags.LifecycleFlags := {
+  eq := lifecycle.flags.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags.eq
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:29-32:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:29-4:38 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq lifecycle.LifecycleFlags := {
+def lifecycle.flags.LifecycleFlags.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq lifecycle.flags.LifecycleFlags := {
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::LifecycleFlags}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:40-32:42
+/-- [v_verified_core::lifecycle::flags::{impl core::cmp::Eq for v_verified_core::lifecycle::flags::LifecycleFlags}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:40-4:42
     Visibility: public -/
-def lifecycle.LifecycleFlags.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : lifecycle.LifecycleFlags) : Result Unit := do
+def lifecycle.flags.LifecycleFlags.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : lifecycle.flags.LifecycleFlags) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 32:40-32:42 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::cmp::Eq for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 4:40-4:42 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreCmpEq : core.cmp.Eq
-  lifecycle.LifecycleFlags := {
+def lifecycle.flags.LifecycleFlags.Insts.CoreCmpEq : core.cmp.Eq
+  lifecycle.flags.LifecycleFlags := {
   partialEqInst :=
-    lifecycle.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags
+    lifecycle.flags.LifecycleFlags.Insts.CoreCmpPartialEqLifecycleFlags
   assert_fields_are_eq :=
-    lifecycle.LifecycleFlags.Insts.CoreCmpEq.assert_fields_are_eq
+    lifecycle.flags.LifecycleFlags.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::EMPTY]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 38:4-38:46
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::EMPTY]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 10:4-10:46
     Visibility: public -/
 @[global_simps, irreducible]
-def lifecycle.LifecycleFlags.EMPTY : lifecycle.LifecycleFlags := 0#u8
+def lifecycle.flags.LifecycleFlags.EMPTY : lifecycle.flags.LifecycleFlags :=
+  0#u8
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::STARTED]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 40:4-40:48
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::STARTED]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 12:4-12:48
     Visibility: public -/
 @[global_simps, irreducible]
-def lifecycle.LifecycleFlags.STARTED : lifecycle.LifecycleFlags := 1#u8
+def lifecycle.flags.LifecycleFlags.STARTED : lifecycle.flags.LifecycleFlags :=
+  1#u8
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::GRACEFUL_STOPPED]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 42:4-42:57
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::GRACEFUL_STOPPED]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 14:4-14:57
     Visibility: public -/
 @[global_simps, irreducible]
-def lifecycle.LifecycleFlags.GRACEFUL_STOPPED : lifecycle.LifecycleFlags :=
+def lifecycle.flags.LifecycleFlags.GRACEFUL_STOPPED
+  : lifecycle.flags.LifecycleFlags :=
   2#u8
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::STOPPED]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 44:4-44:48
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::STOPPED]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 16:4-16:48
     Visibility: public -/
 @[global_simps, irreducible]
-def lifecycle.LifecycleFlags.STOPPED : lifecycle.LifecycleFlags := 4#u8
+def lifecycle.flags.LifecycleFlags.STOPPED : lifecycle.flags.LifecycleFlags :=
+  4#u8
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::FINISHED]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 46:4-46:49
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::FINISHED]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 18:4-18:49
     Visibility: public -/
 @[global_simps, irreducible]
-def lifecycle.LifecycleFlags.FINISHED : lifecycle.LifecycleFlags := 8#u8
+def lifecycle.flags.LifecycleFlags.FINISHED : lifecycle.flags.LifecycleFlags :=
+  8#u8
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::CONTEXT_DROPPED]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 48:4-48:56
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::CONTEXT_DROPPED]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 20:4-20:56
     Visibility: public -/
 @[global_simps, irreducible]
-def lifecycle.LifecycleFlags.CONTEXT_DROPPED : lifecycle.LifecycleFlags :=
+def lifecycle.flags.LifecycleFlags.CONTEXT_DROPPED
+  : lifecycle.flags.LifecycleFlags :=
   16#u8
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::new]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 52:4-54:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::new]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 24:4-26:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.new : Result lifecycle.LifecycleFlags := do
-  ok lifecycle.LifecycleFlags.EMPTY
+def lifecycle.flags.LifecycleFlags.new
+  : Result lifecycle.flags.LifecycleFlags := do
+  ok lifecycle.flags.LifecycleFlags.EMPTY
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::from_raw]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 58:4-60:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::from_raw]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 30:4-32:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.from_raw
-  (bits : Std.U8) : Result lifecycle.LifecycleFlags := do
+def lifecycle.flags.LifecycleFlags.from_raw
+  (bits : Std.U8) : Result lifecycle.flags.LifecycleFlags := do
   ok bits
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::bits]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 64:4-66:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::bits]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 36:4-38:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.bits
-  (self : lifecycle.LifecycleFlags) : Result Std.U8 := do
+def lifecycle.flags.LifecycleFlags.bits
+  (self : lifecycle.flags.LifecycleFlags) : Result Std.U8 := do
   ok self
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::union]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 70:4-72:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::union]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 42:4-44:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.union
-  (self : lifecycle.LifecycleFlags) (other : lifecycle.LifecycleFlags) :
-  Result lifecycle.LifecycleFlags
+def lifecycle.flags.LifecycleFlags.union
+  (self : lifecycle.flags.LifecycleFlags)
+  (other : lifecycle.flags.LifecycleFlags) :
+  Result lifecycle.flags.LifecycleFlags
   := do
   let i ← lift (self ||| other)
   ok i
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::contains]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 76:4-78:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::contains]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 48:4-50:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.contains
-  (self : lifecycle.LifecycleFlags) (other : lifecycle.LifecycleFlags) :
+def lifecycle.flags.LifecycleFlags.contains
+  (self : lifecycle.flags.LifecycleFlags)
+  (other : lifecycle.flags.LifecycleFlags) :
   Result Bool
   := do
   let i ← lift (self &&& other)
   ok (i = other)
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::intersects]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 82:4-84:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::intersects]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 54:4-56:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.intersects
-  (self : lifecycle.LifecycleFlags) (other : lifecycle.LifecycleFlags) :
+def lifecycle.flags.LifecycleFlags.intersects
+  (self : lifecycle.flags.LifecycleFlags)
+  (other : lifecycle.flags.LifecycleFlags) :
   Result Bool
   := do
   let i ← lift (self &&& other)
   ok (i != 0#u8)
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::resolve]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 89:4-106:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::resolve]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 61:4-78:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.resolve
-  (self : lifecycle.LifecycleFlags) :
-  Result lifecycle.ActorLifecycleState
+def lifecycle.flags.LifecycleFlags.resolve
+  (self : lifecycle.flags.LifecycleFlags) :
+  Result lifecycle.state.ActorLifecycleState
   := do
   let b ←
-    lifecycle.LifecycleFlags.intersects self
-      lifecycle.LifecycleFlags.CONTEXT_DROPPED
+    lifecycle.flags.LifecycleFlags.intersects self
+      lifecycle.flags.LifecycleFlags.CONTEXT_DROPPED
   if b
-  then ok lifecycle.ActorLifecycleState.ContextDropped
+  then ok lifecycle.state.ActorLifecycleState.ContextDropped
   else
     let b1 ←
-      lifecycle.LifecycleFlags.intersects self
-        lifecycle.LifecycleFlags.FINISHED
+      lifecycle.flags.LifecycleFlags.intersects self
+        lifecycle.flags.LifecycleFlags.FINISHED
     if b1
-    then ok lifecycle.ActorLifecycleState.Finished
+    then ok lifecycle.state.ActorLifecycleState.Finished
     else
       let b2 ←
-        lifecycle.LifecycleFlags.intersects self
-          lifecycle.LifecycleFlags.STOPPED
+        lifecycle.flags.LifecycleFlags.intersects self
+          lifecycle.flags.LifecycleFlags.STOPPED
       if b2
-      then ok lifecycle.ActorLifecycleState.Stopped
+      then ok lifecycle.state.ActorLifecycleState.Stopped
       else
         let b3 ←
-          lifecycle.LifecycleFlags.intersects self
-            lifecycle.LifecycleFlags.GRACEFUL_STOPPED
+          lifecycle.flags.LifecycleFlags.intersects self
+            lifecycle.flags.LifecycleFlags.GRACEFUL_STOPPED
         if b3
-        then ok lifecycle.ActorLifecycleState.GracefullyStopped
+        then ok lifecycle.state.ActorLifecycleState.GracefullyStopped
         else
           let b4 ←
-            lifecycle.LifecycleFlags.intersects self
-              lifecycle.LifecycleFlags.STARTED
+            lifecycle.flags.LifecycleFlags.intersects self
+              lifecycle.flags.LifecycleFlags.STARTED
           if b4
-          then ok lifecycle.ActorLifecycleState.Started
-          else ok lifecycle.ActorLifecycleState.Starting
+          then ok lifecycle.state.ActorLifecycleState.Started
+          else ok lifecycle.state.ActorLifecycleState.Starting
 
-/-- [v_verified_core::lifecycle::LifecycleEvent]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 149:0-160:1
+/-- [v_verified_core::lifecycle::flags::LifecycleEvent]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 121:0-132:1
     Visibility: public -/
 @[discriminant isize]
-inductive lifecycle.LifecycleEvent where
-| Start : lifecycle.LifecycleEvent
-| GracefulShutdown : lifecycle.LifecycleEvent
-| Stop : lifecycle.LifecycleEvent
-| Finish : lifecycle.LifecycleEvent
-| DropContext : lifecycle.LifecycleEvent
+inductive lifecycle.flags.LifecycleEvent where
+| Start : lifecycle.flags.LifecycleEvent
+| GracefulShutdown : lifecycle.flags.LifecycleEvent
+| Stop : lifecycle.flags.LifecycleEvent
+| Finish : lifecycle.flags.LifecycleEvent
+| DropContext : lifecycle.flags.LifecycleEvent
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleEvent}::mask]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 165:4-176:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleEvent}::mask]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 137:4-148:5
     Visibility: public -/
-def lifecycle.LifecycleEvent.mask
-  (self : lifecycle.LifecycleEvent) : Result lifecycle.LifecycleFlags := do
+def lifecycle.flags.LifecycleEvent.mask
+  (self : lifecycle.flags.LifecycleEvent) :
+  Result lifecycle.flags.LifecycleFlags
+  := do
   match self with
-  | lifecycle.LifecycleEvent.Start => ok lifecycle.LifecycleFlags.STARTED
-  | lifecycle.LifecycleEvent.GracefulShutdown =>
-    ok lifecycle.LifecycleFlags.GRACEFUL_STOPPED
-  | lifecycle.LifecycleEvent.Stop => ok lifecycle.LifecycleFlags.STOPPED
-  | lifecycle.LifecycleEvent.Finish => ok lifecycle.LifecycleFlags.FINISHED
-  | lifecycle.LifecycleEvent.DropContext =>
+  | lifecycle.flags.LifecycleEvent.Start =>
+    ok lifecycle.flags.LifecycleFlags.STARTED
+  | lifecycle.flags.LifecycleEvent.GracefulShutdown =>
+    ok lifecycle.flags.LifecycleFlags.GRACEFUL_STOPPED
+  | lifecycle.flags.LifecycleEvent.Stop =>
+    ok lifecycle.flags.LifecycleFlags.STOPPED
+  | lifecycle.flags.LifecycleEvent.Finish =>
+    ok lifecycle.flags.LifecycleFlags.FINISHED
+  | lifecycle.flags.LifecycleEvent.DropContext =>
     let lf ←
-      lifecycle.LifecycleFlags.union lifecycle.LifecycleFlags.GRACEFUL_STOPPED
-        lifecycle.LifecycleFlags.STOPPED
+      lifecycle.flags.LifecycleFlags.union
+        lifecycle.flags.LifecycleFlags.GRACEFUL_STOPPED
+        lifecycle.flags.LifecycleFlags.STOPPED
     let lf1 ←
-      lifecycle.LifecycleFlags.union lf lifecycle.LifecycleFlags.FINISHED
-    lifecycle.LifecycleFlags.union lf1 lifecycle.LifecycleFlags.CONTEXT_DROPPED
+      lifecycle.flags.LifecycleFlags.union lf
+        lifecycle.flags.LifecycleFlags.FINISHED
+    lifecycle.flags.LifecycleFlags.union lf1
+      lifecycle.flags.LifecycleFlags.CONTEXT_DROPPED
 
-/-- [v_verified_core::lifecycle::{v_verified_core::lifecycle::LifecycleFlags}::apply_event]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 110:4-112:5
+/-- [v_verified_core::lifecycle::flags::{v_verified_core::lifecycle::flags::LifecycleFlags}::apply_event]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 82:4-84:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.apply_event
-  (self : lifecycle.LifecycleFlags) (event : lifecycle.LifecycleEvent) :
-  Result lifecycle.LifecycleFlags
+def lifecycle.flags.LifecycleFlags.apply_event
+  (self : lifecycle.flags.LifecycleFlags)
+  (event : lifecycle.flags.LifecycleEvent) :
+  Result lifecycle.flags.LifecycleFlags
   := do
-  let lf ← lifecycle.LifecycleEvent.mask event
-  lifecycle.LifecycleFlags.union self lf
+  let lf ← lifecycle.flags.LifecycleEvent.mask event
+  lifecycle.flags.LifecycleFlags.union self lf
 
-/-- [v_verified_core::lifecycle::{impl core::default::Default for v_verified_core::lifecycle::LifecycleFlags}::default]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 116:4-118:5
+/-- [v_verified_core::lifecycle::flags::{impl core::default::Default for v_verified_core::lifecycle::flags::LifecycleFlags}::default]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 88:4-90:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.Insts.CoreDefaultDefault.default
-  : Result lifecycle.LifecycleFlags := do
-  lifecycle.LifecycleFlags.new
+def lifecycle.flags.LifecycleFlags.Insts.CoreDefaultDefault.default
+  : Result lifecycle.flags.LifecycleFlags := do
+  lifecycle.flags.LifecycleFlags.new
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::default::Default for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 115:0-119:1 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::default::Default for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 87:0-91:1 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreDefaultDefault : core.default.Default
-  lifecycle.LifecycleFlags := {
-  default := lifecycle.LifecycleFlags.Insts.CoreDefaultDefault.default
+def lifecycle.flags.LifecycleFlags.Insts.CoreDefaultDefault :
+  core.default.Default lifecycle.flags.LifecycleFlags := {
+  default := lifecycle.flags.LifecycleFlags.Insts.CoreDefaultDefault.default
 }
 
-/-- [v_verified_core::lifecycle::{impl core::ops::bit::BitOr<v_verified_core::lifecycle::LifecycleFlags, v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}::bitor]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 124:4-126:5
+/-- [v_verified_core::lifecycle::flags::{impl core::ops::bit::BitOr<v_verified_core::lifecycle::flags::LifecycleFlags, v_verified_core::lifecycle::flags::LifecycleFlags> for v_verified_core::lifecycle::flags::LifecycleFlags}::bitor]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 96:4-98:5
     Visibility: public -/
 def
-  lifecycle.LifecycleFlags.Insts.CoreOpsBitBitOrLifecycleFlagsLifecycleFlags.bitor
-  (self : lifecycle.LifecycleFlags) (rhs : lifecycle.LifecycleFlags) :
-  Result lifecycle.LifecycleFlags
+  lifecycle.flags.LifecycleFlags.Insts.CoreOpsBitBitOrLifecycleFlagsLifecycleFlags.bitor
+  (self : lifecycle.flags.LifecycleFlags)
+  (rhs : lifecycle.flags.LifecycleFlags) :
+  Result lifecycle.flags.LifecycleFlags
   := do
-  lifecycle.LifecycleFlags.union self rhs
+  lifecycle.flags.LifecycleFlags.union self rhs
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::ops::bit::BitOr<v_verified_core::lifecycle::LifecycleFlags, v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 121:0-127:1 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::ops::bit::BitOr<v_verified_core::lifecycle::flags::LifecycleFlags, v_verified_core::lifecycle::flags::LifecycleFlags> for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 93:0-99:1 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreOpsBitBitOrLifecycleFlagsLifecycleFlags
-  : core.ops.bit.BitOr lifecycle.LifecycleFlags lifecycle.LifecycleFlags
-  lifecycle.LifecycleFlags := {
+def
+  lifecycle.flags.LifecycleFlags.Insts.CoreOpsBitBitOrLifecycleFlagsLifecycleFlags
+  : core.ops.bit.BitOr lifecycle.flags.LifecycleFlags
+  lifecycle.flags.LifecycleFlags lifecycle.flags.LifecycleFlags := {
   bitor :=
-    lifecycle.LifecycleFlags.Insts.CoreOpsBitBitOrLifecycleFlagsLifecycleFlags.bitor
+    lifecycle.flags.LifecycleFlags.Insts.CoreOpsBitBitOrLifecycleFlagsLifecycleFlags.bitor
 }
 
-/-- [v_verified_core::lifecycle::{impl core::ops::bit::BitOrAssign<v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}::bitor_assign]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 130:4-132:5
+/-- [v_verified_core::lifecycle::flags::{impl core::ops::bit::BitOrAssign<v_verified_core::lifecycle::flags::LifecycleFlags> for v_verified_core::lifecycle::flags::LifecycleFlags}::bitor_assign]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 102:4-104:5
     Visibility: public -/
 def
-  lifecycle.LifecycleFlags.Insts.CoreOpsBitBitOrAssignLifecycleFlags.bitor_assign
-  (self : lifecycle.LifecycleFlags) (rhs : lifecycle.LifecycleFlags) :
-  Result lifecycle.LifecycleFlags
+  lifecycle.flags.LifecycleFlags.Insts.CoreOpsBitBitOrAssignLifecycleFlags.bitor_assign
+  (self : lifecycle.flags.LifecycleFlags)
+  (rhs : lifecycle.flags.LifecycleFlags) :
+  Result lifecycle.flags.LifecycleFlags
   := do
-  lifecycle.LifecycleFlags.union self rhs
+  lifecycle.flags.LifecycleFlags.union self rhs
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::ops::bit::BitOrAssign<v_verified_core::lifecycle::LifecycleFlags> for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 129:0-133:1 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::ops::bit::BitOrAssign<v_verified_core::lifecycle::flags::LifecycleFlags> for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 101:0-105:1 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreOpsBitBitOrAssignLifecycleFlags :
-  core.ops.bit.BitOrAssign lifecycle.LifecycleFlags lifecycle.LifecycleFlags
-  := {
+def lifecycle.flags.LifecycleFlags.Insts.CoreOpsBitBitOrAssignLifecycleFlags :
+  core.ops.bit.BitOrAssign lifecycle.flags.LifecycleFlags
+  lifecycle.flags.LifecycleFlags := {
   bitor_assign :=
-    lifecycle.LifecycleFlags.Insts.CoreOpsBitBitOrAssignLifecycleFlags.bitor_assign
+    lifecycle.flags.LifecycleFlags.Insts.CoreOpsBitBitOrAssignLifecycleFlags.bitor_assign
 }
 
-/-- [v_verified_core::lifecycle::{impl core::convert::From<u8> for v_verified_core::lifecycle::LifecycleFlags}::from]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 136:4-138:5
+/-- [v_verified_core::lifecycle::flags::{impl core::convert::From<u8> for v_verified_core::lifecycle::flags::LifecycleFlags}::from]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 108:4-110:5
     Visibility: public -/
-def lifecycle.LifecycleFlags.Insts.CoreConvertFromU8.from
-  (bits : Std.U8) : Result lifecycle.LifecycleFlags := do
-  lifecycle.LifecycleFlags.from_raw bits
+def lifecycle.flags.LifecycleFlags.Insts.CoreConvertFromU8.from
+  (bits : Std.U8) : Result lifecycle.flags.LifecycleFlags := do
+  lifecycle.flags.LifecycleFlags.from_raw bits
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::convert::From<u8> for v_verified_core::lifecycle::LifecycleFlags}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 135:0-139:1 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::convert::From<u8> for v_verified_core::lifecycle::flags::LifecycleFlags}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 107:0-111:1 -/
 @[reducible]
-def lifecycle.LifecycleFlags.Insts.CoreConvertFromU8 : core.convert.From
-  lifecycle.LifecycleFlags Std.U8 := {
-  «from» := lifecycle.LifecycleFlags.Insts.CoreConvertFromU8.from
+def lifecycle.flags.LifecycleFlags.Insts.CoreConvertFromU8 : core.convert.From
+  lifecycle.flags.LifecycleFlags Std.U8 := {
+  «from» := lifecycle.flags.LifecycleFlags.Insts.CoreConvertFromU8.from
 }
 
-/-- [v_verified_core::lifecycle::{impl core::convert::From<v_verified_core::lifecycle::LifecycleFlags> for u8}::from]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 142:4-144:5
+/-- [v_verified_core::lifecycle::flags::{impl core::convert::From<v_verified_core::lifecycle::flags::LifecycleFlags> for u8}::from]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 114:4-116:5
     Visibility: public -/
 def U8.Insts.CoreConvertFromLifecycleFlags.from
-  (flags : lifecycle.LifecycleFlags) : Result Std.U8 := do
-  lifecycle.LifecycleFlags.bits flags
+  (flags : lifecycle.flags.LifecycleFlags) : Result Std.U8 := do
+  lifecycle.flags.LifecycleFlags.bits flags
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::convert::From<v_verified_core::lifecycle::LifecycleFlags> for u8}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 141:0-145:1 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::convert::From<v_verified_core::lifecycle::flags::LifecycleFlags> for u8}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 113:0-117:1 -/
 @[reducible]
 def U8.Insts.CoreConvertFromLifecycleFlags : core.convert.From Std.U8
-  lifecycle.LifecycleFlags := {
+  lifecycle.flags.LifecycleFlags := {
   «from» := U8.Insts.CoreConvertFromLifecycleFlags.from
 }
 
-/-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:9-148:14
+/-- [v_verified_core::lifecycle::flags::{impl core::fmt::Debug for v_verified_core::lifecycle::flags::LifecycleEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:9-120:14
     Visibility: public -/
-def lifecycle.LifecycleEvent.Insts.CoreFmtDebug.fmt
-  (self : lifecycle.LifecycleEvent) (f : core.fmt.Formatter) :
+def lifecycle.flags.LifecycleEvent.Insts.CoreFmtDebug.fmt
+  (self : lifecycle.flags.LifecycleEvent) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | lifecycle.LifecycleEvent.Start =>
+  | lifecycle.flags.LifecycleEvent.Start =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "Start GracefulShutdown Stop Finish DropContext") 0#usize
-  | lifecycle.LifecycleEvent.GracefulShutdown =>
+  | lifecycle.flags.LifecycleEvent.GracefulShutdown =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "Start GracefulShutdown Stop Finish DropContext") 6#usize
-  | lifecycle.LifecycleEvent.Stop =>
+  | lifecycle.flags.LifecycleEvent.Stop =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "Start GracefulShutdown Stop Finish DropContext") 23#usize
-  | lifecycle.LifecycleEvent.Finish =>
+  | lifecycle.flags.LifecycleEvent.Finish =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "Start GracefulShutdown Stop Finish DropContext") 28#usize
-  | lifecycle.LifecycleEvent.DropContext =>
+  | lifecycle.flags.LifecycleEvent.DropContext =>
     core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
       "Start GracefulShutdown Stop Finish DropContext") 35#usize
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:9-148:14 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::fmt::Debug for v_verified_core::lifecycle::flags::LifecycleEvent}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:9-120:14 -/
 @[reducible]
-def lifecycle.LifecycleEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  lifecycle.LifecycleEvent := {
-  fmt := lifecycle.LifecycleEvent.Insts.CoreFmtDebug.fmt
+def lifecycle.flags.LifecycleEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  lifecycle.flags.LifecycleEvent := {
+  fmt := lifecycle.flags.LifecycleEvent.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleEvent}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:16-148:21
+/-- [v_verified_core::lifecycle::flags::{impl core::clone::Clone for v_verified_core::lifecycle::flags::LifecycleEvent}::clone]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:16-120:21
     Visibility: public -/
-def lifecycle.LifecycleEvent.Insts.CoreCloneClone.clone
-  (self : lifecycle.LifecycleEvent) : Result lifecycle.LifecycleEvent := do
+def lifecycle.flags.LifecycleEvent.Insts.CoreCloneClone.clone
+  (self : lifecycle.flags.LifecycleEvent) :
+  Result lifecycle.flags.LifecycleEvent
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:16-148:21 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::clone::Clone for v_verified_core::lifecycle::flags::LifecycleEvent}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:16-120:21 -/
 @[reducible]
-def lifecycle.LifecycleEvent.Insts.CoreCloneClone : core.clone.Clone
-  lifecycle.LifecycleEvent := {
-  clone := lifecycle.LifecycleEvent.Insts.CoreCloneClone.clone
+def lifecycle.flags.LifecycleEvent.Insts.CoreCloneClone : core.clone.Clone
+  lifecycle.flags.LifecycleEvent := {
+  clone := lifecycle.flags.LifecycleEvent.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:23-148:27 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::marker::Copy for v_verified_core::lifecycle::flags::LifecycleEvent}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:23-120:27 -/
 @[reducible]
-def lifecycle.LifecycleEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  lifecycle.LifecycleEvent := {
-  cloneInst := lifecycle.LifecycleEvent.Insts.CoreCloneClone
+def lifecycle.flags.LifecycleEvent.Insts.CoreMarkerCopy : core.marker.Copy
+  lifecycle.flags.LifecycleEvent := {
+  cloneInst := lifecycle.flags.LifecycleEvent.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleEvent> for v_verified_core::lifecycle::LifecycleEvent}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:29-148:38
+/-- [v_verified_core::lifecycle::flags::{impl core::cmp::PartialEq<v_verified_core::lifecycle::flags::LifecycleEvent> for v_verified_core::lifecycle::flags::LifecycleEvent}::eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:29-120:38
     Visibility: public -/
-def lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent.eq
-  (self : lifecycle.LifecycleEvent) (other : lifecycle.LifecycleEvent) :
+def lifecycle.flags.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent.eq
+  (self : lifecycle.flags.LifecycleEvent)
+  (other : lifecycle.flags.LifecycleEvent) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::LifecycleEvent> for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:29-148:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::cmp::PartialEq<v_verified_core::lifecycle::flags::LifecycleEvent> for v_verified_core::lifecycle::flags::LifecycleEvent}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:29-120:38 -/
 @[reducible]
-def lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent :
-  core.cmp.PartialEq lifecycle.LifecycleEvent lifecycle.LifecycleEvent := {
-  eq := lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent.eq
+def lifecycle.flags.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent :
+  core.cmp.PartialEq lifecycle.flags.LifecycleEvent
+  lifecycle.flags.LifecycleEvent := {
+  eq := lifecycle.flags.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent.eq
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:29-148:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::flags::LifecycleEvent}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:29-120:38 -/
 @[reducible]
-def lifecycle.LifecycleEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq lifecycle.LifecycleEvent := {
+def lifecycle.flags.LifecycleEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq lifecycle.flags.LifecycleEvent := {
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::LifecycleEvent}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 148:40-148:42 -/
+/-- Trait implementation: [v_verified_core::lifecycle::flags::{impl core::cmp::Eq for v_verified_core::lifecycle::flags::LifecycleEvent}]
+    Source: 'crates/v-verified-core/src/lifecycle/flags.rs', lines 120:40-120:42 -/
 @[reducible]
-impl_def lifecycle.LifecycleEvent.Insts.CoreCmpEq : core.cmp.Eq
-  lifecycle.LifecycleEvent := {
+impl_def lifecycle.flags.LifecycleEvent.Insts.CoreCmpEq : core.cmp.Eq
+  lifecycle.flags.LifecycleEvent := {
   partialEqInst :=
-    lifecycle.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent
+    lifecycle.flags.LifecycleEvent.Insts.CoreCmpPartialEqLifecycleEvent
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    lifecycle.LifecycleEvent.Insts.CoreCmpEq
+    lifecycle.flags.LifecycleEvent.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendRejectReason}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:16-180:21
+/-- [v_verified_core::lifecycle::send_policy::{impl core::clone::Clone for v_verified_core::lifecycle::send_policy::SendRejectReason}::clone]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:16-4:21
     Visibility: public -/
-def lifecycle.SendRejectReason.Insts.CoreCloneClone.clone
-  (self : lifecycle.SendRejectReason) : Result lifecycle.SendRejectReason := do
+def lifecycle.send_policy.SendRejectReason.Insts.CoreCloneClone.clone
+  (self : lifecycle.send_policy.SendRejectReason) :
+  Result lifecycle.send_policy.SendRejectReason
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:16-180:21 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::clone::Clone for v_verified_core::lifecycle::send_policy::SendRejectReason}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:16-4:21 -/
 @[reducible]
-def lifecycle.SendRejectReason.Insts.CoreCloneClone : core.clone.Clone
-  lifecycle.SendRejectReason := {
-  clone := lifecycle.SendRejectReason.Insts.CoreCloneClone.clone
+def lifecycle.send_policy.SendRejectReason.Insts.CoreCloneClone :
+  core.clone.Clone lifecycle.send_policy.SendRejectReason := {
+  clone := lifecycle.send_policy.SendRejectReason.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:23-180:27 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::marker::Copy for v_verified_core::lifecycle::send_policy::SendRejectReason}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:23-4:27 -/
 @[reducible]
-def lifecycle.SendRejectReason.Insts.CoreMarkerCopy : core.marker.Copy
-  lifecycle.SendRejectReason := {
-  cloneInst := lifecycle.SendRejectReason.Insts.CoreCloneClone
+def lifecycle.send_policy.SendRejectReason.Insts.CoreMarkerCopy :
+  core.marker.Copy lifecycle.send_policy.SendRejectReason := {
+  cloneInst := lifecycle.send_policy.SendRejectReason.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:29-180:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::send_policy::SendRejectReason}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:29-4:38 -/
 @[reducible]
-def lifecycle.SendRejectReason.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq lifecycle.SendRejectReason := {
+def lifecycle.send_policy.SendRejectReason.Insts.CoreMarkerStructuralPartialEq
+  : core.marker.StructuralPartialEq lifecycle.send_policy.SendRejectReason := {
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::SendRejectReason}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 180:40-180:42 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::cmp::Eq for v_verified_core::lifecycle::send_policy::SendRejectReason}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 4:40-4:42 -/
 @[reducible]
-impl_def lifecycle.SendRejectReason.Insts.CoreCmpEq : core.cmp.Eq
-  lifecycle.SendRejectReason := {
+impl_def lifecycle.send_policy.SendRejectReason.Insts.CoreCmpEq : core.cmp.Eq
+  lifecycle.send_policy.SendRejectReason := {
   partialEqInst :=
-    lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason
+    lifecycle.send_policy.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    lifecycle.SendRejectReason.Insts.CoreCmpEq
+    lifecycle.send_policy.SendRejectReason.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::lifecycle::SendDecision]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 192:0-199:1
+/-- [v_verified_core::lifecycle::send_policy::SendDecision]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 16:0-23:1
     Visibility: public -/
 @[discriminant isize]
-inductive lifecycle.SendDecision where
-| Allow : lifecycle.SendDecision
-| RejectCancelled : lifecycle.SendDecision
-| RejectStopped : lifecycle.SendRejectReason → lifecycle.SendDecision
+inductive lifecycle.send_policy.SendDecision where
+| Allow : lifecycle.send_policy.SendDecision
+| RejectCancelled : lifecycle.send_policy.SendDecision
+| RejectStopped :
+  lifecycle.send_policy.SendRejectReason →
+  lifecycle.send_policy.SendDecision
 
-/-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendDecision}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:9-191:14
+/-- [v_verified_core::lifecycle::send_policy::{impl core::fmt::Debug for v_verified_core::lifecycle::send_policy::SendDecision}::fmt]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:9-15:14
     Visibility: public -/
-def lifecycle.SendDecision.Insts.CoreFmtDebug.fmt
-  (self : lifecycle.SendDecision) (f : core.fmt.Formatter) :
+def lifecycle.send_policy.SendDecision.Insts.CoreFmtDebug.fmt
+  (self : lifecycle.send_policy.SendDecision) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | lifecycle.SendDecision.Allow =>
+  | lifecycle.send_policy.SendDecision.Allow =>
     core.fmt.Formatter.write_str f (toStr "Allow")
-  | lifecycle.SendDecision.RejectCancelled =>
+  | lifecycle.send_policy.SendDecision.RejectCancelled =>
     core.fmt.Formatter.write_str f (toStr "RejectCancelled")
-  | lifecycle.SendDecision.RejectStopped __self_0 =>
+  | lifecycle.send_policy.SendDecision.RejectStopped __self_0 =>
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared
-        lifecycle.SendRejectReason.Insts.CoreFmtDebug) __self_0
+        lifecycle.send_policy.SendRejectReason.Insts.CoreFmtDebug) __self_0
     core.fmt.Formatter.debug_struct_field1_finish f (toStr "RejectStopped")
       __self_01
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:9-191:14 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::fmt::Debug for v_verified_core::lifecycle::send_policy::SendDecision}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:9-15:14 -/
 @[reducible]
-def lifecycle.SendDecision.Insts.CoreFmtDebug : core.fmt.Debug
-  lifecycle.SendDecision := {
-  fmt := lifecycle.SendDecision.Insts.CoreFmtDebug.fmt
+def lifecycle.send_policy.SendDecision.Insts.CoreFmtDebug : core.fmt.Debug
+  lifecycle.send_policy.SendDecision := {
+  fmt := lifecycle.send_policy.SendDecision.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendDecision}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:16-191:21
+/-- [v_verified_core::lifecycle::send_policy::{impl core::clone::Clone for v_verified_core::lifecycle::send_policy::SendDecision}::clone]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:16-15:21
     Visibility: public -/
-def lifecycle.SendDecision.Insts.CoreCloneClone.clone
-  (self : lifecycle.SendDecision) : Result lifecycle.SendDecision := do
+def lifecycle.send_policy.SendDecision.Insts.CoreCloneClone.clone
+  (self : lifecycle.send_policy.SendDecision) :
+  Result lifecycle.send_policy.SendDecision
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:16-191:21 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::clone::Clone for v_verified_core::lifecycle::send_policy::SendDecision}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:16-15:21 -/
 @[reducible]
-def lifecycle.SendDecision.Insts.CoreCloneClone : core.clone.Clone
-  lifecycle.SendDecision := {
-  clone := lifecycle.SendDecision.Insts.CoreCloneClone.clone
+def lifecycle.send_policy.SendDecision.Insts.CoreCloneClone : core.clone.Clone
+  lifecycle.send_policy.SendDecision := {
+  clone := lifecycle.send_policy.SendDecision.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:23-191:27 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::marker::Copy for v_verified_core::lifecycle::send_policy::SendDecision}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:23-15:27 -/
 @[reducible]
-def lifecycle.SendDecision.Insts.CoreMarkerCopy : core.marker.Copy
-  lifecycle.SendDecision := {
-  cloneInst := lifecycle.SendDecision.Insts.CoreCloneClone
+def lifecycle.send_policy.SendDecision.Insts.CoreMarkerCopy : core.marker.Copy
+  lifecycle.send_policy.SendDecision := {
+  cloneInst := lifecycle.send_policy.SendDecision.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendDecision> for v_verified_core::lifecycle::SendDecision}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:29-191:38
+/-- [v_verified_core::lifecycle::send_policy::{impl core::cmp::PartialEq<v_verified_core::lifecycle::send_policy::SendDecision> for v_verified_core::lifecycle::send_policy::SendDecision}::eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:29-15:38
     Visibility: public -/
-def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
-  (self : lifecycle.SendDecision) (other : lifecycle.SendDecision) :
+def lifecycle.send_policy.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
+  (self : lifecycle.send_policy.SendDecision)
+  (other : lifecycle.send_policy.SendDecision) :
   Result Bool
   := do
   let self1 := read_discriminant self
@@ -2400,248 +2416,371 @@ def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
   if self1 = other1
   then
     match self with
-    | lifecycle.SendDecision.Allow => ok true
-    | lifecycle.SendDecision.RejectCancelled => ok true
-    | lifecycle.SendDecision.RejectStopped __self_0 =>
+    | lifecycle.send_policy.SendDecision.Allow => ok true
+    | lifecycle.send_policy.SendDecision.RejectCancelled => ok true
+    | lifecycle.send_policy.SendDecision.RejectStopped __self_0 =>
       match other with
-      | lifecycle.SendDecision.Allow => ok true
-      | lifecycle.SendDecision.RejectCancelled => ok true
-      | lifecycle.SendDecision.RejectStopped __arg1_0 =>
-        lifecycle.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
+      | lifecycle.send_policy.SendDecision.Allow => ok true
+      | lifecycle.send_policy.SendDecision.RejectCancelled => ok true
+      | lifecycle.send_policy.SendDecision.RejectStopped __arg1_0 =>
+        lifecycle.send_policy.SendRejectReason.Insts.CoreCmpPartialEqSendRejectReason.eq
           __self_0 __arg1_0
   else ok false
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::SendDecision> for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:29-191:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::cmp::PartialEq<v_verified_core::lifecycle::send_policy::SendDecision> for v_verified_core::lifecycle::send_policy::SendDecision}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:29-15:38 -/
 @[reducible]
-def lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision :
-  core.cmp.PartialEq lifecycle.SendDecision lifecycle.SendDecision := {
-  eq := lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
+def lifecycle.send_policy.SendDecision.Insts.CoreCmpPartialEqSendDecision :
+  core.cmp.PartialEq lifecycle.send_policy.SendDecision
+  lifecycle.send_policy.SendDecision := {
+  eq :=
+    lifecycle.send_policy.SendDecision.Insts.CoreCmpPartialEqSendDecision.eq
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:29-191:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::send_policy::SendDecision}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:29-15:38 -/
 @[reducible]
-def lifecycle.SendDecision.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq lifecycle.SendDecision := {
+def lifecycle.send_policy.SendDecision.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq lifecycle.send_policy.SendDecision := {
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::SendDecision}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:40-191:42
+/-- [v_verified_core::lifecycle::send_policy::{impl core::cmp::Eq for v_verified_core::lifecycle::send_policy::SendDecision}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:40-15:42
     Visibility: public -/
-def lifecycle.SendDecision.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : lifecycle.SendDecision) : Result Unit := do
+def lifecycle.send_policy.SendDecision.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : lifecycle.send_policy.SendDecision) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::SendDecision}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 191:40-191:42 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::cmp::Eq for v_verified_core::lifecycle::send_policy::SendDecision}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 15:40-15:42 -/
 @[reducible]
-def lifecycle.SendDecision.Insts.CoreCmpEq : core.cmp.Eq lifecycle.SendDecision
-  := {
-  partialEqInst := lifecycle.SendDecision.Insts.CoreCmpPartialEqSendDecision
+def lifecycle.send_policy.SendDecision.Insts.CoreCmpEq : core.cmp.Eq
+  lifecycle.send_policy.SendDecision := {
+  partialEqInst :=
+    lifecycle.send_policy.SendDecision.Insts.CoreCmpPartialEqSendDecision
   assert_fields_are_eq :=
-    lifecycle.SendDecision.Insts.CoreCmpEq.assert_fields_are_eq
+    lifecycle.send_policy.SendDecision.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::lifecycle::check_send]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 203:0-217:1
+/-- [v_verified_core::lifecycle::send_policy::check_send]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 27:0-41:1
     Visibility: public -/
-def lifecycle.check_send
-  (state : lifecycle.ActorLifecycleState) : Result lifecycle.SendDecision := do
+def lifecycle.send_policy.check_send
+  (state : lifecycle.state.ActorLifecycleState) :
+  Result lifecycle.send_policy.SendDecision
+  := do
   match state with
-  | lifecycle.ActorLifecycleState.Starting => ok lifecycle.SendDecision.Allow
-  | lifecycle.ActorLifecycleState.Started => ok lifecycle.SendDecision.Allow
-  | lifecycle.ActorLifecycleState.Stopped =>
-    ok lifecycle.SendDecision.RejectCancelled
-  | lifecycle.ActorLifecycleState.Finished =>
-    ok (lifecycle.SendDecision.RejectStopped
-      lifecycle.SendRejectReason.TaskFinished)
-  | lifecycle.ActorLifecycleState.GracefullyStopped =>
-    ok (lifecycle.SendDecision.RejectStopped
-      lifecycle.SendRejectReason.GracefulCancellationRequested)
-  | lifecycle.ActorLifecycleState.ContextDropped =>
-    ok (lifecycle.SendDecision.RejectStopped
-      lifecycle.SendRejectReason.ContextDropped)
+  | lifecycle.state.ActorLifecycleState.Starting =>
+    ok lifecycle.send_policy.SendDecision.Allow
+  | lifecycle.state.ActorLifecycleState.Started =>
+    ok lifecycle.send_policy.SendDecision.Allow
+  | lifecycle.state.ActorLifecycleState.Stopped =>
+    ok lifecycle.send_policy.SendDecision.RejectCancelled
+  | lifecycle.state.ActorLifecycleState.Finished =>
+    ok (lifecycle.send_policy.SendDecision.RejectStopped
+      lifecycle.send_policy.SendRejectReason.TaskFinished)
+  | lifecycle.state.ActorLifecycleState.GracefullyStopped =>
+    ok (lifecycle.send_policy.SendDecision.RejectStopped
+      lifecycle.send_policy.SendRejectReason.GracefulCancellationRequested)
+  | lifecycle.state.ActorLifecycleState.ContextDropped =>
+    ok (lifecycle.send_policy.SendDecision.RejectStopped
+      lifecycle.send_policy.SendRejectReason.ContextDropped)
 
-/-- [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::RetryAction}::fmt]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:9-220:14
+/-- [v_verified_core::lifecycle::send_policy::{impl core::fmt::Debug for v_verified_core::lifecycle::send_policy::RetryAction}::fmt]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:9-44:14
     Visibility: public -/
-def lifecycle.RetryAction.Insts.CoreFmtDebug.fmt
-  (self : lifecycle.RetryAction) (f : core.fmt.Formatter) :
+def lifecycle.send_policy.RetryAction.Insts.CoreFmtDebug.fmt
+  (self : lifecycle.send_policy.RetryAction) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | lifecycle.RetryAction.WaitForFinishThenRetry =>
+  | lifecycle.send_policy.RetryAction.WaitForFinishThenRetry =>
     core.fmt.Formatter.write_str f (toStr "WaitForFinishThenRetry")
-  | lifecycle.RetryAction.RetryImmediately =>
+  | lifecycle.send_policy.RetryAction.RetryImmediately =>
     core.fmt.Formatter.write_str f (toStr "RetryImmediately")
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::fmt::Debug for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:9-220:14 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::fmt::Debug for v_verified_core::lifecycle::send_policy::RetryAction}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:9-44:14 -/
 @[reducible]
-def lifecycle.RetryAction.Insts.CoreFmtDebug : core.fmt.Debug
-  lifecycle.RetryAction := {
-  fmt := lifecycle.RetryAction.Insts.CoreFmtDebug.fmt
+def lifecycle.send_policy.RetryAction.Insts.CoreFmtDebug : core.fmt.Debug
+  lifecycle.send_policy.RetryAction := {
+  fmt := lifecycle.send_policy.RetryAction.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::RetryAction}::clone]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:16-220:21
+/-- [v_verified_core::lifecycle::send_policy::{impl core::clone::Clone for v_verified_core::lifecycle::send_policy::RetryAction}::clone]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:16-44:21
     Visibility: public -/
-def lifecycle.RetryAction.Insts.CoreCloneClone.clone
-  (self : lifecycle.RetryAction) : Result lifecycle.RetryAction := do
+def lifecycle.send_policy.RetryAction.Insts.CoreCloneClone.clone
+  (self : lifecycle.send_policy.RetryAction) :
+  Result lifecycle.send_policy.RetryAction
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::clone::Clone for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:16-220:21 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::clone::Clone for v_verified_core::lifecycle::send_policy::RetryAction}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:16-44:21 -/
 @[reducible]
-def lifecycle.RetryAction.Insts.CoreCloneClone : core.clone.Clone
-  lifecycle.RetryAction := {
-  clone := lifecycle.RetryAction.Insts.CoreCloneClone.clone
+def lifecycle.send_policy.RetryAction.Insts.CoreCloneClone : core.clone.Clone
+  lifecycle.send_policy.RetryAction := {
+  clone := lifecycle.send_policy.RetryAction.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::Copy for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:23-220:27 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::marker::Copy for v_verified_core::lifecycle::send_policy::RetryAction}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:23-44:27 -/
 @[reducible]
-def lifecycle.RetryAction.Insts.CoreMarkerCopy : core.marker.Copy
-  lifecycle.RetryAction := {
-  cloneInst := lifecycle.RetryAction.Insts.CoreCloneClone
+def lifecycle.send_policy.RetryAction.Insts.CoreMarkerCopy : core.marker.Copy
+  lifecycle.send_policy.RetryAction := {
+  cloneInst := lifecycle.send_policy.RetryAction.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::RetryAction> for v_verified_core::lifecycle::RetryAction}::eq]:
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:29-220:38
+/-- [v_verified_core::lifecycle::send_policy::{impl core::cmp::PartialEq<v_verified_core::lifecycle::send_policy::RetryAction> for v_verified_core::lifecycle::send_policy::RetryAction}::eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:29-44:38
     Visibility: public -/
-def lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction.eq
-  (self : lifecycle.RetryAction) (other : lifecycle.RetryAction) :
+def lifecycle.send_policy.RetryAction.Insts.CoreCmpPartialEqRetryAction.eq
+  (self : lifecycle.send_policy.RetryAction)
+  (other : lifecycle.send_policy.RetryAction) :
   Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::PartialEq<v_verified_core::lifecycle::RetryAction> for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:29-220:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::cmp::PartialEq<v_verified_core::lifecycle::send_policy::RetryAction> for v_verified_core::lifecycle::send_policy::RetryAction}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:29-44:38 -/
 @[reducible]
-def lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction :
-  core.cmp.PartialEq lifecycle.RetryAction lifecycle.RetryAction := {
-  eq := lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction.eq
+def lifecycle.send_policy.RetryAction.Insts.CoreCmpPartialEqRetryAction :
+  core.cmp.PartialEq lifecycle.send_policy.RetryAction
+  lifecycle.send_policy.RetryAction := {
+  eq := lifecycle.send_policy.RetryAction.Insts.CoreCmpPartialEqRetryAction.eq
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:29-220:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::send_policy::RetryAction}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:29-44:38 -/
 @[reducible]
-def lifecycle.RetryAction.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq lifecycle.RetryAction := {
+def lifecycle.send_policy.RetryAction.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq lifecycle.send_policy.RetryAction := {
 }
 
-/-- Trait implementation: [v_verified_core::lifecycle::{impl core::cmp::Eq for v_verified_core::lifecycle::RetryAction}]
-    Source: 'crates/v-verified-core/src/lifecycle.rs', lines 220:40-220:42 -/
+/-- Trait implementation: [v_verified_core::lifecycle::send_policy::{impl core::cmp::Eq for v_verified_core::lifecycle::send_policy::RetryAction}]
+    Source: 'crates/v-verified-core/src/lifecycle/send_policy.rs', lines 44:40-44:42 -/
 @[reducible]
-impl_def lifecycle.RetryAction.Insts.CoreCmpEq : core.cmp.Eq
-  lifecycle.RetryAction := {
-  partialEqInst := lifecycle.RetryAction.Insts.CoreCmpPartialEqRetryAction
+impl_def lifecycle.send_policy.RetryAction.Insts.CoreCmpEq : core.cmp.Eq
+  lifecycle.send_policy.RetryAction := {
+  partialEqInst :=
+    lifecycle.send_policy.RetryAction.Insts.CoreCmpPartialEqRetryAction
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    lifecycle.RetryAction.Insts.CoreCmpEq
+    lifecycle.send_policy.RetryAction.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::poll::PollDecision]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 5:0-12:1
+/-- [v_verified_core::lifecycle::state::{impl core::fmt::Debug for v_verified_core::lifecycle::state::ActorLifecycleState}::fmt]:
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:9-2:14
     Visibility: public -/
-@[discriminant isize]
-inductive poll.PollDecision where
-| Finished : poll.PollDecision
-| Continue : poll.PollDecision
-| TimedOut : poll.PollDecision
-
-/-- [v_verified_core::poll::{impl core::fmt::Debug for v_verified_core::poll::PollDecision}::fmt]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:9-4:14
-    Visibility: public -/
-def poll.PollDecision.Insts.CoreFmtDebug.fmt
-  (self : poll.PollDecision) (f : core.fmt.Formatter) :
+def lifecycle.state.ActorLifecycleState.Insts.CoreFmtDebug.fmt
+  (self : lifecycle.state.ActorLifecycleState) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | poll.PollDecision.Finished =>
-    core.fmt.Formatter.write_str f (toStr "Finished")
-  | poll.PollDecision.Continue =>
-    core.fmt.Formatter.write_str f (toStr "Continue")
-  | poll.PollDecision.TimedOut =>
-    core.fmt.Formatter.write_str f (toStr "TimedOut")
+  | lifecycle.state.ActorLifecycleState.Starting =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      0#usize
+  | lifecycle.state.ActorLifecycleState.Started =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      9#usize
+  | lifecycle.state.ActorLifecycleState.Stopped =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      17#usize
+  | lifecycle.state.ActorLifecycleState.Finished =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      25#usize
+  | lifecycle.state.ActorLifecycleState.GracefullyStopped =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      34#usize
+  | lifecycle.state.ActorLifecycleState.ContextDropped =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Starting Started Stopped Finished GracefullyStopped ContextDropped")
+      52#usize
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::fmt::Debug for v_verified_core::poll::PollDecision}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:9-4:14 -/
+/-- Trait implementation: [v_verified_core::lifecycle::state::{impl core::fmt::Debug for v_verified_core::lifecycle::state::ActorLifecycleState}]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:9-2:14 -/
 @[reducible]
-def poll.PollDecision.Insts.CoreFmtDebug : core.fmt.Debug poll.PollDecision
-  := {
-  fmt := poll.PollDecision.Insts.CoreFmtDebug.fmt
+def lifecycle.state.ActorLifecycleState.Insts.CoreFmtDebug : core.fmt.Debug
+  lifecycle.state.ActorLifecycleState := {
+  fmt := lifecycle.state.ActorLifecycleState.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::poll::{impl core::clone::Clone for v_verified_core::poll::PollDecision}::clone]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:16-4:21
+/-- [v_verified_core::lifecycle::state::{impl core::clone::Clone for v_verified_core::lifecycle::state::ActorLifecycleState}::clone]:
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:16-2:21
     Visibility: public -/
-def poll.PollDecision.Insts.CoreCloneClone.clone
-  (self : poll.PollDecision) : Result poll.PollDecision := do
+def lifecycle.state.ActorLifecycleState.Insts.CoreCloneClone.clone
+  (self : lifecycle.state.ActorLifecycleState) :
+  Result lifecycle.state.ActorLifecycleState
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::clone::Clone for v_verified_core::poll::PollDecision}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:16-4:21 -/
+/-- Trait implementation: [v_verified_core::lifecycle::state::{impl core::clone::Clone for v_verified_core::lifecycle::state::ActorLifecycleState}]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:16-2:21 -/
 @[reducible]
-def poll.PollDecision.Insts.CoreCloneClone : core.clone.Clone poll.PollDecision
-  := {
-  clone := poll.PollDecision.Insts.CoreCloneClone.clone
+def lifecycle.state.ActorLifecycleState.Insts.CoreCloneClone : core.clone.Clone
+  lifecycle.state.ActorLifecycleState := {
+  clone := lifecycle.state.ActorLifecycleState.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::marker::Copy for v_verified_core::poll::PollDecision}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:23-4:27 -/
+/-- Trait implementation: [v_verified_core::lifecycle::state::{impl core::marker::Copy for v_verified_core::lifecycle::state::ActorLifecycleState}]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:23-2:27 -/
 @[reducible]
-def poll.PollDecision.Insts.CoreMarkerCopy : core.marker.Copy poll.PollDecision
-  := {
-  cloneInst := poll.PollDecision.Insts.CoreCloneClone
+def lifecycle.state.ActorLifecycleState.Insts.CoreMarkerCopy : core.marker.Copy
+  lifecycle.state.ActorLifecycleState := {
+  cloneInst := lifecycle.state.ActorLifecycleState.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::poll::{impl core::cmp::PartialEq<v_verified_core::poll::PollDecision> for v_verified_core::poll::PollDecision}::eq]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:29-4:38
+/-- [v_verified_core::lifecycle::state::{impl core::cmp::PartialEq<v_verified_core::lifecycle::state::ActorLifecycleState> for v_verified_core::lifecycle::state::ActorLifecycleState}::eq]:
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:29-2:38
     Visibility: public -/
-def poll.PollDecision.Insts.CoreCmpPartialEqPollDecision.eq
-  (self : poll.PollDecision) (other : poll.PollDecision) : Result Bool := do
+def
+  lifecycle.state.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState.eq
+  (self : lifecycle.state.ActorLifecycleState)
+  (other : lifecycle.state.ActorLifecycleState) :
+  Result Bool
+  := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::cmp::PartialEq<v_verified_core::poll::PollDecision> for v_verified_core::poll::PollDecision}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:29-4:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::state::{impl core::cmp::PartialEq<v_verified_core::lifecycle::state::ActorLifecycleState> for v_verified_core::lifecycle::state::ActorLifecycleState}]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:29-2:38 -/
 @[reducible]
-def poll.PollDecision.Insts.CoreCmpPartialEqPollDecision : core.cmp.PartialEq
-  poll.PollDecision poll.PollDecision := {
-  eq := poll.PollDecision.Insts.CoreCmpPartialEqPollDecision.eq
+def
+  lifecycle.state.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState
+  : core.cmp.PartialEq lifecycle.state.ActorLifecycleState
+  lifecycle.state.ActorLifecycleState := {
+  eq :=
+    lifecycle.state.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState.eq
 }
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::marker::StructuralPartialEq for v_verified_core::poll::PollDecision}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:29-4:38 -/
+/-- Trait implementation: [v_verified_core::lifecycle::state::{impl core::marker::StructuralPartialEq for v_verified_core::lifecycle::state::ActorLifecycleState}]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:29-2:38 -/
 @[reducible]
-def poll.PollDecision.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq poll.PollDecision := {
+def lifecycle.state.ActorLifecycleState.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq lifecycle.state.ActorLifecycleState := {
 }
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::cmp::Eq for v_verified_core::poll::PollDecision}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 4:40-4:42 -/
+/-- Trait implementation: [v_verified_core::lifecycle::state::{impl core::cmp::Eq for v_verified_core::lifecycle::state::ActorLifecycleState}]
+    Source: 'crates/v-verified-core/src/lifecycle/state.rs', lines 2:40-2:42 -/
 @[reducible]
-impl_def poll.PollDecision.Insts.CoreCmpEq : core.cmp.Eq poll.PollDecision := {
-  partialEqInst := poll.PollDecision.Insts.CoreCmpPartialEqPollDecision
+impl_def lifecycle.state.ActorLifecycleState.Insts.CoreCmpEq : core.cmp.Eq
+  lifecycle.state.ActorLifecycleState := {
+  partialEqInst :=
+    lifecycle.state.ActorLifecycleState.Insts.CoreCmpPartialEqActorLifecycleState
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    poll.PollDecision.Insts.CoreCmpEq
+    lifecycle.state.ActorLifecycleState.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::poll::PollBudget]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 16:0-19:1
+/-- [v_verified_core::poll::budget::PollDecision]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 3:0-10:1
     Visibility: public -/
-structure poll.PollBudget where
+@[discriminant isize]
+inductive poll.budget.PollDecision where
+| Finished : poll.budget.PollDecision
+| Continue : poll.budget.PollDecision
+| TimedOut : poll.budget.PollDecision
+
+/-- [v_verified_core::poll::budget::{impl core::fmt::Debug for v_verified_core::poll::budget::PollDecision}::fmt]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:9-2:14
+    Visibility: public -/
+def poll.budget.PollDecision.Insts.CoreFmtDebug.fmt
+  (self : poll.budget.PollDecision) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | poll.budget.PollDecision.Finished =>
+    core.fmt.Formatter.write_str f (toStr "Finished")
+  | poll.budget.PollDecision.Continue =>
+    core.fmt.Formatter.write_str f (toStr "Continue")
+  | poll.budget.PollDecision.TimedOut =>
+    core.fmt.Formatter.write_str f (toStr "TimedOut")
+
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::fmt::Debug for v_verified_core::poll::budget::PollDecision}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:9-2:14 -/
+@[reducible]
+def poll.budget.PollDecision.Insts.CoreFmtDebug : core.fmt.Debug
+  poll.budget.PollDecision := {
+  fmt := poll.budget.PollDecision.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::poll::budget::{impl core::clone::Clone for v_verified_core::poll::budget::PollDecision}::clone]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:16-2:21
+    Visibility: public -/
+def poll.budget.PollDecision.Insts.CoreCloneClone.clone
+  (self : poll.budget.PollDecision) : Result poll.budget.PollDecision := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::clone::Clone for v_verified_core::poll::budget::PollDecision}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:16-2:21 -/
+@[reducible]
+def poll.budget.PollDecision.Insts.CoreCloneClone : core.clone.Clone
+  poll.budget.PollDecision := {
+  clone := poll.budget.PollDecision.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::marker::Copy for v_verified_core::poll::budget::PollDecision}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:23-2:27 -/
+@[reducible]
+def poll.budget.PollDecision.Insts.CoreMarkerCopy : core.marker.Copy
+  poll.budget.PollDecision := {
+  cloneInst := poll.budget.PollDecision.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::poll::budget::{impl core::cmp::PartialEq<v_verified_core::poll::budget::PollDecision> for v_verified_core::poll::budget::PollDecision}::eq]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:29-2:38
+    Visibility: public -/
+def poll.budget.PollDecision.Insts.CoreCmpPartialEqPollDecision.eq
+  (self : poll.budget.PollDecision) (other : poll.budget.PollDecision) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::cmp::PartialEq<v_verified_core::poll::budget::PollDecision> for v_verified_core::poll::budget::PollDecision}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:29-2:38 -/
+@[reducible]
+def poll.budget.PollDecision.Insts.CoreCmpPartialEqPollDecision :
+  core.cmp.PartialEq poll.budget.PollDecision poll.budget.PollDecision := {
+  eq := poll.budget.PollDecision.Insts.CoreCmpPartialEqPollDecision.eq
+}
+
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::marker::StructuralPartialEq for v_verified_core::poll::budget::PollDecision}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:29-2:38 -/
+@[reducible]
+def poll.budget.PollDecision.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq poll.budget.PollDecision := {
+}
+
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::cmp::Eq for v_verified_core::poll::budget::PollDecision}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 2:40-2:42 -/
+@[reducible]
+impl_def poll.budget.PollDecision.Insts.CoreCmpEq : core.cmp.Eq
+  poll.budget.PollDecision := {
+  partialEqInst := poll.budget.PollDecision.Insts.CoreCmpPartialEqPollDecision
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    poll.budget.PollDecision.Insts.CoreCmpEq
+}
+
+/-- [v_verified_core::poll::budget::PollBudget]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 14:0-17:1
+    Visibility: public -/
+structure poll.budget.PollBudget where
   remaining_attempts : Std.U64
 
-/-- [v_verified_core::poll::{impl core::fmt::Debug for v_verified_core::poll::PollBudget}::fmt]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:9-15:14
+/-- [v_verified_core::poll::budget::{impl core::fmt::Debug for v_verified_core::poll::budget::PollBudget}::fmt]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:9-13:14
     Visibility: public -/
-def poll.PollBudget.Insts.CoreFmtDebug.fmt
-  (self : poll.PollBudget) (f : core.fmt.Formatter) :
+def poll.budget.PollBudget.Insts.CoreFmtDebug.fmt
+  (self : poll.budget.PollBudget) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn :=
@@ -2649,831 +2788,618 @@ def poll.PollBudget.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.debug_struct_field1_finish f (toStr
     "PollBudget remaining_attempts") dyn
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::fmt::Debug for v_verified_core::poll::PollBudget}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:9-15:14 -/
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::fmt::Debug for v_verified_core::poll::budget::PollBudget}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:9-13:14 -/
 @[reducible]
-def poll.PollBudget.Insts.CoreFmtDebug : core.fmt.Debug poll.PollBudget := {
-  fmt := poll.PollBudget.Insts.CoreFmtDebug.fmt
+def poll.budget.PollBudget.Insts.CoreFmtDebug : core.fmt.Debug
+  poll.budget.PollBudget := {
+  fmt := poll.budget.PollBudget.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::poll::{impl core::clone::Clone for v_verified_core::poll::PollBudget}::clone]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:16-15:21
+/-- [v_verified_core::poll::budget::{impl core::clone::Clone for v_verified_core::poll::budget::PollBudget}::clone]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:16-13:21
     Visibility: public -/
-def poll.PollBudget.Insts.CoreCloneClone.clone
-  (self : poll.PollBudget) : Result poll.PollBudget := do
+def poll.budget.PollBudget.Insts.CoreCloneClone.clone
+  (self : poll.budget.PollBudget) : Result poll.budget.PollBudget := do
   ok self
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::clone::Clone for v_verified_core::poll::PollBudget}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:16-15:21 -/
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::clone::Clone for v_verified_core::poll::budget::PollBudget}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:16-13:21 -/
 @[reducible]
-def poll.PollBudget.Insts.CoreCloneClone : core.clone.Clone poll.PollBudget
-  := {
-  clone := poll.PollBudget.Insts.CoreCloneClone.clone
+def poll.budget.PollBudget.Insts.CoreCloneClone : core.clone.Clone
+  poll.budget.PollBudget := {
+  clone := poll.budget.PollBudget.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::marker::Copy for v_verified_core::poll::PollBudget}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:23-15:27 -/
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::marker::Copy for v_verified_core::poll::budget::PollBudget}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:23-13:27 -/
 @[reducible]
-def poll.PollBudget.Insts.CoreMarkerCopy : core.marker.Copy poll.PollBudget
-  := {
-  cloneInst := poll.PollBudget.Insts.CoreCloneClone
+def poll.budget.PollBudget.Insts.CoreMarkerCopy : core.marker.Copy
+  poll.budget.PollBudget := {
+  cloneInst := poll.budget.PollBudget.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::poll::{impl core::cmp::PartialEq<v_verified_core::poll::PollBudget> for v_verified_core::poll::PollBudget}::eq]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:29-15:38
+/-- [v_verified_core::poll::budget::{impl core::cmp::PartialEq<v_verified_core::poll::budget::PollBudget> for v_verified_core::poll::budget::PollBudget}::eq]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:29-13:38
     Visibility: public -/
-def poll.PollBudget.Insts.CoreCmpPartialEqPollBudget.eq
-  (self : poll.PollBudget) (other : poll.PollBudget) : Result Bool := do
+def poll.budget.PollBudget.Insts.CoreCmpPartialEqPollBudget.eq
+  (self : poll.budget.PollBudget) (other : poll.budget.PollBudget) :
+  Result Bool
+  := do
   ok (self.remaining_attempts = other.remaining_attempts)
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::cmp::PartialEq<v_verified_core::poll::PollBudget> for v_verified_core::poll::PollBudget}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:29-15:38 -/
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::cmp::PartialEq<v_verified_core::poll::budget::PollBudget> for v_verified_core::poll::budget::PollBudget}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:29-13:38 -/
 @[reducible]
-def poll.PollBudget.Insts.CoreCmpPartialEqPollBudget : core.cmp.PartialEq
-  poll.PollBudget poll.PollBudget := {
-  eq := poll.PollBudget.Insts.CoreCmpPartialEqPollBudget.eq
+def poll.budget.PollBudget.Insts.CoreCmpPartialEqPollBudget :
+  core.cmp.PartialEq poll.budget.PollBudget poll.budget.PollBudget := {
+  eq := poll.budget.PollBudget.Insts.CoreCmpPartialEqPollBudget.eq
 }
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::marker::StructuralPartialEq for v_verified_core::poll::PollBudget}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:29-15:38 -/
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::marker::StructuralPartialEq for v_verified_core::poll::budget::PollBudget}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:29-13:38 -/
 @[reducible]
-def poll.PollBudget.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq poll.PollBudget := {
+def poll.budget.PollBudget.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq poll.budget.PollBudget := {
 }
 
-/-- [v_verified_core::poll::{impl core::cmp::Eq for v_verified_core::poll::PollBudget}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:40-15:42
+/-- [v_verified_core::poll::budget::{impl core::cmp::Eq for v_verified_core::poll::budget::PollBudget}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:40-13:42
     Visibility: public -/
-def poll.PollBudget.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : poll.PollBudget) : Result Unit := do
+def poll.budget.PollBudget.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : poll.budget.PollBudget) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::poll::{impl core::cmp::Eq for v_verified_core::poll::PollBudget}]
-    Source: 'crates/v-verified-core/src/poll.rs', lines 15:40-15:42 -/
+/-- Trait implementation: [v_verified_core::poll::budget::{impl core::cmp::Eq for v_verified_core::poll::budget::PollBudget}]
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 13:40-13:42 -/
 @[reducible]
-def poll.PollBudget.Insts.CoreCmpEq : core.cmp.Eq poll.PollBudget := {
-  partialEqInst := poll.PollBudget.Insts.CoreCmpPartialEqPollBudget
-  assert_fields_are_eq := poll.PollBudget.Insts.CoreCmpEq.assert_fields_are_eq
+def poll.budget.PollBudget.Insts.CoreCmpEq : core.cmp.Eq poll.budget.PollBudget
+  := {
+  partialEqInst := poll.budget.PollBudget.Insts.CoreCmpPartialEqPollBudget
+  assert_fields_are_eq :=
+    poll.budget.PollBudget.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::poll::{v_verified_core::poll::PollBudget}::new]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 27:4-37:5
+/-- [v_verified_core::poll::budget::{v_verified_core::poll::budget::PollBudget}::new]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 25:4-35:5
     Visibility: public -/
-def poll.PollBudget.new
-  (wait_us : Std.U64) (interval_us : Std.U64) : Result poll.PollBudget := do
+def poll.budget.PollBudget.new
+  (wait_us : Std.U64) (interval_us : Std.U64) :
+  Result poll.budget.PollBudget
+  := do
   if interval_us = 0#u64
   then ok { remaining_attempts := 0#u64 }
   else let i ← wait_us / interval_us
        ok { remaining_attempts := i }
 
-/-- [v_verified_core::poll::{v_verified_core::poll::PollBudget}::on_check]:
-    Source: 'crates/v-verified-core/src/poll.rs', lines 40:4-49:5
+/-- [v_verified_core::poll::budget::{v_verified_core::poll::budget::PollBudget}::on_check]:
+    Source: 'crates/v-verified-core/src/poll/budget.rs', lines 38:4-47:5
     Visibility: public -/
-def poll.PollBudget.on_check
-  (self : poll.PollBudget) (is_finished : Bool) :
-  Result (poll.PollDecision × poll.PollBudget)
+def poll.budget.PollBudget.on_check
+  (self : poll.budget.PollBudget) (is_finished : Bool) :
+  Result (poll.budget.PollDecision × poll.budget.PollBudget)
   := do
   if is_finished
-  then ok (poll.PollDecision.Finished, self)
+  then ok (poll.budget.PollDecision.Finished, self)
   else
     if self.remaining_attempts = 0#u64
-    then ok (poll.PollDecision.TimedOut, self)
+    then ok (poll.budget.PollDecision.TimedOut, self)
     else
       let i ← self.remaining_attempts - 1#u64
-      ok (poll.PollDecision.Continue, { remaining_attempts := i })
+      ok (poll.budget.PollDecision.Continue, { remaining_attempts := i })
 
-/-- [v_verified_core::registry_slot::SlotState]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 6:0-22:1
+/-- [v_verified_core::registry_slot::slot::SlotState]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 3:0-19:1
     Visibility: public -/
 @[discriminant isize]
-inductive registry_slot.SlotState where
-| Absent : registry_slot.SlotState
-| Activating : Std.U64 → Std.Usize → registry_slot.SlotState
-| Active : Std.U64 → registry_slot.SlotState
+inductive registry_slot.slot.SlotState where
+| Absent : registry_slot.slot.SlotState
+| Activating : Std.U64 → Std.Usize → registry_slot.slot.SlotState
+| Active : Std.U64 → registry_slot.slot.SlotState
 
-/-- [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotState}::fmt]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:9-5:14
+/-- [v_verified_core::registry_slot::machine::SlotMachine]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 5:0-10:1
     Visibility: public -/
-def registry_slot.SlotState.Insts.CoreFmtDebug.fmt
-  (self : registry_slot.SlotState) (f : core.fmt.Formatter) :
+structure registry_slot.machine.SlotMachine where
+  state : registry_slot.slot.SlotState
+  next_generation : Std.U64
+
+/-- [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotState}::fmt]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:9-2:14
+    Visibility: public -/
+def registry_slot.slot.SlotState.Insts.CoreFmtDebug.fmt
+  (self : registry_slot.slot.SlotState) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | registry_slot.SlotState.Absent =>
+  | registry_slot.slot.SlotState.Absent =>
     core.fmt.Formatter.write_str f (toStr "Absent")
-  | registry_slot.SlotState.Activating __self_0 __self_1 =>
+  | registry_slot.slot.SlotState.Activating __self_0 __self_1 =>
     let __self_01 := Dyn.mk _ core.fmt.DebugU64 __self_0
     let __self_11 :=
       Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugUsize) __self_1
     core.fmt.Formatter.debug_struct_field2_finish f (toStr
       "Activating generation waiters") __self_01 __self_11
-  | registry_slot.SlotState.Active __self_0 =>
+  | registry_slot.slot.SlotState.Active __self_0 =>
     let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
     core.fmt.Formatter.debug_struct_field1_finish f (toStr "Active generation")
       __self_01
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotState}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:9-5:14 -/
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotState}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:9-2:14 -/
 @[reducible]
-def registry_slot.SlotState.Insts.CoreFmtDebug : core.fmt.Debug
-  registry_slot.SlotState := {
-  fmt := registry_slot.SlotState.Insts.CoreFmtDebug.fmt
+def registry_slot.slot.SlotState.Insts.CoreFmtDebug : core.fmt.Debug
+  registry_slot.slot.SlotState := {
+  fmt := registry_slot.slot.SlotState.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotState}::clone]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:16-5:21
+/-- [v_verified_core::registry_slot::machine::{impl core::fmt::Debug for v_verified_core::registry_slot::machine::SlotMachine}::fmt]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:9-4:14
     Visibility: public -/
-def registry_slot.SlotState.Insts.CoreCloneClone.clone
-  (self : registry_slot.SlotState) : Result registry_slot.SlotState := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotState}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:16-5:21 -/
-@[reducible]
-def registry_slot.SlotState.Insts.CoreCloneClone : core.clone.Clone
-  registry_slot.SlotState := {
-  clone := registry_slot.SlotState.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::Copy for v_verified_core::registry_slot::SlotState}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:23-5:27 -/
-@[reducible]
-def registry_slot.SlotState.Insts.CoreMarkerCopy : core.marker.Copy
-  registry_slot.SlotState := {
-  cloneInst := registry_slot.SlotState.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotState> for v_verified_core::registry_slot::SlotState}::eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:29-5:38
-    Visibility: public -/
-def registry_slot.SlotState.Insts.CoreCmpPartialEqSlotState.eq
-  (self : registry_slot.SlotState) (other : registry_slot.SlotState) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | registry_slot.SlotState.Absent => ok true
-    | registry_slot.SlotState.Activating __self_0 __self_1 =>
-      match other with
-      | registry_slot.SlotState.Absent => ok true
-      | registry_slot.SlotState.Activating __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
-        else ok false
-      | registry_slot.SlotState.Active _ => ok true
-    | registry_slot.SlotState.Active __self_0 =>
-      match other with
-      | registry_slot.SlotState.Absent => ok true
-      | registry_slot.SlotState.Activating _ _ => ok true
-      | registry_slot.SlotState.Active __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-  else ok false
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotState> for v_verified_core::registry_slot::SlotState}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:29-5:38 -/
-@[reducible]
-def registry_slot.SlotState.Insts.CoreCmpPartialEqSlotState :
-  core.cmp.PartialEq registry_slot.SlotState registry_slot.SlotState := {
-  eq := registry_slot.SlotState.Insts.CoreCmpPartialEqSlotState.eq
-}
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::SlotState}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:29-5:38 -/
-@[reducible]
-def registry_slot.SlotState.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq registry_slot.SlotState := {
-}
-
-/-- [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotState}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:40-5:42
-    Visibility: public -/
-def registry_slot.SlotState.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : registry_slot.SlotState) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotState}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 5:40-5:42 -/
-@[reducible]
-def registry_slot.SlotState.Insts.CoreCmpEq : core.cmp.Eq
-  registry_slot.SlotState := {
-  partialEqInst := registry_slot.SlotState.Insts.CoreCmpPartialEqSlotState
-  assert_fields_are_eq :=
-    registry_slot.SlotState.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::registry_slot::SlotEvent]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 26:0-49:1
-    Visibility: public -/
-@[discriminant isize]
-inductive registry_slot.SlotEvent where
-| Request : Bool → registry_slot.SlotEvent
-| ActivationSucceeded : Std.U64 → registry_slot.SlotEvent
-| ActivationFailed : Std.U64 → registry_slot.SlotEvent
-| RemoveIfStopped : Bool → registry_slot.SlotEvent
-
-/-- [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:9-25:14
-    Visibility: public -/
-def registry_slot.SlotEvent.Insts.CoreFmtDebug.fmt
-  (self : registry_slot.SlotEvent) (f : core.fmt.Formatter) :
+def registry_slot.machine.SlotMachine.Insts.CoreFmtDebug.fmt
+  (self : registry_slot.machine.SlotMachine) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
-  match self with
-  | registry_slot.SlotEvent.Request __self_0 =>
-    let __self_01 :=
-      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "Request active_is_terminal") __self_01
-  | registry_slot.SlotEvent.ActivationSucceeded __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "ActivationSucceeded generation") __self_01
-  | registry_slot.SlotEvent.ActivationFailed __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "ActivationFailed generation") __self_01
-  | registry_slot.SlotEvent.RemoveIfStopped __self_0 =>
-    let __self_01 :=
-      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "RemoveIfStopped active_is_terminal") __self_01
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotEvent}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:9-25:14 -/
-@[reducible]
-def registry_slot.SlotEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  registry_slot.SlotEvent := {
-  fmt := registry_slot.SlotEvent.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotEvent}::clone]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:16-25:21
-    Visibility: public -/
-def registry_slot.SlotEvent.Insts.CoreCloneClone.clone
-  (self : registry_slot.SlotEvent) : Result registry_slot.SlotEvent := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotEvent}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:16-25:21 -/
-@[reducible]
-def registry_slot.SlotEvent.Insts.CoreCloneClone : core.clone.Clone
-  registry_slot.SlotEvent := {
-  clone := registry_slot.SlotEvent.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::Copy for v_verified_core::registry_slot::SlotEvent}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:23-25:27 -/
-@[reducible]
-def registry_slot.SlotEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  registry_slot.SlotEvent := {
-  cloneInst := registry_slot.SlotEvent.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotEvent> for v_verified_core::registry_slot::SlotEvent}::eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:29-25:38
-    Visibility: public -/
-def registry_slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent.eq
-  (self : registry_slot.SlotEvent) (other : registry_slot.SlotEvent) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | registry_slot.SlotEvent.Request __self_0 =>
-      match other with
-      | registry_slot.SlotEvent.Request __arg1_0 =>
-        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
-      | registry_slot.SlotEvent.ActivationSucceeded _ => fail panic
-      | registry_slot.SlotEvent.ActivationFailed _ => fail panic
-      | registry_slot.SlotEvent.RemoveIfStopped _ => fail panic
-    | registry_slot.SlotEvent.ActivationSucceeded __self_0 =>
-      match other with
-      | registry_slot.SlotEvent.Request _ => fail panic
-      | registry_slot.SlotEvent.ActivationSucceeded __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | registry_slot.SlotEvent.ActivationFailed _ => fail panic
-      | registry_slot.SlotEvent.RemoveIfStopped _ => fail panic
-    | registry_slot.SlotEvent.ActivationFailed __self_0 =>
-      match other with
-      | registry_slot.SlotEvent.Request _ => fail panic
-      | registry_slot.SlotEvent.ActivationSucceeded _ => fail panic
-      | registry_slot.SlotEvent.ActivationFailed __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | registry_slot.SlotEvent.RemoveIfStopped _ => fail panic
-    | registry_slot.SlotEvent.RemoveIfStopped __self_0 =>
-      match other with
-      | registry_slot.SlotEvent.Request _ => fail panic
-      | registry_slot.SlotEvent.ActivationSucceeded _ => fail panic
-      | registry_slot.SlotEvent.ActivationFailed _ => fail panic
-      | registry_slot.SlotEvent.RemoveIfStopped __arg1_0 =>
-        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
-  else ok false
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotEvent> for v_verified_core::registry_slot::SlotEvent}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:29-25:38 -/
-@[reducible]
-def registry_slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent :
-  core.cmp.PartialEq registry_slot.SlotEvent registry_slot.SlotEvent := {
-  eq := registry_slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent.eq
-}
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::SlotEvent}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:29-25:38 -/
-@[reducible]
-def registry_slot.SlotEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq registry_slot.SlotEvent := {
-}
-
-/-- [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotEvent}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:40-25:42
-    Visibility: public -/
-def registry_slot.SlotEvent.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : registry_slot.SlotEvent) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotEvent}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 25:40-25:42 -/
-@[reducible]
-def registry_slot.SlotEvent.Insts.CoreCmpEq : core.cmp.Eq
-  registry_slot.SlotEvent := {
-  partialEqInst := registry_slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent
-  assert_fields_are_eq :=
-    registry_slot.SlotEvent.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::registry_slot::SlotEffect]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 53:0-90:1
-    Visibility: public -/
-@[discriminant isize]
-inductive registry_slot.SlotEffect where
-| None : registry_slot.SlotEffect
-| ReturnActive : Std.U64 → registry_slot.SlotEffect
-| EnqueueWaiter : Std.U64 → registry_slot.SlotEffect
-| StartActivation : Std.U64 → registry_slot.SlotEffect
-| PublishAndWake : Std.U64 → Std.Usize → registry_slot.SlotEffect
-| FailWaiters : Std.U64 → Std.Usize → registry_slot.SlotEffect
-| RemoveFromIndex : Std.U64 → registry_slot.SlotEffect
-
-/-- [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotEffect}::fmt]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:9-52:14
-    Visibility: public -/
-def registry_slot.SlotEffect.Insts.CoreFmtDebug.fmt
-  (self : registry_slot.SlotEffect) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | registry_slot.SlotEffect.None =>
-    core.fmt.Formatter.write_str f (toStr "None")
-  | registry_slot.SlotEffect.ReturnActive __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "ReturnActive generation") __self_01
-  | registry_slot.SlotEffect.EnqueueWaiter __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "EnqueueWaiter generation") __self_01
-  | registry_slot.SlotEffect.StartActivation __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "StartActivation generation") __self_01
-  | registry_slot.SlotEffect.PublishAndWake __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU64 __self_0
-    let __self_11 :=
-      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugUsize) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "PublishAndWake generation waiters") __self_01 __self_11
-  | registry_slot.SlotEffect.FailWaiters __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU64 __self_0
-    let __self_11 :=
-      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugUsize) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "FailWaiters generation waiters") __self_01 __self_11
-  | registry_slot.SlotEffect.RemoveFromIndex __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "RemoveFromIndex generation") __self_01
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotEffect}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:9-52:14 -/
-@[reducible]
-def registry_slot.SlotEffect.Insts.CoreFmtDebug : core.fmt.Debug
-  registry_slot.SlotEffect := {
-  fmt := registry_slot.SlotEffect.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotEffect}::clone]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:16-52:21
-    Visibility: public -/
-def registry_slot.SlotEffect.Insts.CoreCloneClone.clone
-  (self : registry_slot.SlotEffect) : Result registry_slot.SlotEffect := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotEffect}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:16-52:21 -/
-@[reducible]
-def registry_slot.SlotEffect.Insts.CoreCloneClone : core.clone.Clone
-  registry_slot.SlotEffect := {
-  clone := registry_slot.SlotEffect.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::Copy for v_verified_core::registry_slot::SlotEffect}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:23-52:27 -/
-@[reducible]
-def registry_slot.SlotEffect.Insts.CoreMarkerCopy : core.marker.Copy
-  registry_slot.SlotEffect := {
-  cloneInst := registry_slot.SlotEffect.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotEffect> for v_verified_core::registry_slot::SlotEffect}::eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:29-52:38
-    Visibility: public -/
-def registry_slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect.eq
-  (self : registry_slot.SlotEffect) (other : registry_slot.SlotEffect) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | registry_slot.SlotEffect.None => ok true
-    | registry_slot.SlotEffect.ReturnActive __self_0 =>
-      match other with
-      | registry_slot.SlotEffect.None => ok true
-      | registry_slot.SlotEffect.ReturnActive __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | registry_slot.SlotEffect.EnqueueWaiter _ => ok true
-      | registry_slot.SlotEffect.StartActivation _ => ok true
-      | registry_slot.SlotEffect.PublishAndWake _ _ => ok true
-      | registry_slot.SlotEffect.FailWaiters _ _ => ok true
-      | registry_slot.SlotEffect.RemoveFromIndex _ => ok true
-    | registry_slot.SlotEffect.EnqueueWaiter __self_0 =>
-      match other with
-      | registry_slot.SlotEffect.None => ok true
-      | registry_slot.SlotEffect.ReturnActive _ => ok true
-      | registry_slot.SlotEffect.EnqueueWaiter __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | registry_slot.SlotEffect.StartActivation _ => ok true
-      | registry_slot.SlotEffect.PublishAndWake _ _ => ok true
-      | registry_slot.SlotEffect.FailWaiters _ _ => ok true
-      | registry_slot.SlotEffect.RemoveFromIndex _ => ok true
-    | registry_slot.SlotEffect.StartActivation __self_0 =>
-      match other with
-      | registry_slot.SlotEffect.None => ok true
-      | registry_slot.SlotEffect.ReturnActive _ => ok true
-      | registry_slot.SlotEffect.EnqueueWaiter _ => ok true
-      | registry_slot.SlotEffect.StartActivation __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | registry_slot.SlotEffect.PublishAndWake _ _ => ok true
-      | registry_slot.SlotEffect.FailWaiters _ _ => ok true
-      | registry_slot.SlotEffect.RemoveFromIndex _ => ok true
-    | registry_slot.SlotEffect.PublishAndWake __self_0 __self_1 =>
-      match other with
-      | registry_slot.SlotEffect.None => ok true
-      | registry_slot.SlotEffect.ReturnActive _ => ok true
-      | registry_slot.SlotEffect.EnqueueWaiter _ => ok true
-      | registry_slot.SlotEffect.StartActivation _ => ok true
-      | registry_slot.SlotEffect.PublishAndWake __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
-        else ok false
-      | registry_slot.SlotEffect.FailWaiters _ _ => ok true
-      | registry_slot.SlotEffect.RemoveFromIndex _ => ok true
-    | registry_slot.SlotEffect.FailWaiters __self_0 __self_1 =>
-      match other with
-      | registry_slot.SlotEffect.None => ok true
-      | registry_slot.SlotEffect.ReturnActive _ => ok true
-      | registry_slot.SlotEffect.EnqueueWaiter _ => ok true
-      | registry_slot.SlotEffect.StartActivation _ => ok true
-      | registry_slot.SlotEffect.PublishAndWake _ _ => ok true
-      | registry_slot.SlotEffect.FailWaiters __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
-        else ok false
-      | registry_slot.SlotEffect.RemoveFromIndex _ => ok true
-    | registry_slot.SlotEffect.RemoveFromIndex __self_0 =>
-      match other with
-      | registry_slot.SlotEffect.None => ok true
-      | registry_slot.SlotEffect.ReturnActive _ => ok true
-      | registry_slot.SlotEffect.EnqueueWaiter _ => ok true
-      | registry_slot.SlotEffect.StartActivation _ => ok true
-      | registry_slot.SlotEffect.PublishAndWake _ _ => ok true
-      | registry_slot.SlotEffect.FailWaiters _ _ => ok true
-      | registry_slot.SlotEffect.RemoveFromIndex __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-  else ok false
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotEffect> for v_verified_core::registry_slot::SlotEffect}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:29-52:38 -/
-@[reducible]
-def registry_slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect :
-  core.cmp.PartialEq registry_slot.SlotEffect registry_slot.SlotEffect := {
-  eq := registry_slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect.eq
-}
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::SlotEffect}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:29-52:38 -/
-@[reducible]
-def registry_slot.SlotEffect.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq registry_slot.SlotEffect := {
-}
-
-/-- [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotEffect}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:40-52:42
-    Visibility: public -/
-def registry_slot.SlotEffect.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : registry_slot.SlotEffect) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotEffect}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 52:40-52:42 -/
-@[reducible]
-def registry_slot.SlotEffect.Insts.CoreCmpEq : core.cmp.Eq
-  registry_slot.SlotEffect := {
-  partialEqInst := registry_slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect
-  assert_fields_are_eq :=
-    registry_slot.SlotEffect.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::registry_slot::SlotMachine]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 94:0-99:1
-    Visibility: public -/
-structure registry_slot.SlotMachine where
-  state : registry_slot.SlotState
-  next_generation : Std.U64
-
-/-- [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotMachine}::fmt]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:9-93:14
-    Visibility: public -/
-def registry_slot.SlotMachine.Insts.CoreFmtDebug.fmt
-  (self : registry_slot.SlotMachine) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ registry_slot.SlotState.Insts.CoreFmtDebug self.state
+  let dyn :=
+    Dyn.mk _ registry_slot.slot.SlotState.Insts.CoreFmtDebug self.state
   let dyn1 :=
     Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.next_generation
   core.fmt.Formatter.debug_struct_field2_finish f (toStr
     "SlotMachine state next_generation") dyn dyn1
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:9-93:14 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::fmt::Debug for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:9-4:14 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreFmtDebug : core.fmt.Debug
-  registry_slot.SlotMachine := {
-  fmt := registry_slot.SlotMachine.Insts.CoreFmtDebug.fmt
+def registry_slot.machine.SlotMachine.Insts.CoreFmtDebug : core.fmt.Debug
+  registry_slot.machine.SlotMachine := {
+  fmt := registry_slot.machine.SlotMachine.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotMachine}::clone]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:16-93:21
+/-- [v_verified_core::registry_slot::machine::{impl core::clone::Clone for v_verified_core::registry_slot::machine::SlotMachine}::clone]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:16-4:21
     Visibility: public -/
-def registry_slot.SlotMachine.Insts.CoreCloneClone.clone
-  (self : registry_slot.SlotMachine) : Result registry_slot.SlotMachine := do
+def registry_slot.machine.SlotMachine.Insts.CoreCloneClone.clone
+  (self : registry_slot.machine.SlotMachine) :
+  Result registry_slot.machine.SlotMachine
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:16-93:21 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::clone::Clone for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:16-4:21 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreCloneClone : core.clone.Clone
-  registry_slot.SlotMachine := {
-  clone := registry_slot.SlotMachine.Insts.CoreCloneClone.clone
+def registry_slot.machine.SlotMachine.Insts.CoreCloneClone : core.clone.Clone
+  registry_slot.machine.SlotMachine := {
+  clone := registry_slot.machine.SlotMachine.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::Copy for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:23-93:27 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::marker::Copy for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:23-4:27 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreMarkerCopy : core.marker.Copy
-  registry_slot.SlotMachine := {
-  cloneInst := registry_slot.SlotMachine.Insts.CoreCloneClone
+def registry_slot.machine.SlotMachine.Insts.CoreMarkerCopy : core.marker.Copy
+  registry_slot.machine.SlotMachine := {
+  cloneInst := registry_slot.machine.SlotMachine.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotMachine> for v_verified_core::registry_slot::SlotMachine}::eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:29-93:38
+/-- [v_verified_core::registry_slot::slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::slot::SlotState> for v_verified_core::registry_slot::slot::SlotState}::eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:29-2:38
     Visibility: public -/
-def registry_slot.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
-  (self : registry_slot.SlotMachine) (other : registry_slot.SlotMachine) :
+def registry_slot.slot.SlotState.Insts.CoreCmpPartialEqSlotState.eq
+  (self : registry_slot.slot.SlotState) (other : registry_slot.slot.SlotState)
+  :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | registry_slot.slot.SlotState.Absent => ok true
+    | registry_slot.slot.SlotState.Activating __self_0 __self_1 =>
+      match other with
+      | registry_slot.slot.SlotState.Absent => ok true
+      | registry_slot.slot.SlotState.Activating __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
+        else ok false
+      | registry_slot.slot.SlotState.Active _ => ok true
+    | registry_slot.slot.SlotState.Active __self_0 =>
+      match other with
+      | registry_slot.slot.SlotState.Absent => ok true
+      | registry_slot.slot.SlotState.Activating _ _ => ok true
+      | registry_slot.slot.SlotState.Active __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+  else ok false
+
+/-- [v_verified_core::registry_slot::machine::{impl core::cmp::PartialEq<v_verified_core::registry_slot::machine::SlotMachine> for v_verified_core::registry_slot::machine::SlotMachine}::eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:29-4:38
+    Visibility: public -/
+def registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
+  (self : registry_slot.machine.SlotMachine)
+  (other : registry_slot.machine.SlotMachine) :
   Result Bool
   := do
   if self.next_generation = other.next_generation
   then
-    registry_slot.SlotState.Insts.CoreCmpPartialEqSlotState.eq self.state
+    registry_slot.slot.SlotState.Insts.CoreCmpPartialEqSlotState.eq self.state
       other.state
   else ok false
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotMachine> for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:29-93:38 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::cmp::PartialEq<v_verified_core::registry_slot::machine::SlotMachine> for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:29-4:38 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreCmpPartialEqSlotMachine :
-  core.cmp.PartialEq registry_slot.SlotMachine registry_slot.SlotMachine := {
-  eq := registry_slot.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
+def registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine :
+  core.cmp.PartialEq registry_slot.machine.SlotMachine
+  registry_slot.machine.SlotMachine := {
+  eq := registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
 }
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:29-93:38 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:29-4:38 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq registry_slot.SlotMachine := {
+def registry_slot.machine.SlotMachine.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq registry_slot.machine.SlotMachine := {
 }
 
-/-- [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotMachine}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:40-93:42
+/-- [v_verified_core::registry_slot::machine::{impl core::cmp::Eq for v_verified_core::registry_slot::machine::SlotMachine}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:40-4:42
     Visibility: public -/
-def registry_slot.SlotMachine.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : registry_slot.SlotMachine) : Result Unit := do
+def registry_slot.machine.SlotMachine.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : registry_slot.machine.SlotMachine) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 93:40-93:42 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::cmp::Eq for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 4:40-4:42 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreCmpEq : core.cmp.Eq
-  registry_slot.SlotMachine := {
-  partialEqInst := registry_slot.SlotMachine.Insts.CoreCmpPartialEqSlotMachine
+def registry_slot.machine.SlotMachine.Insts.CoreCmpEq : core.cmp.Eq
+  registry_slot.machine.SlotMachine := {
+  partialEqInst :=
+    registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine
   assert_fields_are_eq :=
-    registry_slot.SlotMachine.Insts.CoreCmpEq.assert_fields_are_eq
+    registry_slot.machine.SlotMachine.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::registry_slot::SlotStep]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 103:0-108:1
+/-- [v_verified_core::registry_slot::slot::SlotEffect]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 50:0-87:1
     Visibility: public -/
-structure registry_slot.SlotStep where
-  machine : registry_slot.SlotMachine
-  effect : registry_slot.SlotEffect
+@[discriminant isize]
+inductive registry_slot.slot.SlotEffect where
+| None : registry_slot.slot.SlotEffect
+| ReturnActive : Std.U64 → registry_slot.slot.SlotEffect
+| EnqueueWaiter : Std.U64 → registry_slot.slot.SlotEffect
+| StartActivation : Std.U64 → registry_slot.slot.SlotEffect
+| PublishAndWake : Std.U64 → Std.Usize → registry_slot.slot.SlotEffect
+| FailWaiters : Std.U64 → Std.Usize → registry_slot.slot.SlotEffect
+| RemoveFromIndex : Std.U64 → registry_slot.slot.SlotEffect
 
-/-- [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotStep}::fmt]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:9-102:14
+/-- [v_verified_core::registry_slot::machine::SlotStep]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 14:0-19:1
     Visibility: public -/
-def registry_slot.SlotStep.Insts.CoreFmtDebug.fmt
-  (self : registry_slot.SlotStep) (f : core.fmt.Formatter) :
+structure registry_slot.machine.SlotStep where
+  machine : registry_slot.machine.SlotMachine
+  effect : registry_slot.slot.SlotEffect
+
+/-- [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotEffect}::fmt]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:9-49:14
+    Visibility: public -/
+def registry_slot.slot.SlotEffect.Insts.CoreFmtDebug.fmt
+  (self : registry_slot.slot.SlotEffect) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
-  let dyn := Dyn.mk _ registry_slot.SlotMachine.Insts.CoreFmtDebug self.machine
+  match self with
+  | registry_slot.slot.SlotEffect.None =>
+    core.fmt.Formatter.write_str f (toStr "None")
+  | registry_slot.slot.SlotEffect.ReturnActive __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "ReturnActive generation") __self_01
+  | registry_slot.slot.SlotEffect.EnqueueWaiter __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "EnqueueWaiter generation") __self_01
+  | registry_slot.slot.SlotEffect.StartActivation __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "StartActivation generation") __self_01
+  | registry_slot.slot.SlotEffect.PublishAndWake __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU64 __self_0
+    let __self_11 :=
+      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugUsize) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "PublishAndWake generation waiters") __self_01 __self_11
+  | registry_slot.slot.SlotEffect.FailWaiters __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU64 __self_0
+    let __self_11 :=
+      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugUsize) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "FailWaiters generation waiters") __self_01 __self_11
+  | registry_slot.slot.SlotEffect.RemoveFromIndex __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "RemoveFromIndex generation") __self_01
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotEffect}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:9-49:14 -/
+@[reducible]
+def registry_slot.slot.SlotEffect.Insts.CoreFmtDebug : core.fmt.Debug
+  registry_slot.slot.SlotEffect := {
+  fmt := registry_slot.slot.SlotEffect.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::registry_slot::machine::{impl core::fmt::Debug for v_verified_core::registry_slot::machine::SlotStep}::fmt]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:9-13:14
+    Visibility: public -/
+def registry_slot.machine.SlotStep.Insts.CoreFmtDebug.fmt
+  (self : registry_slot.machine.SlotStep) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ registry_slot.machine.SlotMachine.Insts.CoreFmtDebug self.machine
   let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared registry_slot.SlotEffect.Insts.CoreFmtDebug)
-      self.effect
+    Dyn.mk _ (core.fmt.DebugShared
+      registry_slot.slot.SlotEffect.Insts.CoreFmtDebug) self.effect
   core.fmt.Formatter.debug_struct_field2_finish f (toStr
     "SlotStep machine effect") dyn dyn1
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::fmt::Debug for v_verified_core::registry_slot::SlotStep}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:9-102:14 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::fmt::Debug for v_verified_core::registry_slot::machine::SlotStep}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:9-13:14 -/
 @[reducible]
-def registry_slot.SlotStep.Insts.CoreFmtDebug : core.fmt.Debug
-  registry_slot.SlotStep := {
-  fmt := registry_slot.SlotStep.Insts.CoreFmtDebug.fmt
+def registry_slot.machine.SlotStep.Insts.CoreFmtDebug : core.fmt.Debug
+  registry_slot.machine.SlotStep := {
+  fmt := registry_slot.machine.SlotStep.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotStep}::clone]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:16-102:21
+/-- [v_verified_core::registry_slot::machine::{impl core::clone::Clone for v_verified_core::registry_slot::machine::SlotStep}::clone]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:16-13:21
     Visibility: public -/
-def registry_slot.SlotStep.Insts.CoreCloneClone.clone
-  (self : registry_slot.SlotStep) : Result registry_slot.SlotStep := do
+def registry_slot.machine.SlotStep.Insts.CoreCloneClone.clone
+  (self : registry_slot.machine.SlotStep) :
+  Result registry_slot.machine.SlotStep
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::clone::Clone for v_verified_core::registry_slot::SlotStep}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:16-102:21 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::clone::Clone for v_verified_core::registry_slot::machine::SlotStep}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:16-13:21 -/
 @[reducible]
-def registry_slot.SlotStep.Insts.CoreCloneClone : core.clone.Clone
-  registry_slot.SlotStep := {
-  clone := registry_slot.SlotStep.Insts.CoreCloneClone.clone
+def registry_slot.machine.SlotStep.Insts.CoreCloneClone : core.clone.Clone
+  registry_slot.machine.SlotStep := {
+  clone := registry_slot.machine.SlotStep.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::Copy for v_verified_core::registry_slot::SlotStep}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:23-102:27 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::marker::Copy for v_verified_core::registry_slot::machine::SlotStep}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:23-13:27 -/
 @[reducible]
-def registry_slot.SlotStep.Insts.CoreMarkerCopy : core.marker.Copy
-  registry_slot.SlotStep := {
-  cloneInst := registry_slot.SlotStep.Insts.CoreCloneClone
+def registry_slot.machine.SlotStep.Insts.CoreMarkerCopy : core.marker.Copy
+  registry_slot.machine.SlotStep := {
+  cloneInst := registry_slot.machine.SlotStep.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotStep> for v_verified_core::registry_slot::SlotStep}::eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:29-102:38
+/-- [v_verified_core::registry_slot::slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::slot::SlotEffect> for v_verified_core::registry_slot::slot::SlotEffect}::eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:29-49:38
     Visibility: public -/
-def registry_slot.SlotStep.Insts.CoreCmpPartialEqSlotStep.eq
-  (self : registry_slot.SlotStep) (other : registry_slot.SlotStep) :
+def registry_slot.slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect.eq
+  (self : registry_slot.slot.SlotEffect)
+  (other : registry_slot.slot.SlotEffect) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | registry_slot.slot.SlotEffect.None => ok true
+    | registry_slot.slot.SlotEffect.ReturnActive __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEffect.None => ok true
+      | registry_slot.slot.SlotEffect.ReturnActive __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | registry_slot.slot.SlotEffect.EnqueueWaiter _ => ok true
+      | registry_slot.slot.SlotEffect.StartActivation _ => ok true
+      | registry_slot.slot.SlotEffect.PublishAndWake _ _ => ok true
+      | registry_slot.slot.SlotEffect.FailWaiters _ _ => ok true
+      | registry_slot.slot.SlotEffect.RemoveFromIndex _ => ok true
+    | registry_slot.slot.SlotEffect.EnqueueWaiter __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEffect.None => ok true
+      | registry_slot.slot.SlotEffect.ReturnActive _ => ok true
+      | registry_slot.slot.SlotEffect.EnqueueWaiter __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | registry_slot.slot.SlotEffect.StartActivation _ => ok true
+      | registry_slot.slot.SlotEffect.PublishAndWake _ _ => ok true
+      | registry_slot.slot.SlotEffect.FailWaiters _ _ => ok true
+      | registry_slot.slot.SlotEffect.RemoveFromIndex _ => ok true
+    | registry_slot.slot.SlotEffect.StartActivation __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEffect.None => ok true
+      | registry_slot.slot.SlotEffect.ReturnActive _ => ok true
+      | registry_slot.slot.SlotEffect.EnqueueWaiter _ => ok true
+      | registry_slot.slot.SlotEffect.StartActivation __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | registry_slot.slot.SlotEffect.PublishAndWake _ _ => ok true
+      | registry_slot.slot.SlotEffect.FailWaiters _ _ => ok true
+      | registry_slot.slot.SlotEffect.RemoveFromIndex _ => ok true
+    | registry_slot.slot.SlotEffect.PublishAndWake __self_0 __self_1 =>
+      match other with
+      | registry_slot.slot.SlotEffect.None => ok true
+      | registry_slot.slot.SlotEffect.ReturnActive _ => ok true
+      | registry_slot.slot.SlotEffect.EnqueueWaiter _ => ok true
+      | registry_slot.slot.SlotEffect.StartActivation _ => ok true
+      | registry_slot.slot.SlotEffect.PublishAndWake __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
+        else ok false
+      | registry_slot.slot.SlotEffect.FailWaiters _ _ => ok true
+      | registry_slot.slot.SlotEffect.RemoveFromIndex _ => ok true
+    | registry_slot.slot.SlotEffect.FailWaiters __self_0 __self_1 =>
+      match other with
+      | registry_slot.slot.SlotEffect.None => ok true
+      | registry_slot.slot.SlotEffect.ReturnActive _ => ok true
+      | registry_slot.slot.SlotEffect.EnqueueWaiter _ => ok true
+      | registry_slot.slot.SlotEffect.StartActivation _ => ok true
+      | registry_slot.slot.SlotEffect.PublishAndWake _ _ => ok true
+      | registry_slot.slot.SlotEffect.FailWaiters __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqUsize.eq __self_1 __arg1_1)
+        else ok false
+      | registry_slot.slot.SlotEffect.RemoveFromIndex _ => ok true
+    | registry_slot.slot.SlotEffect.RemoveFromIndex __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEffect.None => ok true
+      | registry_slot.slot.SlotEffect.ReturnActive _ => ok true
+      | registry_slot.slot.SlotEffect.EnqueueWaiter _ => ok true
+      | registry_slot.slot.SlotEffect.StartActivation _ => ok true
+      | registry_slot.slot.SlotEffect.PublishAndWake _ _ => ok true
+      | registry_slot.slot.SlotEffect.FailWaiters _ _ => ok true
+      | registry_slot.slot.SlotEffect.RemoveFromIndex __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+  else ok false
+
+/-- [v_verified_core::registry_slot::machine::{impl core::cmp::PartialEq<v_verified_core::registry_slot::machine::SlotStep> for v_verified_core::registry_slot::machine::SlotStep}::eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:29-13:38
+    Visibility: public -/
+def registry_slot.machine.SlotStep.Insts.CoreCmpPartialEqSlotStep.eq
+  (self : registry_slot.machine.SlotStep)
+  (other : registry_slot.machine.SlotStep) :
   Result Bool
   := do
   let b ←
-    registry_slot.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq self.machine
-      other.machine
+    registry_slot.machine.SlotMachine.Insts.CoreCmpPartialEqSlotMachine.eq
+      self.machine other.machine
   if b
   then
-    registry_slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect.eq self.effect
-      other.effect
+    registry_slot.slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect.eq
+      self.effect other.effect
   else ok false
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::SlotStep> for v_verified_core::registry_slot::SlotStep}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:29-102:38 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::cmp::PartialEq<v_verified_core::registry_slot::machine::SlotStep> for v_verified_core::registry_slot::machine::SlotStep}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:29-13:38 -/
 @[reducible]
-def registry_slot.SlotStep.Insts.CoreCmpPartialEqSlotStep : core.cmp.PartialEq
-  registry_slot.SlotStep registry_slot.SlotStep := {
-  eq := registry_slot.SlotStep.Insts.CoreCmpPartialEqSlotStep.eq
+def registry_slot.machine.SlotStep.Insts.CoreCmpPartialEqSlotStep :
+  core.cmp.PartialEq registry_slot.machine.SlotStep
+  registry_slot.machine.SlotStep := {
+  eq := registry_slot.machine.SlotStep.Insts.CoreCmpPartialEqSlotStep.eq
 }
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::SlotStep}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:29-102:38 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::machine::SlotStep}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:29-13:38 -/
 @[reducible]
-def registry_slot.SlotStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq registry_slot.SlotStep := {
+def registry_slot.machine.SlotStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq registry_slot.machine.SlotStep := {
 }
 
-/-- [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:40-102:42
+/-- [v_verified_core::registry_slot::machine::{impl core::cmp::Eq for v_verified_core::registry_slot::machine::SlotStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:40-13:42
     Visibility: public -/
-def registry_slot.SlotStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : registry_slot.SlotStep) : Result Unit := do
+def registry_slot.machine.SlotStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : registry_slot.machine.SlotStep) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::cmp::Eq for v_verified_core::registry_slot::SlotStep}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 102:40-102:42 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::cmp::Eq for v_verified_core::registry_slot::machine::SlotStep}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 13:40-13:42 -/
 @[reducible]
-def registry_slot.SlotStep.Insts.CoreCmpEq : core.cmp.Eq registry_slot.SlotStep
-  := {
-  partialEqInst := registry_slot.SlotStep.Insts.CoreCmpPartialEqSlotStep
+def registry_slot.machine.SlotStep.Insts.CoreCmpEq : core.cmp.Eq
+  registry_slot.machine.SlotStep := {
+  partialEqInst :=
+    registry_slot.machine.SlotStep.Insts.CoreCmpPartialEqSlotStep
   assert_fields_are_eq :=
-    registry_slot.SlotStep.Insts.CoreCmpEq.assert_fields_are_eq
+    registry_slot.machine.SlotStep.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::new]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 113:4-118:5
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::new]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 24:4-29:5
     Visibility: public -/
-def registry_slot.SlotMachine.new : Result registry_slot.SlotMachine := do
-  ok { state := registry_slot.SlotState.Absent, next_generation := 0#u64 }
+def registry_slot.machine.SlotMachine.new
+  : Result registry_slot.machine.SlotMachine := do
+  ok { state := registry_slot.slot.SlotState.Absent, next_generation := 0#u64 }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::on_remove_if_stopped]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 226:4-242:5 -/
-def registry_slot.SlotMachine.on_remove_if_stopped
-  (self : registry_slot.SlotMachine) (active_is_terminal : Bool) :
-  Result registry_slot.SlotStep
+/-- [v_verified_core::registry_slot::slot::SlotEvent]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 23:0-46:1
+    Visibility: public -/
+@[discriminant isize]
+inductive registry_slot.slot.SlotEvent where
+| Request : Bool → registry_slot.slot.SlotEvent
+| ActivationSucceeded : Std.U64 → registry_slot.slot.SlotEvent
+| ActivationFailed : Std.U64 → registry_slot.slot.SlotEvent
+| RemoveIfStopped : Bool → registry_slot.slot.SlotEvent
+
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::on_remove_if_stopped]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 137:4-153:5 -/
+def registry_slot.machine.SlotMachine.on_remove_if_stopped
+  (self : registry_slot.machine.SlotMachine) (active_is_terminal : Bool) :
+  Result registry_slot.machine.SlotStep
   := do
   match self.state with
-  | registry_slot.SlotState.Absent =>
-    ok { machine := self, effect := registry_slot.SlotEffect.None }
-  | registry_slot.SlotState.Activating _ _ =>
-    ok { machine := self, effect := registry_slot.SlotEffect.None }
-  | registry_slot.SlotState.Active generation =>
+  | registry_slot.slot.SlotState.Absent =>
+    ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
+  | registry_slot.slot.SlotState.Activating _ _ =>
+    ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
+  | registry_slot.slot.SlotState.Active generation =>
     if active_is_terminal
     then
       ok
         {
-          machine := { self with state := registry_slot.SlotState.Absent },
-          effect := (registry_slot.SlotEffect.RemoveFromIndex generation)
+          machine := { self with state := registry_slot.slot.SlotState.Absent },
+          effect := (registry_slot.slot.SlotEffect.RemoveFromIndex generation)
         }
-    else ok { machine := self, effect := registry_slot.SlotEffect.None }
+    else ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::on_activation_failed]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 204:4-224:5 -/
-def registry_slot.SlotMachine.on_activation_failed
-  (self : registry_slot.SlotMachine) (generation : Std.U64) :
-  Result registry_slot.SlotStep
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::on_activation_failed]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 115:4-135:5 -/
+def registry_slot.machine.SlotMachine.on_activation_failed
+  (self : registry_slot.machine.SlotMachine) (generation : Std.U64) :
+  Result registry_slot.machine.SlotStep
   := do
   match self.state with
-  | registry_slot.SlotState.Absent =>
-    ok { machine := self, effect := registry_slot.SlotEffect.None }
-  | registry_slot.SlotState.Activating current waiters =>
+  | registry_slot.slot.SlotState.Absent =>
+    ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
+  | registry_slot.slot.SlotState.Activating current waiters =>
     if current = generation
     then
       ok
         {
-          machine := { self with state := registry_slot.SlotState.Absent },
-          effect := (registry_slot.SlotEffect.FailWaiters generation waiters)
+          machine := { self with state := registry_slot.slot.SlotState.Absent },
+          effect :=
+            (registry_slot.slot.SlotEffect.FailWaiters generation waiters)
         }
-    else ok { machine := self, effect := registry_slot.SlotEffect.None }
-  | registry_slot.SlotState.Active _ =>
-    ok { machine := self, effect := registry_slot.SlotEffect.None }
+    else ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
+  | registry_slot.slot.SlotState.Active _ =>
+    ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::on_activation_succeeded]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 182:4-202:5 -/
-def registry_slot.SlotMachine.on_activation_succeeded
-  (self : registry_slot.SlotMachine) (generation : Std.U64) :
-  Result registry_slot.SlotStep
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::on_activation_succeeded]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 93:4-113:5 -/
+def registry_slot.machine.SlotMachine.on_activation_succeeded
+  (self : registry_slot.machine.SlotMachine) (generation : Std.U64) :
+  Result registry_slot.machine.SlotStep
   := do
   match self.state with
-  | registry_slot.SlotState.Absent =>
-    ok { machine := self, effect := registry_slot.SlotEffect.None }
-  | registry_slot.SlotState.Activating current waiters =>
+  | registry_slot.slot.SlotState.Absent =>
+    ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
+  | registry_slot.slot.SlotState.Activating current waiters =>
     if current = generation
     then
       ok
         {
           machine :=
-            { self with state := (registry_slot.SlotState.Active generation) },
+            {
+              self
+                with
+                state := (registry_slot.slot.SlotState.Active generation)
+            },
           effect :=
-            (registry_slot.SlotEffect.PublishAndWake generation waiters)
+            (registry_slot.slot.SlotEffect.PublishAndWake generation waiters)
         }
-    else ok { machine := self, effect := registry_slot.SlotEffect.None }
-  | registry_slot.SlotState.Active _ =>
-    ok { machine := self, effect := registry_slot.SlotEffect.None }
+    else ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
+  | registry_slot.slot.SlotState.Active _ =>
+    ok { machine := self, effect := registry_slot.slot.SlotEffect.None }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::start_fresh_activation]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 135:4-148:5 -/
-def registry_slot.SlotMachine.start_fresh_activation
-  (self : registry_slot.SlotMachine) : Result registry_slot.SlotStep := do
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::start_fresh_activation]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 46:4-59:5 -/
+def registry_slot.machine.SlotMachine.start_fresh_activation
+  (self : registry_slot.machine.SlotMachine) :
+  Result registry_slot.machine.SlotStep
+  := do
   let next_generation ←
     lift (core.num.U64.wrapping_add self.next_generation 1#u64)
   ok
@@ -3481,22 +3407,25 @@ def registry_slot.SlotMachine.start_fresh_activation
       machine :=
         {
           state :=
-            (registry_slot.SlotState.Activating self.next_generation 1#usize),
+            (registry_slot.slot.SlotState.Activating
+              self.next_generation
+              1#usize),
           next_generation
         },
-      effect := (registry_slot.SlotEffect.StartActivation self.next_generation)
+      effect :=
+        (registry_slot.slot.SlotEffect.StartActivation self.next_generation)
     }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::on_request]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 150:4-180:5 -/
-def registry_slot.SlotMachine.on_request
-  (self : registry_slot.SlotMachine) (active_is_terminal : Bool) :
-  Result registry_slot.SlotStep
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::on_request]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 61:4-91:5 -/
+def registry_slot.machine.SlotMachine.on_request
+  (self : registry_slot.machine.SlotMachine) (active_is_terminal : Bool) :
+  Result registry_slot.machine.SlotStep
   := do
   match self.state with
-  | registry_slot.SlotState.Absent =>
-    registry_slot.SlotMachine.start_fresh_activation self
-  | registry_slot.SlotState.Activating generation waiters =>
+  | registry_slot.slot.SlotState.Absent =>
+    registry_slot.machine.SlotMachine.start_fresh_activation self
+  | registry_slot.slot.SlotState.Activating generation waiters =>
     let next_waiters ← lift (core.num.Usize.saturating_add waiters 1#usize)
     ok
       {
@@ -3505,163 +3434,409 @@ def registry_slot.SlotMachine.on_request
             self
               with
               state :=
-                (registry_slot.SlotState.Activating generation next_waiters)
+                (registry_slot.slot.SlotState.Activating
+                  generation
+                  next_waiters)
           },
-        effect := (registry_slot.SlotEffect.EnqueueWaiter generation)
+        effect := (registry_slot.slot.SlotEffect.EnqueueWaiter generation)
       }
-  | registry_slot.SlotState.Active generation =>
+  | registry_slot.slot.SlotState.Active generation =>
     if active_is_terminal
-    then registry_slot.SlotMachine.start_fresh_activation self
+    then registry_slot.machine.SlotMachine.start_fresh_activation self
     else
       ok
         {
           machine := self,
-          effect := (registry_slot.SlotEffect.ReturnActive generation)
+          effect := (registry_slot.slot.SlotEffect.ReturnActive generation)
         }
 
-/-- [v_verified_core::registry_slot::{v_verified_core::registry_slot::SlotMachine}::step]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 122:4-133:5
+/-- [v_verified_core::registry_slot::machine::{v_verified_core::registry_slot::machine::SlotMachine}::step]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 33:4-44:5
     Visibility: public -/
-def registry_slot.SlotMachine.step
-  (self : registry_slot.SlotMachine) (event : registry_slot.SlotEvent) :
-  Result registry_slot.SlotStep
+def registry_slot.machine.SlotMachine.step
+  (self : registry_slot.machine.SlotMachine)
+  (event : registry_slot.slot.SlotEvent) :
+  Result registry_slot.machine.SlotStep
   := do
   match event with
-  | registry_slot.SlotEvent.Request active_is_terminal =>
-    registry_slot.SlotMachine.on_request self active_is_terminal
-  | registry_slot.SlotEvent.ActivationSucceeded generation =>
-    registry_slot.SlotMachine.on_activation_succeeded self generation
-  | registry_slot.SlotEvent.ActivationFailed generation =>
-    registry_slot.SlotMachine.on_activation_failed self generation
-  | registry_slot.SlotEvent.RemoveIfStopped active_is_terminal =>
-    registry_slot.SlotMachine.on_remove_if_stopped self active_is_terminal
+  | registry_slot.slot.SlotEvent.Request active_is_terminal =>
+    registry_slot.machine.SlotMachine.on_request self active_is_terminal
+  | registry_slot.slot.SlotEvent.ActivationSucceeded generation =>
+    registry_slot.machine.SlotMachine.on_activation_succeeded self generation
+  | registry_slot.slot.SlotEvent.ActivationFailed generation =>
+    registry_slot.machine.SlotMachine.on_activation_failed self generation
+  | registry_slot.slot.SlotEvent.RemoveIfStopped active_is_terminal =>
+    registry_slot.machine.SlotMachine.on_remove_if_stopped self
+      active_is_terminal
 
-/-- [v_verified_core::registry_slot::{impl core::default::Default for v_verified_core::registry_slot::SlotMachine}::default]:
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 246:4-248:5
+/-- [v_verified_core::registry_slot::machine::{impl core::default::Default for v_verified_core::registry_slot::machine::SlotMachine}::default]:
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 157:4-159:5
     Visibility: public -/
-def registry_slot.SlotMachine.Insts.CoreDefaultDefault.default
-  : Result registry_slot.SlotMachine := do
-  registry_slot.SlotMachine.new
+def registry_slot.machine.SlotMachine.Insts.CoreDefaultDefault.default
+  : Result registry_slot.machine.SlotMachine := do
+  registry_slot.machine.SlotMachine.new
 
-/-- Trait implementation: [v_verified_core::registry_slot::{impl core::default::Default for v_verified_core::registry_slot::SlotMachine}]
-    Source: 'crates/v-verified-core/src/registry_slot.rs', lines 245:0-249:1 -/
+/-- Trait implementation: [v_verified_core::registry_slot::machine::{impl core::default::Default for v_verified_core::registry_slot::machine::SlotMachine}]
+    Source: 'crates/v-verified-core/src/registry_slot/machine.rs', lines 156:0-160:1 -/
 @[reducible]
-def registry_slot.SlotMachine.Insts.CoreDefaultDefault : core.default.Default
-  registry_slot.SlotMachine := {
-  default := registry_slot.SlotMachine.Insts.CoreDefaultDefault.default
+def registry_slot.machine.SlotMachine.Insts.CoreDefaultDefault :
+  core.default.Default registry_slot.machine.SlotMachine := {
+  default := registry_slot.machine.SlotMachine.Insts.CoreDefaultDefault.default
 }
 
-/-- [v_verified_core::round_robin::step_index]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 9:0-18:1
+/-- [v_verified_core::registry_slot::slot::{impl core::clone::Clone for v_verified_core::registry_slot::slot::SlotState}::clone]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:16-2:21
     Visibility: public -/
-def round_robin.step_index
-  (current : Std.Usize) (len : Std.Usize) : Result (Option Std.Usize) := do
-  if len = 0#usize
-  then ok none
-  else
-    let i ← len - 1#usize
-    if current >= i
-    then ok (some 0#usize)
-    else let i1 ← current + 1#usize
-         ok (some i1)
+def registry_slot.slot.SlotState.Insts.CoreCloneClone.clone
+  (self : registry_slot.slot.SlotState) :
+  Result registry_slot.slot.SlotState
+  := do
+  ok self
 
-/-- [v_verified_core::round_robin::RoundRobinError]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 22:0-25:1
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::clone::Clone for v_verified_core::registry_slot::slot::SlotState}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:16-2:21 -/
+@[reducible]
+def registry_slot.slot.SlotState.Insts.CoreCloneClone : core.clone.Clone
+  registry_slot.slot.SlotState := {
+  clone := registry_slot.slot.SlotState.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::marker::Copy for v_verified_core::registry_slot::slot::SlotState}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:23-2:27 -/
+@[reducible]
+def registry_slot.slot.SlotState.Insts.CoreMarkerCopy : core.marker.Copy
+  registry_slot.slot.SlotState := {
+  cloneInst := registry_slot.slot.SlotState.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::slot::SlotState> for v_verified_core::registry_slot::slot::SlotState}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:29-2:38 -/
+@[reducible]
+def registry_slot.slot.SlotState.Insts.CoreCmpPartialEqSlotState :
+  core.cmp.PartialEq registry_slot.slot.SlotState registry_slot.slot.SlotState
+  := {
+  eq := registry_slot.slot.SlotState.Insts.CoreCmpPartialEqSlotState.eq
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::slot::SlotState}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:29-2:38 -/
+@[reducible]
+def registry_slot.slot.SlotState.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq registry_slot.slot.SlotState := {
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::cmp::Eq for v_verified_core::registry_slot::slot::SlotState}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:40-2:42
+    Visibility: public -/
+def registry_slot.slot.SlotState.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : registry_slot.slot.SlotState) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::cmp::Eq for v_verified_core::registry_slot::slot::SlotState}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 2:40-2:42 -/
+@[reducible]
+def registry_slot.slot.SlotState.Insts.CoreCmpEq : core.cmp.Eq
+  registry_slot.slot.SlotState := {
+  partialEqInst := registry_slot.slot.SlotState.Insts.CoreCmpPartialEqSlotState
+  assert_fields_are_eq :=
+    registry_slot.slot.SlotState.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:9-22:14
+    Visibility: public -/
+def registry_slot.slot.SlotEvent.Insts.CoreFmtDebug.fmt
+  (self : registry_slot.slot.SlotEvent) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | registry_slot.slot.SlotEvent.Request __self_0 =>
+    let __self_01 :=
+      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "Request active_is_terminal") __self_01
+  | registry_slot.slot.SlotEvent.ActivationSucceeded __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "ActivationSucceeded generation") __self_01
+  | registry_slot.slot.SlotEvent.ActivationFailed __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "ActivationFailed generation") __self_01
+  | registry_slot.slot.SlotEvent.RemoveIfStopped __self_0 =>
+    let __self_01 :=
+      Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "RemoveIfStopped active_is_terminal") __self_01
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::fmt::Debug for v_verified_core::registry_slot::slot::SlotEvent}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:9-22:14 -/
+@[reducible]
+def registry_slot.slot.SlotEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  registry_slot.slot.SlotEvent := {
+  fmt := registry_slot.slot.SlotEvent.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::clone::Clone for v_verified_core::registry_slot::slot::SlotEvent}::clone]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:16-22:21
+    Visibility: public -/
+def registry_slot.slot.SlotEvent.Insts.CoreCloneClone.clone
+  (self : registry_slot.slot.SlotEvent) :
+  Result registry_slot.slot.SlotEvent
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::clone::Clone for v_verified_core::registry_slot::slot::SlotEvent}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:16-22:21 -/
+@[reducible]
+def registry_slot.slot.SlotEvent.Insts.CoreCloneClone : core.clone.Clone
+  registry_slot.slot.SlotEvent := {
+  clone := registry_slot.slot.SlotEvent.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::marker::Copy for v_verified_core::registry_slot::slot::SlotEvent}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:23-22:27 -/
+@[reducible]
+def registry_slot.slot.SlotEvent.Insts.CoreMarkerCopy : core.marker.Copy
+  registry_slot.slot.SlotEvent := {
+  cloneInst := registry_slot.slot.SlotEvent.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::slot::SlotEvent> for v_verified_core::registry_slot::slot::SlotEvent}::eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:29-22:38
+    Visibility: public -/
+def registry_slot.slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent.eq
+  (self : registry_slot.slot.SlotEvent) (other : registry_slot.slot.SlotEvent)
+  :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | registry_slot.slot.SlotEvent.Request __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEvent.Request __arg1_0 =>
+        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
+      | registry_slot.slot.SlotEvent.ActivationSucceeded _ => fail panic
+      | registry_slot.slot.SlotEvent.ActivationFailed _ => fail panic
+      | registry_slot.slot.SlotEvent.RemoveIfStopped _ => fail panic
+    | registry_slot.slot.SlotEvent.ActivationSucceeded __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEvent.Request _ => fail panic
+      | registry_slot.slot.SlotEvent.ActivationSucceeded __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | registry_slot.slot.SlotEvent.ActivationFailed _ => fail panic
+      | registry_slot.slot.SlotEvent.RemoveIfStopped _ => fail panic
+    | registry_slot.slot.SlotEvent.ActivationFailed __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEvent.Request _ => fail panic
+      | registry_slot.slot.SlotEvent.ActivationSucceeded _ => fail panic
+      | registry_slot.slot.SlotEvent.ActivationFailed __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | registry_slot.slot.SlotEvent.RemoveIfStopped _ => fail panic
+    | registry_slot.slot.SlotEvent.RemoveIfStopped __self_0 =>
+      match other with
+      | registry_slot.slot.SlotEvent.Request _ => fail panic
+      | registry_slot.slot.SlotEvent.ActivationSucceeded _ => fail panic
+      | registry_slot.slot.SlotEvent.ActivationFailed _ => fail panic
+      | registry_slot.slot.SlotEvent.RemoveIfStopped __arg1_0 =>
+        core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
+  else ok false
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::slot::SlotEvent> for v_verified_core::registry_slot::slot::SlotEvent}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:29-22:38 -/
+@[reducible]
+def registry_slot.slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent :
+  core.cmp.PartialEq registry_slot.slot.SlotEvent registry_slot.slot.SlotEvent
+  := {
+  eq := registry_slot.slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent.eq
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::slot::SlotEvent}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:29-22:38 -/
+@[reducible]
+def registry_slot.slot.SlotEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq registry_slot.slot.SlotEvent := {
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::cmp::Eq for v_verified_core::registry_slot::slot::SlotEvent}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:40-22:42
+    Visibility: public -/
+def registry_slot.slot.SlotEvent.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : registry_slot.slot.SlotEvent) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::cmp::Eq for v_verified_core::registry_slot::slot::SlotEvent}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 22:40-22:42 -/
+@[reducible]
+def registry_slot.slot.SlotEvent.Insts.CoreCmpEq : core.cmp.Eq
+  registry_slot.slot.SlotEvent := {
+  partialEqInst := registry_slot.slot.SlotEvent.Insts.CoreCmpPartialEqSlotEvent
+  assert_fields_are_eq :=
+    registry_slot.slot.SlotEvent.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::clone::Clone for v_verified_core::registry_slot::slot::SlotEffect}::clone]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:16-49:21
+    Visibility: public -/
+def registry_slot.slot.SlotEffect.Insts.CoreCloneClone.clone
+  (self : registry_slot.slot.SlotEffect) :
+  Result registry_slot.slot.SlotEffect
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::clone::Clone for v_verified_core::registry_slot::slot::SlotEffect}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:16-49:21 -/
+@[reducible]
+def registry_slot.slot.SlotEffect.Insts.CoreCloneClone : core.clone.Clone
+  registry_slot.slot.SlotEffect := {
+  clone := registry_slot.slot.SlotEffect.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::marker::Copy for v_verified_core::registry_slot::slot::SlotEffect}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:23-49:27 -/
+@[reducible]
+def registry_slot.slot.SlotEffect.Insts.CoreMarkerCopy : core.marker.Copy
+  registry_slot.slot.SlotEffect := {
+  cloneInst := registry_slot.slot.SlotEffect.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::cmp::PartialEq<v_verified_core::registry_slot::slot::SlotEffect> for v_verified_core::registry_slot::slot::SlotEffect}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:29-49:38 -/
+@[reducible]
+def registry_slot.slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect :
+  core.cmp.PartialEq registry_slot.slot.SlotEffect
+  registry_slot.slot.SlotEffect := {
+  eq := registry_slot.slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect.eq
+}
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::marker::StructuralPartialEq for v_verified_core::registry_slot::slot::SlotEffect}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:29-49:38 -/
+@[reducible]
+def registry_slot.slot.SlotEffect.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq registry_slot.slot.SlotEffect := {
+}
+
+/-- [v_verified_core::registry_slot::slot::{impl core::cmp::Eq for v_verified_core::registry_slot::slot::SlotEffect}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:40-49:42
+    Visibility: public -/
+def registry_slot.slot.SlotEffect.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : registry_slot.slot.SlotEffect) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::registry_slot::slot::{impl core::cmp::Eq for v_verified_core::registry_slot::slot::SlotEffect}]
+    Source: 'crates/v-verified-core/src/registry_slot/slot.rs', lines 49:40-49:42 -/
+@[reducible]
+def registry_slot.slot.SlotEffect.Insts.CoreCmpEq : core.cmp.Eq
+  registry_slot.slot.SlotEffect := {
+  partialEqInst :=
+    registry_slot.slot.SlotEffect.Insts.CoreCmpPartialEqSlotEffect
+  assert_fields_are_eq :=
+    registry_slot.slot.SlotEffect.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::round_robin::scheduler::RoundRobinError]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 3:0-6:1
     Visibility: public -/
 @[discriminant isize]
-inductive round_robin.RoundRobinError where
-| EmptySlots : round_robin.RoundRobinError
+inductive round_robin.scheduler.RoundRobinError where
+| EmptySlots : round_robin.scheduler.RoundRobinError
 
-/-- [v_verified_core::round_robin::{impl core::fmt::Debug for v_verified_core::round_robin::RoundRobinError}::fmt]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:9-21:14
+/-- [v_verified_core::round_robin::scheduler::{impl core::fmt::Debug for v_verified_core::round_robin::scheduler::RoundRobinError}::fmt]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:9-2:14
     Visibility: public -/
-def round_robin.RoundRobinError.Insts.CoreFmtDebug.fmt
-  (self : round_robin.RoundRobinError) (f : core.fmt.Formatter) :
+def round_robin.scheduler.RoundRobinError.Insts.CoreFmtDebug.fmt
+  (self : round_robin.scheduler.RoundRobinError) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   core.fmt.Formatter.write_str f (toStr "EmptySlots")
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::fmt::Debug for v_verified_core::round_robin::RoundRobinError}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:9-21:14 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::fmt::Debug for v_verified_core::round_robin::scheduler::RoundRobinError}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:9-2:14 -/
 @[reducible]
-def round_robin.RoundRobinError.Insts.CoreFmtDebug : core.fmt.Debug
-  round_robin.RoundRobinError := {
-  fmt := round_robin.RoundRobinError.Insts.CoreFmtDebug.fmt
+def round_robin.scheduler.RoundRobinError.Insts.CoreFmtDebug : core.fmt.Debug
+  round_robin.scheduler.RoundRobinError := {
+  fmt := round_robin.scheduler.RoundRobinError.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::round_robin::{impl core::clone::Clone for v_verified_core::round_robin::RoundRobinError}::clone]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:16-21:21
+/-- [v_verified_core::round_robin::scheduler::{impl core::clone::Clone for v_verified_core::round_robin::scheduler::RoundRobinError}::clone]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:16-2:21
     Visibility: public -/
-def round_robin.RoundRobinError.Insts.CoreCloneClone.clone
-  (self : round_robin.RoundRobinError) :
-  Result round_robin.RoundRobinError
+def round_robin.scheduler.RoundRobinError.Insts.CoreCloneClone.clone
+  (self : round_robin.scheduler.RoundRobinError) :
+  Result round_robin.scheduler.RoundRobinError
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::clone::Clone for v_verified_core::round_robin::RoundRobinError}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:16-21:21 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::clone::Clone for v_verified_core::round_robin::scheduler::RoundRobinError}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:16-2:21 -/
 @[reducible]
-def round_robin.RoundRobinError.Insts.CoreCloneClone : core.clone.Clone
-  round_robin.RoundRobinError := {
-  clone := round_robin.RoundRobinError.Insts.CoreCloneClone.clone
+def round_robin.scheduler.RoundRobinError.Insts.CoreCloneClone :
+  core.clone.Clone round_robin.scheduler.RoundRobinError := {
+  clone := round_robin.scheduler.RoundRobinError.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::marker::Copy for v_verified_core::round_robin::RoundRobinError}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:23-21:27 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::marker::Copy for v_verified_core::round_robin::scheduler::RoundRobinError}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:23-2:27 -/
 @[reducible]
-def round_robin.RoundRobinError.Insts.CoreMarkerCopy : core.marker.Copy
-  round_robin.RoundRobinError := {
-  cloneInst := round_robin.RoundRobinError.Insts.CoreCloneClone
+def round_robin.scheduler.RoundRobinError.Insts.CoreMarkerCopy :
+  core.marker.Copy round_robin.scheduler.RoundRobinError := {
+  cloneInst := round_robin.scheduler.RoundRobinError.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::round_robin::{impl core::cmp::PartialEq<v_verified_core::round_robin::RoundRobinError> for v_verified_core::round_robin::RoundRobinError}::eq]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:29-21:38
+/-- [v_verified_core::round_robin::scheduler::{impl core::cmp::PartialEq<v_verified_core::round_robin::scheduler::RoundRobinError> for v_verified_core::round_robin::scheduler::RoundRobinError}::eq]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:29-2:38
     Visibility: public -/
-def round_robin.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError.eq
-  (self : round_robin.RoundRobinError) (other : round_robin.RoundRobinError) :
+def
+  round_robin.scheduler.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError.eq
+  (self : round_robin.scheduler.RoundRobinError)
+  (other : round_robin.scheduler.RoundRobinError) :
   Result Bool
   := do
   ok true
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::cmp::PartialEq<v_verified_core::round_robin::RoundRobinError> for v_verified_core::round_robin::RoundRobinError}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:29-21:38 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::cmp::PartialEq<v_verified_core::round_robin::scheduler::RoundRobinError> for v_verified_core::round_robin::scheduler::RoundRobinError}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:29-2:38 -/
 @[reducible]
-def round_robin.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError :
-  core.cmp.PartialEq round_robin.RoundRobinError round_robin.RoundRobinError
-  := {
-  eq := round_robin.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError.eq
+def round_robin.scheduler.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError
+  : core.cmp.PartialEq round_robin.scheduler.RoundRobinError
+  round_robin.scheduler.RoundRobinError := {
+  eq :=
+    round_robin.scheduler.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError.eq
 }
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::marker::StructuralPartialEq for v_verified_core::round_robin::RoundRobinError}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:29-21:38 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::marker::StructuralPartialEq for v_verified_core::round_robin::scheduler::RoundRobinError}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:29-2:38 -/
 @[reducible]
-def round_robin.RoundRobinError.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq round_robin.RoundRobinError := {
+def round_robin.scheduler.RoundRobinError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq round_robin.scheduler.RoundRobinError := {
 }
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::cmp::Eq for v_verified_core::round_robin::RoundRobinError}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 21:40-21:42 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::cmp::Eq for v_verified_core::round_robin::scheduler::RoundRobinError}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 2:40-2:42 -/
 @[reducible]
-impl_def round_robin.RoundRobinError.Insts.CoreCmpEq : core.cmp.Eq
-  round_robin.RoundRobinError := {
+impl_def round_robin.scheduler.RoundRobinError.Insts.CoreCmpEq : core.cmp.Eq
+  round_robin.scheduler.RoundRobinError := {
   partialEqInst :=
-    round_robin.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError
+    round_robin.scheduler.RoundRobinError.Insts.CoreCmpPartialEqRoundRobinError
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    round_robin.RoundRobinError.Insts.CoreCmpEq
+    round_robin.scheduler.RoundRobinError.Insts.CoreCmpEq
 }
 
-/-- [v_verified_core::round_robin::RoundRobin]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 29:0-34:1
+/-- [v_verified_core::round_robin::scheduler::RoundRobin]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 10:0-15:1
     Visibility: public -/
-structure round_robin.RoundRobin where
+structure round_robin.scheduler.RoundRobin where
   len : Std.Usize
   next_index : Std.Usize
 
-/-- [v_verified_core::round_robin::{impl core::fmt::Debug for v_verified_core::round_robin::RoundRobin}::fmt]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:9-28:14
+/-- [v_verified_core::round_robin::scheduler::{impl core::fmt::Debug for v_verified_core::round_robin::scheduler::RoundRobin}::fmt]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:9-9:14
     Visibility: public -/
-def round_robin.RoundRobin.Insts.CoreFmtDebug.fmt
-  (self : round_robin.RoundRobin) (f : core.fmt.Formatter) :
+def round_robin.scheduler.RoundRobin.Insts.CoreFmtDebug.fmt
+  (self : round_robin.scheduler.RoundRobin) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ core.fmt.DebugUsize self.len
@@ -3670,98 +3845,105 @@ def round_robin.RoundRobin.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.debug_struct_field2_finish f (toStr
     "RoundRobin len next_index") dyn dyn1
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::fmt::Debug for v_verified_core::round_robin::RoundRobin}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:9-28:14 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::fmt::Debug for v_verified_core::round_robin::scheduler::RoundRobin}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:9-9:14 -/
 @[reducible]
-def round_robin.RoundRobin.Insts.CoreFmtDebug : core.fmt.Debug
-  round_robin.RoundRobin := {
-  fmt := round_robin.RoundRobin.Insts.CoreFmtDebug.fmt
+def round_robin.scheduler.RoundRobin.Insts.CoreFmtDebug : core.fmt.Debug
+  round_robin.scheduler.RoundRobin := {
+  fmt := round_robin.scheduler.RoundRobin.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::round_robin::{impl core::clone::Clone for v_verified_core::round_robin::RoundRobin}::clone]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:16-28:21
+/-- [v_verified_core::round_robin::scheduler::{impl core::clone::Clone for v_verified_core::round_robin::scheduler::RoundRobin}::clone]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:16-9:21
     Visibility: public -/
-def round_robin.RoundRobin.Insts.CoreCloneClone.clone
-  (self : round_robin.RoundRobin) : Result round_robin.RoundRobin := do
+def round_robin.scheduler.RoundRobin.Insts.CoreCloneClone.clone
+  (self : round_robin.scheduler.RoundRobin) :
+  Result round_robin.scheduler.RoundRobin
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::clone::Clone for v_verified_core::round_robin::RoundRobin}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:16-28:21 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::clone::Clone for v_verified_core::round_robin::scheduler::RoundRobin}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:16-9:21 -/
 @[reducible]
-def round_robin.RoundRobin.Insts.CoreCloneClone : core.clone.Clone
-  round_robin.RoundRobin := {
-  clone := round_robin.RoundRobin.Insts.CoreCloneClone.clone
+def round_robin.scheduler.RoundRobin.Insts.CoreCloneClone : core.clone.Clone
+  round_robin.scheduler.RoundRobin := {
+  clone := round_robin.scheduler.RoundRobin.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::marker::Copy for v_verified_core::round_robin::RoundRobin}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:23-28:27 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::marker::Copy for v_verified_core::round_robin::scheduler::RoundRobin}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:23-9:27 -/
 @[reducible]
-def round_robin.RoundRobin.Insts.CoreMarkerCopy : core.marker.Copy
-  round_robin.RoundRobin := {
-  cloneInst := round_robin.RoundRobin.Insts.CoreCloneClone
+def round_robin.scheduler.RoundRobin.Insts.CoreMarkerCopy : core.marker.Copy
+  round_robin.scheduler.RoundRobin := {
+  cloneInst := round_robin.scheduler.RoundRobin.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::round_robin::{impl core::cmp::PartialEq<v_verified_core::round_robin::RoundRobin> for v_verified_core::round_robin::RoundRobin}::eq]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:29-28:38
+/-- [v_verified_core::round_robin::scheduler::{impl core::cmp::PartialEq<v_verified_core::round_robin::scheduler::RoundRobin> for v_verified_core::round_robin::scheduler::RoundRobin}::eq]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:29-9:38
     Visibility: public -/
-def round_robin.RoundRobin.Insts.CoreCmpPartialEqRoundRobin.eq
-  (self : round_robin.RoundRobin) (other : round_robin.RoundRobin) :
+def round_robin.scheduler.RoundRobin.Insts.CoreCmpPartialEqRoundRobin.eq
+  (self : round_robin.scheduler.RoundRobin)
+  (other : round_robin.scheduler.RoundRobin) :
   Result Bool
   := do
   if self.len = other.len
   then ok (self.next_index = other.next_index)
   else ok false
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::cmp::PartialEq<v_verified_core::round_robin::RoundRobin> for v_verified_core::round_robin::RoundRobin}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:29-28:38 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::cmp::PartialEq<v_verified_core::round_robin::scheduler::RoundRobin> for v_verified_core::round_robin::scheduler::RoundRobin}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:29-9:38 -/
 @[reducible]
-def round_robin.RoundRobin.Insts.CoreCmpPartialEqRoundRobin :
-  core.cmp.PartialEq round_robin.RoundRobin round_robin.RoundRobin := {
-  eq := round_robin.RoundRobin.Insts.CoreCmpPartialEqRoundRobin.eq
+def round_robin.scheduler.RoundRobin.Insts.CoreCmpPartialEqRoundRobin :
+  core.cmp.PartialEq round_robin.scheduler.RoundRobin
+  round_robin.scheduler.RoundRobin := {
+  eq := round_robin.scheduler.RoundRobin.Insts.CoreCmpPartialEqRoundRobin.eq
 }
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::marker::StructuralPartialEq for v_verified_core::round_robin::RoundRobin}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:29-28:38 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::marker::StructuralPartialEq for v_verified_core::round_robin::scheduler::RoundRobin}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:29-9:38 -/
 @[reducible]
-def round_robin.RoundRobin.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq round_robin.RoundRobin := {
+def round_robin.scheduler.RoundRobin.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq round_robin.scheduler.RoundRobin := {
 }
 
-/-- [v_verified_core::round_robin::{impl core::cmp::Eq for v_verified_core::round_robin::RoundRobin}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:40-28:42
+/-- [v_verified_core::round_robin::scheduler::{impl core::cmp::Eq for v_verified_core::round_robin::scheduler::RoundRobin}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:40-9:42
     Visibility: public -/
-def round_robin.RoundRobin.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : round_robin.RoundRobin) : Result Unit := do
+def round_robin.scheduler.RoundRobin.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : round_robin.scheduler.RoundRobin) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::round_robin::{impl core::cmp::Eq for v_verified_core::round_robin::RoundRobin}]
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 28:40-28:42 -/
+/-- Trait implementation: [v_verified_core::round_robin::scheduler::{impl core::cmp::Eq for v_verified_core::round_robin::scheduler::RoundRobin}]
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 9:40-9:42 -/
 @[reducible]
-def round_robin.RoundRobin.Insts.CoreCmpEq : core.cmp.Eq round_robin.RoundRobin
-  := {
-  partialEqInst := round_robin.RoundRobin.Insts.CoreCmpPartialEqRoundRobin
+def round_robin.scheduler.RoundRobin.Insts.CoreCmpEq : core.cmp.Eq
+  round_robin.scheduler.RoundRobin := {
+  partialEqInst :=
+    round_robin.scheduler.RoundRobin.Insts.CoreCmpPartialEqRoundRobin
   assert_fields_are_eq :=
-    round_robin.RoundRobin.Insts.CoreCmpEq.assert_fields_are_eq
+    round_robin.scheduler.RoundRobin.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::round_robin::{v_verified_core::round_robin::RoundRobin}::new]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 42:4-48:5
+/-- [v_verified_core::round_robin::scheduler::{v_verified_core::round_robin::scheduler::RoundRobin}::new]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 23:4-29:5
     Visibility: public -/
-def round_robin.RoundRobin.new
+def round_robin.scheduler.RoundRobin.new
   (len : Std.Usize) :
-  Result (core.result.Result round_robin.RoundRobin
-    round_robin.RoundRobinError)
+  Result (core.result.Result round_robin.scheduler.RoundRobin
+    round_robin.scheduler.RoundRobinError)
   := do
   if len = 0#usize
-  then ok (core.result.Result.Err round_robin.RoundRobinError.EmptySlots)
+  then
+    ok (core.result.Result.Err
+      round_robin.scheduler.RoundRobinError.EmptySlots)
   else ok (core.result.Result.Ok { len, next_index := 0#usize })
 
-/-- [v_verified_core::round_robin::{v_verified_core::round_robin::RoundRobin}::next_slot]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 53:4-64:5
+/-- [v_verified_core::round_robin::scheduler::{v_verified_core::round_robin::scheduler::RoundRobin}::next_slot]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 34:4-45:5
     Visibility: public -/
-def round_robin.RoundRobin.next_slot
-  (self : round_robin.RoundRobin) :
-  Result ((Option Std.Usize) × round_robin.RoundRobin)
+def round_robin.scheduler.RoundRobin.next_slot
+  (self : round_robin.scheduler.RoundRobin) :
+  Result ((Option Std.Usize) × round_robin.scheduler.RoundRobin)
   := do
   if self.len = 0#usize
   then ok (none, self)
@@ -3774,36 +3956,614 @@ def round_robin.RoundRobin.next_slot
       then ok (some self.next_index, { self with next_index := 0#usize })
       else ok (some self.next_index, { self with next_index := i })
 
-/-- [v_verified_core::round_robin::{v_verified_core::round_robin::RoundRobin}::pick_from_slice]:
-    Source: 'crates/v-verified-core/src/round_robin.rs', lines 69:4-77:5
+/-- [v_verified_core::round_robin::scheduler::{v_verified_core::round_robin::scheduler::RoundRobin}::pick_from_slice]:
+    Source: 'crates/v-verified-core/src/round_robin/scheduler.rs', lines 50:4-58:5
     Visibility: public -/
-def round_robin.RoundRobin.pick_from_slice
-  (self : round_robin.RoundRobin) (items : Slice Std.U32) :
-  Result ((Option Std.U32) × round_robin.RoundRobin)
+def round_robin.scheduler.RoundRobin.pick_from_slice
+  (self : round_robin.scheduler.RoundRobin) (items : Slice Std.U32) :
+  Result ((Option Std.U32) × round_robin.scheduler.RoundRobin)
   := do
   let i := Slice.len items
   if i != self.len
   then ok (none, self)
   else
-    let (o, self1) ← round_robin.RoundRobin.next_slot self
+    let (o, self1) ← round_robin.scheduler.RoundRobin.next_slot self
     match o with
     | none => ok (none, self1)
     | some idx => let i1 ← Slice.index_usize items idx
                   ok (some i1, self1)
 
-/-- [v_verified_core::shutdown::WaitTally]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 5:0-12:1
+/-- [v_verified_core::round_robin::step::step_index]:
+    Source: 'crates/v-verified-core/src/round_robin/step.rs', lines 6:0-15:1
     Visibility: public -/
-structure shutdown.WaitTally where
+def round_robin.step.step_index
+  (current : Std.Usize) (len : Std.Usize) : Result (Option Std.Usize) := do
+  if len = 0#usize
+  then ok none
+  else
+    let i ← len - 1#usize
+    if current >= i
+    then ok (some 0#usize)
+    else let i1 ← current + 1#usize
+         ok (some i1)
+
+/-- [v_verified_core::shutdown::machine::ShutdownPhase]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 3:0-18:1
+    Visibility: public -/
+@[discriminant isize]
+inductive shutdown.machine.ShutdownPhase where
+| Running : shutdown.machine.ShutdownPhase
+| GracefulStopActors : shutdown.machine.ShutdownPhase
+| GracefulStopExecutors : shutdown.machine.ShutdownPhase
+| CancelRuntime : shutdown.machine.ShutdownPhase
+| WaitActors : shutdown.machine.ShutdownPhase
+| WaitExecutors : shutdown.machine.ShutdownPhase
+| Done : shutdown.machine.ShutdownPhase
+
+/-- [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownPhase}::fmt]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:9-2:14
+    Visibility: public -/
+def shutdown.machine.ShutdownPhase.Insts.CoreFmtDebug.fmt
+  (self : shutdown.machine.ShutdownPhase) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | shutdown.machine.ShutdownPhase.Running =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      0#usize
+  | shutdown.machine.ShutdownPhase.GracefulStopActors =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      8#usize
+  | shutdown.machine.ShutdownPhase.GracefulStopExecutors =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      27#usize
+  | shutdown.machine.ShutdownPhase.CancelRuntime =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      49#usize
+  | shutdown.machine.ShutdownPhase.WaitActors =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      63#usize
+  | shutdown.machine.ShutdownPhase.WaitExecutors =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      74#usize
+  | shutdown.machine.ShutdownPhase.Done =>
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
+      88#usize
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownPhase}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:9-2:14 -/
+@[reducible]
+def shutdown.machine.ShutdownPhase.Insts.CoreFmtDebug : core.fmt.Debug
+  shutdown.machine.ShutdownPhase := {
+  fmt := shutdown.machine.ShutdownPhase.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownPhase}::clone]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:16-2:21
+    Visibility: public -/
+def shutdown.machine.ShutdownPhase.Insts.CoreCloneClone.clone
+  (self : shutdown.machine.ShutdownPhase) :
+  Result shutdown.machine.ShutdownPhase
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownPhase}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:16-2:21 -/
+@[reducible]
+def shutdown.machine.ShutdownPhase.Insts.CoreCloneClone : core.clone.Clone
+  shutdown.machine.ShutdownPhase := {
+  clone := shutdown.machine.ShutdownPhase.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::Copy for v_verified_core::shutdown::machine::ShutdownPhase}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:23-2:27 -/
+@[reducible]
+def shutdown.machine.ShutdownPhase.Insts.CoreMarkerCopy : core.marker.Copy
+  shutdown.machine.ShutdownPhase := {
+  cloneInst := shutdown.machine.ShutdownPhase.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownPhase> for v_verified_core::shutdown::machine::ShutdownPhase}::eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:29-2:38
+    Visibility: public -/
+def shutdown.machine.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase.eq
+  (self : shutdown.machine.ShutdownPhase)
+  (other : shutdown.machine.ShutdownPhase) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  ok (self1 = other1)
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownPhase> for v_verified_core::shutdown::machine::ShutdownPhase}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:29-2:38 -/
+@[reducible]
+def shutdown.machine.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase :
+  core.cmp.PartialEq shutdown.machine.ShutdownPhase
+  shutdown.machine.ShutdownPhase := {
+  eq := shutdown.machine.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase.eq
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::machine::ShutdownPhase}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:29-2:38 -/
+@[reducible]
+def shutdown.machine.ShutdownPhase.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq shutdown.machine.ShutdownPhase := {
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownPhase}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 2:40-2:42 -/
+@[reducible]
+impl_def shutdown.machine.ShutdownPhase.Insts.CoreCmpEq : core.cmp.Eq
+  shutdown.machine.ShutdownPhase := {
+  partialEqInst :=
+    shutdown.machine.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase
+  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
+    shutdown.machine.ShutdownPhase.Insts.CoreCmpEq
+}
+
+/-- [v_verified_core::shutdown::machine::ShutdownAction]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 22:0-38:1
+    Visibility: public -/
+@[discriminant isize]
+inductive shutdown.machine.ShutdownAction where
+| GracefulStopActors : shutdown.machine.ShutdownAction
+| GracefulStopExecutors : shutdown.machine.ShutdownAction
+| CancelRuntime : shutdown.machine.ShutdownAction
+| WaitActors : shutdown.machine.ShutdownAction
+| WaitExecutors : shutdown.machine.ShutdownAction
+| Finish : Std.U8 → shutdown.machine.ShutdownAction
+
+/-- [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownAction}::fmt]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:9-21:14
+    Visibility: public -/
+def shutdown.machine.ShutdownAction.Insts.CoreFmtDebug.fmt
+  (self : shutdown.machine.ShutdownAction) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | shutdown.machine.ShutdownAction.GracefulStopActors =>
+    core.fmt.Formatter.write_str f (toStr "GracefulStopActors")
+  | shutdown.machine.ShutdownAction.GracefulStopExecutors =>
+    core.fmt.Formatter.write_str f (toStr "GracefulStopExecutors")
+  | shutdown.machine.ShutdownAction.CancelRuntime =>
+    core.fmt.Formatter.write_str f (toStr "CancelRuntime")
+  | shutdown.machine.ShutdownAction.WaitActors =>
+    core.fmt.Formatter.write_str f (toStr "WaitActors")
+  | shutdown.machine.ShutdownAction.WaitExecutors =>
+    core.fmt.Formatter.write_str f (toStr "WaitExecutors")
+  | shutdown.machine.ShutdownAction.Finish __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU8) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "Finish failed_phases") __self_01
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownAction}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:9-21:14 -/
+@[reducible]
+def shutdown.machine.ShutdownAction.Insts.CoreFmtDebug : core.fmt.Debug
+  shutdown.machine.ShutdownAction := {
+  fmt := shutdown.machine.ShutdownAction.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownAction}::clone]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:16-21:21
+    Visibility: public -/
+def shutdown.machine.ShutdownAction.Insts.CoreCloneClone.clone
+  (self : shutdown.machine.ShutdownAction) :
+  Result shutdown.machine.ShutdownAction
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownAction}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:16-21:21 -/
+@[reducible]
+def shutdown.machine.ShutdownAction.Insts.CoreCloneClone : core.clone.Clone
+  shutdown.machine.ShutdownAction := {
+  clone := shutdown.machine.ShutdownAction.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::Copy for v_verified_core::shutdown::machine::ShutdownAction}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:23-21:27 -/
+@[reducible]
+def shutdown.machine.ShutdownAction.Insts.CoreMarkerCopy : core.marker.Copy
+  shutdown.machine.ShutdownAction := {
+  cloneInst := shutdown.machine.ShutdownAction.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownAction> for v_verified_core::shutdown::machine::ShutdownAction}::eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:29-21:38
+    Visibility: public -/
+def shutdown.machine.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction.eq
+  (self : shutdown.machine.ShutdownAction)
+  (other : shutdown.machine.ShutdownAction) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | shutdown.machine.ShutdownAction.GracefulStopActors => ok true
+    | shutdown.machine.ShutdownAction.GracefulStopExecutors => ok true
+    | shutdown.machine.ShutdownAction.CancelRuntime => ok true
+    | shutdown.machine.ShutdownAction.WaitActors => ok true
+    | shutdown.machine.ShutdownAction.WaitExecutors => ok true
+    | shutdown.machine.ShutdownAction.Finish __self_0 =>
+      match other with
+      | shutdown.machine.ShutdownAction.GracefulStopActors => ok true
+      | shutdown.machine.ShutdownAction.GracefulStopExecutors => ok true
+      | shutdown.machine.ShutdownAction.CancelRuntime => ok true
+      | shutdown.machine.ShutdownAction.WaitActors => ok true
+      | shutdown.machine.ShutdownAction.WaitExecutors => ok true
+      | shutdown.machine.ShutdownAction.Finish __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU8.eq __self_0 __arg1_0)
+  else ok false
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownAction> for v_verified_core::shutdown::machine::ShutdownAction}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:29-21:38 -/
+@[reducible]
+def shutdown.machine.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction :
+  core.cmp.PartialEq shutdown.machine.ShutdownAction
+  shutdown.machine.ShutdownAction := {
+  eq := shutdown.machine.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction.eq
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::machine::ShutdownAction}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:29-21:38 -/
+@[reducible]
+def shutdown.machine.ShutdownAction.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq shutdown.machine.ShutdownAction := {
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownAction}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:40-21:42
+    Visibility: public -/
+def shutdown.machine.ShutdownAction.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : shutdown.machine.ShutdownAction) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownAction}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 21:40-21:42 -/
+@[reducible]
+def shutdown.machine.ShutdownAction.Insts.CoreCmpEq : core.cmp.Eq
+  shutdown.machine.ShutdownAction := {
+  partialEqInst :=
+    shutdown.machine.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction
+  assert_fields_are_eq :=
+    shutdown.machine.ShutdownAction.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::shutdown::machine::ShutdownMachine]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 42:0-47:1
+    Visibility: public -/
+structure shutdown.machine.ShutdownMachine where
+  phase : shutdown.machine.ShutdownPhase
+  failed_phases : Std.U8
+
+/-- [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownMachine}::fmt]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:9-41:14
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.Insts.CoreFmtDebug.fmt
+  (self : shutdown.machine.ShutdownMachine) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ shutdown.machine.ShutdownPhase.Insts.CoreFmtDebug self.phase
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU8) self.failed_phases
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "ShutdownMachine phase failed_phases") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:9-41:14 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreFmtDebug : core.fmt.Debug
+  shutdown.machine.ShutdownMachine := {
+  fmt := shutdown.machine.ShutdownMachine.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownMachine}::clone]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:16-41:21
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.Insts.CoreCloneClone.clone
+  (self : shutdown.machine.ShutdownMachine) :
+  Result shutdown.machine.ShutdownMachine
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:16-41:21 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreCloneClone : core.clone.Clone
+  shutdown.machine.ShutdownMachine := {
+  clone := shutdown.machine.ShutdownMachine.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::Copy for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:23-41:27 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreMarkerCopy : core.marker.Copy
+  shutdown.machine.ShutdownMachine := {
+  cloneInst := shutdown.machine.ShutdownMachine.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownMachine> for v_verified_core::shutdown::machine::ShutdownMachine}::eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:29-41:38
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine.eq
+  (self : shutdown.machine.ShutdownMachine)
+  (other : shutdown.machine.ShutdownMachine) :
+  Result Bool
+  := do
+  if self.failed_phases = other.failed_phases
+  then
+    shutdown.machine.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase.eq
+      self.phase other.phase
+  else ok false
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownMachine> for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:29-41:38 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine :
+  core.cmp.PartialEq shutdown.machine.ShutdownMachine
+  shutdown.machine.ShutdownMachine := {
+  eq :=
+    shutdown.machine.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine.eq
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:29-41:38 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq shutdown.machine.ShutdownMachine := {
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownMachine}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:40-41:42
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : shutdown.machine.ShutdownMachine) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 41:40-41:42 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreCmpEq : core.cmp.Eq
+  shutdown.machine.ShutdownMachine := {
+  partialEqInst :=
+    shutdown.machine.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine
+  assert_fields_are_eq :=
+    shutdown.machine.ShutdownMachine.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::shutdown::machine::ShutdownStep]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 51:0-56:1
+    Visibility: public -/
+structure shutdown.machine.ShutdownStep where
+  machine : shutdown.machine.ShutdownMachine
+  action : shutdown.machine.ShutdownAction
+
+/-- [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownStep}::fmt]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:9-50:14
+    Visibility: public -/
+def shutdown.machine.ShutdownStep.Insts.CoreFmtDebug.fmt
+  (self : shutdown.machine.ShutdownStep) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ shutdown.machine.ShutdownMachine.Insts.CoreFmtDebug self.machine
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      shutdown.machine.ShutdownAction.Insts.CoreFmtDebug) self.action
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "ShutdownStep machine action") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::fmt::Debug for v_verified_core::shutdown::machine::ShutdownStep}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:9-50:14 -/
+@[reducible]
+def shutdown.machine.ShutdownStep.Insts.CoreFmtDebug : core.fmt.Debug
+  shutdown.machine.ShutdownStep := {
+  fmt := shutdown.machine.ShutdownStep.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownStep}::clone]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:16-50:21
+    Visibility: public -/
+def shutdown.machine.ShutdownStep.Insts.CoreCloneClone.clone
+  (self : shutdown.machine.ShutdownStep) :
+  Result shutdown.machine.ShutdownStep
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::clone::Clone for v_verified_core::shutdown::machine::ShutdownStep}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:16-50:21 -/
+@[reducible]
+def shutdown.machine.ShutdownStep.Insts.CoreCloneClone : core.clone.Clone
+  shutdown.machine.ShutdownStep := {
+  clone := shutdown.machine.ShutdownStep.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::Copy for v_verified_core::shutdown::machine::ShutdownStep}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:23-50:27 -/
+@[reducible]
+def shutdown.machine.ShutdownStep.Insts.CoreMarkerCopy : core.marker.Copy
+  shutdown.machine.ShutdownStep := {
+  cloneInst := shutdown.machine.ShutdownStep.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownStep> for v_verified_core::shutdown::machine::ShutdownStep}::eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:29-50:38
+    Visibility: public -/
+def shutdown.machine.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep.eq
+  (self : shutdown.machine.ShutdownStep)
+  (other : shutdown.machine.ShutdownStep) :
+  Result Bool
+  := do
+  let b ←
+    shutdown.machine.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine.eq
+      self.machine other.machine
+  if b
+  then
+    shutdown.machine.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction.eq
+      self.action other.action
+  else ok false
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::PartialEq<v_verified_core::shutdown::machine::ShutdownStep> for v_verified_core::shutdown::machine::ShutdownStep}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:29-50:38 -/
+@[reducible]
+def shutdown.machine.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep :
+  core.cmp.PartialEq shutdown.machine.ShutdownStep
+  shutdown.machine.ShutdownStep := {
+  eq := shutdown.machine.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep.eq
+}
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::machine::ShutdownStep}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:29-50:38 -/
+@[reducible]
+def shutdown.machine.ShutdownStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq shutdown.machine.ShutdownStep := {
+}
+
+/-- [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:40-50:42
+    Visibility: public -/
+def shutdown.machine.ShutdownStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : shutdown.machine.ShutdownStep) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::cmp::Eq for v_verified_core::shutdown::machine::ShutdownStep}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 50:40-50:42 -/
+@[reducible]
+def shutdown.machine.ShutdownStep.Insts.CoreCmpEq : core.cmp.Eq
+  shutdown.machine.ShutdownStep := {
+  partialEqInst :=
+    shutdown.machine.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep
+  assert_fields_are_eq :=
+    shutdown.machine.ShutdownStep.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::shutdown::machine::{v_verified_core::shutdown::machine::ShutdownMachine}::new]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 61:4-66:5
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.new
+  : Result shutdown.machine.ShutdownMachine := do
+  ok { phase := shutdown.machine.ShutdownPhase.Running, failed_phases := 0#u8 }
+
+/-- [v_verified_core::shutdown::machine::{v_verified_core::shutdown::machine::ShutdownMachine}::step]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 70:4-129:5
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.step
+  (self : shutdown.machine.ShutdownMachine) (prev_failed : Bool) :
+  Result shutdown.machine.ShutdownStep
+  := do
+  let next_failed ←
+    if prev_failed
+    then
+      if self.failed_phases < 4#u8
+      then self.failed_phases + 1#u8
+      else ok self.failed_phases
+    else ok self.failed_phases
+  match self.phase with
+  | shutdown.machine.ShutdownPhase.Running =>
+    ok
+      {
+        machine :=
+          {
+            self
+              with
+              phase := shutdown.machine.ShutdownPhase.GracefulStopActors
+          },
+        action := shutdown.machine.ShutdownAction.GracefulStopActors
+      }
+  | shutdown.machine.ShutdownPhase.GracefulStopActors =>
+    ok
+      {
+        machine :=
+          {
+            phase := shutdown.machine.ShutdownPhase.GracefulStopExecutors,
+            failed_phases := next_failed
+          },
+        action := shutdown.machine.ShutdownAction.GracefulStopExecutors
+      }
+  | shutdown.machine.ShutdownPhase.GracefulStopExecutors =>
+    ok
+      {
+        machine :=
+          {
+            phase := shutdown.machine.ShutdownPhase.CancelRuntime,
+            failed_phases := next_failed
+          },
+        action := shutdown.machine.ShutdownAction.CancelRuntime
+      }
+  | shutdown.machine.ShutdownPhase.CancelRuntime =>
+    ok
+      {
+        machine :=
+          { self with phase := shutdown.machine.ShutdownPhase.WaitActors },
+        action := shutdown.machine.ShutdownAction.WaitActors
+      }
+  | shutdown.machine.ShutdownPhase.WaitActors =>
+    ok
+      {
+        machine :=
+          {
+            phase := shutdown.machine.ShutdownPhase.WaitExecutors,
+            failed_phases := next_failed
+          },
+        action := shutdown.machine.ShutdownAction.WaitExecutors
+      }
+  | shutdown.machine.ShutdownPhase.WaitExecutors =>
+    ok
+      {
+        machine :=
+          {
+            phase := shutdown.machine.ShutdownPhase.Done,
+            failed_phases := next_failed
+          },
+        action := (shutdown.machine.ShutdownAction.Finish next_failed)
+      }
+  | shutdown.machine.ShutdownPhase.Done =>
+    ok
+      {
+        machine := self,
+        action := (shutdown.machine.ShutdownAction.Finish self.failed_phases)
+      }
+
+/-- [v_verified_core::shutdown::machine::{impl core::default::Default for v_verified_core::shutdown::machine::ShutdownMachine}::default]:
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 133:4-135:5
+    Visibility: public -/
+def shutdown.machine.ShutdownMachine.Insts.CoreDefaultDefault.default
+  : Result shutdown.machine.ShutdownMachine := do
+  shutdown.machine.ShutdownMachine.new
+
+/-- Trait implementation: [v_verified_core::shutdown::machine::{impl core::default::Default for v_verified_core::shutdown::machine::ShutdownMachine}]
+    Source: 'crates/v-verified-core/src/shutdown/machine.rs', lines 132:0-136:1 -/
+@[reducible]
+def shutdown.machine.ShutdownMachine.Insts.CoreDefaultDefault :
+  core.default.Default shutdown.machine.ShutdownMachine := {
+  default := shutdown.machine.ShutdownMachine.Insts.CoreDefaultDefault.default
+}
+
+/-- [v_verified_core::shutdown::tally::WaitTally]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 3:0-10:1
+    Visibility: public -/
+structure shutdown.tally.WaitTally where
   finished : Std.Usize
   timed_out : Std.Usize
   total : Std.Usize
 
-/-- [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::WaitTally}::fmt]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:9-4:14
+/-- [v_verified_core::shutdown::tally::{impl core::fmt::Debug for v_verified_core::shutdown::tally::WaitTally}::fmt]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:9-2:14
     Visibility: public -/
-def shutdown.WaitTally.Insts.CoreFmtDebug.fmt
-  (self : shutdown.WaitTally) (f : core.fmt.Formatter) :
+def shutdown.tally.WaitTally.Insts.CoreFmtDebug.fmt
+  (self : shutdown.tally.WaitTally) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ core.fmt.DebugUsize self.finished
@@ -3812,42 +4572,44 @@ def shutdown.WaitTally.Insts.CoreFmtDebug.fmt
   core.fmt.Formatter.debug_struct_field3_finish f (toStr
     "WaitTally finished timed_out total") dyn dyn1 dyn2
 
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::WaitTally}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:9-4:14 -/
+/-- Trait implementation: [v_verified_core::shutdown::tally::{impl core::fmt::Debug for v_verified_core::shutdown::tally::WaitTally}]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:9-2:14 -/
 @[reducible]
-def shutdown.WaitTally.Insts.CoreFmtDebug : core.fmt.Debug shutdown.WaitTally
-  := {
-  fmt := shutdown.WaitTally.Insts.CoreFmtDebug.fmt
+def shutdown.tally.WaitTally.Insts.CoreFmtDebug : core.fmt.Debug
+  shutdown.tally.WaitTally := {
+  fmt := shutdown.tally.WaitTally.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::WaitTally}::clone]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:16-4:21
+/-- [v_verified_core::shutdown::tally::{impl core::clone::Clone for v_verified_core::shutdown::tally::WaitTally}::clone]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:16-2:21
     Visibility: public -/
-def shutdown.WaitTally.Insts.CoreCloneClone.clone
-  (self : shutdown.WaitTally) : Result shutdown.WaitTally := do
+def shutdown.tally.WaitTally.Insts.CoreCloneClone.clone
+  (self : shutdown.tally.WaitTally) : Result shutdown.tally.WaitTally := do
   ok self
 
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::WaitTally}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:16-4:21 -/
+/-- Trait implementation: [v_verified_core::shutdown::tally::{impl core::clone::Clone for v_verified_core::shutdown::tally::WaitTally}]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:16-2:21 -/
 @[reducible]
-def shutdown.WaitTally.Insts.CoreCloneClone : core.clone.Clone
-  shutdown.WaitTally := {
-  clone := shutdown.WaitTally.Insts.CoreCloneClone.clone
+def shutdown.tally.WaitTally.Insts.CoreCloneClone : core.clone.Clone
+  shutdown.tally.WaitTally := {
+  clone := shutdown.tally.WaitTally.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::Copy for v_verified_core::shutdown::WaitTally}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:23-4:27 -/
+/-- Trait implementation: [v_verified_core::shutdown::tally::{impl core::marker::Copy for v_verified_core::shutdown::tally::WaitTally}]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:23-2:27 -/
 @[reducible]
-def shutdown.WaitTally.Insts.CoreMarkerCopy : core.marker.Copy
-  shutdown.WaitTally := {
-  cloneInst := shutdown.WaitTally.Insts.CoreCloneClone
+def shutdown.tally.WaitTally.Insts.CoreMarkerCopy : core.marker.Copy
+  shutdown.tally.WaitTally := {
+  cloneInst := shutdown.tally.WaitTally.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::WaitTally> for v_verified_core::shutdown::WaitTally}::eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:29-4:38
+/-- [v_verified_core::shutdown::tally::{impl core::cmp::PartialEq<v_verified_core::shutdown::tally::WaitTally> for v_verified_core::shutdown::tally::WaitTally}::eq]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:29-2:38
     Visibility: public -/
-def shutdown.WaitTally.Insts.CoreCmpPartialEqWaitTally.eq
-  (self : shutdown.WaitTally) (other : shutdown.WaitTally) : Result Bool := do
+def shutdown.tally.WaitTally.Insts.CoreCmpPartialEqWaitTally.eq
+  (self : shutdown.tally.WaitTally) (other : shutdown.tally.WaitTally) :
+  Result Bool
+  := do
   if self.finished = other.finished
   then
     if self.timed_out = other.timed_out
@@ -3855,57 +4617,58 @@ def shutdown.WaitTally.Insts.CoreCmpPartialEqWaitTally.eq
     else ok false
   else ok false
 
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::WaitTally> for v_verified_core::shutdown::WaitTally}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:29-4:38 -/
+/-- Trait implementation: [v_verified_core::shutdown::tally::{impl core::cmp::PartialEq<v_verified_core::shutdown::tally::WaitTally> for v_verified_core::shutdown::tally::WaitTally}]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:29-2:38 -/
 @[reducible]
-def shutdown.WaitTally.Insts.CoreCmpPartialEqWaitTally : core.cmp.PartialEq
-  shutdown.WaitTally shutdown.WaitTally := {
-  eq := shutdown.WaitTally.Insts.CoreCmpPartialEqWaitTally.eq
+def shutdown.tally.WaitTally.Insts.CoreCmpPartialEqWaitTally :
+  core.cmp.PartialEq shutdown.tally.WaitTally shutdown.tally.WaitTally := {
+  eq := shutdown.tally.WaitTally.Insts.CoreCmpPartialEqWaitTally.eq
 }
 
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::WaitTally}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:29-4:38 -/
+/-- Trait implementation: [v_verified_core::shutdown::tally::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::tally::WaitTally}]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:29-2:38 -/
 @[reducible]
-def shutdown.WaitTally.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq shutdown.WaitTally := {
+def shutdown.tally.WaitTally.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq shutdown.tally.WaitTally := {
 }
 
-/-- [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::WaitTally}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:40-4:42
+/-- [v_verified_core::shutdown::tally::{impl core::cmp::Eq for v_verified_core::shutdown::tally::WaitTally}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:40-2:42
     Visibility: public -/
-def shutdown.WaitTally.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : shutdown.WaitTally) : Result Unit := do
+def shutdown.tally.WaitTally.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : shutdown.tally.WaitTally) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::WaitTally}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 4:40-4:42 -/
+/-- Trait implementation: [v_verified_core::shutdown::tally::{impl core::cmp::Eq for v_verified_core::shutdown::tally::WaitTally}]
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 2:40-2:42 -/
 @[reducible]
-def shutdown.WaitTally.Insts.CoreCmpEq : core.cmp.Eq shutdown.WaitTally := {
-  partialEqInst := shutdown.WaitTally.Insts.CoreCmpPartialEqWaitTally
+def shutdown.tally.WaitTally.Insts.CoreCmpEq : core.cmp.Eq
+  shutdown.tally.WaitTally := {
+  partialEqInst := shutdown.tally.WaitTally.Insts.CoreCmpPartialEqWaitTally
   assert_fields_are_eq :=
-    shutdown.WaitTally.Insts.CoreCmpEq.assert_fields_are_eq
+    shutdown.tally.WaitTally.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::shutdown::{v_verified_core::shutdown::WaitTally}::new]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 17:4-23:5
+/-- [v_verified_core::shutdown::tally::{v_verified_core::shutdown::tally::WaitTally}::new]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 15:4-21:5
     Visibility: public -/
-def shutdown.WaitTally.new
-  (total : Std.Usize) : Result shutdown.WaitTally := do
+def shutdown.tally.WaitTally.new
+  (total : Std.Usize) : Result shutdown.tally.WaitTally := do
   ok { finished := 0#usize, timed_out := 0#usize, total }
 
-/-- [v_verified_core::shutdown::{v_verified_core::shutdown::WaitTally}::all_timed_out]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 27:4-33:5
+/-- [v_verified_core::shutdown::tally::{v_verified_core::shutdown::tally::WaitTally}::all_timed_out]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 25:4-31:5
     Visibility: public -/
-def shutdown.WaitTally.all_timed_out
-  (total : Std.Usize) : Result shutdown.WaitTally := do
+def shutdown.tally.WaitTally.all_timed_out
+  (total : Std.Usize) : Result shutdown.tally.WaitTally := do
   ok { finished := 0#usize, timed_out := total, total }
 
-/-- [v_verified_core::shutdown::{v_verified_core::shutdown::WaitTally}::record]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 36:4-44:5
+/-- [v_verified_core::shutdown::tally::{v_verified_core::shutdown::tally::WaitTally}::record]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 34:4-42:5
     Visibility: public -/
-def shutdown.WaitTally.record
-  (self : shutdown.WaitTally) (succeeded : Bool) :
-  Result shutdown.WaitTally
+def shutdown.tally.WaitTally.record
+  (self : shutdown.tally.WaitTally) (succeeded : Bool) :
+  Result shutdown.tally.WaitTally
   := do
   if self.finished <= self.total
   then
@@ -3920,544 +4683,11 @@ def shutdown.WaitTally.record
     else ok self
   else ok self
 
-/-- [v_verified_core::shutdown::{v_verified_core::shutdown::WaitTally}::is_ok]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 48:4-50:5
+/-- [v_verified_core::shutdown::tally::{v_verified_core::shutdown::tally::WaitTally}::is_ok]:
+    Source: 'crates/v-verified-core/src/shutdown/tally.rs', lines 46:4-48:5
     Visibility: public -/
-def shutdown.WaitTally.is_ok (self : shutdown.WaitTally) : Result Bool := do
+def shutdown.tally.WaitTally.is_ok
+  (self : shutdown.tally.WaitTally) : Result Bool := do
   ok (self.timed_out = 0#usize)
-
-/-- [v_verified_core::shutdown::ShutdownPhase]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 55:0-70:1
-    Visibility: public -/
-@[discriminant isize]
-inductive shutdown.ShutdownPhase where
-| Running : shutdown.ShutdownPhase
-| GracefulStopActors : shutdown.ShutdownPhase
-| GracefulStopExecutors : shutdown.ShutdownPhase
-| CancelRuntime : shutdown.ShutdownPhase
-| WaitActors : shutdown.ShutdownPhase
-| WaitExecutors : shutdown.ShutdownPhase
-| Done : shutdown.ShutdownPhase
-
-/-- [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownPhase}::fmt]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:9-54:14
-    Visibility: public -/
-def shutdown.ShutdownPhase.Insts.CoreFmtDebug.fmt
-  (self : shutdown.ShutdownPhase) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | shutdown.ShutdownPhase.Running =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      0#usize
-  | shutdown.ShutdownPhase.GracefulStopActors =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      8#usize
-  | shutdown.ShutdownPhase.GracefulStopExecutors =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      27#usize
-  | shutdown.ShutdownPhase.CancelRuntime =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      49#usize
-  | shutdown.ShutdownPhase.WaitActors =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      63#usize
-  | shutdown.ShutdownPhase.WaitExecutors =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      74#usize
-  | shutdown.ShutdownPhase.Done =>
-    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
-      "Running GracefulStopActors GracefulStopExecutors CancelRuntime WaitActors WaitExecutors Done")
-      88#usize
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownPhase}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:9-54:14 -/
-@[reducible]
-def shutdown.ShutdownPhase.Insts.CoreFmtDebug : core.fmt.Debug
-  shutdown.ShutdownPhase := {
-  fmt := shutdown.ShutdownPhase.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownPhase}::clone]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:16-54:21
-    Visibility: public -/
-def shutdown.ShutdownPhase.Insts.CoreCloneClone.clone
-  (self : shutdown.ShutdownPhase) : Result shutdown.ShutdownPhase := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownPhase}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:16-54:21 -/
-@[reducible]
-def shutdown.ShutdownPhase.Insts.CoreCloneClone : core.clone.Clone
-  shutdown.ShutdownPhase := {
-  clone := shutdown.ShutdownPhase.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::Copy for v_verified_core::shutdown::ShutdownPhase}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:23-54:27 -/
-@[reducible]
-def shutdown.ShutdownPhase.Insts.CoreMarkerCopy : core.marker.Copy
-  shutdown.ShutdownPhase := {
-  cloneInst := shutdown.ShutdownPhase.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownPhase> for v_verified_core::shutdown::ShutdownPhase}::eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:29-54:38
-    Visibility: public -/
-def shutdown.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase.eq
-  (self : shutdown.ShutdownPhase) (other : shutdown.ShutdownPhase) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  ok (self1 = other1)
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownPhase> for v_verified_core::shutdown::ShutdownPhase}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:29-54:38 -/
-@[reducible]
-def shutdown.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase :
-  core.cmp.PartialEq shutdown.ShutdownPhase shutdown.ShutdownPhase := {
-  eq := shutdown.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase.eq
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::ShutdownPhase}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:29-54:38 -/
-@[reducible]
-def shutdown.ShutdownPhase.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq shutdown.ShutdownPhase := {
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownPhase}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 54:40-54:42 -/
-@[reducible]
-impl_def shutdown.ShutdownPhase.Insts.CoreCmpEq : core.cmp.Eq
-  shutdown.ShutdownPhase := {
-  partialEqInst := shutdown.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase
-  assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    shutdown.ShutdownPhase.Insts.CoreCmpEq
-}
-
-/-- [v_verified_core::shutdown::ShutdownAction]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 74:0-90:1
-    Visibility: public -/
-@[discriminant isize]
-inductive shutdown.ShutdownAction where
-| GracefulStopActors : shutdown.ShutdownAction
-| GracefulStopExecutors : shutdown.ShutdownAction
-| CancelRuntime : shutdown.ShutdownAction
-| WaitActors : shutdown.ShutdownAction
-| WaitExecutors : shutdown.ShutdownAction
-| Finish : Std.U8 → shutdown.ShutdownAction
-
-/-- [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownAction}::fmt]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:9-73:14
-    Visibility: public -/
-def shutdown.ShutdownAction.Insts.CoreFmtDebug.fmt
-  (self : shutdown.ShutdownAction) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | shutdown.ShutdownAction.GracefulStopActors =>
-    core.fmt.Formatter.write_str f (toStr "GracefulStopActors")
-  | shutdown.ShutdownAction.GracefulStopExecutors =>
-    core.fmt.Formatter.write_str f (toStr "GracefulStopExecutors")
-  | shutdown.ShutdownAction.CancelRuntime =>
-    core.fmt.Formatter.write_str f (toStr "CancelRuntime")
-  | shutdown.ShutdownAction.WaitActors =>
-    core.fmt.Formatter.write_str f (toStr "WaitActors")
-  | shutdown.ShutdownAction.WaitExecutors =>
-    core.fmt.Formatter.write_str f (toStr "WaitExecutors")
-  | shutdown.ShutdownAction.Finish __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU8) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "Finish failed_phases") __self_01
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownAction}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:9-73:14 -/
-@[reducible]
-def shutdown.ShutdownAction.Insts.CoreFmtDebug : core.fmt.Debug
-  shutdown.ShutdownAction := {
-  fmt := shutdown.ShutdownAction.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownAction}::clone]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:16-73:21
-    Visibility: public -/
-def shutdown.ShutdownAction.Insts.CoreCloneClone.clone
-  (self : shutdown.ShutdownAction) : Result shutdown.ShutdownAction := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownAction}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:16-73:21 -/
-@[reducible]
-def shutdown.ShutdownAction.Insts.CoreCloneClone : core.clone.Clone
-  shutdown.ShutdownAction := {
-  clone := shutdown.ShutdownAction.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::Copy for v_verified_core::shutdown::ShutdownAction}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:23-73:27 -/
-@[reducible]
-def shutdown.ShutdownAction.Insts.CoreMarkerCopy : core.marker.Copy
-  shutdown.ShutdownAction := {
-  cloneInst := shutdown.ShutdownAction.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownAction> for v_verified_core::shutdown::ShutdownAction}::eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:29-73:38
-    Visibility: public -/
-def shutdown.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction.eq
-  (self : shutdown.ShutdownAction) (other : shutdown.ShutdownAction) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | shutdown.ShutdownAction.GracefulStopActors => ok true
-    | shutdown.ShutdownAction.GracefulStopExecutors => ok true
-    | shutdown.ShutdownAction.CancelRuntime => ok true
-    | shutdown.ShutdownAction.WaitActors => ok true
-    | shutdown.ShutdownAction.WaitExecutors => ok true
-    | shutdown.ShutdownAction.Finish __self_0 =>
-      match other with
-      | shutdown.ShutdownAction.GracefulStopActors => ok true
-      | shutdown.ShutdownAction.GracefulStopExecutors => ok true
-      | shutdown.ShutdownAction.CancelRuntime => ok true
-      | shutdown.ShutdownAction.WaitActors => ok true
-      | shutdown.ShutdownAction.WaitExecutors => ok true
-      | shutdown.ShutdownAction.Finish __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU8.eq __self_0 __arg1_0)
-  else ok false
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownAction> for v_verified_core::shutdown::ShutdownAction}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:29-73:38 -/
-@[reducible]
-def shutdown.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction :
-  core.cmp.PartialEq shutdown.ShutdownAction shutdown.ShutdownAction := {
-  eq := shutdown.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction.eq
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::ShutdownAction}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:29-73:38 -/
-@[reducible]
-def shutdown.ShutdownAction.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq shutdown.ShutdownAction := {
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownAction}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:40-73:42
-    Visibility: public -/
-def shutdown.ShutdownAction.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : shutdown.ShutdownAction) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownAction}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 73:40-73:42 -/
-@[reducible]
-def shutdown.ShutdownAction.Insts.CoreCmpEq : core.cmp.Eq
-  shutdown.ShutdownAction := {
-  partialEqInst := shutdown.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction
-  assert_fields_are_eq :=
-    shutdown.ShutdownAction.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::shutdown::ShutdownMachine]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 94:0-99:1
-    Visibility: public -/
-structure shutdown.ShutdownMachine where
-  phase : shutdown.ShutdownPhase
-  failed_phases : Std.U8
-
-/-- [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownMachine}::fmt]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:9-93:14
-    Visibility: public -/
-def shutdown.ShutdownMachine.Insts.CoreFmtDebug.fmt
-  (self : shutdown.ShutdownMachine) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ shutdown.ShutdownPhase.Insts.CoreFmtDebug self.phase
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU8) self.failed_phases
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "ShutdownMachine phase failed_phases") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:9-93:14 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreFmtDebug : core.fmt.Debug
-  shutdown.ShutdownMachine := {
-  fmt := shutdown.ShutdownMachine.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownMachine}::clone]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:16-93:21
-    Visibility: public -/
-def shutdown.ShutdownMachine.Insts.CoreCloneClone.clone
-  (self : shutdown.ShutdownMachine) : Result shutdown.ShutdownMachine := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:16-93:21 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreCloneClone : core.clone.Clone
-  shutdown.ShutdownMachine := {
-  clone := shutdown.ShutdownMachine.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::Copy for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:23-93:27 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreMarkerCopy : core.marker.Copy
-  shutdown.ShutdownMachine := {
-  cloneInst := shutdown.ShutdownMachine.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownMachine> for v_verified_core::shutdown::ShutdownMachine}::eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:29-93:38
-    Visibility: public -/
-def shutdown.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine.eq
-  (self : shutdown.ShutdownMachine) (other : shutdown.ShutdownMachine) :
-  Result Bool
-  := do
-  if self.failed_phases = other.failed_phases
-  then
-    shutdown.ShutdownPhase.Insts.CoreCmpPartialEqShutdownPhase.eq self.phase
-      other.phase
-  else ok false
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownMachine> for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:29-93:38 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine :
-  core.cmp.PartialEq shutdown.ShutdownMachine shutdown.ShutdownMachine := {
-  eq := shutdown.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine.eq
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:29-93:38 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq shutdown.ShutdownMachine := {
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownMachine}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:40-93:42
-    Visibility: public -/
-def shutdown.ShutdownMachine.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : shutdown.ShutdownMachine) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 93:40-93:42 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreCmpEq : core.cmp.Eq
-  shutdown.ShutdownMachine := {
-  partialEqInst :=
-    shutdown.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine
-  assert_fields_are_eq :=
-    shutdown.ShutdownMachine.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::shutdown::ShutdownStep]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 103:0-108:1
-    Visibility: public -/
-structure shutdown.ShutdownStep where
-  machine : shutdown.ShutdownMachine
-  action : shutdown.ShutdownAction
-
-/-- [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownStep}::fmt]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:9-102:14
-    Visibility: public -/
-def shutdown.ShutdownStep.Insts.CoreFmtDebug.fmt
-  (self : shutdown.ShutdownStep) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ shutdown.ShutdownMachine.Insts.CoreFmtDebug self.machine
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared shutdown.ShutdownAction.Insts.CoreFmtDebug)
-      self.action
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "ShutdownStep machine action") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::fmt::Debug for v_verified_core::shutdown::ShutdownStep}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:9-102:14 -/
-@[reducible]
-def shutdown.ShutdownStep.Insts.CoreFmtDebug : core.fmt.Debug
-  shutdown.ShutdownStep := {
-  fmt := shutdown.ShutdownStep.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownStep}::clone]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:16-102:21
-    Visibility: public -/
-def shutdown.ShutdownStep.Insts.CoreCloneClone.clone
-  (self : shutdown.ShutdownStep) : Result shutdown.ShutdownStep := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::clone::Clone for v_verified_core::shutdown::ShutdownStep}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:16-102:21 -/
-@[reducible]
-def shutdown.ShutdownStep.Insts.CoreCloneClone : core.clone.Clone
-  shutdown.ShutdownStep := {
-  clone := shutdown.ShutdownStep.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::Copy for v_verified_core::shutdown::ShutdownStep}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:23-102:27 -/
-@[reducible]
-def shutdown.ShutdownStep.Insts.CoreMarkerCopy : core.marker.Copy
-  shutdown.ShutdownStep := {
-  cloneInst := shutdown.ShutdownStep.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownStep> for v_verified_core::shutdown::ShutdownStep}::eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:29-102:38
-    Visibility: public -/
-def shutdown.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep.eq
-  (self : shutdown.ShutdownStep) (other : shutdown.ShutdownStep) :
-  Result Bool
-  := do
-  let b ←
-    shutdown.ShutdownMachine.Insts.CoreCmpPartialEqShutdownMachine.eq
-      self.machine other.machine
-  if b
-  then
-    shutdown.ShutdownAction.Insts.CoreCmpPartialEqShutdownAction.eq self.action
-      other.action
-  else ok false
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::PartialEq<v_verified_core::shutdown::ShutdownStep> for v_verified_core::shutdown::ShutdownStep}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:29-102:38 -/
-@[reducible]
-def shutdown.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep :
-  core.cmp.PartialEq shutdown.ShutdownStep shutdown.ShutdownStep := {
-  eq := shutdown.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep.eq
-}
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::marker::StructuralPartialEq for v_verified_core::shutdown::ShutdownStep}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:29-102:38 -/
-@[reducible]
-def shutdown.ShutdownStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq shutdown.ShutdownStep := {
-}
-
-/-- [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:40-102:42
-    Visibility: public -/
-def shutdown.ShutdownStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : shutdown.ShutdownStep) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::cmp::Eq for v_verified_core::shutdown::ShutdownStep}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 102:40-102:42 -/
-@[reducible]
-def shutdown.ShutdownStep.Insts.CoreCmpEq : core.cmp.Eq shutdown.ShutdownStep
-  := {
-  partialEqInst := shutdown.ShutdownStep.Insts.CoreCmpPartialEqShutdownStep
-  assert_fields_are_eq :=
-    shutdown.ShutdownStep.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::shutdown::{v_verified_core::shutdown::ShutdownMachine}::new]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 113:4-118:5
-    Visibility: public -/
-def shutdown.ShutdownMachine.new : Result shutdown.ShutdownMachine := do
-  ok { phase := shutdown.ShutdownPhase.Running, failed_phases := 0#u8 }
-
-/-- [v_verified_core::shutdown::{v_verified_core::shutdown::ShutdownMachine}::step]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 122:4-181:5
-    Visibility: public -/
-def shutdown.ShutdownMachine.step
-  (self : shutdown.ShutdownMachine) (prev_failed : Bool) :
-  Result shutdown.ShutdownStep
-  := do
-  let next_failed ←
-    if prev_failed
-    then
-      if self.failed_phases < 4#u8
-      then self.failed_phases + 1#u8
-      else ok self.failed_phases
-    else ok self.failed_phases
-  match self.phase with
-  | shutdown.ShutdownPhase.Running =>
-    ok
-      {
-        machine :=
-          { self with phase := shutdown.ShutdownPhase.GracefulStopActors },
-        action := shutdown.ShutdownAction.GracefulStopActors
-      }
-  | shutdown.ShutdownPhase.GracefulStopActors =>
-    ok
-      {
-        machine :=
-          {
-            phase := shutdown.ShutdownPhase.GracefulStopExecutors,
-            failed_phases := next_failed
-          },
-        action := shutdown.ShutdownAction.GracefulStopExecutors
-      }
-  | shutdown.ShutdownPhase.GracefulStopExecutors =>
-    ok
-      {
-        machine :=
-          {
-            phase := shutdown.ShutdownPhase.CancelRuntime,
-            failed_phases := next_failed
-          },
-        action := shutdown.ShutdownAction.CancelRuntime
-      }
-  | shutdown.ShutdownPhase.CancelRuntime =>
-    ok
-      {
-        machine := { self with phase := shutdown.ShutdownPhase.WaitActors },
-        action := shutdown.ShutdownAction.WaitActors
-      }
-  | shutdown.ShutdownPhase.WaitActors =>
-    ok
-      {
-        machine :=
-          {
-            phase := shutdown.ShutdownPhase.WaitExecutors,
-            failed_phases := next_failed
-          },
-        action := shutdown.ShutdownAction.WaitExecutors
-      }
-  | shutdown.ShutdownPhase.WaitExecutors =>
-    ok
-      {
-        machine :=
-          { phase := shutdown.ShutdownPhase.Done, failed_phases := next_failed
-          },
-        action := (shutdown.ShutdownAction.Finish next_failed)
-      }
-  | shutdown.ShutdownPhase.Done =>
-    ok
-      {
-        machine := self,
-        action := (shutdown.ShutdownAction.Finish self.failed_phases)
-      }
-
-/-- [v_verified_core::shutdown::{impl core::default::Default for v_verified_core::shutdown::ShutdownMachine}::default]:
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 185:4-187:5
-    Visibility: public -/
-def shutdown.ShutdownMachine.Insts.CoreDefaultDefault.default
-  : Result shutdown.ShutdownMachine := do
-  shutdown.ShutdownMachine.new
-
-/-- Trait implementation: [v_verified_core::shutdown::{impl core::default::Default for v_verified_core::shutdown::ShutdownMachine}]
-    Source: 'crates/v-verified-core/src/shutdown.rs', lines 184:0-188:1 -/
-@[reducible]
-def shutdown.ShutdownMachine.Insts.CoreDefaultDefault : core.default.Default
-  shutdown.ShutdownMachine := {
-  default := shutdown.ShutdownMachine.Insts.CoreDefaultDefault.default
-}
 
 end v_verified_core

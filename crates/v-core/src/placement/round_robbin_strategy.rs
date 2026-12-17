@@ -41,13 +41,11 @@ impl<A: VirtualActor> ActorPlacementStrategy<A> for RoundRobbinPlacement<A> {
         let count = self.count;
         let next_index = self
             .next_index
-            .fetch_update(Ordering::Acquire, Ordering::Relaxed, |v| {
+            .try_update(Ordering::Acquire, Ordering::Relaxed, |v| {
                 v_verified_core::round_robin::step_index(v, count)
             });
 
-        let strategy = next_index
-            .ok()
-            .and_then(|idx| self.list.get(idx).cloned());
+        let strategy = next_index.ok().and_then(|idx| self.list.get(idx).cloned());
         let Some(strategy) = strategy else {
             return Box::pin(async { Err(ActorActivationError::ExecutorStopped) });
         };

@@ -1,5 +1,7 @@
 use std::time::Duration;
 
+use rstest::{fixture, rstest};
+
 use test_log::test;
 
 use v_core::actor::DefaultActorFactory;
@@ -13,10 +15,17 @@ use crate::test_actors::{
 
 static TEST_NODE_NAME: NodeName = name_literal!("test_node");
 
+#[fixture]
+fn runtime_builder() -> VRuntimeBuilder {
+    VRuntimeBuilder::default()
+}
+
+#[rstest]
 #[test(tokio::test)]
-async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>> {
+async fn builder_should_build_runtime(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder.build(TEST_NODE_NAME.clone());
@@ -29,10 +38,12 @@ async fn builder_should_build_runtime() -> Result<(), Box<dyn std::error::Error>
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::error::Error>> {
+async fn builder_should_register_default_actor(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
 
     // act
     let runtime = runtime_builder
@@ -52,10 +63,12 @@ async fn builder_should_register_default_actor() -> Result<(), Box<dyn std::erro
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
+async fn builder_should_register_actor(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -75,10 +88,12 @@ async fn builder_should_register_actor() -> Result<(), Box<dyn std::error::Error
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::Error>> {
+async fn builder_should_register_factory_fn(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -98,10 +113,12 @@ async fn builder_should_register_factory_fn() -> Result<(), Box<dyn std::error::
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::error::Error>> {
+async fn builder_should_register_factory_async_fn(
+    runtime_builder: VRuntimeBuilder,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_builder = VRuntimeBuilder::default();
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
@@ -121,6 +138,7 @@ async fn builder_should_register_factory_async_fn() -> Result<(), Box<dyn std::e
     Ok(())
 }
 
+#[rstest]
 #[test]
 fn builder_mt_rt() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // arrange

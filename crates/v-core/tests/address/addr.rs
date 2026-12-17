@@ -60,16 +60,28 @@ fn runtime(executor_registry: ExecutorRegistry, actor_registry: VirtualActorRegi
     )
 }
 
+/// A runtime and the address of test actor 42 on it.
+struct Local {
+    runtime: Runtime,
+    addr: ActorAddress<TestVirtualActor>,
+}
+
+#[fixture]
+fn local(runtime: Runtime) -> Result<Local, Box<dyn std::error::Error>> {
+    let addr = ActorAddress::new(runtime.weak().local_addr::<TestVirtualActor>(&42)?);
+    Ok(Local { runtime, addr })
+}
+
 #[rstest]
 #[test(tokio::test)]
 async fn should_be_created_from_runtime_ref(
-    runtime: Runtime,
+    local: Result<Local, Box<dyn std::error::Error>>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
+    let Local { runtime, addr } = local?;
     let runtime_ref = runtime.weak();
 
     // setup instance
-    let addr = ActorAddress::new(runtime_ref.local_addr::<TestVirtualActor>(&42)?);
     addr.dispatch(IncrementMessage.into()).await?;
 
     // act
@@ -84,12 +96,16 @@ async fn should_be_created_from_runtime_ref(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_return_name_of_actor(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_return_name_of_actor(
+    local: Result<Local, Box<dyn std::error::Error>>,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ref = runtime.weak();
+    let Local {
+        runtime: _runtime,
+        addr,
+    } = local?;
 
     // act
-    let addr = ActorAddress::new(runtime_ref.local_addr::<TestVirtualActor>(&42)?);
     addr.send(TestMessage { value: 5 }.into()).await?;
 
     // assert
@@ -100,13 +116,16 @@ async fn should_return_name_of_actor(runtime: Runtime) -> Result<(), Box<dyn std
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_send_message(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_send_message(
+    local: Result<Local, Box<dyn std::error::Error>>,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ref = runtime.weak();
+    let Local {
+        runtime: _runtime,
+        addr,
+    } = local?;
 
     // act
-    let addr = ActorAddress::new(runtime_ref.local_addr::<TestVirtualActor>(&42)?);
-
     let res = addr.send(TestMessage { value: 5 }.into()).await?;
 
     // assert
@@ -121,13 +140,16 @@ async fn should_send_message(runtime: Runtime) -> Result<(), Box<dyn std::error:
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_dispatch_message(runtime: Runtime) -> Result<(), Box<dyn std::error::Error>> {
+async fn should_dispatch_message(
+    local: Result<Local, Box<dyn std::error::Error>>,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime_ref = runtime.weak();
+    let Local {
+        runtime: _runtime,
+        addr,
+    } = local?;
 
     // act
-    let addr = ActorAddress::new(runtime_ref.local_addr::<TestVirtualActor>(&42)?);
-
     addr.dispatch(IncrementMessage.into()).await?;
     addr.dispatch(IncrementMessage.into()).await?;
     let state = addr.send(IncrementMessage.into()).await?;

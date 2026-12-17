@@ -149,20 +149,21 @@ impl<A: VirtualActor> GarbageCollectorForActor<A> {
             };
 
             let is_terminal = state.actor_ref.is_terminal();
-            let current_stats = (!is_terminal)
-                .then(|| state.actor_ref.stats())
-                .flatten();
+            let current_stats = (!is_terminal).then(|| state.actor_ref.stats()).flatten();
 
-            let last_activity_us =
-                duration_to_us(state.last_activity_timestamp.saturating_duration_since(self.epoch));
+            let last_activity_us = duration_to_us(
+                state
+                    .last_activity_timestamp
+                    .saturating_duration_since(self.epoch),
+            );
 
             let tracker = TrackedActor {
                 sent_counter: state.sent_counter,
                 processed_counter: state.processed_counter,
                 last_activity_ms: last_activity_us,
             };
-            let (has_stats, sent_messages, processed_messages) =
-                current_stats.map_or((false, 0, 0), |s| {
+            let (has_stats, sent_messages, processed_messages) = current_stats
+                .map_or((false, 0, 0), |s| {
                     (true, s.sent_messages, s.processed_messages)
                 });
             let obs = ActorObservation {

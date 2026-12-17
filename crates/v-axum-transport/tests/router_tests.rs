@@ -1,4 +1,5 @@
-#![allow(missing_docs)]
+#![allow(missing_docs, clippy::future_not_send)]
+#![recursion_limit = "256"]
 
 #[path = "test_actors/mod.rs"]
 mod test_actors;
@@ -6,6 +7,7 @@ mod test_actors;
 use std::{sync::Arc, time::Duration, vec};
 
 use googletest::prelude::{assert_that, container_eq, eq};
+use rstest::{fixture, rstest};
 use test_log::test;
 
 use test_actors::{
@@ -14,10 +16,7 @@ use test_actors::{
     test_actor::{IncrementMessage, SendRemoteMessage, TestActorFactory, TestVirtualActor},
 };
 
-use v_axum_transport::{
-    client::AxumClientTransport,
-    server::{AxumServerTransport, VTransportRouterExt},
-};
+use v_axum_transport::{client::AxumClientTransport, server::VTransportRouterExt};
 
 use v_core::{actor::DefaultActorFactory, placement::RemoteOnlyPlacementStrategy};
 use v_core::{
@@ -25,18 +24,118 @@ use v_core::{
     transport::{ClientTransport, RemoteActorAddr},
 };
 use v_runtime::{
-    ActorRegistryBuilder, VRuntime,
+    VRuntime, VRuntimeBuilder,
     actors::node::{DescribeSelf, NodeVirtualActor},
 };
 
+const NUM_NODES: usize = 10;
+
+struct Node {
+    runtime: VRuntime,
+    transport: AxumClientTransport,
+}
+
+struct LinkedNodes {
+    local_runtime: VRuntime,
+    remote_runtime: VRuntime,
+    remote: Arc<AxumClientTransport>,
+}
+
+struct RoundRobbinNodes {
+    local_runtime: VRuntime,
+    remote_runtimes: Vec<VRuntime>,
+}
+
+/// A node hosting the test actor and the default actor.
+#[fixture]
+fn node() -> Node {
+    let (runtime, router) = VRuntimeBuilder::default()
+        .with_transport(axum::Router::new().into_axum_transport("127.0.0.1"))
+        .with_executor("test_executor", |builder| {
+            builder
+                .register(TestActorFactory)
+                .register(DefaultActorFactory::<DefaultActor>::default())
+        })
+        .build_transport("test_node");
+
+    Node {
+        runtime,
+        transport: AxumClientTransport::new(router),
+    }
+}
+
+/// A node hosting only the remote actor.
+#[fixture]
+fn remote_node() -> Node {
+    let (runtime, router) = VRuntimeBuilder::default()
+        .with_transport(axum::Router::new().into_axum_transport("127.0.0.1"))
+        .with_executor("test_executor", |builder| {
+            builder.register_without_placement(RemoteActorFactory)
+        })
+        .build_transport("test_node");
+
+    Node {
+        runtime,
+        transport: AxumClientTransport::new(router),
+    }
+}
+
+/// A local node which places the remote actor on one remote node.
+#[fixture]
+fn linked_nodes(remote_node: Node) -> LinkedNodes {
+    let remote = Arc::new(remote_node.transport);
+    let remote_only_strategy = RemoteOnlyPlacementStrategy::new(remote.clone());
+    let (local_runtime, _) = VRuntimeBuilder::default()
+        .with_transport(axum::Router::new().into_axum_transport("127.0.0.1"))
+        .with_executor("test_executor", |builder| {
+            builder
+                .register(TestActorFactory)
+                .register(DefaultActorFactory::<DefaultActor>::default())
+                .register_with_placement(RemoteActorFactory, remote_only_strategy)
+        })
+        .build_transport("test_node");
+
+    LinkedNodes {
+        local_runtime,
+        remote_runtime: remote_node.runtime,
+        remote,
+    }
+}
+
+/// A local node which places the remote actor round-robin on `NUM_NODES` remote nodes.
+#[fixture]
+fn round_robbin_nodes() -> RoundRobbinNodes {
+    let mut remote_runtimes = Vec::new();
+    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<RemoteVirtualActor>>> = Vec::new();
+    for _ in 0..NUM_NODES {
+        let remote = remote_node();
+        remote_runtimes.push(remote.runtime);
+        remotes.push(Arc::new(RemoteOnlyPlacementStrategy::new(Arc::new(
+            remote.transport,
+        ))));
+    }
+    let round_robbin = RoundRobbinPlacement::new(remotes);
+    let (local_runtime, _) = VRuntimeBuilder::default()
+        .with_transport(axum::Router::new().into_axum_transport("127.0.0.1"))
+        .with_executor("test_executor", |builder| {
+            builder
+                .register(TestActorFactory)
+                .register(DefaultActorFactory::<DefaultActor>::default())
+                .register_with_placement(RemoteActorFactory, round_robbin)
+        })
+        .build_transport("test_node");
+
+    RoundRobbinNodes {
+        local_runtime,
+        remote_runtimes,
+    }
+}
+
+#[rstest]
 #[test(tokio::test)]
-async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_register_actor(node: Node) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let (runtime, transport) = create_axum_node(|builder| {
-        builder
-            .register(TestActorFactory)
-            .register(DefaultActorFactory::<DefaultActor>::default())
-    });
+    let Node { runtime, transport } = node;
     let runtime_ref = runtime.weak();
 
     let local_addr = runtime_ref.local_addr::<TestVirtualActor>(&42)?;
@@ -62,52 +161,33 @@ async fn should_register_actor() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_register_node_actor() -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
-    let (runtime, transport) = create_axum_node(|builder| {
-        builder
-            .register(TestActorFactory)
-            .register(DefaultActorFactory::<DefaultActor>::default())
-    });
-
+async fn should_register_node_actor(node: Node) -> Result<(), Box<dyn std::error::Error>> {
     // act
-    let addr = transport.addr::<NodeVirtualActor>(&()).await?;
+    let addr = node.transport.addr::<NodeVirtualActor>(&()).await?;
     let response = addr.send(DescribeSelf).await?;
 
     // assert
     assert_that!(&response.node_name, eq(&"test_node".into()));
 
     // cleanup
-    runtime.shutdown(Duration::from_millis(1)).await?;
+    node.runtime.shutdown(Duration::from_millis(1)).await?;
 
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-#[allow(clippy::redundant_closure_for_method_calls)]
-async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_send_remote_message(
+    linked_nodes: LinkedNodes,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-
-    //setup remote node
-    let (remote_runtime, remote) =
-        create_axum_node(|builder| builder.register_without_placement(RemoteActorFactory));
-
-    let remote = Arc::new(remote);
-
-    let remote_only_strategy = RemoteOnlyPlacementStrategy::new(remote.clone());
-
-    let (local_runtime, _) = create_axum_node(|builder| {
-        builder
-            .register(TestActorFactory)
-            .register(DefaultActorFactory::<DefaultActor>::default())
-            .register_with_placement(RemoteActorFactory, remote_only_strategy)
-    });
-    let local_ctx = local_runtime.weak();
+    let local_ctx = linked_nodes.local_runtime.weak();
 
     let local_addr = local_ctx.local_addr::<TestVirtualActor>(&42)?;
 
-    let remote_addr = remote.addr::<RemoteVirtualActor>(&42).await?;
+    let remote_addr = linked_nodes.remote.addr::<RemoteVirtualActor>(&42).await?;
     remote_addr.dispatch(SetStateMessage { value: 5 }).await?;
 
     // act
@@ -119,39 +199,30 @@ async fn should_send_remote_message() -> Result<(), Box<dyn std::error::Error>> 
     assert_that!(res, eq(42 * 5));
 
     // cleanup
-    local_runtime.shutdown(Duration::from_millis(1)).await?;
-    remote_runtime.shutdown(Duration::from_millis(1)).await?;
+    linked_nodes
+        .local_runtime
+        .shutdown(Duration::from_millis(1))
+        .await?;
+    linked_nodes
+        .remote_runtime
+        .shutdown(Duration::from_millis(1))
+        .await?;
 
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-#[allow(clippy::redundant_closure_for_method_calls)]
 #[allow(clippy::cast_possible_truncation)]
 #[allow(clippy::needless_range_loop)]
-async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_send_round_robbin(
+    round_robbin_nodes: RoundRobbinNodes,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-
-    //setup remote nodes
-    const NUM_NODES: usize = 10;
-    let mut runtimes = Vec::new();
-    let mut remotes: Vec<Arc<dyn ActorPlacementStrategy<RemoteVirtualActor>>> = Vec::new();
-
-    for _ in 0..NUM_NODES {
-        let (remote_runtime, remote) =
-            create_axum_node(|builder| builder.register_without_placement(RemoteActorFactory));
-        runtimes.push(remote_runtime);
-        remotes.push(Arc::new(RemoteOnlyPlacementStrategy::new(Arc::new(remote))));
-    }
-
-    let round_robbin = RoundRobbinPlacement::new(remotes);
-
-    let (local_runtime, _) = create_axum_node(|builder| {
-        builder
-            .register(TestActorFactory)
-            .register(DefaultActorFactory::<DefaultActor>::default())
-            .register_with_placement(RemoteActorFactory, round_robbin)
-    });
+    let RoundRobbinNodes {
+        local_runtime,
+        remote_runtimes: runtimes,
+    } = round_robbin_nodes;
 
     // set state for actors on all remote nodes
     for i in 0..NUM_NODES {
@@ -198,19 +269,4 @@ async fn should_send_round_robbin() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     Ok(())
-}
-
-type Builder = ActorRegistryBuilder<AxumServerTransport>;
-
-fn create_axum_node<A>(actors_configurator: A) -> (VRuntime, AxumClientTransport)
-where
-    A: FnOnce(Builder) -> Builder,
-{
-    let (runtime, router) = v_runtime::VRuntimeBuilder::default()
-        .with_transport(axum::Router::new().into_axum_transport("127.0.0.1"))
-        .with_executor("test_executor", actors_configurator)
-        .build_transport("test_node");
-
-    let transport = AxumClientTransport::new(router);
-    (runtime, transport)
 }

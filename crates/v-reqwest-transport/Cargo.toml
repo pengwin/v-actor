@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
+publish.workspace = true
 license.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -22,7 +23,11 @@ thiserror = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
-v-runtime = { path = "../v-runtime" }
 v-axum-transport = { path = "../v-axum-transport" }
 
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.12", default-features = false, features = [
+    "json",
+    "rustls-tls",
+    "http2",
+    "charset",
+] }

@@ -53,7 +53,7 @@ where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
-    pub fn new(
+    pub(crate) fn new(
         id: &ActorId<F::Actor>,
         parameters: ActorRunnerParameters<F>,
         ctx: FactoryCtx<F>,
@@ -87,7 +87,7 @@ where
             return Err(ActorRunnerError::AlreadyStarted(format!(
                 "Actor[{}] with id {:?} already started",
                 F::Actor::name(),
-                &self.id
+                self.id
             )));
         };
 

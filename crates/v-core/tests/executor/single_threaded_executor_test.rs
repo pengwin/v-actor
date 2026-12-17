@@ -4,9 +4,13 @@ use rstest::{fixture, rstest};
 use test_log::test;
 
 use v_core::context::RequestContext;
+use v_core::executor::registry::{
+    ExecutorRegistry, ExecutorRegistryBuilder, ExecutorsRegistryError,
+};
 use v_core::executor::single_threaded::{SingleThreadedExecutor, SingleThreadedExecutorParams};
 use v_core::executor::{Executor, ExecutorName};
 use v_core::runtime::Runtime;
+use v_core::utils::TasksLocalSet;
 
 #[fixture]
 fn executor_name() -> ExecutorName {
@@ -24,6 +28,24 @@ fn st_params(executor_name: ExecutorName) -> SingleThreadedExecutorParams {
         name: executor_name,
         ..Default::default()
     }
+}
+
+/// A registry with one single-threaded executor called `executor_name`.
+#[fixture]
+fn single_executor_registry(st_params: SingleThreadedExecutorParams) -> ExecutorRegistry {
+    ExecutorRegistryBuilder::default()
+        .register(st_params)
+        .build()
+}
+
+#[fixture]
+fn empty_registry() -> ExecutorRegistry {
+    ExecutorRegistryBuilder::default().build()
+}
+
+#[fixture]
+fn graceful_waiters() -> TasksLocalSet {
+    TasksLocalSet::new(Duration::from_secs(1))
 }
 
 #[fixture]
@@ -88,27 +110,20 @@ async fn test_single_threaded_executor_cancel_token(
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn test_executor_registry_wait_shutdown_includes_single_executor()
--> Result<(), Box<dyn std::error::Error>> {
-    use v_core::executor::registry::ExecutorRegistryBuilder;
-    use v_core::utils::TasksLocalSet;
-
-    let name: ExecutorName = "single_exec".into();
-    let registry = ExecutorRegistryBuilder::default()
-        .register(SingleThreadedExecutorParams {
-            name: name.clone(),
-            ..Default::default()
-        })
-        .build();
-    let runtime = Runtime::default();
+async fn test_executor_registry_wait_shutdown_includes_single_executor(
+    runtime: Runtime,
+    #[from(executor_name)] name: ExecutorName,
+    #[from(single_executor_registry)] registry: ExecutorRegistry,
+    mut graceful_waiters: TasksLocalSet,
+) -> Result<(), Box<dyn std::error::Error>> {
     let runtime_ref = runtime.weak();
 
     let _exec_ref = registry
         .get_executor(&name, &RequestContext::default(), &runtime_ref)
         .await?;
 
-    let mut graceful_waiters = TasksLocalSet::new(Duration::from_secs(1));
     registry.graceful_shutdown(&mut graceful_waiters);
     let graceful_res = graceful_waiters.wait().await;
     assert_eq!(graceful_res.total, 1);
@@ -122,12 +137,12 @@ async fn test_executor_registry_wait_shutdown_includes_single_executor()
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn test_executor_registry_unknown_executor_does_not_leak() {
-    use v_core::executor::registry::{ExecutorRegistryBuilder, ExecutorsRegistryError};
-
-    let registry = ExecutorRegistryBuilder::default().build();
-    let runtime = Runtime::default();
+async fn test_executor_registry_unknown_executor_does_not_leak(
+    runtime: Runtime,
+    #[from(empty_registry)] registry: ExecutorRegistry,
+) {
     let runtime_ref = runtime.weak();
     let missing: ExecutorName = "does_not_exist".into();
 

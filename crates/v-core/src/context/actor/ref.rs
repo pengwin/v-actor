@@ -39,6 +39,8 @@ impl<A: VirtualActor> Clone for ActorRef<A> {
 }
 
 impl<A: VirtualActor> ActorRef<A> {
+    /// Creates a reference from a weak pointer to the actor context state.
+    #[must_use]
     pub(super) fn new(inner: Weak<Inner<A>>) -> Self {
         Self {
             inner: inner.into(),

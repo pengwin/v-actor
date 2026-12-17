@@ -38,6 +38,7 @@ impl<A: VirtualActor, T: TransportRegistry> TransportRegistryForActor<A> for T {
 /// Fake registry. Used to count registered messages by envelope.
 #[derive(Default)]
 pub struct MarkerTransportRegistry {
+    /// Number of message registrations seen so far.
     pub registrations_count: usize,
 }
 

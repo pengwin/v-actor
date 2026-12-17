@@ -20,19 +20,19 @@ set_option maxRecDepth 2048
 
 namespace v_verified_runtime
 
-/-- [v_verified_runtime::gc::TrackedActor]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 5:0-12:1
+/-- [v_verified_runtime::gc::observation::TrackedActor]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 3:0-10:1
     Visibility: public -/
-structure gc.TrackedActor where
+structure gc.observation.TrackedActor where
   sent_counter : Std.Usize
   processed_counter : Std.Usize
   last_activity_ms : Std.U64
 
-/-- [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::TrackedActor}::fmt]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:9-4:14
+/-- [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::TrackedActor}::fmt]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:9-2:14
     Visibility: public -/
-def gc.TrackedActor.Insts.CoreFmtDebug.fmt
-  (self : gc.TrackedActor) (f : core.fmt.Formatter) :
+def gc.observation.TrackedActor.Insts.CoreFmtDebug.fmt
+  (self : gc.observation.TrackedActor) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ core.fmt.DebugUsize self.sent_counter
@@ -43,41 +43,46 @@ def gc.TrackedActor.Insts.CoreFmtDebug.fmt
     "TrackedActor sent_counter processed_counter last_activity_ms") dyn dyn1
     dyn2
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::TrackedActor}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:9-4:14 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::TrackedActor}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:9-2:14 -/
 @[reducible]
-def gc.TrackedActor.Insts.CoreFmtDebug : core.fmt.Debug gc.TrackedActor := {
-  fmt := gc.TrackedActor.Insts.CoreFmtDebug.fmt
+def gc.observation.TrackedActor.Insts.CoreFmtDebug : core.fmt.Debug
+  gc.observation.TrackedActor := {
+  fmt := gc.observation.TrackedActor.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::TrackedActor}::clone]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:16-4:21
+/-- [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::TrackedActor}::clone]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:16-2:21
     Visibility: public -/
-def gc.TrackedActor.Insts.CoreCloneClone.clone
-  (self : gc.TrackedActor) : Result gc.TrackedActor := do
+def gc.observation.TrackedActor.Insts.CoreCloneClone.clone
+  (self : gc.observation.TrackedActor) :
+  Result gc.observation.TrackedActor
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::TrackedActor}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:16-4:21 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::TrackedActor}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:16-2:21 -/
 @[reducible]
-def gc.TrackedActor.Insts.CoreCloneClone : core.clone.Clone gc.TrackedActor
-  := {
-  clone := gc.TrackedActor.Insts.CoreCloneClone.clone
+def gc.observation.TrackedActor.Insts.CoreCloneClone : core.clone.Clone
+  gc.observation.TrackedActor := {
+  clone := gc.observation.TrackedActor.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::Copy for v_verified_runtime::gc::TrackedActor}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:23-4:27 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::Copy for v_verified_runtime::gc::observation::TrackedActor}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:23-2:27 -/
 @[reducible]
-def gc.TrackedActor.Insts.CoreMarkerCopy : core.marker.Copy gc.TrackedActor
-  := {
-  cloneInst := gc.TrackedActor.Insts.CoreCloneClone
+def gc.observation.TrackedActor.Insts.CoreMarkerCopy : core.marker.Copy
+  gc.observation.TrackedActor := {
+  cloneInst := gc.observation.TrackedActor.Insts.CoreCloneClone
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::TrackedActor> for v_verified_runtime::gc::TrackedActor}::eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:29-4:38
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::TrackedActor> for v_verified_runtime::gc::observation::TrackedActor}::eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:29-2:38
     Visibility: public -/
-def gc.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq
-  (self : gc.TrackedActor) (other : gc.TrackedActor) : Result Bool := do
+def gc.observation.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq
+  (self : gc.observation.TrackedActor) (other : gc.observation.TrackedActor) :
+  Result Bool
+  := do
   if self.last_activity_ms = other.last_activity_ms
   then
     if self.sent_counter = other.sent_counter
@@ -85,50 +90,54 @@ def gc.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq
     else ok false
   else ok false
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::TrackedActor> for v_verified_runtime::gc::TrackedActor}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:29-4:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::TrackedActor> for v_verified_runtime::gc::observation::TrackedActor}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:29-2:38 -/
 @[reducible]
-def gc.TrackedActor.Insts.CoreCmpPartialEqTrackedActor : core.cmp.PartialEq
-  gc.TrackedActor gc.TrackedActor := {
-  eq := gc.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq
+def gc.observation.TrackedActor.Insts.CoreCmpPartialEqTrackedActor :
+  core.cmp.PartialEq gc.observation.TrackedActor gc.observation.TrackedActor
+  := {
+  eq := gc.observation.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::TrackedActor}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:29-4:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::observation::TrackedActor}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:29-2:38 -/
 @[reducible]
-def gc.TrackedActor.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq gc.TrackedActor := {
+def gc.observation.TrackedActor.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq gc.observation.TrackedActor := {
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::TrackedActor}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:40-4:42
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::TrackedActor}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:40-2:42
     Visibility: public -/
-def gc.TrackedActor.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : gc.TrackedActor) : Result Unit := do
+def gc.observation.TrackedActor.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : gc.observation.TrackedActor) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::TrackedActor}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 4:40-4:42 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::TrackedActor}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 2:40-2:42 -/
 @[reducible]
-def gc.TrackedActor.Insts.CoreCmpEq : core.cmp.Eq gc.TrackedActor := {
-  partialEqInst := gc.TrackedActor.Insts.CoreCmpPartialEqTrackedActor
-  assert_fields_are_eq := gc.TrackedActor.Insts.CoreCmpEq.assert_fields_are_eq
+def gc.observation.TrackedActor.Insts.CoreCmpEq : core.cmp.Eq
+  gc.observation.TrackedActor := {
+  partialEqInst :=
+    gc.observation.TrackedActor.Insts.CoreCmpPartialEqTrackedActor
+  assert_fields_are_eq :=
+    gc.observation.TrackedActor.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_runtime::gc::ActorObservation]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 16:0-25:1
+/-- [v_verified_runtime::gc::observation::ActorObservation]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 14:0-23:1
     Visibility: public -/
-structure gc.ActorObservation where
+structure gc.observation.ActorObservation where
   is_terminal : Bool
   has_stats : Bool
   sent_messages : Std.Usize
   processed_messages : Std.Usize
 
-/-- [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::ActorObservation}::fmt]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:9-15:14
+/-- [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::ActorObservation}::fmt]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:9-13:14
     Visibility: public -/
-def gc.ActorObservation.Insts.CoreFmtDebug.fmt
-  (self : gc.ActorObservation) (f : core.fmt.Formatter) :
+def gc.observation.ActorObservation.Insts.CoreFmtDebug.fmt
+  (self : gc.observation.ActorObservation) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ core.fmt.DebugBool self.is_terminal
@@ -140,42 +149,45 @@ def gc.ActorObservation.Insts.CoreFmtDebug.fmt
     "ActorObservation is_terminal has_stats sent_messages processed_messages")
     dyn dyn1 dyn2 dyn3
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::ActorObservation}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:9-15:14 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::ActorObservation}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:9-13:14 -/
 @[reducible]
-def gc.ActorObservation.Insts.CoreFmtDebug : core.fmt.Debug gc.ActorObservation
-  := {
-  fmt := gc.ActorObservation.Insts.CoreFmtDebug.fmt
+def gc.observation.ActorObservation.Insts.CoreFmtDebug : core.fmt.Debug
+  gc.observation.ActorObservation := {
+  fmt := gc.observation.ActorObservation.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::ActorObservation}::clone]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:16-15:21
+/-- [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::ActorObservation}::clone]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:16-13:21
     Visibility: public -/
-def gc.ActorObservation.Insts.CoreCloneClone.clone
-  (self : gc.ActorObservation) : Result gc.ActorObservation := do
+def gc.observation.ActorObservation.Insts.CoreCloneClone.clone
+  (self : gc.observation.ActorObservation) :
+  Result gc.observation.ActorObservation
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::ActorObservation}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:16-15:21 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::ActorObservation}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:16-13:21 -/
 @[reducible]
-def gc.ActorObservation.Insts.CoreCloneClone : core.clone.Clone
-  gc.ActorObservation := {
-  clone := gc.ActorObservation.Insts.CoreCloneClone.clone
+def gc.observation.ActorObservation.Insts.CoreCloneClone : core.clone.Clone
+  gc.observation.ActorObservation := {
+  clone := gc.observation.ActorObservation.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::Copy for v_verified_runtime::gc::ActorObservation}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:23-15:27 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::Copy for v_verified_runtime::gc::observation::ActorObservation}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:23-13:27 -/
 @[reducible]
-def gc.ActorObservation.Insts.CoreMarkerCopy : core.marker.Copy
-  gc.ActorObservation := {
-  cloneInst := gc.ActorObservation.Insts.CoreCloneClone
+def gc.observation.ActorObservation.Insts.CoreMarkerCopy : core.marker.Copy
+  gc.observation.ActorObservation := {
+  cloneInst := gc.observation.ActorObservation.Insts.CoreCloneClone
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::ActorObservation> for v_verified_runtime::gc::ActorObservation}::eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:29-15:38
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::ActorObservation> for v_verified_runtime::gc::observation::ActorObservation}::eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:29-13:38
     Visibility: public -/
-def gc.ActorObservation.Insts.CoreCmpPartialEqActorObservation.eq
-  (self : gc.ActorObservation) (other : gc.ActorObservation) :
+def gc.observation.ActorObservation.Insts.CoreCmpPartialEqActorObservation.eq
+  (self : gc.observation.ActorObservation)
+  (other : gc.observation.ActorObservation) :
   Result Bool
   := do
   if self.is_terminal = other.is_terminal
@@ -188,323 +200,354 @@ def gc.ActorObservation.Insts.CoreCmpPartialEqActorObservation.eq
     else ok false
   else ok false
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::ActorObservation> for v_verified_runtime::gc::ActorObservation}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:29-15:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::ActorObservation> for v_verified_runtime::gc::observation::ActorObservation}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:29-13:38 -/
 @[reducible]
-def gc.ActorObservation.Insts.CoreCmpPartialEqActorObservation :
-  core.cmp.PartialEq gc.ActorObservation gc.ActorObservation := {
-  eq := gc.ActorObservation.Insts.CoreCmpPartialEqActorObservation.eq
+def gc.observation.ActorObservation.Insts.CoreCmpPartialEqActorObservation :
+  core.cmp.PartialEq gc.observation.ActorObservation
+  gc.observation.ActorObservation := {
+  eq :=
+    gc.observation.ActorObservation.Insts.CoreCmpPartialEqActorObservation.eq
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::ActorObservation}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:29-15:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::observation::ActorObservation}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:29-13:38 -/
 @[reducible]
-def gc.ActorObservation.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq gc.ActorObservation := {
+def gc.observation.ActorObservation.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq gc.observation.ActorObservation := {
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::ActorObservation}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:40-15:42
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::ActorObservation}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:40-13:42
     Visibility: public -/
-def gc.ActorObservation.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : gc.ActorObservation) : Result Unit := do
+def gc.observation.ActorObservation.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : gc.observation.ActorObservation) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::ActorObservation}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 15:40-15:42 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::ActorObservation}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 13:40-13:42 -/
 @[reducible]
-def gc.ActorObservation.Insts.CoreCmpEq : core.cmp.Eq gc.ActorObservation := {
-  partialEqInst := gc.ActorObservation.Insts.CoreCmpPartialEqActorObservation
+def gc.observation.ActorObservation.Insts.CoreCmpEq : core.cmp.Eq
+  gc.observation.ActorObservation := {
+  partialEqInst :=
+    gc.observation.ActorObservation.Insts.CoreCmpPartialEqActorObservation
   assert_fields_are_eq :=
-    gc.ActorObservation.Insts.CoreCmpEq.assert_fields_are_eq
+    gc.observation.ActorObservation.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_runtime::gc::GcAction]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 29:0-36:1
+/-- [v_verified_runtime::gc::observation::GcAction]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 27:0-34:1
     Visibility: public -/
 @[discriminant isize]
-inductive gc.GcAction where
-| Remove : gc.GcAction
-| KeepActive : gc.GcAction
-| GracefulShutdown : gc.GcAction
+inductive gc.observation.GcAction where
+| Remove : gc.observation.GcAction
+| KeepActive : gc.observation.GcAction
+| GracefulShutdown : gc.observation.GcAction
 
-/-- [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::GcAction}::fmt]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:9-28:14
+/-- [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::GcAction}::fmt]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:9-26:14
     Visibility: public -/
-def gc.GcAction.Insts.CoreFmtDebug.fmt
-  (self : gc.GcAction) (f : core.fmt.Formatter) :
+def gc.observation.GcAction.Insts.CoreFmtDebug.fmt
+  (self : gc.observation.GcAction) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | gc.GcAction.Remove => core.fmt.Formatter.write_str f (toStr "Remove")
-  | gc.GcAction.KeepActive =>
+  | gc.observation.GcAction.Remove =>
+    core.fmt.Formatter.write_str f (toStr "Remove")
+  | gc.observation.GcAction.KeepActive =>
     core.fmt.Formatter.write_str f (toStr "KeepActive")
-  | gc.GcAction.GracefulShutdown =>
+  | gc.observation.GcAction.GracefulShutdown =>
     core.fmt.Formatter.write_str f (toStr "GracefulShutdown")
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::GcAction}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:9-28:14 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::GcAction}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:9-26:14 -/
 @[reducible]
-def gc.GcAction.Insts.CoreFmtDebug : core.fmt.Debug gc.GcAction := {
-  fmt := gc.GcAction.Insts.CoreFmtDebug.fmt
+def gc.observation.GcAction.Insts.CoreFmtDebug : core.fmt.Debug
+  gc.observation.GcAction := {
+  fmt := gc.observation.GcAction.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::GcAction}::clone]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:16-28:21
+/-- [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::GcAction}::clone]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:16-26:21
     Visibility: public -/
-def gc.GcAction.Insts.CoreCloneClone.clone
-  (self : gc.GcAction) : Result gc.GcAction := do
+def gc.observation.GcAction.Insts.CoreCloneClone.clone
+  (self : gc.observation.GcAction) : Result gc.observation.GcAction := do
   ok self
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::GcAction}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:16-28:21 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::GcAction}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:16-26:21 -/
 @[reducible]
-def gc.GcAction.Insts.CoreCloneClone : core.clone.Clone gc.GcAction := {
-  clone := gc.GcAction.Insts.CoreCloneClone.clone
+def gc.observation.GcAction.Insts.CoreCloneClone : core.clone.Clone
+  gc.observation.GcAction := {
+  clone := gc.observation.GcAction.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::Copy for v_verified_runtime::gc::GcAction}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:23-28:27 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::Copy for v_verified_runtime::gc::observation::GcAction}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:23-26:27 -/
 @[reducible]
-def gc.GcAction.Insts.CoreMarkerCopy : core.marker.Copy gc.GcAction := {
-  cloneInst := gc.GcAction.Insts.CoreCloneClone
+def gc.observation.GcAction.Insts.CoreMarkerCopy : core.marker.Copy
+  gc.observation.GcAction := {
+  cloneInst := gc.observation.GcAction.Insts.CoreCloneClone
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::GcAction> for v_verified_runtime::gc::GcAction}::eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:29-28:38
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::GcAction> for v_verified_runtime::gc::observation::GcAction}::eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:29-26:38
     Visibility: public -/
-def gc.GcAction.Insts.CoreCmpPartialEqGcAction.eq
-  (self : gc.GcAction) (other : gc.GcAction) : Result Bool := do
+def gc.observation.GcAction.Insts.CoreCmpPartialEqGcAction.eq
+  (self : gc.observation.GcAction) (other : gc.observation.GcAction) :
+  Result Bool
+  := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::GcAction> for v_verified_runtime::gc::GcAction}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:29-28:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::GcAction> for v_verified_runtime::gc::observation::GcAction}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:29-26:38 -/
 @[reducible]
-def gc.GcAction.Insts.CoreCmpPartialEqGcAction : core.cmp.PartialEq gc.GcAction
-  gc.GcAction := {
-  eq := gc.GcAction.Insts.CoreCmpPartialEqGcAction.eq
+def gc.observation.GcAction.Insts.CoreCmpPartialEqGcAction : core.cmp.PartialEq
+  gc.observation.GcAction gc.observation.GcAction := {
+  eq := gc.observation.GcAction.Insts.CoreCmpPartialEqGcAction.eq
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::GcAction}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:29-28:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::observation::GcAction}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:29-26:38 -/
 @[reducible]
-def gc.GcAction.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq gc.GcAction := {
+def gc.observation.GcAction.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq gc.observation.GcAction := {
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::GcAction}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 28:40-28:42 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::GcAction}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 26:40-26:42 -/
 @[reducible]
-impl_def gc.GcAction.Insts.CoreCmpEq : core.cmp.Eq gc.GcAction := {
-  partialEqInst := gc.GcAction.Insts.CoreCmpPartialEqGcAction
+impl_def gc.observation.GcAction.Insts.CoreCmpEq : core.cmp.Eq
+  gc.observation.GcAction := {
+  partialEqInst := gc.observation.GcAction.Insts.CoreCmpPartialEqGcAction
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    gc.GcAction.Insts.CoreCmpEq
+    gc.observation.GcAction.Insts.CoreCmpEq
 }
 
-/-- [v_verified_runtime::gc::GcStep]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 40:0-45:1
+/-- [v_verified_runtime::gc::observation::GcStep]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 38:0-43:1
     Visibility: public -/
-structure gc.GcStep where
-  tracker : gc.TrackedActor
-  action : gc.GcAction
+structure gc.observation.GcStep where
+  tracker : gc.observation.TrackedActor
+  action : gc.observation.GcAction
 
-/-- [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::GcStep}::fmt]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:9-39:14
+/-- [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::GcStep}::fmt]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:9-37:14
     Visibility: public -/
-def gc.GcStep.Insts.CoreFmtDebug.fmt
-  (self : gc.GcStep) (f : core.fmt.Formatter) :
+def gc.observation.GcStep.Insts.CoreFmtDebug.fmt
+  (self : gc.observation.GcStep) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
-  let dyn := Dyn.mk _ gc.TrackedActor.Insts.CoreFmtDebug self.tracker
+  let dyn :=
+    Dyn.mk _ gc.observation.TrackedActor.Insts.CoreFmtDebug self.tracker
   let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared gc.GcAction.Insts.CoreFmtDebug) self.action
+    Dyn.mk _ (core.fmt.DebugShared gc.observation.GcAction.Insts.CoreFmtDebug)
+      self.action
   core.fmt.Formatter.debug_struct_field2_finish f (toStr
     "GcStep tracker action") dyn dyn1
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::GcStep}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:9-39:14 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::GcStep}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:9-37:14 -/
 @[reducible]
-def gc.GcStep.Insts.CoreFmtDebug : core.fmt.Debug gc.GcStep := {
-  fmt := gc.GcStep.Insts.CoreFmtDebug.fmt
+def gc.observation.GcStep.Insts.CoreFmtDebug : core.fmt.Debug
+  gc.observation.GcStep := {
+  fmt := gc.observation.GcStep.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::GcStep}::clone]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:16-39:21
+/-- [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::GcStep}::clone]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:16-37:21
     Visibility: public -/
-def gc.GcStep.Insts.CoreCloneClone.clone
-  (self : gc.GcStep) : Result gc.GcStep := do
+def gc.observation.GcStep.Insts.CoreCloneClone.clone
+  (self : gc.observation.GcStep) : Result gc.observation.GcStep := do
   ok self
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::GcStep}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:16-39:21 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::GcStep}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:16-37:21 -/
 @[reducible]
-def gc.GcStep.Insts.CoreCloneClone : core.clone.Clone gc.GcStep := {
-  clone := gc.GcStep.Insts.CoreCloneClone.clone
+def gc.observation.GcStep.Insts.CoreCloneClone : core.clone.Clone
+  gc.observation.GcStep := {
+  clone := gc.observation.GcStep.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::Copy for v_verified_runtime::gc::GcStep}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:23-39:27 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::Copy for v_verified_runtime::gc::observation::GcStep}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:23-37:27 -/
 @[reducible]
-def gc.GcStep.Insts.CoreMarkerCopy : core.marker.Copy gc.GcStep := {
-  cloneInst := gc.GcStep.Insts.CoreCloneClone
+def gc.observation.GcStep.Insts.CoreMarkerCopy : core.marker.Copy
+  gc.observation.GcStep := {
+  cloneInst := gc.observation.GcStep.Insts.CoreCloneClone
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::GcStep> for v_verified_runtime::gc::GcStep}::eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:29-39:38
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::GcStep> for v_verified_runtime::gc::observation::GcStep}::eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:29-37:38
     Visibility: public -/
-def gc.GcStep.Insts.CoreCmpPartialEqGcStep.eq
-  (self : gc.GcStep) (other : gc.GcStep) : Result Bool := do
+def gc.observation.GcStep.Insts.CoreCmpPartialEqGcStep.eq
+  (self : gc.observation.GcStep) (other : gc.observation.GcStep) :
+  Result Bool
+  := do
   let b ←
-    gc.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq self.tracker
-      other.tracker
+    gc.observation.TrackedActor.Insts.CoreCmpPartialEqTrackedActor.eq
+      self.tracker other.tracker
   if b
-  then gc.GcAction.Insts.CoreCmpPartialEqGcAction.eq self.action other.action
+  then
+    gc.observation.GcAction.Insts.CoreCmpPartialEqGcAction.eq self.action
+      other.action
   else ok false
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::GcStep> for v_verified_runtime::gc::GcStep}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:29-39:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::GcStep> for v_verified_runtime::gc::observation::GcStep}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:29-37:38 -/
 @[reducible]
-def gc.GcStep.Insts.CoreCmpPartialEqGcStep : core.cmp.PartialEq gc.GcStep
-  gc.GcStep := {
-  eq := gc.GcStep.Insts.CoreCmpPartialEqGcStep.eq
+def gc.observation.GcStep.Insts.CoreCmpPartialEqGcStep : core.cmp.PartialEq
+  gc.observation.GcStep gc.observation.GcStep := {
+  eq := gc.observation.GcStep.Insts.CoreCmpPartialEqGcStep.eq
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::GcStep}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:29-39:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::observation::GcStep}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:29-37:38 -/
 @[reducible]
-def gc.GcStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq gc.GcStep := {
+def gc.observation.GcStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq gc.observation.GcStep := {
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::GcStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:40-39:42
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::GcStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:40-37:42
     Visibility: public -/
-def gc.GcStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : gc.GcStep) : Result Unit := do
+def gc.observation.GcStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : gc.observation.GcStep) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::GcStep}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 39:40-39:42 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::GcStep}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 37:40-37:42 -/
 @[reducible]
-def gc.GcStep.Insts.CoreCmpEq : core.cmp.Eq gc.GcStep := {
-  partialEqInst := gc.GcStep.Insts.CoreCmpPartialEqGcStep
-  assert_fields_are_eq := gc.GcStep.Insts.CoreCmpEq.assert_fields_are_eq
+def gc.observation.GcStep.Insts.CoreCmpEq : core.cmp.Eq gc.observation.GcStep
+  := {
+  partialEqInst := gc.observation.GcStep.Insts.CoreCmpPartialEqGcStep
+  assert_fields_are_eq :=
+    gc.observation.GcStep.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_runtime::gc::GcPassSchedule]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 49:0-56:1
+/-- [v_verified_runtime::gc::observation::GcPassSchedule]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 47:0-54:1
     Visibility: public -/
 @[discriminant isize]
-inductive gc.GcPassSchedule where
-| StopCollection : gc.GcPassSchedule
-| ScheduleNextTick : gc.GcPassSchedule
-| RunOnce : gc.GcPassSchedule
+inductive gc.observation.GcPassSchedule where
+| StopCollection : gc.observation.GcPassSchedule
+| ScheduleNextTick : gc.observation.GcPassSchedule
+| RunOnce : gc.observation.GcPassSchedule
 
-/-- [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::GcPassSchedule}::fmt]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:9-48:14
+/-- [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::GcPassSchedule}::fmt]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:9-46:14
     Visibility: public -/
-def gc.GcPassSchedule.Insts.CoreFmtDebug.fmt
-  (self : gc.GcPassSchedule) (f : core.fmt.Formatter) :
+def gc.observation.GcPassSchedule.Insts.CoreFmtDebug.fmt
+  (self : gc.observation.GcPassSchedule) (f : core.fmt.Formatter) :
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
-  | gc.GcPassSchedule.StopCollection =>
+  | gc.observation.GcPassSchedule.StopCollection =>
     core.fmt.Formatter.write_str f (toStr "StopCollection")
-  | gc.GcPassSchedule.ScheduleNextTick =>
+  | gc.observation.GcPassSchedule.ScheduleNextTick =>
     core.fmt.Formatter.write_str f (toStr "ScheduleNextTick")
-  | gc.GcPassSchedule.RunOnce =>
+  | gc.observation.GcPassSchedule.RunOnce =>
     core.fmt.Formatter.write_str f (toStr "RunOnce")
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::fmt::Debug for v_verified_runtime::gc::GcPassSchedule}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:9-48:14 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::fmt::Debug for v_verified_runtime::gc::observation::GcPassSchedule}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:9-46:14 -/
 @[reducible]
-def gc.GcPassSchedule.Insts.CoreFmtDebug : core.fmt.Debug gc.GcPassSchedule
-  := {
-  fmt := gc.GcPassSchedule.Insts.CoreFmtDebug.fmt
+def gc.observation.GcPassSchedule.Insts.CoreFmtDebug : core.fmt.Debug
+  gc.observation.GcPassSchedule := {
+  fmt := gc.observation.GcPassSchedule.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::GcPassSchedule}::clone]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:16-48:21
+/-- [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::GcPassSchedule}::clone]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:16-46:21
     Visibility: public -/
-def gc.GcPassSchedule.Insts.CoreCloneClone.clone
-  (self : gc.GcPassSchedule) : Result gc.GcPassSchedule := do
+def gc.observation.GcPassSchedule.Insts.CoreCloneClone.clone
+  (self : gc.observation.GcPassSchedule) :
+  Result gc.observation.GcPassSchedule
+  := do
   ok self
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::clone::Clone for v_verified_runtime::gc::GcPassSchedule}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:16-48:21 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::clone::Clone for v_verified_runtime::gc::observation::GcPassSchedule}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:16-46:21 -/
 @[reducible]
-def gc.GcPassSchedule.Insts.CoreCloneClone : core.clone.Clone gc.GcPassSchedule
-  := {
-  clone := gc.GcPassSchedule.Insts.CoreCloneClone.clone
+def gc.observation.GcPassSchedule.Insts.CoreCloneClone : core.clone.Clone
+  gc.observation.GcPassSchedule := {
+  clone := gc.observation.GcPassSchedule.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::Copy for v_verified_runtime::gc::GcPassSchedule}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:23-48:27 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::Copy for v_verified_runtime::gc::observation::GcPassSchedule}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:23-46:27 -/
 @[reducible]
-def gc.GcPassSchedule.Insts.CoreMarkerCopy : core.marker.Copy gc.GcPassSchedule
-  := {
-  cloneInst := gc.GcPassSchedule.Insts.CoreCloneClone
+def gc.observation.GcPassSchedule.Insts.CoreMarkerCopy : core.marker.Copy
+  gc.observation.GcPassSchedule := {
+  cloneInst := gc.observation.GcPassSchedule.Insts.CoreCloneClone
 }
 
-/-- [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::GcPassSchedule> for v_verified_runtime::gc::GcPassSchedule}::eq]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:29-48:38
+/-- [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::GcPassSchedule> for v_verified_runtime::gc::observation::GcPassSchedule}::eq]:
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:29-46:38
     Visibility: public -/
-def gc.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule.eq
-  (self : gc.GcPassSchedule) (other : gc.GcPassSchedule) : Result Bool := do
+def gc.observation.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule.eq
+  (self : gc.observation.GcPassSchedule)
+  (other : gc.observation.GcPassSchedule) :
+  Result Bool
+  := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::PartialEq<v_verified_runtime::gc::GcPassSchedule> for v_verified_runtime::gc::GcPassSchedule}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:29-48:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::PartialEq<v_verified_runtime::gc::observation::GcPassSchedule> for v_verified_runtime::gc::observation::GcPassSchedule}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:29-46:38 -/
 @[reducible]
-def gc.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule : core.cmp.PartialEq
-  gc.GcPassSchedule gc.GcPassSchedule := {
-  eq := gc.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule.eq
+def gc.observation.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule :
+  core.cmp.PartialEq gc.observation.GcPassSchedule
+  gc.observation.GcPassSchedule := {
+  eq := gc.observation.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule.eq
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::GcPassSchedule}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:29-48:38 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::marker::StructuralPartialEq for v_verified_runtime::gc::observation::GcPassSchedule}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:29-46:38 -/
 @[reducible]
-def gc.GcPassSchedule.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq gc.GcPassSchedule := {
+def gc.observation.GcPassSchedule.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq gc.observation.GcPassSchedule := {
 }
 
-/-- Trait implementation: [v_verified_runtime::gc::{impl core::cmp::Eq for v_verified_runtime::gc::GcPassSchedule}]
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 48:40-48:42 -/
+/-- Trait implementation: [v_verified_runtime::gc::observation::{impl core::cmp::Eq for v_verified_runtime::gc::observation::GcPassSchedule}]
+    Source: 'crates/v-verified-runtime/src/gc/observation.rs', lines 46:40-46:42 -/
 @[reducible]
-impl_def gc.GcPassSchedule.Insts.CoreCmpEq : core.cmp.Eq gc.GcPassSchedule := {
-  partialEqInst := gc.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule
+impl_def gc.observation.GcPassSchedule.Insts.CoreCmpEq : core.cmp.Eq
+  gc.observation.GcPassSchedule := {
+  partialEqInst :=
+    gc.observation.GcPassSchedule.Insts.CoreCmpPartialEqGcPassSchedule
   assert_fields_are_eq := core.cmp.Eq.assert_fields_are_eq.default
-    gc.GcPassSchedule.Insts.CoreCmpEq
+    gc.observation.GcPassSchedule.Insts.CoreCmpEq
 }
 
-/-- [v_verified_runtime::gc::evaluate_gc_pass]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 60:0-68:1
+/-- [v_verified_runtime::gc::policy::evaluate_gc_pass]:
+    Source: 'crates/v-verified-runtime/src/gc/policy.rs', lines 5:0-13:1
     Visibility: public -/
-def gc.evaluate_gc_pass
+def gc.policy.evaluate_gc_pass
   (tracked_count : Std.Usize) (start_gc : Bool) :
-  Result gc.GcPassSchedule
+  Result gc.observation.GcPassSchedule
   := do
   if tracked_count = 0#usize
-  then ok gc.GcPassSchedule.StopCollection
+  then ok gc.observation.GcPassSchedule.StopCollection
   else
     if start_gc
-    then ok gc.GcPassSchedule.ScheduleNextTick
-    else ok gc.GcPassSchedule.RunOnce
+    then ok gc.observation.GcPassSchedule.ScheduleNextTick
+    else ok gc.observation.GcPassSchedule.RunOnce
 
-/-- [v_verified_runtime::gc::evaluate_gc_actor]:
-    Source: 'crates/v-verified-runtime/src/gc.rs', lines 74:0-117:1
+/-- [v_verified_runtime::gc::policy::evaluate_gc_actor]:
+    Source: 'crates/v-verified-runtime/src/gc/policy.rs', lines 20:0-63:1
     Visibility: public -/
-def gc.evaluate_gc_actor
-  (tracker : gc.TrackedActor) (obs : gc.ActorObservation) (now_ms : Std.U64)
+def gc.policy.evaluate_gc_actor
+  (tracker : gc.observation.TrackedActor)
+  (obs : gc.observation.ActorObservation) (now_ms : Std.U64)
   (idle_timeout_ms : Std.U64) :
-  Result gc.GcStep
+  Result gc.observation.GcStep
   := do
   if obs.is_terminal
-  then ok { tracker, action := gc.GcAction.Remove }
+  then ok { tracker, action := gc.observation.GcAction.Remove }
   else
     if obs.has_stats
     then
@@ -518,7 +561,7 @@ def gc.evaluate_gc_actor
                 processed_counter := obs.processed_messages,
                 last_activity_ms := now_ms
               },
-            action := gc.GcAction.KeepActive
+            action := gc.observation.GcAction.KeepActive
           }
       else
         if obs.processed_messages != tracker.processed_counter
@@ -531,7 +574,7 @@ def gc.evaluate_gc_actor
                   processed_counter := obs.processed_messages,
                   last_activity_ms := now_ms
                 },
-              action := gc.GcAction.KeepActive
+              action := gc.observation.GcAction.KeepActive
             }
         else
           let elapsed_ms ←
@@ -539,8 +582,9 @@ def gc.evaluate_gc_actor
             then now_ms - tracker.last_activity_ms
             else ok 0#u64
           if elapsed_ms < idle_timeout_ms
-          then ok { tracker, action := gc.GcAction.KeepActive }
-          else ok { tracker, action := gc.GcAction.GracefulShutdown }
-    else ok { tracker, action := gc.GcAction.Remove }
+          then ok { tracker, action := gc.observation.GcAction.KeepActive }
+          else
+            ok { tracker, action := gc.observation.GcAction.GracefulShutdown }
+    else ok { tracker, action := gc.observation.GcAction.Remove }
 
 end v_verified_runtime

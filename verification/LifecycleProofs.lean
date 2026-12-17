@@ -4,13 +4,13 @@ import VVerifiedCore
 namespace VActor.Verification.Lifecycle
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.lifecycle
+open v_verified_core.lifecycle.state v_verified_core.lifecycle.flags v_verified_core.lifecycle.send_policy
 
 /-!
 Formal verification of the pure actor lifecycle state machine and mailbox
-send/retry policy in `crates/v-verified-core/src/lifecycle.rs`, extracted from `v-core`.
+send/retry policy in `crates/v-verified-core/src/lifecycle/`, extracted from `v-core`.
 
-Proved properties for `crates/v-verified-core/src/lifecycle.rs`:
+Proved properties for `crates/v-verified-core/src/lifecycle/`:
 1. `ActorLifecycleState.is_terminal`: panic-free, returns `true` iff the state is
    `Finished`, `ContextDropped`, or `Stopped` (equivalently `stateRank s ≥ 3`).
 2. `LifecycleFlags.new`: panic-free, resolves to `Starting` (non-terminal).

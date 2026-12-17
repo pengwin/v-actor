@@ -135,6 +135,7 @@ fn envelope_with_messages(
 
         #[allow(non_snake_case)]
         mod #envelope_mod_name_ident {
+            #[allow(clippy::enum_variant_names)]
             pub enum #envelope_name_ident {
                 #(#variants,)*
             }

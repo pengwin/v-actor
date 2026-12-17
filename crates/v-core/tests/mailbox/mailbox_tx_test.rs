@@ -3,6 +3,8 @@ use std::time::Duration;
 use futures_lite::FutureExt;
 use tokio::time::sleep;
 
+use rstest::{fixture, rstest};
+
 use test_log::test;
 
 use googletest::prelude::{assert_that, eq};
@@ -18,11 +20,17 @@ use crate::actors::test_actor::TestActor;
 use crate::actors::test_actor::TestMessage;
 use crate::actors::test_actor::TestVirtualActor;
 
+#[fixture]
+fn runtime() -> Runtime {
+    Runtime::default()
+}
+
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_send_messages_if_actor_context_canceled()
--> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_send_messages_if_actor_context_canceled(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
@@ -56,11 +64,12 @@ async fn should_not_send_messages_if_actor_context_canceled()
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_send_messages_if_runtime_ref_canceled() -> Result<(), Box<dyn std::error::Error>>
-{
+async fn should_not_send_messages_if_runtime_ref_canceled(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
@@ -94,10 +103,12 @@ async fn should_not_send_messages_if_runtime_ref_canceled() -> Result<(), Box<dy
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_send_messages_if_actor_ctx_dropped(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
@@ -134,11 +145,12 @@ async fn should_not_send_messages_if_actor_ctx_dropped() -> Result<(), Box<dyn s
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_send_messages_if_graceful_cancellation_requested()
--> Result<(), Box<dyn std::error::Error>> {
+async fn should_not_send_messages_if_graceful_cancellation_requested(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-    let runtime = Runtime::default();
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();
@@ -175,9 +187,11 @@ async fn should_not_send_messages_if_graceful_cancellation_requested()
     Ok(())
 }
 
+#[rstest]
 #[test(tokio::test)]
-async fn should_not_panic_on_zero_mailbox_size() -> Result<(), Box<dyn std::error::Error>> {
-    let runtime = Runtime::default();
+async fn should_not_panic_on_zero_mailbox_size(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
     let runtime_ref = runtime.weak();
     let actor_ctx = TestActor::new_ctx(&7, &ActorParameters::default(), &runtime_ref);
     let weak_ctx = actor_ctx.downgrade();

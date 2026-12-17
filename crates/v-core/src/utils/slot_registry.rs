@@ -64,18 +64,13 @@ where
         }
     }
 
-    fn request(
-        &mut self,
-        key: &K,
-        read_index: &SccHashMap<K, H::Ref>,
-    ) -> RequestOutcome<H::Ref> {
-        let entry = self
-            .slots
-            .entry(key.clone())
-            .or_insert_with(SlotEntry::new);
+    fn request(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> RequestOutcome<H::Ref> {
+        let entry = self.slots.entry(key.clone()).or_insert_with(SlotEntry::new);
         let active_is_terminal = entry.active.as_ref().is_none_or(|h| h.is_terminal());
 
-        let step = entry.machine.step(SlotEvent::Request { active_is_terminal });
+        let step = entry
+            .machine
+            .step(SlotEvent::Request { active_is_terminal });
         entry.machine = step.machine;
 
         match step.effect {
@@ -108,7 +103,9 @@ where
             | SlotEffect::PublishAndWake { .. }
             | SlotEffect::FailWaiters { .. }
             | SlotEffect::RemoveFromIndex { .. } => {
-                unreachable!("Request event only emits ReturnActive, EnqueueWaiter, or StartActivation")
+                unreachable!(
+                    "Request event only emits ReturnActive, EnqueueWaiter, or StartActivation"
+                )
             }
         }
     }
@@ -267,6 +264,11 @@ where
 
     /// Returns a live reference for `key`, activating it with `activator` if absent or terminal.
     ///
+    ///
+    /// # Errors
+    ///
+    /// Returns the error produced by `activator`, or `cancelled_err()` when the activation
+    /// this call was waiting on did not complete and this call can no longer start its own.
     /// Hot path reads directly from `read_index` with zero coordinator lock overhead.
     pub async fn get_or_init<F, Fut, E>(
         &self,

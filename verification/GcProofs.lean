@@ -4,11 +4,11 @@ import VVerifiedRuntime
 namespace VActor.Verification.Gc
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_runtime.gc
+open v_verified_runtime.gc.observation v_verified_runtime.gc.policy
 
 /-!
 Formal verification of the pure Sans-IO garbage collection policy in
-`crates/v-verified-runtime/src/gc.rs`, extracted from `v-runtime`.
+`crates/v-verified-runtime/src/gc/`, extracted from `v-runtime`.
 
 Proved properties:
 1. `evaluate_gc_pass_spec`: empty actor set always stops collection; non-empty

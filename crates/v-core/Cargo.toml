@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
+publish.workspace = true
 license.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -27,11 +28,11 @@ v-async-runtime = { path = "../v-async-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-verified-core = { path = "../v-verified-core" }
 
-v-actor-derive = { path = "../v-actor-derive" }
 async-channel = "2.5"
 event-listener = "5.4"
 
 [dev-dependencies]
+v-actor-derive = { path = "../v-actor-derive" }
 tokio = { workspace = true, default-features = false, features = [
     "macros",
     "rt",

@@ -78,6 +78,10 @@ impl RuntimeRef {
     }
 
     /// Returns a locally activated actor handle for the given actor id.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the runtime is dropped or the activation fails.
     pub(crate) async fn weak_handle<A: VirtualActor>(
         &self,
         id: &A::Id,
@@ -106,6 +110,11 @@ impl RuntimeRef {
             .await
     }
 
+    /// Returns the executor with the given name, starting it when needed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the runtime is dropped, the executor is unknown or fails to start.
     pub(crate) async fn get_executor(
         &self,
         name: &ExecutorName,

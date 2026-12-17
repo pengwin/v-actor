@@ -4,11 +4,11 @@ import VVerifiedCore
 namespace VActor.Verification.RegistrySlot
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.registry_slot
+open v_verified_core.registry_slot.slot v_verified_core.registry_slot.machine
 
 /-!
 Formal verification of the pure Sans-IO virtual actor activation slot state machine
-in `crates/v-verified-core/src/registry_slot.rs`, extracted from `v-core`'s `ActorRegistry`.
+in `crates/v-verified-core/src/registry_slot/`, extracted from `v-core`'s `ActorRegistry`.
 
 Proved properties:
 1. `SlotMachine.new_spec`: starts in `Absent` with `next_generation = 0`.

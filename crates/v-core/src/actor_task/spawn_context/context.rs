@@ -13,7 +13,7 @@ where
     /// Request ctx
     pub request_ctx: RequestContext,
     /// The run package to run the actual actor on the executor.
-    pub runner: Box<dyn VirtualActorTask>,
+    pub(crate) runner: Box<dyn VirtualActorTask>,
 }
 
 impl<A> ActorSpawnContext<A>

@@ -13,7 +13,7 @@ use crate::{
 use v_verified_core::round_robin::{RoundRobin, RoundRobinError};
 
 #[derive(Debug, thiserror::Error)]
-pub(super) enum RoundRobbinOrchestratorError {
+pub enum RoundRobbinOrchestratorError {
     #[error("Cannot create round-robin orchestrator with zero executors")]
     EmptyExecutors,
 }

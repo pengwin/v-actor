@@ -1,3 +1,5 @@
+//! Messages handled by the garbage collector actor.
+
 mod add_actor_message;
 mod gc_actors_message;
 mod get_stats_message;

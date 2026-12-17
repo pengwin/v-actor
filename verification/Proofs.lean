@@ -4,13 +4,13 @@ import VVerifiedCore
 namespace VActor.Verification
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.round_robin
+open v_verified_core.round_robin.step v_verified_core.round_robin.scheduler
 
 /-!
-Formal verification of the pure round-robin core in `crates/v-verified-core/src/round_robin.rs`,
+Formal verification of the pure round-robin core in `crates/v-verified-core/src/round_robin/`,
 extracted from `v-core` (`RoundRobbinPlacement` and `RoundRobbinOrchestrator`).
 
-Proved properties for the Rust code in `crates/v-verified-core/src/round_robin.rs`:
+Proved properties for the Rust code in `crates/v-verified-core/src/round_robin/`:
 1. `step_index`: panic-free for all `current` and `len` (no `len - 1` underflow or
    `current + 1` overflow); when `len > 0`, always returns `some next` with `next < len`.
 2. `RoundRobin.new`: panic-free, returns `EmptySlots` for `len = 0`, and establishes

@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
+publish.workspace = true
 license.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -12,7 +13,7 @@ description = "Example of load testing using Goose for axum server with v-actor"
 readme = "../../README.md"
 
 [dependencies]
-goose = "0.18"
+goose = { version = "0.18", default-features = false, features = ["rustls-tls"] }
 tokio = { workspace = true, default-features = false, features = [
     "macros",
     "net",

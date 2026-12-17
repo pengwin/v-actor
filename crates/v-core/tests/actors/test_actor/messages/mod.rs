@@ -1,3 +1,5 @@
+//! Messages of the stateful test actor.
+
 mod communicate_message;
 mod external_counter_message;
 mod get_thread_name_message;

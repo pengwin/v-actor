@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
+publish.workspace = true
 license.workspace = true
 keywords.workspace = true
 categories.workspace = true
@@ -33,6 +34,7 @@ parking_lot = { workspace = true }
 [dev-dependencies]
 scc = { workspace = true }
 googletest = { workspace = true }
+rstest = { workspace = true }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 tokio = { workspace = true, default-features = false, features = [
     "macros",
