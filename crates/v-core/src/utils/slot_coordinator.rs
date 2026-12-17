@@ -1,6 +1,5 @@
 use std::{collections::HashMap, hash::Hash, sync::Arc};
 
-use scc::HashMap as SccHashMap;
 use v_async_runtime::{AsyncRuntime, OneshotSender, RuntimeOneshotSender};
 use v_verified_core::{
     lifecycle::InstancePhase,
@@ -12,7 +11,7 @@ use v_verified_core::{
 
 use crate::DefaultRuntime;
 
-use super::SlotHandle;
+use super::{SlotHandle, SlotIndex};
 
 type WaiterTx<R> = RuntimeOneshotSender<DefaultRuntime, Option<R>>;
 pub type WaiterRx<R> = <<DefaultRuntime as AsyncRuntime>::OneshotChannel<Option<R>> as v_async_runtime::OneshotChannel<Option<R>>>::Receiver;
@@ -102,7 +101,7 @@ where
         key: &K,
         event: impl FnOnce(InstancePhase) -> DriverEvent,
         offered: Option<H>,
-        read_index: &SccHashMap<K, H::Ref>,
+        read_index: &impl SlotIndex<K, H::Ref>,
     ) -> Option<Executed<H>> {
         let entry = self.slots.get_mut(key)?;
         let plan: SlotPlan = entry.machine.plan(event(entry.phase()));
@@ -126,11 +125,9 @@ where
         let item_ref = entry.instance.as_ref().map(|handle| handle.to_ref());
         match (plan.index, &item_ref) {
             (IndexAction::Publish, Some(item_ref)) => {
-                let _ = read_index.upsert_sync(key.clone(), item_ref.clone());
+                read_index.publish(key.clone(), item_ref.clone());
             }
-            (IndexAction::Unpublish, _) => {
-                let _ = read_index.remove_sync(key);
-            }
+            (IndexAction::Unpublish, _) => read_index.unpublish(key),
             (IndexAction::Keep | IndexAction::Publish, _) => {}
         }
         let waiter = match plan.waiters {
@@ -162,7 +159,7 @@ where
                 offered: offered_instance,
                 after: Held {
                     tracked: instance.is_some(),
-                    published: read_index.contains_sync(key),
+                    published: read_index.contains(key),
                 },
             },
         );
@@ -200,7 +197,11 @@ where
         self.violations
     }
 
-    pub fn request(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> RequestOutcome<H> {
+    pub fn request(
+        &mut self,
+        key: &K,
+        read_index: &impl SlotIndex<K, H::Ref>,
+    ) -> RequestOutcome<H> {
         if !self.slots.contains_key(key) {
             self.slots.insert(key.clone(), SlotEntry::new());
         }
@@ -243,7 +244,7 @@ where
         key: &K,
         generation: u64,
         handle: H,
-        read_index: &SccHashMap<K, H::Ref>,
+        read_index: &impl SlotIndex<K, H::Ref>,
     ) -> Option<Arc<H>> {
         let executed = self.execute(
             key,
@@ -262,7 +263,7 @@ where
         key: &K,
         generation: u64,
         handle: Option<H>,
-        read_index: &SccHashMap<K, H::Ref>,
+        read_index: &impl SlotIndex<K, H::Ref>,
     ) -> Option<H::Ref> {
         let brings_instance = handle.is_some();
         let executed = self.execute(
@@ -285,7 +286,7 @@ where
         &mut self,
         key: &K,
         generation: u64,
-        read_index: &SccHashMap<K, H::Ref>,
+        read_index: &impl SlotIndex<K, H::Ref>,
     ) {
         let _ = self.execute(
             key,
@@ -301,7 +302,7 @@ where
         &mut self,
         key: &K,
         generation: u64,
-        read_index: &SccHashMap<K, H::Ref>,
+        read_index: &impl SlotIndex<K, H::Ref>,
     ) {
         let _ = self.execute(
             key,
@@ -311,7 +312,11 @@ where
         );
     }
 
-    pub fn remove_if_stopped(&mut self, key: &K, read_index: &SccHashMap<K, H::Ref>) -> Option<H> {
+    pub fn remove_if_stopped(
+        &mut self,
+        key: &K,
+        read_index: &impl SlotIndex<K, H::Ref>,
+    ) -> Option<H> {
         let executed = self.execute(
             key,
             |active| DriverEvent::RemoveIfStopped { active },

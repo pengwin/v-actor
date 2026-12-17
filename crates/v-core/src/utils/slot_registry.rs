@@ -1,11 +1,12 @@
 use std::{hash::Hash, sync::Arc};
 
-use parking_lot::Mutex;
-use scc::HashMap as SccHashMap;
 use v_async_runtime::OneshotReceiver;
 use v_verified_core::lifecycle::InstancePhase;
 
-use super::slot_coordinator::{RequestOutcome, SlotCoordinator};
+use super::{
+    DefaultBackend, SlotBackend, SlotIndex, SlotLock,
+    slot_coordinator::{RequestOutcome, SlotCoordinator},
+};
 
 /// Trait implemented by the instances a [`SlotRegistry`] tracks.
 pub trait SlotHandle: Send + Sync {
@@ -48,9 +49,30 @@ pub enum Activated<H> {
     Handle(H),
 }
 
-struct Shared<K, H: SlotHandle> {
-    read_index: SccHashMap<K, H::Ref>,
-    coordinator: Mutex<SlotCoordinator<K, H>>,
+struct Shared<K, H, B>
+where
+    K: Eq + Hash + Clone,
+    H: SlotHandle,
+    B: SlotBackend,
+{
+    read_index: B::Index<K, H::Ref>,
+    coordinator: B::Lock<SlotCoordinator<K, H>>,
+}
+
+impl<K, H, B> Shared<K, H, B>
+where
+    K: Eq + Hash + Clone,
+    H: SlotHandle,
+    B: SlotBackend,
+{
+    /// Runs one critical section of the coordinator.
+    fn section<R>(
+        &self,
+        section: impl FnOnce(&mut SlotCoordinator<K, H>, &B::Index<K, H::Ref>) -> R,
+    ) -> R {
+        self.coordinator
+            .with(|coordinator| section(coordinator, &self.read_index))
+    }
 }
 
 /// One activation of a key, given to the activator.
@@ -60,94 +82,98 @@ struct Shared<K, H: SlotHandle> {
 /// happens to the activation: if it fails the instance is stopped, if the caller goes away
 /// the instance stays, and in both cases the key is not activated again before the instance
 /// is released.
-pub struct Activation<K, H>
+pub struct Activation<K, H, B = DefaultBackend>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
-    shared: Arc<Shared<K, H>>,
+    shared: Arc<Shared<K, H, B>>,
     key: K,
     generation: u64,
 }
 
-impl<K, H> Activation<K, H>
+impl<K, H, B> Activation<K, H, B>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
     /// Hands the created instance to the slot. Returns `None` when this activation is no
     /// longer the current one of its key; the handle is dropped then.
     #[must_use]
     pub fn attach(&self, handle: H) -> Option<Arc<H>> {
-        self.shared.coordinator.lock().attach(
-            &self.key,
-            self.generation,
-            handle,
-            &self.shared.read_index,
-        )
+        self.shared.section(|coordinator, read_index| {
+            coordinator.attach(&self.key, self.generation, handle, read_index)
+        })
     }
 }
 
 /// Tells the slot that the caller driving an activation went away.
-struct ActivationGuard<K, H>
+struct ActivationGuard<K, H, B>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
-    shared: Arc<Shared<K, H>>,
+    shared: Arc<Shared<K, H, B>>,
     key: K,
     generation: u64,
     armed: bool,
 }
 
-impl<K, H> Drop for ActivationGuard<K, H>
+impl<K, H, B> Drop for ActivationGuard<K, H, B>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
     fn drop(&mut self) {
         if self.armed {
-            self.shared.coordinator.lock().activation_abandoned(
-                &self.key,
-                self.generation,
-                &self.shared.read_index,
-            );
+            self.shared.section(|coordinator, read_index| {
+                coordinator.activation_abandoned(&self.key, self.generation, read_index);
+            });
         }
     }
 }
 
-/// Generic Single-Writer Coordinator + lock-free `scc::HashMap` read-index registry
-/// backed by the Lean-verified `SlotMachine`.
-pub struct SlotRegistry<K, H>
+/// Generic Single-Writer Coordinator + lock-free read-index registry backed by the
+/// Lean-verified `SlotMachine`. The lock and the index come from the [`SlotBackend`] `B`.
+pub struct SlotRegistry<K, H, B = DefaultBackend>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
-    shared: Arc<Shared<K, H>>,
+    shared: Arc<Shared<K, H, B>>,
 }
 
-impl<K, H> Default for SlotRegistry<K, H>
+impl<K, H, B> Default for SlotRegistry<K, H, B>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<K, H> SlotRegistry<K, H>
+impl<K, H, B> SlotRegistry<K, H, B>
 where
     K: Eq + Hash + Clone,
     H: SlotHandle,
+    B: SlotBackend,
 {
     /// Creates an empty [`SlotRegistry`].
     #[must_use]
     pub fn new() -> Self {
         Self {
             shared: Arc::new(Shared {
-                read_index: SccHashMap::new(),
-                coordinator: Mutex::new(SlotCoordinator::new()),
+                read_index: <B::Index<K, H::Ref> as SlotIndex<K, H::Ref>>::new(),
+                coordinator: <B::Lock<SlotCoordinator<K, H>> as SlotLock<_>>::new(
+                    SlotCoordinator::new(),
+                ),
             }),
         }
     }
@@ -168,7 +194,7 @@ where
         failure: impl Fn(SlotFailure) -> E,
     ) -> Result<H::Ref, E>
     where
-        F: FnOnce(K, Activation<K, H>) -> Fut + Send,
+        F: FnOnce(K, Activation<K, H, B>) -> Fut + Send,
         Fut: Future<Output = Result<Activated<H>, E>> + Send,
     {
         if let Some(item_ref) = self.get_fast(key) {
@@ -180,9 +206,7 @@ where
         loop {
             let outcome = self
                 .shared
-                .coordinator
-                .lock()
-                .request(key, &self.shared.read_index);
+                .section(|coordinator, read_index| coordinator.request(key, read_index));
             match outcome {
                 RequestOutcome::Active(item_ref) => return Ok(item_ref),
                 RequestOutcome::Wait(rx) => {
@@ -197,11 +221,9 @@ where
                 }
                 RequestOutcome::StartActivation { generation } => {
                     let Some(act) = activator.take() else {
-                        self.shared.coordinator.lock().activation_failed(
-                            key,
-                            generation,
-                            &self.shared.read_index,
-                        );
+                        self.shared.section(|coordinator, read_index| {
+                            coordinator.activation_failed(key, generation, read_index);
+                        });
                         return Err(failure(SlotFailure::ActivationCancelled));
                     };
                     return self.activate(key, generation, act, &failure).await;
@@ -218,7 +240,7 @@ where
         failure: &impl Fn(SlotFailure) -> E,
     ) -> Result<H::Ref, E>
     where
-        F: FnOnce(K, Activation<K, H>) -> Fut + Send,
+        F: FnOnce(K, Activation<K, H, B>) -> Fut + Send,
         Fut: Future<Output = Result<Activated<H>, E>> + Send,
     {
         let mut guard = ActivationGuard {
@@ -241,11 +263,9 @@ where
                 .complete(key, generation, activated)
                 .ok_or_else(|| failure(SlotFailure::ActivationCancelled)),
             Err(err) => {
-                self.shared.coordinator.lock().activation_failed(
-                    key,
-                    generation,
-                    &self.shared.read_index,
-                );
+                self.shared.section(|coordinator, read_index| {
+                    coordinator.activation_failed(key, generation, read_index);
+                });
                 Err(err)
             }
         }
@@ -256,20 +276,15 @@ where
             Activated::Attached => None,
             Activated::Handle(handle) => Some(handle),
         };
-        self.shared.coordinator.lock().activation_succeeded(
-            key,
-            generation,
-            handle,
-            &self.shared.read_index,
-        )
+        self.shared.section(|coordinator, read_index| {
+            coordinator.activation_succeeded(key, generation, handle, read_index)
+        })
     }
 
-    #[allow(clippy::significant_drop_tightening)]
     fn get_fast(&self, key: &K) -> Option<H::Ref> {
-        let entry = self.shared.read_index.get_sync(key)?;
-        let item_ref = entry.get();
-        match H::ref_phase(item_ref) {
-            InstancePhase::Live => Some(item_ref.clone()),
+        let item_ref = self.shared.read_index.get(key)?;
+        match H::ref_phase(&item_ref) {
+            InstancePhase::Live => Some(item_ref),
             InstancePhase::Stopping | InstancePhase::Released => None,
         }
     }
@@ -277,21 +292,21 @@ where
     /// Removes `key` from both the coordinator and read-index if its instance is released.
     pub fn remove_if_stopped(&self, key: &K) -> Option<H> {
         self.shared
-            .coordinator
-            .lock()
-            .remove_if_stopped(key, &self.shared.read_index)
+            .section(|coordinator, read_index| coordinator.remove_if_stopped(key, read_index))
     }
 
     /// How many steps of this registry disagreed with its verified model. Always `0` unless
     /// the registry has a bug; debug builds panic on the first one.
     #[must_use]
     pub fn model_violations(&self) -> u64 {
-        self.shared.coordinator.lock().violations()
+        self.shared
+            .section(|coordinator, _| coordinator.violations())
     }
 
     /// Returns a consistent snapshot of all instances the registry tracks.
     #[must_use]
     pub fn snapshot_active(&self) -> Vec<Arc<H>> {
-        self.shared.coordinator.lock().snapshot_active()
+        self.shared
+            .section(|coordinator, _| coordinator.snapshot_active())
     }
 }
