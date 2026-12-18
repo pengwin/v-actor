@@ -31,6 +31,7 @@ v-verified-core = { path = "../v-verified-core" }
 
 async-channel = "2.5"
 event-listener = "5.4"
+atomic-waker = "1.1"
 
 # Model checking with loom is opt-in: `just test-loom` builds with `--cfg loom`.
 [target.'cfg(loom)'.dependencies]

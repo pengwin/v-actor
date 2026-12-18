@@ -5,6 +5,9 @@ use loom::sync::atomic::AtomicU8;
 #[cfg(not(loom))]
 use std::sync::atomic::AtomicU8;
 
+use std::task::Waker;
+
+use atomic_waker::AtomicWaker;
 use event_listener::Event;
 use v_verified_core::lifecycle::{LifecycleEvent, LifecycleFlags};
 
@@ -19,6 +22,9 @@ use super::life_cycle_state::ActorLifecycleState;
 pub struct LifecycleCell {
     flags: AtomicU8,
     changed: Event,
+    /// The task that receives from the mailbox, woken on every change without a listener of
+    /// its own: it waits for the lifecycle after every burst of messages.
+    receiver: AtomicWaker,
 }
 
 impl LifecycleCell {
@@ -26,11 +32,23 @@ impl LifecycleCell {
         Self {
             flags: AtomicU8::new(LifecycleFlags::new().into()),
             changed: Event::new(),
+            receiver: AtomicWaker::new(),
         }
     }
 
     fn load(&self) -> LifecycleFlags {
         self.flags.load(Ordering::Acquire).into()
+    }
+
+    /// The flags set so far.
+    pub fn flags(&self) -> LifecycleFlags {
+        self.load()
+    }
+
+    /// Registers the task that receives from the mailbox to be woken on the next change.
+    /// Look at the flags after registering, or a change made in between is missed.
+    pub fn register_receiver(&self, waker: &Waker) {
+        self.receiver.register(waker);
     }
 
     pub fn state(&self) -> ActorLifecycleState {
@@ -42,6 +60,7 @@ impl LifecycleCell {
         let prev: LifecycleFlags = self.flags.fetch_or(mask.into(), Ordering::AcqRel).into();
         if !prev.contains(mask) {
             self.changed.notify(usize::MAX);
+            self.receiver.wake();
         }
     }
 

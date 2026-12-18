@@ -96,9 +96,14 @@ impl<A: VirtualActor> Inner<A> {
         let _ = self.sender.lifecycle().wait_stopped().await;
     }
 
-    /// Waits until the mailbox closes; see [`LifecycleCell::wait_closed`].
-    pub async fn closed(&self) -> LifecycleFlags {
-        self.sender.lifecycle().wait_closed().await
+    /// The lifecycle flags set so far.
+    pub fn lifecycle_flags(&self) -> LifecycleFlags {
+        self.sender.lifecycle().flags()
+    }
+
+    /// Registers the mailbox receiver to be woken on the next lifecycle change.
+    pub fn register_receiver(&self, waker: &std::task::Waker) {
+        self.sender.lifecycle().register_receiver(waker);
     }
 }
 

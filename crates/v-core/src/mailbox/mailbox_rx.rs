@@ -4,6 +4,8 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
+use std::{future::poll_fn, task::Poll};
+
 use futures_lite::FutureExt;
 use v_async_runtime::{MpscReceiver, RuntimeMpscReceiver};
 use v_verified_core::lifecycle::LifecycleFlags;
@@ -71,20 +73,21 @@ where
     }
 
     async fn recv_inner(&mut self, ctx: &ActorContext<A>) -> ReceiveResult<A::Envelope> {
-        // One listener on the lifecycle cell; a stop wins over a graceful shutdown, which
-        // still lets the actor take what is already in the mailbox.
-        let closed = async {
-            let flags = ctx.closed().await;
+        // The lifecycle wakes this task through one registered waker, so a wait costs no
+        // listener; a stop wins over a graceful shutdown, which still lets the actor take
+        // what is already in the mailbox.
+        let closed = poll_fn(|cx| {
+            ctx.register_receiver(cx.waker());
+            let flags = ctx.lifecycle_flags();
             if flags.intersects(LifecycleFlags::STOPPED | LifecycleFlags::CONTEXT_DROPPED) {
-                ReceiveResult::Cancelled
+                Poll::Ready(ReceiveResult::Cancelled)
+            } else if flags.intersects(LifecycleFlags::GRACEFUL_STOPPED) {
+                Poll::Ready(ReceiveResult::GracefulCancelled)
             } else {
-                ReceiveResult::GracefulCancelled
+                Poll::Pending
             }
-        };
-        let data = async {
-            let data = self.receiver.recv().await;
-            ReceiveResult::Receive(data)
-        };
+        });
+        let data = async { ReceiveResult::Receive(self.receiver.recv().await) };
         closed.or(data).await
     }
 }

@@ -80,9 +80,14 @@ impl<A: VirtualActor> ActorContext<A> {
         self.inner.cancellation().await;
     }
 
-    /// Waits until the mailbox closes and returns the lifecycle flags seen then.
-    pub(crate) async fn closed(&self) -> LifecycleFlags {
-        self.inner.closed().await
+    /// The lifecycle flags set so far.
+    pub(crate) fn lifecycle_flags(&self) -> LifecycleFlags {
+        self.inner.lifecycle_flags()
+    }
+
+    /// Registers the mailbox receiver to be woken on the next lifecycle change.
+    pub(crate) fn register_receiver(&self, waker: &std::task::Waker) {
+        self.inner.register_receiver(waker);
     }
 
     /// Takes the mailbox receiver, returning `None` if it has already been taken.
