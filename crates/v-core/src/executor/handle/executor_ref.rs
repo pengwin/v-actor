@@ -111,6 +111,9 @@ impl ExecutorRef {
         let runtime_ct = context.ct();
         let timeout = context.task_start_timeout();
         let weak_ctx = handle.actor_ref();
+        // Taken while the context exists: its lifecycle outlives the instance, so an actor
+        // that starts and ends before this caller looks still counts as started.
+        let sender = weak_ctx.sender();
 
         let spawn_message = SpawnActorMessage::new::<A>(spawn_ctx.runner);
         let message_context = MessageContext {
@@ -123,7 +126,11 @@ impl ExecutorRef {
         handle.set_task(self.send(message_context).await??);
 
         let wait_start = async {
-            if weak_ctx.wait_for_start().await {
+            let started = match &sender {
+                Some(sender) => sender.wait_started().await,
+                None => false,
+            };
+            if started {
                 return (ActorSpawnEvent::ActorStarted, None);
             }
             // The context was dropped before the actor started: the task is over, and
