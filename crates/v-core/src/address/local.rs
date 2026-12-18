@@ -1,3 +1,4 @@
+use parking_lot::RwLock;
 use v_verified_core::address_retry::{
     DeliveryEffect, DeliveryError, LocalDeliveryMachine, RefAcquireEffect, RefAcquireMachine,
 };
@@ -7,7 +8,7 @@ use crate::{
     mailbox::MailboxSenderError,
     message::{FromMessage, Message, MessageEnvelope, MessageName},
     runtime::RuntimeRef,
-    utils::{ErrWithData, Promise, ShardedValue},
+    utils::{ErrWithData, Promise},
     virtual_actor::{
         ActorName, EnvelopeSendFuture, MessageSendError, VirtualActor, VirtualActorAddress,
     },
@@ -22,9 +23,8 @@ where
 {
     id: A::Id,
     actor_ref: ActorRef<A>,
-    // Read on every send by every sender of the address, written only when the actor changes:
-    // each thread reads a copy of its own, so senders write nothing they share.
-    sender: ShardedValue<Option<ActorSender<A>>>,
+    // Read on every send, written only when the actor changes.
+    sender: RwLock<Option<ActorSender<A>>>,
     runtime_ref: RuntimeRef,
 }
 
@@ -37,7 +37,7 @@ where
         Self {
             id: id.clone(),
             actor_ref: ActorRef::default(),
-            sender: ShardedValue::new(&None),
+            sender: RwLock::new(None),
             runtime_ref: runtime_ref.clone(),
         }
     }
@@ -176,19 +176,21 @@ where
     }
 
     fn try_send_cached(&self, envelope: A::Envelope) -> Result<(), A::Envelope> {
-        self.sender.read(|sender| match sender {
+        match self.sender.read().as_ref() {
             Some(sender) => sender.try_send(envelope),
             None => Err(envelope),
-        })
+        }
     }
 
     /// Takes the sender of the cached actor reference when the one kept is gone or missing.
     fn refresh_sender(&self) {
         let live = self
             .sender
-            .read(|sender| sender.as_ref().is_some_and(|sender| !sender.is_terminal()));
+            .read()
+            .as_ref()
+            .is_some_and(|sender| !sender.is_terminal());
         if !live {
-            self.sender.set(&self.actor_ref.sender());
+            *self.sender.write() = self.actor_ref.sender();
         }
     }
 

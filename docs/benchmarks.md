@@ -73,14 +73,14 @@ event of the cell instead of three listeners. Same machine, before and after:
 
 | Benchmark | Before | One listener | Plus fast path | Fewer shared writes | ActorSender |
 |---|---|---|---|---|---|
-| tell, 1 producer | 0.92 M/s | 1.29 M/s | 2.11 M/s | 2.90 M/s | 5.36 M/s |
-| tell, 4 producers | 1.03 M/s | 1.71 M/s | 2.35 M/s | 4.42 M/s | 10.8 M/s |
-| ask, 16 callers | 0.93 M/s | 1.37 M/s | 2.29 M/s | 2.24 M/s | 3.39 M/s |
-| ask, 256 callers | 0.95 M/s | 1.73 M/s | 2.36 M/s | 3.98 M/s | 4.79 M/s |
-| ask, 1 caller (round trip) | 8.9 µs | 8.9 µs | 8.3 µs | 8.0 µs | 7.7 µs |
-| concurrent starts, one type, 1 thread | 191 k/s | 264 k/s | 313 k/s | 323 k/s | 320 k/s |
+| tell, 1 producer | 0.92 M/s | 1.29 M/s | 2.11 M/s | 2.90 M/s | 5.54 M/s |
+| tell, 4 producers | 1.03 M/s | 1.71 M/s | 2.35 M/s | 4.42 M/s | 8.53 M/s |
+| ask, 16 callers | 0.93 M/s | 1.37 M/s | 2.29 M/s | 2.24 M/s | 3.42 M/s |
+| ask, 256 callers | 0.95 M/s | 1.73 M/s | 2.36 M/s | 3.98 M/s | 4.74 M/s |
+| ask, 1 caller (round trip) | 8.9 µs | 8.9 µs | 8.3 µs | 8.0 µs | 7.8 µs |
+| concurrent starts, one type, 1 thread | 191 k/s | 264 k/s | 313 k/s | 323 k/s | 326 k/s |
 | concurrent starts, 64 types, 1 thread | 165 k/s | 232 k/s | 287 k/s | 302 k/s | 279 k/s |
-| starts with 100 000 live actors | 187 k/s | 259 k/s | 305 k/s | 306 k/s | 301 k/s |
+| starts with 100 000 live actors | 187 k/s | 259 k/s | 305 k/s | 306 k/s | 308 k/s |
 | one by one, one type | 37.6 k/s | 39.3 k/s | 43.6 k/s | 44.9 k/s | 45.1 k/s |
 | first actor of a new type | +20 µs | +23 µs | +16 µs | +16 µs | +16 µs |
 
@@ -94,9 +94,11 @@ context once (it read it four times, each a lock and a reference count change on
 the address no longer clones its cached actor reference for each message, and the sent and
 processed counters sit on cache lines of their own.
 
-ActorSender: the address read its cached actor reference under a lock and upgraded the weak
-context on every send, writing the lock's reader count and the context's reference count, both
-shared by every sender. It now keeps the lifecycle cell, a clone of the mailbox sender and the
-sent counter, one copy per shard of a `ShardedValue`, so a send reads only its own shard. A
-stopped actor or a full mailbox still takes the old path. The bare tokio actor of the baseline
-does 9.6–12.8 M/s for tell.
+ActorSender: the address read its cached actor reference under a lock and upgraded the weak context
+on every send, writing the lock's reader count and the context's reference count, both shared by
+every sender. It now keeps the lifecycle cell, a clone of the mailbox sender and the sent counter,
+in one allocation shared with the context, and sends through it under a `parking_lot::RwLock`
+without touching the context. A stopped actor or a full mailbox still takes the old path. Sharding
+that lock per thread made tell with 4 producers 10.8 M/s instead of 8.5 and changed nothing else,
+for about 1 KB per address, so it was left out. The bare tokio actor of the baseline does 9.6–12.8
+M/s for tell.
