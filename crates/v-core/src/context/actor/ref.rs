@@ -18,6 +18,7 @@ use crate::{utils::Swappable, virtual_actor::VirtualActor};
 
 use super::inner::Inner;
 use super::life_cycle_state::ActorLifecycleState;
+use super::sender::ActorSender;
 use super::stats::ActorStats;
 
 type Envelope<A> = <A as VirtualActor>::Envelope;
@@ -152,6 +153,12 @@ impl<A: VirtualActor> ActorRef<A> {
     #[must_use]
     pub fn is_terminal(&self) -> bool {
         self.lifecycle_state().is_terminal()
+    }
+
+    /// What a sender needs to put messages into the mailbox, if the actor context still exists.
+    #[must_use]
+    pub fn sender(&self) -> Option<ActorSender<A>> {
+        self.inner.map(Inner::sender)
     }
 
     /// Returns stage of the actor lifecycle

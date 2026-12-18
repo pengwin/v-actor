@@ -3,11 +3,11 @@ use v_verified_core::address_retry::{
 };
 
 use crate::{
-    context::{ActorRef, MessageContext, RequestContext},
+    context::{ActorRef, ActorSender, MessageContext, RequestContext},
     mailbox::MailboxSenderError,
     message::{FromMessage, Message, MessageEnvelope, MessageName},
     runtime::RuntimeRef,
-    utils::ErrWithData,
+    utils::{ErrWithData, Promise, ShardedValue},
     virtual_actor::{
         ActorName, EnvelopeSendFuture, MessageSendError, VirtualActor, VirtualActorAddress,
     },
@@ -22,6 +22,9 @@ where
 {
     id: A::Id,
     actor_ref: ActorRef<A>,
+    // Read on every send by every sender of the address, written only when the actor changes:
+    // each thread reads a copy of its own, so senders write nothing they share.
+    sender: ShardedValue<Option<ActorSender<A>>>,
     runtime_ref: RuntimeRef,
 }
 
@@ -34,6 +37,7 @@ where
         Self {
             id: id.clone(),
             actor_ref: ActorRef::default(),
+            sender: ShardedValue::new(&None),
             runtime_ref: runtime_ref.clone(),
         }
     }
@@ -69,13 +73,7 @@ where
     {
         let fut = async move {
             let message_name = envelope.message_name();
-            self.deliver_with_retry(
-                message_name,
-                envelope,
-                MessageEnvelope::request_context,
-                async |actor_ref: &ActorRef<A>, env| actor_ref.send(env).await,
-            )
-            .await
+            self.deliver(message_name, envelope).await
         };
 
         let fut = async move { Some(fut.await) };
@@ -116,13 +114,7 @@ where
             },
         };
 
-        self.deliver_with_retry(
-            M::name(),
-            message,
-            |ctx| &ctx.request_context,
-            async |actor_ref: &ActorRef<A>, msg| actor_ref.dispatch_message(msg).await,
-        )
-        .await
+        self.deliver(M::name(), (message, None).into()).await
     }
 
     /// Sends a message to the local actor.
@@ -157,40 +149,66 @@ where
             },
         };
 
-        self.deliver_with_retry(
-            M::name(),
-            message,
-            |ctx| &ctx.request_context,
-            async |actor_ref: &ActorRef<A>, msg| actor_ref.send_message(msg).await,
-        )
-        .await
+        let (tx, rx) = Promise::new();
+        self.deliver(M::name(), (message, Some(tx.into())).into())
+            .await?;
+        let response = rx
+            .wait()
+            .await
+            .map_err(MessageSendError::from)
+            .and_then(|response| response.map_err(MessageSendError::from));
+        response.map_err(|err| {
+            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), err)
+        })
     }
 
-    async fn deliver_with_retry<Payload, Out, ReqCtx, SendFn>(
+    /// Puts the envelope into the mailbox of the running actor the address knows, or else takes
+    /// the path that finds the actor, waits for it and retries.
+    async fn deliver(
         &self,
         message_name: MessageName,
-        mut payload: Payload,
-        request_ctx: ReqCtx,
-        mut send: SendFn,
-    ) -> Result<Out, ActorAddressError>
-    where
-        ReqCtx: Fn(&Payload) -> &RequestContext,
-        SendFn: AsyncFnMut(
-            &ActorRef<A>,
-            Payload,
-        ) -> Result<Out, ErrWithData<Payload, MessageSendError>>,
-    {
+        envelope: A::Envelope,
+    ) -> Result<(), ActorAddressError> {
+        match self.try_send_cached(envelope) {
+            Ok(()) => Ok(()),
+            Err(envelope) => self.deliver_with_retry(message_name, envelope).await,
+        }
+    }
+
+    fn try_send_cached(&self, envelope: A::Envelope) -> Result<(), A::Envelope> {
+        self.sender.read(|sender| match sender {
+            Some(sender) => sender.try_send(envelope),
+            None => Err(envelope),
+        })
+    }
+
+    /// Takes the sender of the cached actor reference when the one kept is gone or missing.
+    fn refresh_sender(&self) {
+        let live = self
+            .sender
+            .read(|sender| sender.as_ref().is_some_and(|sender| !sender.is_terminal()));
+        if !live {
+            self.sender.set(&self.actor_ref.sender());
+        }
+    }
+
+    async fn deliver_with_retry(
+        &self,
+        message_name: MessageName,
+        mut envelope: A::Envelope,
+    ) -> Result<(), ActorAddressError> {
         let mut machine = LocalDeliveryMachine::new();
 
         loop {
-            self.get_actor_ref(message_name.clone(), request_ctx(&payload))
+            self.get_actor_ref(message_name.clone(), envelope.request_context())
                 .await?;
+            self.refresh_sender();
             let actor_ref = &self.actor_ref;
 
-            match send(actor_ref, payload).await {
-                Ok(out) => return Ok(out),
+            match actor_ref.send(envelope).await {
+                Ok(()) => return Ok(()),
                 Err(err) => {
-                    payload = self
+                    envelope = self
                         .handle_delivery_error(&mut machine, actor_ref, &message_name, err)
                         .await?;
                 }

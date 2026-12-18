@@ -17,6 +17,7 @@ use super::life_cycle_state::ActorLifecycleState;
 
 use super::lifecycle_cell::LifecycleCell;
 use super::rx_container::RxTakeContainer;
+use super::sender::ActorSender;
 
 pub struct Inner<A: VirtualActor> {
     pub(super) id: A::Id,
@@ -26,7 +27,7 @@ pub struct Inner<A: VirtualActor> {
     pub(super) lifecycle: Arc<LifecycleCell>,
     // Written on every message, by the senders and by the actor. On cache lines of their own,
     // so the writes do not take away the line with the fields every sender reads.
-    pub(super) sent_messages: CachePadded<AtomicUsize>,
+    pub(super) sent_messages: Arc<CachePadded<AtomicUsize>>,
     pub(super) processed_messages: CachePadded<AtomicUsize>,
     pub(super) mailbox_tx: MailboxTx<A>,
     pub(super) mailbox_rx: RxTakeContainer<A>,
@@ -54,11 +55,20 @@ impl<A: VirtualActor> Inner<A> {
             parameters: parameters.clone(),
             runtime_ref: runtime_ref.clone(),
             lifecycle,
-            sent_messages: CachePadded::new(AtomicUsize::new(0)),
+            sent_messages: Arc::new(CachePadded::new(AtomicUsize::new(0))),
             processed_messages: CachePadded::new(AtomicUsize::new(0)),
             mailbox_tx,
             mailbox_rx,
         }
+    }
+
+    /// What a sender needs to put messages into the mailbox while the actor runs.
+    pub fn sender(&self) -> ActorSender<A> {
+        ActorSender::new(
+            self.lifecycle.clone(),
+            self.mailbox_tx.clone(),
+            self.sent_messages.clone(),
+        )
     }
 
     /// Returns stage of the actor lifecycle.
