@@ -36,3 +36,6 @@ lean_lib GcProofs
 
 @[default_target]
 lean_lib ShutdownProofs
+
+@[default_target]
+lean_lib DirectoryProofs
