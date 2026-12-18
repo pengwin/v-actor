@@ -52,7 +52,13 @@ where
         let result = self.recv_inner(ctx).await;
         match result {
             ReceiveResult::Cancelled => None,
-            ReceiveResult::GracefulCancelled => self.receiver.try_recv().ok(),
+            ReceiveResult::GracefulCancelled => {
+                // Closed before the last look, so a sender that saw the actor running still
+                // cannot put a message in after it: the send fails and the sender gets the
+                // message back to retry. What is already in the mailbox is still handled.
+                self.receiver.close();
+                self.receiver.try_recv().ok()
+            }
             ReceiveResult::Receive(data) => data,
         }
     }
