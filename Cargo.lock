@@ -3174,6 +3174,7 @@ version = "0.0.1"
 dependencies = [
  "arcstr",
  "async-channel",
+ "atomic-waker",
  "concurrent-queue",
  "crossbeam-utils",
  "event-listener",

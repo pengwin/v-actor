@@ -80,6 +80,12 @@ impl<A: VirtualActor> ActorSender<A> {
         self.shared.lifecycle.state().is_terminal()
     }
 
+    /// Waits until the actor has started, or its context is dropped without that. The flags
+    /// stay set, so an actor that started and already ended still counts as started.
+    pub(crate) async fn wait_started(&self) -> bool {
+        self.shared.lifecycle.wait_started().await
+    }
+
     pub(super) fn lifecycle(&self) -> &LifecycleCell {
         &self.shared.lifecycle
     }

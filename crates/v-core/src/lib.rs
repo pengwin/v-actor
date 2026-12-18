@@ -60,6 +60,7 @@ pub mod prelude {
 pub mod actor;
 pub mod address;
 pub mod context;
+pub mod directory;
 pub mod executor;
 pub mod mailbox;
 pub mod message;

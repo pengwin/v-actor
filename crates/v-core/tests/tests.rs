@@ -25,3 +25,6 @@ mod addr;
 
 #[path = "mailbox/mod.rs"]
 mod mailbox;
+
+#[path = "directory/sharded_directory.rs"]
+mod sharded_directory;

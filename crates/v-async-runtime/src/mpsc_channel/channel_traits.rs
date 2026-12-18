@@ -41,6 +41,9 @@ pub trait MpscReceiver<T: Send>: Send {
     /// Returns `Err(MpscTryReceiverError::Closed)` if the channel is closed.
     /// Returns `Err(MpscTryReceiverError::ChannelError)` if the underlying channel error occurs.
     fn try_recv(&mut self) -> Result<T, MpscTryReceiverError>;
+
+    /// Closes the channel to new values; the values already in it can still be received.
+    fn close(&mut self);
 }
 
 /// Multiple-producer, single-consumer channel trait.

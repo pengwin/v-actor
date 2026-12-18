@@ -77,6 +77,10 @@ impl<T: Send> MpscReceiver<T> for TokioMpscReceiver<T> {
             TryRecvError::Disconnected => v_async_runtime::MpscTryReceiverError::Closed,
         })
     }
+
+    fn close(&mut self) {
+        self.rx.close();
+    }
 }
 
 pub struct TokioMpscChannel<T> {
