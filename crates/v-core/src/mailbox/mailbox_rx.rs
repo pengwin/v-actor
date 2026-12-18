@@ -1,4 +1,8 @@
-use crate::{DefaultRuntime, context::ActorContext, virtual_actor::VirtualActor};
+use crate::{
+    DefaultRuntime,
+    context::{ActorContext, ActorLifecycleState},
+    virtual_actor::VirtualActor,
+};
 
 use futures_lite::FutureExt;
 use v_async_runtime::{MpscReceiver, RuntimeMpscReceiver};
@@ -38,12 +42,26 @@ where
     ///
     /// * The envelope received from the mailbox or `None` if the mailbox is closed.
     pub async fn recv(&mut self, ctx: &ActorContext<A>) -> Option<A::Envelope> {
+        // A running actor takes what is already in the mailbox without listening for a
+        // stop: the state is checked first, so a stop still wins over waiting messages.
+        if Self::is_running(ctx.lifecycle_state())
+            && let Ok(envelope) = self.receiver.try_recv()
+        {
+            return Some(envelope);
+        }
         let result = self.recv_inner(ctx).await;
         match result {
             ReceiveResult::Cancelled => None,
             ReceiveResult::GracefulCancelled => self.receiver.try_recv().ok(),
             ReceiveResult::Receive(data) => data,
         }
+    }
+
+    const fn is_running(state: ActorLifecycleState) -> bool {
+        matches!(
+            state,
+            ActorLifecycleState::Starting | ActorLifecycleState::Started
+        )
     }
 
     async fn recv_inner(&mut self, ctx: &ActorContext<A>) -> ReceiveResult<A::Envelope> {

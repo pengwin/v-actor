@@ -69,8 +69,19 @@ where
             }
         }
 
-        // One listener on the lifecycle cell covers a stop, a graceful shutdown and a
-        // cancelled runtime.
+        // The state was checked above, so a mailbox with room takes the envelope at once:
+        // a stop arriving now is the same race as one arriving just after the send.
+        let envelope = match self.sender.try_send(envelope) {
+            Ok(()) => {
+                actor_ref.increment_sent_count();
+                return Ok(());
+            }
+            Err(envelope) => envelope,
+        };
+
+        // A full or closed mailbox: wait for room, unless the mailbox closes first. One
+        // listener on the lifecycle cell covers a stop, a graceful shutdown and a cancelled
+        // runtime.
         match self.sender.send_until(envelope, actor_ref.closed()).await {
             Ok(()) => {
                 actor_ref.increment_sent_count();

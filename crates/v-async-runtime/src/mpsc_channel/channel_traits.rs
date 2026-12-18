@@ -4,6 +4,13 @@ pub trait MpscSender<T: Send>: Clone + Send + Sync {
     /// Sends a data to the channel.
     fn send(&self, value: T) -> impl Future<Output = Result<(), (T, MpscSenderError)>> + Send;
 
+    /// Sends a data to the channel if it has room now, without waiting.
+    ///
+    /// # Errors
+    ///
+    /// Returns the value back when the channel is full or closed.
+    fn try_send(&self, value: T) -> Result<(), T>;
+
     /// Sends a data to the channel unless `cancel` completes first.
     ///
     /// The value is never lost: when the send is cancelled it comes back with
