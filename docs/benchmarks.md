@@ -1,0 +1,66 @@
+# Benchmarks
+
+`just bench` runs the criterion benchmarks in `crates/v-actor/benches/runtime` (about 5 minutes).
+Arguments go to criterion: `just bench throughput` runs one group, `just bench --test` checks that
+every benchmark runs once. Reports are written to `target/criterion`.
+
+Every actor is a `Worker` that counts the `Touch` messages it gets and replies with the count. The
+64 virtual actor types `Type00`..`Type63` share that behaviour, so one type and many types differ
+only in what the runtime does per type. Callers run on a 4-thread tokio runtime; actors run on the
+executor threads of the node. Starting an actor means `local_addr(id)` and the first `send_local`
+until its reply, which is how an application activates one.
+
+| Group | Measures |
+|---|---|
+| `activation/one_by_one` | one caller, one actor at a time, 1024 actors; one type, 64 types, one type without GC |
+| `activation/concurrent` | 64 callers, 8192 actors, 1/2/4/8 executor threads, one type and 64 types |
+| `activation/first_of_type` | the first actor of 64 types against 64 actors of one type |
+| `activation/populated` | 1024 starts with 0, 10 000 and 100 000 live actors |
+| `throughput/ask` | `send_local` to one actor from 1, 16 and 256 concurrent callers |
+| `throughput/tell` | `dispatch_local` to one actor from 1 and 4 producers, until the actor handled all |
+| `baseline/*` | the same with a hand-written tokio actor: a `spawn_local` task reading an mpsc channel |
+
+## Results
+
+AMD Ryzen 7 7800X3D, Linux 7.3, performance governor, Rust 1.100.1, release profile, commit
+822f3aa. Two runs differed by less than 5%.
+
+Starting actors:
+
+| Benchmark | Time per actor | Actors per second |
+|---|---|---|
+| one by one, one type | 26.4 µs | 38 k |
+| one by one, 64 types | 30.9 µs | 32 k |
+| one by one, one type without GC | 23.0 µs | 43 k |
+| baseline: tokio task, one by one | 8.1 µs | 123 k |
+| concurrent, one type, 1 / 2 / 4 / 8 threads | | 193 k / 155 k / 120 k / 108 k |
+| concurrent, 64 types, 1 / 2 / 4 / 8 threads | | 163 k / 130 k / 111 k / 101 k |
+| first actor of a new type | +20 µs | |
+| with 0 / 10 000 / 100 000 live actors | | 186 k / 189 k / 185 k |
+
+One actor:
+
+| Benchmark | v-actor | Baseline |
+|---|---|---|
+| ask, 1 caller (round trip) | 9.0 µs, 111 k/s | 7.9 µs, 127 k/s |
+| ask, 16 callers | 0.94 M/s | 3.5 M/s |
+| ask, 256 callers | 0.96 M/s | 6.3 M/s |
+| tell, 1 producer | 0.90 M/s | 12 M/s |
+| tell, 4 producers | 1.0 M/s | 10.5 M/s |
+
+## Reading
+
+- A start costs about 17 µs beyond the round trip of its first message; a tokio task costs well
+  under 1 µs. The garbage collector adds 3.4 µs per actor (registration with the GC actor).
+- The first actor of a type also starts the GC actor of that type: 20 µs once per type. Without GC
+  a new type costs nothing extra.
+- More executor threads make concurrent starts slower, not faster: every start goes through the
+  round-robin orchestrator actor on the first executor, which waits for the chosen executor's
+  spawner before it takes the next request.
+- The number of live actors does not slow starts down up to 100 000.
+- One actor handles about 1 million messages per second whatever the number of senders. The limit
+  is the sender: `MailboxTx::send` polls the cancellation future first, which registers listeners
+  on the runtime token and the lifecycle cell for every message. A trial that sent with
+  `try_reserve` before that future raised tell to 2.8 M/s and ask with 16 callers to 2.2 M/s; the
+  same trial on the receiving side (`try_recv` before the cancellation futures) added 36% for
+  4 producers.

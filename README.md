@@ -99,6 +99,7 @@ just run reqwest-client    # another example
 just coverage              # coverage report (cargo-llvm-cov)
 just docs                  # API documentation
 just verify                # check the Lean proofs
+just bench                 # criterion benchmarks, see docs/benchmarks.md
 ```
 
 Metadata and lints are inherited from the root Cargo.toml. Resolver 3 is MSRV-aware: it respects

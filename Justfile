@@ -59,6 +59,11 @@ test-doc package="":
     if [[ -n "$1" ]]; then selection=(-p "$1"); fi
     rtk cargo test "${selection[@]}" --doc --release
 
+# Benchmarks (criterion): actor activation and message throughput. Arguments go to criterion,
+# for example a filter: `just bench throughput`.
+bench *args:
+    cargo bench -p v-actor --bench runtime -- "$@"
+
 run package="axum-server" *args:
     #!/usr/bin/env bash
     set -euo pipefail

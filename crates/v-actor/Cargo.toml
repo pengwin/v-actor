@@ -24,3 +24,12 @@ v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }
 v-axum-transport = { path = "../v-axum-transport" }
 v-actor-derive = { path = "../v-actor-derive" }
+
+[dev-dependencies]
+criterion = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+
+[[bench]]
+name = "runtime"
+harness = false
