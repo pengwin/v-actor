@@ -69,7 +69,7 @@ impl<A: VirtualActor> ActorRef<A> {
     #[must_use]
     pub fn stats(&self) -> Option<ActorStats> {
         self.inner.map(|ctx| ActorStats {
-            sent_messages: ctx.sent_messages.load(Ordering::Acquire),
+            sent_messages: ctx.sender.sent_messages(),
             processed_messages: ctx.processed_messages.load(Ordering::Acquire),
         })
     }
@@ -81,16 +81,14 @@ impl<A: VirtualActor> ActorRef<A> {
 
     /// Increments the sent message count
     pub fn increment_sent_count(&self) {
-        let _ = self
-            .inner
-            .map(|ctx| ctx.sent_messages.fetch_add(1, Ordering::Release));
+        let _ = self.inner.map(|ctx| ctx.sender.count_sent());
     }
 
     /// Return future to wait for graceful cancellation
     #[must_use]
     pub async fn graceful_cancellation(&self) -> bool {
-        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
-            lifecycle.wait_graceful_stopped().await
+        if let Some(sender) = self.inner.map(|ctx| ctx.sender.clone()) {
+            sender.lifecycle().wait_graceful_stopped().await
         } else {
             false
         }
@@ -99,8 +97,8 @@ impl<A: VirtualActor> ActorRef<A> {
     /// Return future to wait for context cancellation. A cancelled runtime stops the actor,
     /// so this wait ends with it too.
     pub async fn cancellation(&self) -> bool {
-        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
-            lifecycle.wait_stopped().await
+        if let Some(sender) = self.inner.map(|ctx| ctx.sender.clone()) {
+            sender.lifecycle().wait_stopped().await
         } else {
             false
         }
@@ -109,8 +107,8 @@ impl<A: VirtualActor> ActorRef<A> {
     /// Waits until the mailbox closes for senders: a stop, a graceful shutdown, the drop of
     /// the context or a cancelled runtime. Completes at once when the context is gone.
     pub async fn closed(&self) {
-        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
-            let _ = lifecycle.wait_closed().await;
+        if let Some(sender) = self.inner.map(|ctx| ctx.sender.clone()) {
+            let _ = sender.lifecycle().wait_closed().await;
         }
     }
 
@@ -127,8 +125,8 @@ impl<A: VirtualActor> ActorRef<A> {
     /// Waits until the actor instance no longer exists: its task finished or its context
     /// was dropped. A stop that was only requested does not end the wait.
     pub async fn wait_for_finish(&self) {
-        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
-            lifecycle.wait_released().await;
+        if let Some(sender) = self.inner.map(|ctx| ctx.sender.clone()) {
+            sender.lifecycle().wait_released().await;
         }
     }
 
@@ -179,8 +177,8 @@ impl<A: VirtualActor> ActorRef<A> {
     ///
     /// # Returns true if the actor has started, false if the actor context has been dropped
     pub async fn wait_for_start(&self) -> bool {
-        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
-            lifecycle.wait_started().await
+        if let Some(sender) = self.inner.map(|ctx| ctx.sender.clone()) {
+            sender.lifecycle().wait_started().await
         } else {
             false
         }
@@ -209,9 +207,9 @@ impl<A: VirtualActor> ActorRef<A> {
         // The common case with one look at the context: a running actor whose mailbox has
         // room. Everything else takes the path below, which waits and reports why it failed.
         let envelope = if check_send(inner.lifecycle_state()) == SendDecision::Allow {
-            match inner.mailbox_tx.try_send(envelope) {
+            match inner.sender.mailbox_tx().try_send(envelope) {
                 Ok(()) => {
-                    inner.sent_messages.fetch_add(1, Ordering::Release);
+                    inner.sender.count_sent();
                     return Ok(());
                 }
                 Err(envelope) => envelope,
@@ -219,7 +217,7 @@ impl<A: VirtualActor> ActorRef<A> {
         } else {
             envelope
         };
-        let mailbox_tx = inner.mailbox_tx.clone();
+        let mailbox_tx = inner.sender.mailbox_tx().clone();
         // Not held while waiting: the reference stays weak.
         drop(inner);
 
