@@ -16,7 +16,7 @@ use v_actor::{
 };
 
 use crate::{
-    actors::{Gc, Single, Touch, WorkerFactory},
+    actors::{Drive, Gc, RelayFactory, RelayType, Single, Touch, WorkerFactory},
     harness::{BenchResult, Caller, SHUTDOWN_TIMEOUT, join_all, share},
 };
 
@@ -31,6 +31,7 @@ type Address = Arc<DirectoryAddress<Single>>;
 /// A runtime whose executors are the shards of a directory of one actor type.
 struct ShardNode {
     runtime: VRuntime,
+    names: Vec<ExecutorName>,
     directory: ShardedDirectory<Single>,
 }
 
@@ -49,14 +50,18 @@ impl ShardNode {
             .build("bench-shards");
         let directory = ShardedDirectory::new(
             &runtime.weak(),
-            names,
+            names.clone(),
             WorkerFactory::<Single>::new(Gc::On).into(),
         )?;
         directory.resolve(&WARM_UP_ID).await?;
         for shard in 0..shards {
             directory.migrate(&WARM_UP_ID, shard).await?;
         }
-        Ok(Self { runtime, directory })
+        Ok(Self {
+            runtime,
+            names,
+            directory,
+        })
     }
 
     /// Activates the actors `0..total` with `in_flight` callers, each starting one actor at a
@@ -237,4 +242,77 @@ async fn migrate_all(node: &ShardNode, migrations: u64, producers: u64) -> Bench
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
     join_all(tasks).await?;
     Ok(elapsed)
+}
+
+/// Asks from inside actors: relays on one shard ask worker actors, each relay its own worker,
+/// placed on the same shard as the relays or on the other one. `1` is the latency of one
+/// relay, `16` the rate of sixteen at once.
+pub fn actor_ask(criterion: &mut Criterion, caller: &Caller) {
+    let node = caller.run(ShardNode::start(2));
+    actor_ask_group(criterion, caller, &node);
+    Caller::ok(node.stop(caller));
+}
+
+fn actor_ask_group(criterion: &mut Criterion, caller: &Caller, node: &ShardNode) {
+    let relays = Caller::ok(
+        ShardedDirectory::<RelayType>::new(
+            &node.runtime.weak(),
+            node.names.clone(),
+            RelayFactory {
+                workers: node.directory.clone(),
+            }
+            .into(),
+        )
+        .map_err(Into::into),
+    );
+    let mut group = criterion.benchmark_group("directory/actor_ask");
+    group.throughput(Throughput::Elements(1));
+    for (name, worker_shard) in [("same_shard", 0), ("other_shard", 1)] {
+        for pairs in [1, 16] {
+            let relays = relays.clone();
+            group.bench_function(BenchmarkId::new(name, pairs), |bencher| {
+                bencher.iter_custom(|messages| {
+                    caller.run(drive_all(node, &relays, worker_shard, pairs, messages))
+                });
+            });
+        }
+    }
+    group.finish();
+}
+
+async fn drive_all(
+    node: &ShardNode,
+    relays: &ShardedDirectory<RelayType>,
+    worker_shard: u32,
+    pairs: u64,
+    messages: u64,
+) -> BenchResult<Duration> {
+    for pair in 0..pairs {
+        relays.resolve(&pair).await?;
+        relays.migrate(&pair, 0).await?;
+        node.directory.resolve(&pair).await?;
+        node.directory.migrate(&pair, worker_shard).await?;
+    }
+    let started = Instant::now();
+    let mut tasks = JoinSet::new();
+    for pair in 0..pairs {
+        let relay = relays.address(&pair);
+        let count = share(messages, pairs, pair);
+        tasks.spawn(async move {
+            if count > 0
+                && relay
+                    .ask(Drive {
+                        target: pair,
+                        count,
+                    })
+                    .await?
+                    == 0
+            {
+                return Err("an ask from the relay failed".into());
+            }
+            Ok(())
+        });
+    }
+    join_all(tasks).await?;
+    Ok(started.elapsed())
 }

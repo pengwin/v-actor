@@ -17,6 +17,7 @@ pub fn run() {
     directory::concurrent_starts(&mut criterion, &caller);
     directory::ask(&mut criterion, &caller);
     directory::tell(&mut criterion, &caller);
+    directory::actor_ask(&mut criterion, &caller);
     directory::migration(&mut criterion, &caller);
     baseline::activation(&mut criterion, &caller);
     baseline::throughput(&mut criterion, &caller);
