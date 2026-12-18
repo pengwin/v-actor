@@ -1,4 +1,3 @@
-use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, MpscSenderError, RuntimeMpscSender};
 use v_verified_core::lifecycle::{ActorLifecycleState, SendDecision, check_send};
 
@@ -70,13 +69,9 @@ where
             }
         }
 
-        let cancel = async {
-            actor_ref
-                .cancellation()
-                .or(actor_ref.graceful_cancellation())
-                .await;
-        };
-        match self.sender.send_until(envelope, cancel).await {
+        // One listener on the lifecycle cell covers a stop, a graceful shutdown and a
+        // cancelled runtime.
+        match self.sender.send_until(envelope, actor_ref.closed()).await {
             Ok(()) => {
                 actor_ref.increment_sent_count();
                 Ok(())

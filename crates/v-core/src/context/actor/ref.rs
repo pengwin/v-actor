@@ -93,15 +93,21 @@ impl<A: VirtualActor> ActorRef<A> {
         }
     }
 
-    /// Return future to wait for context cancellation
+    /// Return future to wait for context cancellation. A cancelled runtime stops the actor,
+    /// so this wait ends with it too.
     pub async fn cancellation(&self) -> bool {
-        if let Some((lifecycle, runtime_ct)) = self
-            .inner
-            .map(|ctx| (ctx.lifecycle.clone(), ctx.runtime_ref.ct().clone()))
-        {
-            runtime_ct.wait().or(lifecycle.wait_stopped()).await
+        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
+            lifecycle.wait_stopped().await
         } else {
             false
+        }
+    }
+
+    /// Waits until the mailbox closes for senders: a stop, a graceful shutdown, the drop of
+    /// the context or a cancelled runtime. Completes at once when the context is gone.
+    pub async fn closed(&self) {
+        if let Some(lifecycle) = self.inner.map(|ctx| ctx.lifecycle.clone()) {
+            let _ = lifecycle.wait_closed().await;
         }
     }
 

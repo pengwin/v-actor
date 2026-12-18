@@ -4,6 +4,7 @@ use std::{
 };
 
 use v_async_runtime::AsyncRuntime;
+use v_verified_core::lifecycle::LifecycleFlags;
 
 use crate::{
     DefaultRuntime,
@@ -77,6 +78,11 @@ impl<A: VirtualActor> ActorContext<A> {
     /// Waits for context or runtime cancellation
     pub async fn cancellation(&self) {
         self.inner.cancellation().await;
+    }
+
+    /// Waits until the mailbox closes and returns the lifecycle flags seen then.
+    pub(crate) async fn closed(&self) -> LifecycleFlags {
+        self.inner.closed().await
     }
 
     /// Takes the mailbox receiver, returning `None` if it has already been taken.

@@ -1,13 +1,13 @@
-use std::sync::{Arc, atomic::AtomicUsize};
+use std::sync::{Arc, Weak, atomic::AtomicUsize};
 
-use futures_lite::FutureExt;
-use v_verified_core::lifecycle::LifecycleEvent;
+use v_verified_core::lifecycle::{LifecycleEvent, LifecycleFlags};
 
 use crate::{
     actor::{Actor, ActorParameters},
     mailbox::{MailboxTx, new_mailbox},
     message::HandleBy,
     runtime::RuntimeRef,
+    utils::OnCancel,
     virtual_actor::{ActorName, VirtualActor},
 };
 
@@ -40,12 +40,15 @@ impl<A: VirtualActor> Inner<A> {
         let mbox_size = parameters.mailbox_size;
         let (mailbox_tx, mailbox_rx) = new_mailbox::<A>(mbox_size);
         let mailbox_rx = RxTakeContainer::new(mailbox_rx);
+        let lifecycle = Arc::new(LifecycleCell::new());
+        let subscriber: Weak<LifecycleCell> = Arc::downgrade(&lifecycle);
+        runtime_ref.ct().subscribe(subscriber as Weak<dyn OnCancel>);
         Self {
             id: id.clone(),
             name: LA::name(),
             parameters: parameters.clone(),
             runtime_ref: runtime_ref.clone(),
-            lifecycle: Arc::new(LifecycleCell::new()),
+            lifecycle,
             sent_messages: AtomicUsize::new(0),
             processed_messages: AtomicUsize::new(0),
             mailbox_tx,
@@ -83,13 +86,14 @@ impl<A: VirtualActor> Inner<A> {
         self.lifecycle.wait_graceful_stopped().await
     }
 
-    /// Waits for context or runtime cancellation.
+    /// Waits for context or runtime cancellation: a cancelled runtime stops the actor.
     pub async fn cancellation(&self) {
-        self.runtime_ref
-            .ct()
-            .wait()
-            .or(self.lifecycle.wait_stopped())
-            .await;
+        let _ = self.lifecycle.wait_stopped().await;
+    }
+
+    /// Waits until the mailbox closes; see [`LifecycleCell::wait_closed`].
+    pub async fn closed(&self) -> LifecycleFlags {
+        self.lifecycle.wait_closed().await
     }
 }
 
