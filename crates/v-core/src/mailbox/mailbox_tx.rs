@@ -113,6 +113,16 @@ where
         }
     }
 
+    /// Puts the envelope into the mailbox if it has room now. Checks nothing else: the caller
+    /// has looked at the lifecycle state.
+    ///
+    /// # Errors
+    ///
+    /// Returns the envelope back when the mailbox is full or closed.
+    pub fn try_send(&self, envelope: A::Envelope) -> Result<(), A::Envelope> {
+        self.sender.try_send(envelope)
+    }
+
     /// Sends a message to the mailbox.
     ///
     /// Arguments

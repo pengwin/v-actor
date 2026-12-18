@@ -4,6 +4,8 @@ use std::sync::atomic::Ordering;
 use futures_lite::FutureExt;
 use v_async_runtime::AsyncRuntime;
 
+use v_verified_core::lifecycle::{SendDecision, check_send};
+
 use crate::DefaultRuntime;
 
 use crate::context::MessageContext;
@@ -190,12 +192,29 @@ impl<A: VirtualActor> ActorRef<A> {
     where
         E: Into<A::Envelope>,
     {
-        let Some(mailbox_tx) = self.inner.map(|ctx| ctx.mailbox_tx.clone()) else {
+        let envelope = envelope.into();
+        let Some(inner) = self.inner.upgrade() else {
             let err = MessageSendError::MailboxSendError(MailboxSenderError::ActorStopped(
                 ActorStoppedReasons::ActorContextDropped,
             ));
-            return Err((Some(envelope.into()), err).into());
+            return Err((Some(envelope), err).into());
         };
+        // The common case with one look at the context: a running actor whose mailbox has
+        // room. Everything else takes the path below, which waits and reports why it failed.
+        let envelope = if check_send(inner.lifecycle_state()) == SendDecision::Allow {
+            match inner.mailbox_tx.try_send(envelope) {
+                Ok(()) => {
+                    inner.sent_messages.fetch_add(1, Ordering::Release);
+                    return Ok(());
+                }
+                Err(envelope) => envelope,
+            }
+        } else {
+            envelope
+        };
+        let mailbox_tx = inner.mailbox_tx.clone();
+        // Not held while waiting: the reference stays weak.
+        drop(inner);
 
         mailbox_tx
             .send(envelope, self)

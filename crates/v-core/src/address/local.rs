@@ -73,7 +73,7 @@ where
                 message_name,
                 envelope,
                 MessageEnvelope::request_context,
-                |actor_ref, env| async move { actor_ref.send(env).await },
+                async |actor_ref: &ActorRef<A>, env| actor_ref.send(env).await,
             )
             .await
         };
@@ -120,7 +120,7 @@ where
             M::name(),
             message,
             |ctx| &ctx.request_context,
-            |actor_ref, msg| async move { actor_ref.dispatch_message(msg).await },
+            async |actor_ref: &ActorRef<A>, msg| actor_ref.dispatch_message(msg).await,
         )
         .await
     }
@@ -161,12 +161,12 @@ where
             M::name(),
             message,
             |ctx| &ctx.request_context,
-            |actor_ref, msg| async move { actor_ref.send_message(msg).await },
+            async |actor_ref: &ActorRef<A>, msg| actor_ref.send_message(msg).await,
         )
         .await
     }
 
-    async fn deliver_with_retry<Payload, Out, ReqCtx, SendFn, SendFut>(
+    async fn deliver_with_retry<Payload, Out, ReqCtx, SendFn>(
         &self,
         message_name: MessageName,
         mut payload: Payload,
@@ -175,21 +175,23 @@ where
     ) -> Result<Out, ActorAddressError>
     where
         ReqCtx: Fn(&Payload) -> &RequestContext,
-        SendFn: FnMut(ActorRef<A>, Payload) -> SendFut,
-        SendFut: Future<Output = Result<Out, ErrWithData<Payload, MessageSendError>>>,
+        SendFn: AsyncFnMut(
+            &ActorRef<A>,
+            Payload,
+        ) -> Result<Out, ErrWithData<Payload, MessageSendError>>,
     {
         let mut machine = LocalDeliveryMachine::new();
 
         loop {
-            let actor_ref = self
-                .get_actor_ref(message_name.clone(), request_ctx(&payload))
+            self.get_actor_ref(message_name.clone(), request_ctx(&payload))
                 .await?;
+            let actor_ref = &self.actor_ref;
 
-            match send(actor_ref.clone(), payload).await {
+            match send(actor_ref, payload).await {
                 Ok(out) => return Ok(out),
                 Err(err) => {
                     payload = self
-                        .handle_delivery_error(&mut machine, &actor_ref, &message_name, err)
+                        .handle_delivery_error(&mut machine, actor_ref, &message_name, err)
                         .await?;
                 }
             }
@@ -235,7 +237,7 @@ where
         }
     }
 
-    /// Returns the actor handle or gets the new from registry if the old one is dropped.
+    /// Makes the cached actor handle a live one, from the registry if the cached one is dropped.
     #[tracing::instrument(
         skip(self, message_name, request_ctx),
         fields(
@@ -249,26 +251,31 @@ where
         &self,
         message_name: MessageName,
         request_ctx: &RequestContext,
-    ) -> Result<ActorRef<A>, ActorAddressError> {
+    ) -> Result<(), ActorAddressError> {
         let mut machine = RefAcquireMachine::new();
-        let mut current_ref = self.actor_ref.clone();
+        // `None` while the cached reference is the one inspected: the common case clones
+        // nothing, since clones of the reference all touch one shared counter.
+        let mut fetched: Option<ActorRef<A>> = None;
 
         loop {
+            let current_ref = fetched.as_ref().unwrap_or(&self.actor_ref);
             let step = machine.step(current_ref.is_terminal());
             machine = step.machine;
 
             match step.effect {
                 RefAcquireEffect::UseRef { update_cache } => {
-                    if update_cache {
-                        self.actor_ref.swap(current_ref);
-                        return Ok(self.actor_ref.clone());
+                    // Clones of the cache share its slot, so the cached reference is what
+                    // the caller uses; a fetched one is put there first.
+                    if let Some(fetched) = fetched.filter(|_| update_cache) {
+                        self.actor_ref.swap(fetched);
                     }
-                    return Ok(current_ref);
+                    return Ok(());
                 }
                 RefAcquireEffect::FetchFromRegistry => {
-                    current_ref =
+                    fetched = Some(
                         Self::ref_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref)
-                            .await?;
+                            .await?,
+                    );
                 }
                 RefAcquireEffect::FailHandleDropped => {
                     return Err(ActorAddressError::handle_dropped::<A>(
