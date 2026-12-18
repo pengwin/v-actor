@@ -14,6 +14,9 @@ mod notifier;
 mod panic_utils;
 mod poll;
 mod promise;
+mod sharded_value;
+#[cfg(test)]
+mod sharded_value_tests;
 mod slot_backend;
 mod slot_coordinator;
 mod slot_registry;
@@ -31,6 +34,7 @@ pub use notifier::{Notifier, NotifierHandle};
 pub use panic_utils::unwrap_panic_message;
 pub use poll::poll_until_finished;
 pub use promise::*;
+pub use sharded_value::ShardedValue;
 pub use slot_backend::{
     DefaultBackend, RuntimeWaiters, SlotBackend, SlotIndex, SlotLock, SlotWaiters,
 };
