@@ -58,9 +58,30 @@ One actor:
   round-robin orchestrator actor on the first executor, which waits for the chosen executor's
   spawner before it takes the next request.
 - The number of live actors does not slow starts down up to 100 000.
-- One actor handles about 1 million messages per second whatever the number of senders. The limit
-  is the sender: `MailboxTx::send` polls the cancellation future first, which registers listeners
-  on the runtime token and the lifecycle cell for every message. A trial that sent with
-  `try_reserve` before that future raised tell to 2.8 M/s and ask with 16 callers to 2.2 M/s; the
-  same trial on the receiving side (`try_recv` before the cancellation futures) added 36% for
-  4 producers.
+- One actor handled about 1 million messages per second whatever the number of senders. The limit
+  was the sender: `MailboxTx::send` polls the cancellation future first, which registered three
+  listeners for every message (the runtime token, a stop and a graceful shutdown of the actor).
+  A trial that sent with `try_reserve` before that future raised tell to 2.8 M/s and ask with
+  16 callers to 2.2 M/s; the same trial on the receiving side (`try_recv` before the
+  cancellation futures) added 36% for 4 producers.
+
+## One listener on the lifecycle cell
+
+A cancelled runtime now stops every actor through its lifecycle cell, which subscribes to the
+runtime token once, when the actor is created. Senders and the receive loop then wait for one
+event of the cell instead of three listeners. Same machine, before and after:
+
+| Benchmark | Before | After |
+|---|---|---|
+| tell, 1 producer | 0.92 M/s | 1.29 M/s |
+| tell, 4 producers | 1.03 M/s | 1.71 M/s |
+| ask, 16 callers | 0.93 M/s | 1.37 M/s |
+| ask, 256 callers | 0.95 M/s | 1.73 M/s |
+| ask, 1 caller (round trip) | 8.9 µs | 8.9 µs |
+| concurrent starts, one type, 1 thread | 191 k/s | 264 k/s |
+| concurrent starts, 64 types, 1 thread | 165 k/s | 232 k/s |
+| starts with 100 000 live actors | 187 k/s | 259 k/s |
+| one by one, one type | 37.6 k/s | 39.3 k/s |
+
+The one listener left on each send is still registered before the channel is tried; the
+`try_reserve` trial above shows what skipping it would give.
