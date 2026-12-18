@@ -1,5 +1,7 @@
 use std::sync::{Arc, Weak, atomic::AtomicUsize};
 
+use crossbeam_utils::CachePadded;
+
 use v_verified_core::lifecycle::{LifecycleEvent, LifecycleFlags};
 
 use crate::{
@@ -12,6 +14,7 @@ use crate::{
 };
 
 use super::life_cycle_state::ActorLifecycleState;
+
 use super::lifecycle_cell::LifecycleCell;
 use super::rx_container::RxTakeContainer;
 
@@ -21,8 +24,10 @@ pub struct Inner<A: VirtualActor> {
     pub(super) parameters: ActorParameters,
     pub(super) runtime_ref: RuntimeRef,
     pub(super) lifecycle: Arc<LifecycleCell>,
-    pub(super) sent_messages: AtomicUsize,
-    pub(super) processed_messages: AtomicUsize,
+    // Written on every message, by the senders and by the actor. On cache lines of their own,
+    // so the writes do not take away the line with the fields every sender reads.
+    pub(super) sent_messages: CachePadded<AtomicUsize>,
+    pub(super) processed_messages: CachePadded<AtomicUsize>,
     pub(super) mailbox_tx: MailboxTx<A>,
     pub(super) mailbox_rx: RxTakeContainer<A>,
 }
@@ -49,8 +54,8 @@ impl<A: VirtualActor> Inner<A> {
             parameters: parameters.clone(),
             runtime_ref: runtime_ref.clone(),
             lifecycle,
-            sent_messages: AtomicUsize::new(0),
-            processed_messages: AtomicUsize::new(0),
+            sent_messages: CachePadded::new(AtomicUsize::new(0)),
+            processed_messages: CachePadded::new(AtomicUsize::new(0)),
             mailbox_tx,
             mailbox_rx,
         }

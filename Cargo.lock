@@ -3175,6 +3175,7 @@ dependencies = [
  "arcstr",
  "async-channel",
  "concurrent-queue",
+ "crossbeam-utils",
  "event-listener",
  "futures-lite",
  "googletest",
