@@ -3671,6 +3671,993 @@ def directory.entry.DirectoryEntry.Insts.CoreDefaultDefault :
   default := directory.entry.DirectoryEntry.Insts.CoreDefaultDefault.default
 }
 
+/-- [v_verified_core::directory::shared::InFlight]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 8:0-17:1
+    Visibility: public -/
+structure directory.shared.InFlight where
+  at_senders : Std.U64
+  parked : Std.U64
+  routed : Std.U64
+  stale : Std.U64
+
+/-- [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::InFlight}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:9-7:14
+    Visibility: public -/
+def directory.shared.InFlight.Insts.CoreFmtDebug.fmt
+  (self : directory.shared.InFlight) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugU64 self.at_senders
+  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.parked
+  let dyn2 := Dyn.mk _ core.fmt.DebugU64 self.routed
+  let dyn3 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.stale
+  core.fmt.Formatter.debug_struct_field4_finish f (toStr
+    "InFlight at_senders parked routed stale") dyn dyn1 dyn2 dyn3
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::InFlight}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:9-7:14 -/
+@[reducible]
+def directory.shared.InFlight.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.shared.InFlight := {
+  fmt := directory.shared.InFlight.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::InFlight}::clone]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:16-7:21
+    Visibility: public -/
+def directory.shared.InFlight.Insts.CoreCloneClone.clone
+  (self : directory.shared.InFlight) : Result directory.shared.InFlight := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::InFlight}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:16-7:21 -/
+@[reducible]
+def directory.shared.InFlight.Insts.CoreCloneClone : core.clone.Clone
+  directory.shared.InFlight := {
+  clone := directory.shared.InFlight.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::Copy for v_verified_core::directory::shared::InFlight}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:23-7:27 -/
+@[reducible]
+def directory.shared.InFlight.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.shared.InFlight := {
+  cloneInst := directory.shared.InFlight.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::InFlight> for v_verified_core::directory::shared::InFlight}::eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:29-7:38
+    Visibility: public -/
+def directory.shared.InFlight.Insts.CoreCmpPartialEqInFlight.eq
+  (self : directory.shared.InFlight) (other : directory.shared.InFlight) :
+  Result Bool
+  := do
+  if self.at_senders = other.at_senders
+  then
+    if self.parked = other.parked
+    then
+      if self.routed = other.routed
+      then ok (self.stale = other.stale)
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::InFlight> for v_verified_core::directory::shared::InFlight}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:29-7:38 -/
+@[reducible]
+def directory.shared.InFlight.Insts.CoreCmpPartialEqInFlight :
+  core.cmp.PartialEq directory.shared.InFlight directory.shared.InFlight := {
+  eq := directory.shared.InFlight.Insts.CoreCmpPartialEqInFlight.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::StructuralPartialEq for v_verified_core::directory::shared::InFlight}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:29-7:38 -/
+@[reducible]
+def directory.shared.InFlight.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.shared.InFlight := {
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::InFlight}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:40-7:42
+    Visibility: public -/
+def directory.shared.InFlight.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.shared.InFlight) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::InFlight}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 7:40-7:42 -/
+@[reducible]
+def directory.shared.InFlight.Insts.CoreCmpEq : core.cmp.Eq
+  directory.shared.InFlight := {
+  partialEqInst := directory.shared.InFlight.Insts.CoreCmpPartialEqInFlight
+  assert_fields_are_eq :=
+    directory.shared.InFlight.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::shared::SharedEvent]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 21:0-49:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.shared.SharedEvent where
+| Produce : directory.shared.SharedEvent
+| Send : Std.U32 → directory.shared.SharedEvent
+| Arrive : directory.shared.SharedEvent
+| ArriveStale : directory.shared.SharedEvent
+| Handle : directory.shared.SharedEvent
+| Migrate : Std.U32 → directory.shared.SharedEvent
+| Deactivate : directory.shared.SharedEvent
+| HostActivated : directory.shared.SharedEvent
+| HostReleased : directory.shared.SharedEvent
+| DeliverReleased : directory.shared.SharedEvent
+
+/-- [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::SharedEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:9-20:14
+    Visibility: public -/
+def directory.shared.SharedEvent.Insts.CoreFmtDebug.fmt
+  (self : directory.shared.SharedEvent) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | directory.shared.SharedEvent.Produce =>
+    core.fmt.Formatter.write_str f (toStr "Produce")
+  | directory.shared.SharedEvent.Send __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Send placement")
+      __self_01
+  | directory.shared.SharedEvent.Arrive =>
+    core.fmt.Formatter.write_str f (toStr "Arrive")
+  | directory.shared.SharedEvent.ArriveStale =>
+    core.fmt.Formatter.write_str f (toStr "ArriveStale")
+  | directory.shared.SharedEvent.Handle =>
+    core.fmt.Formatter.write_str f (toStr "Handle")
+  | directory.shared.SharedEvent.Migrate __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Migrate to")
+      __self_01
+  | directory.shared.SharedEvent.Deactivate =>
+    core.fmt.Formatter.write_str f (toStr "Deactivate")
+  | directory.shared.SharedEvent.HostActivated =>
+    core.fmt.Formatter.write_str f (toStr "HostActivated")
+  | directory.shared.SharedEvent.HostReleased =>
+    core.fmt.Formatter.write_str f (toStr "HostReleased")
+  | directory.shared.SharedEvent.DeliverReleased =>
+    core.fmt.Formatter.write_str f (toStr "DeliverReleased")
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::SharedEvent}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:9-20:14 -/
+@[reducible]
+def directory.shared.SharedEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.shared.SharedEvent := {
+  fmt := directory.shared.SharedEvent.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::SharedEvent}::clone]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:16-20:21
+    Visibility: public -/
+def directory.shared.SharedEvent.Insts.CoreCloneClone.clone
+  (self : directory.shared.SharedEvent) :
+  Result directory.shared.SharedEvent
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::SharedEvent}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:16-20:21 -/
+@[reducible]
+def directory.shared.SharedEvent.Insts.CoreCloneClone : core.clone.Clone
+  directory.shared.SharedEvent := {
+  clone := directory.shared.SharedEvent.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::Copy for v_verified_core::directory::shared::SharedEvent}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:23-20:27 -/
+@[reducible]
+def directory.shared.SharedEvent.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.shared.SharedEvent := {
+  cloneInst := directory.shared.SharedEvent.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::SharedEvent> for v_verified_core::directory::shared::SharedEvent}::eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:29-20:38
+    Visibility: public -/
+def directory.shared.SharedEvent.Insts.CoreCmpPartialEqSharedEvent.eq
+  (self : directory.shared.SharedEvent) (other : directory.shared.SharedEvent)
+  :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | directory.shared.SharedEvent.Produce => ok true
+    | directory.shared.SharedEvent.Send __self_0 =>
+      match other with
+      | directory.shared.SharedEvent.Produce => ok true
+      | directory.shared.SharedEvent.Send __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+      | directory.shared.SharedEvent.Arrive => ok true
+      | directory.shared.SharedEvent.ArriveStale => ok true
+      | directory.shared.SharedEvent.Handle => ok true
+      | directory.shared.SharedEvent.Migrate _ => ok true
+      | directory.shared.SharedEvent.Deactivate => ok true
+      | directory.shared.SharedEvent.HostActivated => ok true
+      | directory.shared.SharedEvent.HostReleased => ok true
+      | directory.shared.SharedEvent.DeliverReleased => ok true
+    | directory.shared.SharedEvent.Arrive => ok true
+    | directory.shared.SharedEvent.ArriveStale => ok true
+    | directory.shared.SharedEvent.Handle => ok true
+    | directory.shared.SharedEvent.Migrate __self_0 =>
+      match other with
+      | directory.shared.SharedEvent.Produce => ok true
+      | directory.shared.SharedEvent.Send _ => ok true
+      | directory.shared.SharedEvent.Arrive => ok true
+      | directory.shared.SharedEvent.ArriveStale => ok true
+      | directory.shared.SharedEvent.Handle => ok true
+      | directory.shared.SharedEvent.Migrate __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+      | directory.shared.SharedEvent.Deactivate => ok true
+      | directory.shared.SharedEvent.HostActivated => ok true
+      | directory.shared.SharedEvent.HostReleased => ok true
+      | directory.shared.SharedEvent.DeliverReleased => ok true
+    | directory.shared.SharedEvent.Deactivate => ok true
+    | directory.shared.SharedEvent.HostActivated => ok true
+    | directory.shared.SharedEvent.HostReleased => ok true
+    | directory.shared.SharedEvent.DeliverReleased => ok true
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::SharedEvent> for v_verified_core::directory::shared::SharedEvent}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:29-20:38 -/
+@[reducible]
+def directory.shared.SharedEvent.Insts.CoreCmpPartialEqSharedEvent :
+  core.cmp.PartialEq directory.shared.SharedEvent directory.shared.SharedEvent
+  := {
+  eq := directory.shared.SharedEvent.Insts.CoreCmpPartialEqSharedEvent.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::StructuralPartialEq for v_verified_core::directory::shared::SharedEvent}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:29-20:38 -/
+@[reducible]
+def directory.shared.SharedEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.shared.SharedEvent := {
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::SharedEvent}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:40-20:42
+    Visibility: public -/
+def directory.shared.SharedEvent.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.shared.SharedEvent) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::SharedEvent}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 20:40-20:42 -/
+@[reducible]
+def directory.shared.SharedEvent.Insts.CoreCmpEq : core.cmp.Eq
+  directory.shared.SharedEvent := {
+  partialEqInst :=
+    directory.shared.SharedEvent.Insts.CoreCmpPartialEqSharedEvent
+  assert_fields_are_eq :=
+    directory.shared.SharedEvent.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::shared::SharedMailboxSystem]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 62:0-79:1
+    Visibility: public -/
+structure directory.shared.SharedMailboxSystem where
+  entry : directory.entry.DirectoryEntry
+  «instance» : Option directory.delivery.MailboxInstance
+  released_in_flight : Option Std.U64
+  accepted : Std.U64
+  handled : Std.U64
+  in_flight : directory.shared.InFlight
+  routing : directory.delivery.RoutingFaults
+  delivery : directory.delivery.DeliveryFaults
+
+/-- [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::SharedMailboxSystem}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:9-61:14
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.Insts.CoreFmtDebug.fmt
+  (self : directory.shared.SharedMailboxSystem) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
+  let dyn1 :=
+    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
+      directory.delivery.MailboxInstance.Insts.CoreFmtDebug) self.instance
+  let dyn2 :=
+    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
+      self.released_in_flight
+  let dyn3 := Dyn.mk _ core.fmt.DebugU64 self.accepted
+  let dyn4 := Dyn.mk _ core.fmt.DebugU64 self.handled
+  let dyn5 :=
+    Dyn.mk _ directory.shared.InFlight.Insts.CoreFmtDebug self.in_flight
+  let dyn6 :=
+    Dyn.mk _ directory.delivery.RoutingFaults.Insts.CoreFmtDebug self.routing
+  let dyn7 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      directory.delivery.DeliveryFaults.Insts.CoreFmtDebug) self.delivery
+  let s :=
+    Array.to_slice
+      (Array.make 8#usize [ dyn, dyn1, dyn2, dyn3, dyn4, dyn5, dyn6, dyn7 ])
+  core.fmt.Formatter.debug_struct_fields_finish f (toStr
+    "SharedMailboxSystem entry instance released_in_flight accepted handled in_flight routing delivery")
+    s
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:9-61:14 -/
+@[reducible]
+def directory.shared.SharedMailboxSystem.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.shared.SharedMailboxSystem := {
+  fmt := directory.shared.SharedMailboxSystem.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::SharedMailboxSystem}::clone]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:16-61:21
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.Insts.CoreCloneClone.clone
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedMailboxSystem
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:16-61:21 -/
+@[reducible]
+def directory.shared.SharedMailboxSystem.Insts.CoreCloneClone :
+  core.clone.Clone directory.shared.SharedMailboxSystem := {
+  clone := directory.shared.SharedMailboxSystem.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::Copy for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:23-61:27 -/
+@[reducible]
+def directory.shared.SharedMailboxSystem.Insts.CoreMarkerCopy :
+  core.marker.Copy directory.shared.SharedMailboxSystem := {
+  cloneInst := directory.shared.SharedMailboxSystem.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::SharedMailboxSystem> for v_verified_core::directory::shared::SharedMailboxSystem}::eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:29-61:38
+    Visibility: public -/
+def
+  directory.shared.SharedMailboxSystem.Insts.CoreCmpPartialEqSharedMailboxSystem.eq
+  (self : directory.shared.SharedMailboxSystem)
+  (other : directory.shared.SharedMailboxSystem) :
+  Result Bool
+  := do
+  if self.accepted = other.accepted
+  then
+    if self.handled = other.handled
+    then
+      let b ←
+        directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
+          self.entry other.entry
+      if b
+      then
+        let b1 ←
+          core.option.Option.Insts.CoreCmpPartialEqOption.eq
+            directory.delivery.MailboxInstance.Insts.CoreCmpPartialEqMailboxInstance
+            self.instance other.instance
+        if b1
+        then
+          let b2 ←
+            core.option.Option.Insts.CoreCmpPartialEqOption.eq
+              core.cmp.PartialEqU64 self.released_in_flight
+              other.released_in_flight
+          if b2
+          then
+            let b3 ←
+              directory.shared.InFlight.Insts.CoreCmpPartialEqInFlight.eq
+                self.in_flight other.in_flight
+            if b3
+            then
+              let b4 ←
+                directory.delivery.RoutingFaults.Insts.CoreCmpPartialEqRoutingFaults.eq
+                  self.routing other.routing
+              if b4
+              then
+                directory.delivery.DeliveryFaults.Insts.CoreCmpPartialEqDeliveryFaults.eq
+                  self.delivery other.delivery
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::SharedMailboxSystem> for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:29-61:38 -/
+@[reducible]
+def
+  directory.shared.SharedMailboxSystem.Insts.CoreCmpPartialEqSharedMailboxSystem
+  : core.cmp.PartialEq directory.shared.SharedMailboxSystem
+  directory.shared.SharedMailboxSystem := {
+  eq :=
+    directory.shared.SharedMailboxSystem.Insts.CoreCmpPartialEqSharedMailboxSystem.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::StructuralPartialEq for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:29-61:38 -/
+@[reducible]
+def directory.shared.SharedMailboxSystem.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.shared.SharedMailboxSystem := {
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::SharedMailboxSystem}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:40-61:42
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.shared.SharedMailboxSystem) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 61:40-61:42 -/
+@[reducible]
+def directory.shared.SharedMailboxSystem.Insts.CoreCmpEq : core.cmp.Eq
+  directory.shared.SharedMailboxSystem := {
+  partialEqInst :=
+    directory.shared.SharedMailboxSystem.Insts.CoreCmpPartialEqSharedMailboxSystem
+  assert_fields_are_eq :=
+    directory.shared.SharedMailboxSystem.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::shared::SharedStep]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 83:0-88:1
+    Visibility: public -/
+structure directory.shared.SharedStep where
+  system : directory.shared.SharedMailboxSystem
+  effect : Option directory.entry.DirectoryEffect
+
+/-- [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::SharedStep}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:9-82:14
+    Visibility: public -/
+def directory.shared.SharedStep.Insts.CoreFmtDebug.fmt
+  (self : directory.shared.SharedStep) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.shared.SharedMailboxSystem.Insts.CoreFmtDebug
+      self.system
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared (core.option.Option.Insts.CoreFmtDebug
+      directory.entry.DirectoryEffect.Insts.CoreFmtDebug)) self.effect
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "SharedStep system effect") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::fmt::Debug for v_verified_core::directory::shared::SharedStep}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:9-82:14 -/
+@[reducible]
+def directory.shared.SharedStep.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.shared.SharedStep := {
+  fmt := directory.shared.SharedStep.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::SharedStep}::clone]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:16-82:21
+    Visibility: public -/
+def directory.shared.SharedStep.Insts.CoreCloneClone.clone
+  (self : directory.shared.SharedStep) :
+  Result directory.shared.SharedStep
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::clone::Clone for v_verified_core::directory::shared::SharedStep}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:16-82:21 -/
+@[reducible]
+def directory.shared.SharedStep.Insts.CoreCloneClone : core.clone.Clone
+  directory.shared.SharedStep := {
+  clone := directory.shared.SharedStep.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::Copy for v_verified_core::directory::shared::SharedStep}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:23-82:27 -/
+@[reducible]
+def directory.shared.SharedStep.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.shared.SharedStep := {
+  cloneInst := directory.shared.SharedStep.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::SharedStep> for v_verified_core::directory::shared::SharedStep}::eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:29-82:38
+    Visibility: public -/
+def directory.shared.SharedStep.Insts.CoreCmpPartialEqSharedStep.eq
+  (self : directory.shared.SharedStep) (other : directory.shared.SharedStep) :
+  Result Bool
+  := do
+  let b ←
+    directory.shared.SharedMailboxSystem.Insts.CoreCmpPartialEqSharedMailboxSystem.eq
+      self.system other.system
+  if b
+  then
+    core.option.Option.Insts.CoreCmpPartialEqOption.eq
+      directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect
+      self.effect other.effect
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::PartialEq<v_verified_core::directory::shared::SharedStep> for v_verified_core::directory::shared::SharedStep}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:29-82:38 -/
+@[reducible]
+def directory.shared.SharedStep.Insts.CoreCmpPartialEqSharedStep :
+  core.cmp.PartialEq directory.shared.SharedStep directory.shared.SharedStep
+  := {
+  eq := directory.shared.SharedStep.Insts.CoreCmpPartialEqSharedStep.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::marker::StructuralPartialEq for v_verified_core::directory::shared::SharedStep}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:29-82:38 -/
+@[reducible]
+def directory.shared.SharedStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.shared.SharedStep := {
+}
+
+/-- [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::SharedStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:40-82:42
+    Visibility: public -/
+def directory.shared.SharedStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.shared.SharedStep) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::cmp::Eq for v_verified_core::directory::shared::SharedStep}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 82:40-82:42 -/
+@[reducible]
+def directory.shared.SharedStep.Insts.CoreCmpEq : core.cmp.Eq
+  directory.shared.SharedStep := {
+  partialEqInst := directory.shared.SharedStep.Insts.CoreCmpPartialEqSharedStep
+  assert_fields_are_eq :=
+    directory.shared.SharedStep.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::new]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 93:4-115:5
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.new
+  : Result directory.shared.SharedMailboxSystem := do
+  let de ← directory.entry.DirectoryEntry.new
+  ok
+    {
+      entry := de,
+      «instance» := none,
+      released_in_flight := none,
+      accepted := 0#u64,
+      handled := 0#u64,
+      in_flight :=
+        { at_senders := 0#u64, parked := 0#u64, routed := 0#u64, stale := 0#u64
+        },
+      routing := { doubled := false, misrouted := false },
+      delivery := { lost := false, out_of_order := false }
+    }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::instance_exists]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 119:4-124:5
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.instance_exists
+  (self : directory.shared.SharedMailboxSystem) : Result Bool := do
+  match self.instance with
+  | none => ok false
+  | some «instance» => ok «instance».exists
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::targets_instance]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 126:4-131:5 -/
+def directory.shared.SharedMailboxSystem.targets_instance
+  (self : directory.shared.SharedMailboxSystem) (shard : Std.U32)
+  (generation : Std.U64) :
+  Result Bool
+  := do
+  match self.instance with
+  | none => ok false
+  | some «instance» =>
+    if «instance».shard = shard
+    then ok («instance».generation = generation)
+    else ok false
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::with_in_flight]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 133:4-135:5 -/
+def directory.shared.SharedMailboxSystem.with_in_flight
+  (self : directory.shared.SharedMailboxSystem)
+  (in_flight : directory.shared.InFlight) :
+  Result directory.shared.SharedMailboxSystem
+  := do
+  ok { self with in_flight }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::misrouted_unless]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 137:4-142:5 -/
+def directory.shared.SharedMailboxSystem.misrouted_unless
+  (self : directory.shared.SharedMailboxSystem) (shard : Std.U32)
+  (generation : Std.U64) :
+  Result directory.delivery.RoutingFaults
+  := do
+  if self.routing.misrouted
+  then ok self.routing
+  else
+    let b ←
+      directory.shared.SharedMailboxSystem.targets_instance self shard
+        generation
+    ok { self.routing with misrouted := (¬ b) }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::execute]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 146:4-230:5 -/
+def directory.shared.SharedMailboxSystem.execute
+  (self : directory.shared.SharedMailboxSystem)
+  (entry : directory.entry.DirectoryEntry)
+  (effect : directory.entry.DirectoryEffect) (asking : Bool) :
+  Result directory.shared.SharedMailboxSystem
+  := do
+  match effect with
+  | directory.entry.DirectoryEffect.None => ok { self with entry }
+  | directory.entry.DirectoryEffect.Activate shard generation =>
+    let i ←
+      lift (core.num.U64.wrapping_add self.in_flight.stale
+        self.in_flight.routed)
+    let b ←
+      if self.routing.doubled
+      then ok true
+      else
+        directory.shared.SharedMailboxSystem.instance_exists
+          { self with entry }
+    if self.delivery.lost
+    then
+      ok
+        {
+          self
+            with
+            entry,
+            «instance» :=
+              (some
+                {
+                  shard,
+                  generation,
+                  «exists» := true,
+                  stopping := false,
+                  mailbox :=
+                    { first := self.accepted, «end» := self.accepted }
+                }),
+            in_flight := { self.in_flight with routed := 0#u64, stale := i },
+            routing := { self.routing with doubled := b }
+        }
+    else
+      ok
+        {
+          self
+            with
+            entry,
+            «instance» :=
+              (some
+                {
+                  shard,
+                  generation,
+                  «exists» := true,
+                  stopping := false,
+                  mailbox :=
+                    { first := self.accepted, «end» := self.accepted }
+                }),
+            in_flight := { self.in_flight with routed := 0#u64, stale := i },
+            routing := { self.routing with doubled := b },
+            delivery :=
+              { self.delivery with lost := (self.handled != self.accepted) }
+        }
+  | directory.entry.DirectoryEffect.Route shard generation =>
+    let in_flight ←
+      if asking
+      then
+        do
+        let (i, i1) ←
+          if self.in_flight.parked != 0#u64
+          then
+            do
+            let i2 ←
+              lift (core.num.U64.wrapping_sub self.in_flight.parked 1#u64)
+            let i3 ←
+              lift (core.num.U64.wrapping_add self.in_flight.routed 1#u64)
+            ok (i2, i3)
+          else ok (self.in_flight.parked, self.in_flight.routed)
+        ok { self.in_flight with parked := i, routed := i1 }
+      else ok self.in_flight
+    let rf ←
+      directory.shared.SharedMailboxSystem.misrouted_unless { self with entry }
+        shard generation
+    ok { self with entry, in_flight, routing := rf }
+  | directory.entry.DirectoryEffect.Wait => ok { self with entry }
+  | directory.entry.DirectoryEffect.Stop shard generation =>
+    let targets ←
+      directory.shared.SharedMailboxSystem.targets_instance { self with entry }
+        shard generation
+    let (o, «instance») ←
+      match self.instance with
+      | none => ok (none, none)
+      | some instance1 =>
+        do
+        let mi ←
+          if targets
+          then ok { instance1 with stopping := true }
+          else ok instance1
+        ok (self.instance, some mi)
+    let rf ←
+      directory.shared.SharedMailboxSystem.misrouted_unless
+        { self with entry, «instance» := o } shard generation
+    ok { self with entry, «instance», routing := rf }
+  | directory.entry.DirectoryEffect.WakeWaiters shard generation =>
+    let i ←
+      lift (core.num.U64.wrapping_add self.in_flight.routed
+        self.in_flight.parked)
+    let rf ←
+      directory.shared.SharedMailboxSystem.misrouted_unless { self with entry }
+        shard generation
+    ok
+      {
+        self
+          with
+          entry,
+          in_flight := { self.in_flight with parked := 0#u64, routed := i },
+          routing := rf
+      }
+  | directory.entry.DirectoryEffect.FailWaiters =>
+    let i ←
+      lift (core.num.U64.wrapping_add self.in_flight.at_senders
+        self.in_flight.parked)
+    directory.shared.SharedMailboxSystem.with_in_flight { self with entry }
+      { self.in_flight with at_senders := i, parked := 0#u64 }
+  | directory.entry.DirectoryEffect.RetryWaiters =>
+    let i ←
+      lift (core.num.U64.wrapping_add self.in_flight.at_senders
+        self.in_flight.parked)
+    directory.shared.SharedMailboxSystem.with_in_flight { self with entry }
+      { self.in_flight with at_senders := i, parked := 0#u64 }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::deliver]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 232:4-238:5 -/
+def directory.shared.SharedMailboxSystem.deliver
+  (self : directory.shared.SharedMailboxSystem)
+  (event : directory.entry.DirectoryEvent) (asking : Bool) :
+  Result directory.shared.SharedStep
+  := do
+  let step ← directory.entry.DirectoryEntry.step self.entry event
+  let sms ←
+    directory.shared.SharedMailboxSystem.execute self step.entry step.effect
+      asking
+  ok { system := sms, effect := (some step.effect) }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::without_effect]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 240:4-245:5 -/
+def directory.shared.SharedMailboxSystem.without_effect
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  ok { system := self, effect := none }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::bounce]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 248:4-254:5 -/
+def directory.shared.SharedMailboxSystem.bounce
+  (self : directory.shared.SharedMailboxSystem)
+  (in_flight : directory.shared.InFlight) :
+  Result directory.shared.SharedStep
+  := do
+  let i ← lift (core.num.U64.wrapping_add in_flight.at_senders 1#u64)
+  let sms ←
+    directory.shared.SharedMailboxSystem.with_in_flight self
+      { in_flight with at_senders := i }
+  directory.shared.SharedMailboxSystem.without_effect sms
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::send]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 257:4-269:5 -/
+def directory.shared.SharedMailboxSystem.send
+  (self : directory.shared.SharedMailboxSystem) (placement : Std.U32) :
+  Result directory.shared.SharedStep
+  := do
+  if self.in_flight.at_senders = 0#u64
+  then directory.shared.SharedMailboxSystem.without_effect self
+  else
+    let i ← lift (core.num.U64.wrapping_sub self.in_flight.at_senders 1#u64)
+    let i1 ← lift (core.num.U64.wrapping_add self.in_flight.parked 1#u64)
+    let sms ←
+      directory.shared.SharedMailboxSystem.with_in_flight self
+        { self.in_flight with at_senders := i, parked := i1 }
+    directory.shared.SharedMailboxSystem.deliver sms
+      (directory.entry.DirectoryEvent.Request placement) true
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::arrive]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 273:4-307:5 -/
+def directory.shared.SharedMailboxSystem.arrive
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  if self.in_flight.routed = 0#u64
+  then directory.shared.SharedMailboxSystem.without_effect self
+  else
+    let i ← lift (core.num.U64.wrapping_sub self.in_flight.routed 1#u64)
+    match self.instance with
+    | none =>
+      directory.shared.SharedMailboxSystem.bounce self
+        { self.in_flight with routed := i }
+    | some «instance» =>
+      if «instance».exists
+      then
+        if «instance».stopping
+        then
+          directory.shared.SharedMailboxSystem.bounce self
+            { self.in_flight with routed := i }
+        else
+          let i1 ← lift (core.num.U64.wrapping_add self.accepted 1#u64)
+          let i2 ← lift (core.num.U64.wrapping_add self.accepted 1#u64)
+          let b ←
+            if self.delivery.lost
+            then ok true
+            else ok («instance».mailbox.end != self.accepted)
+          directory.shared.SharedMailboxSystem.without_effect
+            {
+              self
+                with
+                «instance» :=
+                  (some
+                    {
+                      «instance»
+                        with
+                        mailbox := { «instance».mailbox with «end» := i1 }
+                    }),
+                accepted := i2,
+                in_flight := { self.in_flight with routed := i },
+                delivery := { self.delivery with lost := b }
+            }
+      else
+        directory.shared.SharedMailboxSystem.bounce self
+          { self.in_flight with routed := i }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::arrive_stale]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 311:4-322:5 -/
+def directory.shared.SharedMailboxSystem.arrive_stale
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  if self.in_flight.stale = 0#u64
+  then directory.shared.SharedMailboxSystem.without_effect self
+  else
+    let i ← lift (core.num.U64.wrapping_sub self.in_flight.stale 1#u64)
+    directory.shared.SharedMailboxSystem.bounce self
+      { self.in_flight with stale := i }
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::handle]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 325:4-346:5 -/
+def directory.shared.SharedMailboxSystem.handle
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  match self.instance with
+  | none => directory.shared.SharedMailboxSystem.without_effect self
+  | some «instance» =>
+    if «instance».exists
+    then
+      let b ← directory.delivery.Mailbox.is_empty «instance».mailbox
+      if b
+      then directory.shared.SharedMailboxSystem.without_effect self
+      else
+        let i ←
+          lift (core.num.U64.wrapping_add «instance».mailbox.first 1#u64)
+        let i1 ← lift (core.num.U64.wrapping_add self.handled 1#u64)
+        let b1 ←
+          if self.delivery.out_of_order
+          then ok true
+          else ok («instance».mailbox.first != self.handled)
+        directory.shared.SharedMailboxSystem.without_effect
+          {
+            self
+              with
+              «instance» :=
+                (some
+                  {
+                    «instance»
+                      with
+                      mailbox := { «instance».mailbox with first := i }
+                  }),
+              handled := i1,
+              delivery := { self.delivery with out_of_order := b1 }
+          }
+    else directory.shared.SharedMailboxSystem.without_effect self
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::host_activated]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 349:4-359:5 -/
+def directory.shared.SharedMailboxSystem.host_activated
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  match self.instance with
+  | none => directory.shared.SharedMailboxSystem.without_effect self
+  | some «instance» =>
+    if «instance».exists
+    then
+      directory.shared.SharedMailboxSystem.deliver self
+        (directory.entry.DirectoryEvent.Activated «instance».generation)
+        false
+    else directory.shared.SharedMailboxSystem.without_effect self
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::host_released]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 362:4-375:5 -/
+def directory.shared.SharedMailboxSystem.host_released
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  match self.instance with
+  | none => directory.shared.SharedMailboxSystem.without_effect self
+  | some «instance» =>
+    if «instance».exists
+    then
+      let b ← directory.delivery.Mailbox.is_empty «instance».mailbox
+      if b
+      then
+        directory.shared.SharedMailboxSystem.without_effect
+          {
+            self
+              with
+              «instance» := (some { «instance» with «exists» := false }),
+              released_in_flight := (some «instance».generation)
+          }
+      else directory.shared.SharedMailboxSystem.without_effect self
+    else directory.shared.SharedMailboxSystem.without_effect self
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::deliver_released]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 378:4-387:5 -/
+def directory.shared.SharedMailboxSystem.deliver_released
+  (self : directory.shared.SharedMailboxSystem) :
+  Result directory.shared.SharedStep
+  := do
+  match self.released_in_flight with
+  | none => directory.shared.SharedMailboxSystem.without_effect self
+  | some generation =>
+    directory.shared.SharedMailboxSystem.deliver
+      { self with released_in_flight := none }
+      (directory.entry.DirectoryEvent.Released generation) false
+
+/-- [v_verified_core::directory::shared::{v_verified_core::directory::shared::SharedMailboxSystem}::step]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 391:4-411:5
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.step
+  (self : directory.shared.SharedMailboxSystem)
+  (event : directory.shared.SharedEvent) :
+  Result directory.shared.SharedStep
+  := do
+  match event with
+  | directory.shared.SharedEvent.Produce =>
+    let i ← lift (core.num.U64.wrapping_add self.in_flight.at_senders 1#u64)
+    let sms ←
+      directory.shared.SharedMailboxSystem.with_in_flight self
+        { self.in_flight with at_senders := i }
+    directory.shared.SharedMailboxSystem.without_effect sms
+  | directory.shared.SharedEvent.Send placement =>
+    directory.shared.SharedMailboxSystem.send self placement
+  | directory.shared.SharedEvent.Arrive =>
+    directory.shared.SharedMailboxSystem.arrive self
+  | directory.shared.SharedEvent.ArriveStale =>
+    directory.shared.SharedMailboxSystem.arrive_stale self
+  | directory.shared.SharedEvent.Handle =>
+    directory.shared.SharedMailboxSystem.handle self
+  | directory.shared.SharedEvent.Migrate «to» =>
+    directory.shared.SharedMailboxSystem.deliver self
+      (directory.entry.DirectoryEvent.Migrate «to») false
+  | directory.shared.SharedEvent.Deactivate =>
+    directory.shared.SharedMailboxSystem.deliver self
+      directory.entry.DirectoryEvent.Deactivate false
+  | directory.shared.SharedEvent.HostActivated =>
+    directory.shared.SharedMailboxSystem.host_activated self
+  | directory.shared.SharedEvent.HostReleased =>
+    directory.shared.SharedMailboxSystem.host_released self
+  | directory.shared.SharedEvent.DeliverReleased =>
+    directory.shared.SharedMailboxSystem.deliver_released self
+
+/-- [v_verified_core::directory::shared::{impl core::default::Default for v_verified_core::directory::shared::SharedMailboxSystem}::default]:
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 415:4-417:5
+    Visibility: public -/
+def directory.shared.SharedMailboxSystem.Insts.CoreDefaultDefault.default
+  : Result directory.shared.SharedMailboxSystem := do
+  directory.shared.SharedMailboxSystem.new
+
+/-- Trait implementation: [v_verified_core::directory::shared::{impl core::default::Default for v_verified_core::directory::shared::SharedMailboxSystem}]
+    Source: 'crates/v-verified-core/src/directory/shared.rs', lines 414:0-418:1 -/
+@[reducible]
+def directory.shared.SharedMailboxSystem.Insts.CoreDefaultDefault :
+  core.default.Default directory.shared.SharedMailboxSystem := {
+  default :=
+    directory.shared.SharedMailboxSystem.Insts.CoreDefaultDefault.default
+}
+
 /-- [v_verified_core::directory::system::HostedInstance]
     Source: 'crates/v-verified-core/src/directory/system.rs', lines 5:0-14:1
     Visibility: public -/

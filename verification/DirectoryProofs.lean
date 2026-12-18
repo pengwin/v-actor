@@ -6,6 +6,7 @@ namespace VActor.Verification.Directory
 open Aeneas Aeneas.Std Result WP
 open v_verified_core.directory.entry v_verified_core.directory.system
 open v_verified_core.directory.delivery
+open v_verified_core.directory.shared
 
 /-!
 Formal verification of the directory entry of one id together with the instance it places
@@ -237,6 +238,112 @@ theorem delivery_is_exactly_once_in_order (events : List DeliveryEvent) :
   apply spec_bind DeliverySystem.new_inv
   intro s hs
   exact spec_mono (runDelivery_preserves_inv events s hs)
+    (fun _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)
+
+
+/-! ### One virtual mailbox for any number of senders -/
+
+/-- The invariant of the shared mailbox: the mailbox of the latest instance holds exactly the
+tickets accepted and not yet handled, an instance that ended has an empty mailbox, and before
+the first activation nothing was accepted. Where the messages on their way are does not
+matter: the mailbox gives a ticket only at acceptance. -/
+def SInv (s : SharedMailboxSystem) : Prop :=
+  s.routing.doubled = false ∧ s.routing.misrouted = false ∧ s.delivery.lost = false ∧
+  s.delivery.out_of_order = false ∧
+  match s.instance with
+  | none =>
+    s.released_in_flight = none ∧ s.entry.state = DirectoryState.Absent ∧
+    s.handled = s.accepted
+  | some i =>
+    i.mailbox.end = s.accepted ∧ i.mailbox.first = s.handled ∧
+    (i.exists = false → i.mailbox.first = i.mailbox.end) ∧
+    (s.released_in_flight = none ∨
+      (s.released_in_flight = some i.generation ∧ i.exists = false)) ∧
+    (i.exists = true → s.released_in_flight = none) ∧
+    match s.entry.state with
+    | DirectoryState.Absent => i.exists = false ∧ s.released_in_flight = none
+    | DirectoryState.Activating sh g =>
+      i.shard = sh ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+    | DirectoryState.Active sh g =>
+      i.shard = sh ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+    | DirectoryState.Migrating f _ g =>
+      i.shard = f ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+    | DirectoryState.Deactivating sh g =>
+      i.shard = sh ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+
+/-- A fresh system satisfies the invariant. -/
+theorem SharedMailboxSystem.new_inv : SharedMailboxSystem.new ⦃ s => SInv s ⦄ := by
+  unfold SharedMailboxSystem.new DirectoryEntry.new
+  simp [SInv]
+
+/-- Unfolds the shared mailbox model, the entry and the execution of its effects. -/
+macro "shared_simp" : tactic =>
+  `(tactic| simp_all [SInv, lift,
+      SharedMailboxSystem.step, SharedMailboxSystem.deliver,
+      SharedMailboxSystem.without_effect, SharedMailboxSystem.bounce,
+      SharedMailboxSystem.send, SharedMailboxSystem.arrive, SharedMailboxSystem.arrive_stale,
+      SharedMailboxSystem.handle, SharedMailboxSystem.host_activated,
+      SharedMailboxSystem.host_released, SharedMailboxSystem.deliver_released,
+      SharedMailboxSystem.execute, SharedMailboxSystem.misrouted_unless,
+      SharedMailboxSystem.with_in_flight, SharedMailboxSystem.targets_instance,
+      SharedMailboxSystem.instance_exists, Mailbox.is_empty,
+      DirectoryEntry.step, DirectoryEntry.on_request, DirectoryEntry.on_activated,
+      DirectoryEntry.on_released, DirectoryEntry.on_migrate, DirectoryEntry.on_deactivate,
+      DirectoryEntry.activate, DirectoryEntry.unchanged, DirectoryEntry.with_state])
+
+set_option maxHeartbeats 8000000 in
+/-- Every event keeps the invariant, and `step` never panics. -/
+theorem SharedMailboxSystem.step_preserves_inv (s : SharedMailboxSystem) (ev : SharedEvent)
+    (h : SInv s) : SharedMailboxSystem.step s ev ⦃ r => SInv r.system ⦄ := by
+  obtain ⟨⟨st, ng⟩, inst, rif, acc, hd, fl, ⟨doubled, misrouted⟩, ⟨lost, ooo⟩⟩ := s
+  obtain ⟨hdb, hm, hl, ho, hrest⟩ := h
+  simp only at hdb hm hl ho hrest
+  subst hdb hm hl ho
+  cases inst with
+  | none =>
+    obtain ⟨hrif, hst, hn⟩ := hrest
+    subst hrif hst hn
+    cases ev <;> shared_simp <;> (repeat' split) <;> shared_simp
+  | some i =>
+    obtain ⟨shard, gen, ex, stop, ⟨first, last⟩⟩ := i
+    obtain ⟨hend, hfirst, hdrained, hrif, hex, hst⟩ := hrest
+    simp only at hend hfirst hdrained
+    subst hend hfirst
+    cases ex <;> cases st <;> cases ev <;> rcases hrif with hrif | ⟨hrif, _⟩ <;>
+      subst hrif <;> shared_simp <;> (repeat' split) <;> shared_simp
+
+/-- Applies a sequence of events to the shared mailbox. -/
+def runShared (s : SharedMailboxSystem) : List SharedEvent → Result SharedMailboxSystem
+  | [] => ok s
+  | ev :: rest => do
+    let r ← SharedMailboxSystem.step s ev
+    runShared r.system rest
+
+/-- Any sequence of events keeps the invariant. -/
+theorem runShared_preserves_inv (events : List SharedEvent) (s : SharedMailboxSystem)
+    (h : SInv s) : runShared s events ⦃ s' => SInv s' ⦄ := by
+  induction events generalizing s with
+  | nil => simpa [runShared] using h
+  | cons ev rest ih =>
+    unfold runShared
+    exact spec_bind (SharedMailboxSystem.step_preserves_inv s ev h)
+      (fun r hr => ih r.system hr)
+
+/-- One order for any number of senders, across any migrations. Whatever messages any
+senders produce and send, wherever they wait, whichever instance they reach or bounce off,
+and whatever migrations, deactivations and host reports happen in whatever order: no second
+instance starts while one exists, nothing goes to an instance the entry does not track, no
+accepted message is left behind for a new instance, and the messages are handled exactly in
+the order the mailbox accepted them. -/
+theorem shared_mailbox_keeps_acceptance_order (events : List SharedEvent) :
+    (do
+      let s ← SharedMailboxSystem.new
+      runShared s events) ⦃ s' =>
+        s'.routing.doubled = false ∧ s'.routing.misrouted = false ∧
+        s'.delivery.lost = false ∧ s'.delivery.out_of_order = false ⦄ := by
+  apply spec_bind SharedMailboxSystem.new_inv
+  intro s hs
+  exact spec_mono (runShared_preserves_inv events s hs)
     (fun _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)
 
 end VActor.Verification.Directory
