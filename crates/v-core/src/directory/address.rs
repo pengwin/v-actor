@@ -1,7 +1,7 @@
-use parking_lot::Mutex;
+use parking_lot::RwLock;
 
 use crate::{
-    context::{ActorRef, MessageContext},
+    context::{ActorRef, ActorSender, MessageContext},
     mailbox::MailboxSenderError,
     message::{FromMessage, Message},
     utils::Promise,
@@ -20,7 +20,15 @@ use super::{DirectoryError, Placement, ShardedDirectory};
 pub struct DirectoryAddress<A: VirtualActor> {
     id: A::Id,
     directory: ShardedDirectory<A>,
-    cached: Mutex<Option<(Placement, ActorRef<A>)>>,
+    // Read on every send, written only when the instance changes.
+    cached: RwLock<Option<Target<A>>>,
+}
+
+/// The instance the address sends to.
+struct Target<A: VirtualActor> {
+    placement: Placement,
+    actor_ref: ActorRef<A>,
+    sender: Option<ActorSender<A>>,
 }
 
 impl<A: VirtualActor> DirectoryAddress<A> {
@@ -28,7 +36,7 @@ impl<A: VirtualActor> DirectoryAddress<A> {
         Self {
             id,
             directory,
-            cached: Mutex::new(None),
+            cached: RwLock::new(None),
         }
     }
 
@@ -69,7 +77,23 @@ impl<A: VirtualActor> DirectoryAddress<A> {
         self.deliver((context, None).into()).await
     }
 
-    async fn deliver(&self, mut envelope: A::Envelope) -> Result<(), DirectoryError> {
+    async fn deliver(&self, envelope: A::Envelope) -> Result<(), DirectoryError> {
+        match self.try_send_cached(envelope) {
+            Ok(()) => Ok(()),
+            Err(envelope) => self.deliver_slow(envelope).await,
+        }
+    }
+
+    /// Puts the envelope into the mailbox of the running instance the address knows, if it
+    /// has room now.
+    fn try_send_cached(&self, envelope: A::Envelope) -> Result<(), A::Envelope> {
+        match self.cached.read().as_ref().and_then(|t| t.sender.as_ref()) {
+            Some(sender) => sender.try_send(envelope),
+            None => Err(envelope),
+        }
+    }
+
+    async fn deliver_slow(&self, mut envelope: A::Envelope) -> Result<(), DirectoryError> {
         loop {
             let (placement, actor_ref) = self.target().await?;
             match actor_ref.send(envelope).await {
@@ -98,18 +122,29 @@ impl<A: VirtualActor> DirectoryAddress<A> {
     }
 
     async fn target(&self) -> Result<(Placement, ActorRef<A>), DirectoryError> {
-        let cached = self.cached.lock().clone();
+        let cached = self
+            .cached
+            .read()
+            .as_ref()
+            .map(|target| (target.placement, target.actor_ref.clone()));
         if let Some(cached) = cached {
             return Ok(cached);
         }
-        let resolved = self.directory.resolve(&self.id).await?;
-        *self.cached.lock() = Some(resolved.clone());
-        Ok(resolved)
+        let (placement, actor_ref) = self.directory.resolve(&self.id).await?;
+        *self.cached.write() = Some(Target {
+            placement,
+            actor_ref: actor_ref.clone(),
+            sender: actor_ref.sender(),
+        });
+        Ok((placement, actor_ref))
     }
 
     fn forget(&self, placement: Placement) {
-        let mut cached = self.cached.lock();
-        if cached.as_ref().is_some_and(|(p, _)| *p == placement) {
+        let mut cached = self.cached.write();
+        if cached
+            .as_ref()
+            .is_some_and(|target| target.placement == placement)
+        {
             *cached = None;
         }
     }
