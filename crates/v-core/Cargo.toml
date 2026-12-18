@@ -20,6 +20,7 @@ thiserror = { workspace = true }
 futures-lite = { workspace = true }
 scc = { workspace = true }
 parking_lot = { workspace = true }
+crossbeam-utils = { workspace = true }
 
 tracing = { workspace = true }
 arcstr = { version = "1.2", features = ["serde"] }

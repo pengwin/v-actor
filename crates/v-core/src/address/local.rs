@@ -1,13 +1,14 @@
+use parking_lot::RwLock;
 use v_verified_core::address_retry::{
     DeliveryEffect, DeliveryError, LocalDeliveryMachine, RefAcquireEffect, RefAcquireMachine,
 };
 
 use crate::{
-    context::{ActorRef, MessageContext, RequestContext},
+    context::{ActorRef, ActorSender, MessageContext, RequestContext},
     mailbox::MailboxSenderError,
     message::{FromMessage, Message, MessageEnvelope, MessageName},
     runtime::RuntimeRef,
-    utils::ErrWithData,
+    utils::{ErrWithData, Promise},
     virtual_actor::{
         ActorName, EnvelopeSendFuture, MessageSendError, VirtualActor, VirtualActorAddress,
     },
@@ -22,6 +23,8 @@ where
 {
     id: A::Id,
     actor_ref: ActorRef<A>,
+    // Read on every send, written only when the actor changes.
+    sender: RwLock<Option<ActorSender<A>>>,
     runtime_ref: RuntimeRef,
 }
 
@@ -34,6 +37,7 @@ where
         Self {
             id: id.clone(),
             actor_ref: ActorRef::default(),
+            sender: RwLock::new(None),
             runtime_ref: runtime_ref.clone(),
         }
     }
@@ -69,13 +73,7 @@ where
     {
         let fut = async move {
             let message_name = envelope.message_name();
-            self.deliver_with_retry(
-                message_name,
-                envelope,
-                MessageEnvelope::request_context,
-                |actor_ref, env| async move { actor_ref.send(env).await },
-            )
-            .await
+            self.deliver(message_name, envelope).await
         };
 
         let fut = async move { Some(fut.await) };
@@ -116,13 +114,7 @@ where
             },
         };
 
-        self.deliver_with_retry(
-            M::name(),
-            message,
-            |ctx| &ctx.request_context,
-            |actor_ref, msg| async move { actor_ref.dispatch_message(msg).await },
-        )
-        .await
+        self.deliver(M::name(), (message, None).into()).await
     }
 
     /// Sends a message to the local actor.
@@ -157,39 +149,69 @@ where
             },
         };
 
-        self.deliver_with_retry(
-            M::name(),
-            message,
-            |ctx| &ctx.request_context,
-            |actor_ref, msg| async move { actor_ref.send_message(msg).await },
-        )
-        .await
+        let (tx, rx) = Promise::new();
+        self.deliver(M::name(), (message, Some(tx.into())).into())
+            .await?;
+        let response = rx
+            .wait()
+            .await
+            .map_err(MessageSendError::from)
+            .and_then(|response| response.map_err(MessageSendError::from));
+        response.map_err(|err| {
+            ActorAddressError::from_local_err::<A>(&self.id, &M::name(), self.name(), err)
+        })
     }
 
-    async fn deliver_with_retry<Payload, Out, ReqCtx, SendFn, SendFut>(
+    /// Puts the envelope into the mailbox of the running actor the address knows, or else takes
+    /// the path that finds the actor, waits for it and retries.
+    async fn deliver(
         &self,
         message_name: MessageName,
-        mut payload: Payload,
-        request_ctx: ReqCtx,
-        mut send: SendFn,
-    ) -> Result<Out, ActorAddressError>
-    where
-        ReqCtx: Fn(&Payload) -> &RequestContext,
-        SendFn: FnMut(ActorRef<A>, Payload) -> SendFut,
-        SendFut: Future<Output = Result<Out, ErrWithData<Payload, MessageSendError>>>,
-    {
+        envelope: A::Envelope,
+    ) -> Result<(), ActorAddressError> {
+        match self.try_send_cached(envelope) {
+            Ok(()) => Ok(()),
+            Err(envelope) => self.deliver_with_retry(message_name, envelope).await,
+        }
+    }
+
+    fn try_send_cached(&self, envelope: A::Envelope) -> Result<(), A::Envelope> {
+        match self.sender.read().as_ref() {
+            Some(sender) => sender.try_send(envelope),
+            None => Err(envelope),
+        }
+    }
+
+    /// Takes the sender of the cached actor reference when the one kept is gone or missing.
+    fn refresh_sender(&self) {
+        let live = self
+            .sender
+            .read()
+            .as_ref()
+            .is_some_and(|sender| !sender.is_terminal());
+        if !live {
+            *self.sender.write() = self.actor_ref.sender();
+        }
+    }
+
+    async fn deliver_with_retry(
+        &self,
+        message_name: MessageName,
+        mut envelope: A::Envelope,
+    ) -> Result<(), ActorAddressError> {
         let mut machine = LocalDeliveryMachine::new();
 
         loop {
-            let actor_ref = self
-                .get_actor_ref(message_name.clone(), request_ctx(&payload))
+            self.get_actor_ref(message_name.clone(), envelope.request_context())
                 .await?;
+            self.refresh_sender();
+            let actor_ref = &self.actor_ref;
 
-            match send(actor_ref.clone(), payload).await {
-                Ok(out) => return Ok(out),
+            match actor_ref.send(envelope).await {
+                Ok(()) => return Ok(()),
                 Err(err) => {
-                    payload = self
-                        .handle_delivery_error(&mut machine, &actor_ref, &message_name, err)
+                    envelope = self
+                        .handle_delivery_error(&mut machine, actor_ref, &message_name, err)
                         .await?;
                 }
             }
@@ -235,7 +257,7 @@ where
         }
     }
 
-    /// Returns the actor handle or gets the new from registry if the old one is dropped.
+    /// Makes the cached actor handle a live one, from the registry if the cached one is dropped.
     #[tracing::instrument(
         skip(self, message_name, request_ctx),
         fields(
@@ -249,26 +271,31 @@ where
         &self,
         message_name: MessageName,
         request_ctx: &RequestContext,
-    ) -> Result<ActorRef<A>, ActorAddressError> {
+    ) -> Result<(), ActorAddressError> {
         let mut machine = RefAcquireMachine::new();
-        let mut current_ref = self.actor_ref.clone();
+        // `None` while the cached reference is the one inspected: the common case clones
+        // nothing, since clones of the reference all touch one shared counter.
+        let mut fetched: Option<ActorRef<A>> = None;
 
         loop {
+            let current_ref = fetched.as_ref().unwrap_or(&self.actor_ref);
             let step = machine.step(current_ref.is_terminal());
             machine = step.machine;
 
             match step.effect {
                 RefAcquireEffect::UseRef { update_cache } => {
-                    if update_cache {
-                        self.actor_ref.swap(current_ref);
-                        return Ok(self.actor_ref.clone());
+                    // Clones of the cache share its slot, so the cached reference is what
+                    // the caller uses; a fetched one is put there first.
+                    if let Some(fetched) = fetched.filter(|_| update_cache) {
+                        self.actor_ref.swap(fetched);
                     }
-                    return Ok(current_ref);
+                    return Ok(());
                 }
                 RefAcquireEffect::FetchFromRegistry => {
-                    current_ref =
+                    fetched = Some(
                         Self::ref_from_reg(&self.id, &message_name, request_ctx, &self.runtime_ref)
-                            .await?;
+                            .await?,
+                    );
                 }
                 RefAcquireEffect::FailHandleDropped => {
                     return Err(ActorAddressError::handle_dropped::<A>(

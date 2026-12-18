@@ -117,3 +117,34 @@ async fn test_should_not_wait_for_messages_if_ctx_cancelled(
 
     Ok(())
 }
+
+#[rstest]
+#[test(tokio::test)]
+async fn test_should_not_take_waiting_messages_if_runtime_cancelled(
+    runtime: Runtime,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // arrange
+    let runtime_ref = runtime.weak();
+    let actor_ctx = TestActor::new_ctx(&42, &ActorParameters::default(), &runtime_ref);
+    let weak_ctx = actor_ctx.downgrade();
+
+    let (tx, mut rx) = new_mailbox::<TestVirtualActor>(10);
+    tx.send_message(TestMessage { value: 1 }.into(), None, &weak_ctx)
+        .await
+        .map_err(|e| e.error)?;
+
+    // act
+    drop(runtime);
+    let envelope = rx
+        .recv(&actor_ctx)
+        .or(async {
+            sleep(Duration::from_millis(100)).await;
+            panic!("Timeout")
+        })
+        .await;
+
+    // assert
+    assert!(envelope.is_none());
+
+    Ok(())
+}

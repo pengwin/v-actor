@@ -2,9 +2,13 @@
 //! operations and of the wake-ups of `event_listener` is explored, with the memory orderings
 //! the cell asks for. Run with `just test-loom`.
 
+use std::sync::Weak;
+
 use loom::{future::block_on, sync::Arc, thread};
 use rstest::{fixture, rstest};
 use v_verified_core::lifecycle::{LifecycleEvent, LifecycleFlags};
+
+use crate::utils::{CancellationHandle, OnCancel};
 
 use super::lifecycle_cell::LifecycleCell;
 
@@ -65,5 +69,29 @@ fn loom_concurrent_events_are_all_recorded(bounded: loom::model::Builder) {
         assert!(stopped);
         assert!(stopper.join().is_ok());
         assert!(finisher.join().is_ok());
+    });
+}
+
+/// A runtime cancelled while an actor is being created stops that actor, whichever comes
+/// first: the cell subscribes before the handle takes its subscribers, or finds them taken and
+/// stops itself. Its mailbox wait then ends on the one event of the cell.
+#[rstest]
+fn loom_a_cancelled_runtime_stops_a_new_actor(bounded: loom::model::Builder) {
+    bounded.check(|| {
+        let handle = Arc::new(CancellationHandle::default());
+        let token = handle.cancellation_token();
+        let canceller = thread::spawn({
+            let handle = Arc::clone(&handle);
+            move || handle.cancel()
+        });
+
+        let cell = std::sync::Arc::new(LifecycleCell::new());
+        token.subscribe(
+            std::sync::Arc::downgrade(&cell) as Weak<LifecycleCell> as Weak<dyn OnCancel>
+        );
+        let flags = block_on(cell.wait_closed());
+
+        assert!(flags.intersects(LifecycleFlags::STOPPED));
+        assert!(canceller.join().is_ok());
     });
 }

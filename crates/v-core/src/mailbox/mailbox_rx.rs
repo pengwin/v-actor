@@ -1,7 +1,12 @@
-use crate::{DefaultRuntime, context::ActorContext, virtual_actor::VirtualActor};
+use crate::{
+    DefaultRuntime,
+    context::{ActorContext, ActorLifecycleState},
+    virtual_actor::VirtualActor,
+};
 
 use futures_lite::FutureExt;
 use v_async_runtime::{MpscReceiver, RuntimeMpscReceiver};
+use v_verified_core::lifecycle::LifecycleFlags;
 
 enum ReceiveResult<T> {
     Cancelled,
@@ -37,6 +42,13 @@ where
     ///
     /// * The envelope received from the mailbox or `None` if the mailbox is closed.
     pub async fn recv(&mut self, ctx: &ActorContext<A>) -> Option<A::Envelope> {
+        // A running actor takes what is already in the mailbox without listening for a
+        // stop: the state is checked first, so a stop still wins over waiting messages.
+        if Self::is_running(ctx.lifecycle_state())
+            && let Ok(envelope) = self.receiver.try_recv()
+        {
+            return Some(envelope);
+        }
         let result = self.recv_inner(ctx).await;
         match result {
             ReceiveResult::Cancelled => None,
@@ -45,19 +57,28 @@ where
         }
     }
 
+    const fn is_running(state: ActorLifecycleState) -> bool {
+        matches!(
+            state,
+            ActorLifecycleState::Starting | ActorLifecycleState::Started
+        )
+    }
+
     async fn recv_inner(&mut self, ctx: &ActorContext<A>) -> ReceiveResult<A::Envelope> {
-        let cancel = async {
-            ctx.cancellation().await;
-            ReceiveResult::Cancelled
-        };
-        let graceful_cancel = async {
-            let _ = ctx.graceful_cancellation().await;
-            ReceiveResult::GracefulCancelled
+        // One listener on the lifecycle cell; a stop wins over a graceful shutdown, which
+        // still lets the actor take what is already in the mailbox.
+        let closed = async {
+            let flags = ctx.closed().await;
+            if flags.intersects(LifecycleFlags::STOPPED | LifecycleFlags::CONTEXT_DROPPED) {
+                ReceiveResult::Cancelled
+            } else {
+                ReceiveResult::GracefulCancelled
+            }
         };
         let data = async {
             let data = self.receiver.recv().await;
             ReceiveResult::Receive(data)
         };
-        cancel.or(graceful_cancel).or(data).await
+        closed.or(data).await
     }
 }

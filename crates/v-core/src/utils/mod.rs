@@ -25,7 +25,7 @@ mod swappable_tests;
 mod tasks_set;
 
 pub use boxed_future::{BoxedFuture, BoxedSendFuture};
-pub use cancellation::{CancellationHandle, CancellationToken};
+pub use cancellation::{CancellationHandle, CancellationToken, OnCancel};
 pub use error_with_data::ErrWithData;
 pub use notifier::{Notifier, NotifierHandle};
 pub use panic_utils::unwrap_panic_message;

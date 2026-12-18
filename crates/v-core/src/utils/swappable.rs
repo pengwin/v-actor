@@ -53,6 +53,12 @@ impl<T> Swappable<T> {
         guard.upgrade().map(|arc| mapper(&arc)).or_else(|| None)
     }
 
+    /// Returns a strong reference to the value, if it still exists.
+    #[must_use]
+    pub fn upgrade(&self) -> Option<Arc<T>> {
+        self.inner.read().upgrade()
+    }
+
     /// Swaps the weak reference with a new one
     ///
     /// # Returns copy of new weak reference

@@ -8,6 +8,8 @@ use std::sync::atomic::AtomicU8;
 use event_listener::Event;
 use v_verified_core::lifecycle::{LifecycleEvent, LifecycleFlags};
 
+use crate::utils::OnCancel;
+
 use super::life_cycle_state::ActorLifecycleState;
 
 /// Atomic lifecycle bitmask cell with race-free async waiters.
@@ -46,21 +48,37 @@ impl LifecycleCell {
     /// Waits until any flag in `target | abort` is set.
     /// Returns `true` if any flag in `target` is set, `false` otherwise.
     pub async fn wait_for(&self, target: LifecycleFlags, abort: LifecycleFlags) -> bool {
-        let watch = target | abort;
+        self.wait_any(target | abort).await.intersects(target)
+    }
+
+    /// Waits until any flag in `watch` is set and returns the flags seen then.
+    pub async fn wait_any(&self, watch: LifecycleFlags) -> LifecycleFlags {
         loop {
             let current = self.load();
             if current.intersects(watch) {
-                return current.intersects(target);
+                return current;
             }
             // Listen first, then look again: a flag set between the first look and the
             // listener would otherwise be missed, and the waiter would sleep forever.
             let listener = self.changed.listen();
             let current = self.load();
             if current.intersects(watch) {
-                return current.intersects(target);
+                return current;
             }
             listener.await;
         }
+    }
+
+    /// Waits until the mailbox closes for senders: a stop, a graceful shutdown or the drop
+    /// of the context. A cancelled runtime stops the actor, so it ends this wait too. Returns
+    /// the flags seen then.
+    pub async fn wait_closed(&self) -> LifecycleFlags {
+        self.wait_any(
+            LifecycleFlags::STOPPED
+                | LifecycleFlags::GRACEFUL_STOPPED
+                | LifecycleFlags::CONTEXT_DROPPED,
+        )
+        .await
     }
 
     pub async fn wait_started(&self) -> bool {
@@ -90,5 +108,12 @@ impl LifecycleCell {
                 LifecycleFlags::EMPTY,
             )
             .await;
+    }
+}
+
+/// A cancelled runtime stops every actor created on it.
+impl OnCancel for LifecycleCell {
+    fn on_cancel(&self) {
+        self.apply(LifecycleEvent::Stop);
     }
 }

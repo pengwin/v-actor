@@ -1,4 +1,3 @@
-use futures_lite::FutureExt;
 use v_async_runtime::{MpscSender, MpscSenderError, RuntimeMpscSender};
 use v_verified_core::lifecycle::{ActorLifecycleState, SendDecision, check_send};
 
@@ -70,13 +69,20 @@ where
             }
         }
 
-        let cancel = async {
-            actor_ref
-                .cancellation()
-                .or(actor_ref.graceful_cancellation())
-                .await;
+        // The state was checked above, so a mailbox with room takes the envelope at once:
+        // a stop arriving now is the same race as one arriving just after the send.
+        let envelope = match self.sender.try_send(envelope) {
+            Ok(()) => {
+                actor_ref.increment_sent_count();
+                return Ok(());
+            }
+            Err(envelope) => envelope,
         };
-        match self.sender.send_until(envelope, cancel).await {
+
+        // A full or closed mailbox: wait for room, unless the mailbox closes first. One
+        // listener on the lifecycle cell covers a stop, a graceful shutdown and a cancelled
+        // runtime.
+        match self.sender.send_until(envelope, actor_ref.closed()).await {
             Ok(()) => {
                 actor_ref.increment_sent_count();
                 Ok(())
@@ -105,6 +111,16 @@ where
                 (None, MailboxSenderError::SendingCancelled).into()
             }
         }
+    }
+
+    /// Puts the envelope into the mailbox if it has room now. Checks nothing else: the caller
+    /// has looked at the lifecycle state.
+    ///
+    /// # Errors
+    ///
+    /// Returns the envelope back when the mailbox is full or closed.
+    pub fn try_send(&self, envelope: A::Envelope) -> Result<(), A::Envelope> {
+        self.sender.try_send(envelope)
     }
 
     /// Sends a message to the mailbox.

@@ -4,7 +4,10 @@ use std::{
     task::Poll,
 };
 
-use tokio::sync::mpsc::{Receiver, Sender, error::TryRecvError};
+use tokio::sync::mpsc::{
+    Receiver, Sender,
+    error::{TryRecvError, TrySendError},
+};
 use v_async_runtime::{MpscChannel, MpscReceiver, MpscSender, MpscSenderError};
 
 pub struct TokioMpscSender<T> {
@@ -24,6 +27,12 @@ impl<T: Send> MpscSender<T> for TokioMpscSender<T> {
         self.tx.send(value).await.map_err(|e| {
             let err = MpscSenderError::ChannelError(format!("{e}"));
             (e.0, err)
+        })
+    }
+
+    fn try_send(&self, value: T) -> Result<(), T> {
+        self.tx.try_send(value).map_err(|err| match err {
+            TrySendError::Full(value) | TrySendError::Closed(value) => value,
         })
     }
 
