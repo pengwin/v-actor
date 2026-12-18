@@ -71,19 +71,25 @@ A cancelled runtime now stops every actor through its lifecycle cell, which subs
 runtime token once, when the actor is created. Senders and the receive loop then wait for one
 event of the cell instead of three listeners. Same machine, before and after:
 
-| Benchmark | Before | One listener | Plus fast path |
-|---|---|---|---|
-| tell, 1 producer | 0.92 M/s | 1.29 M/s | 2.11 M/s |
-| tell, 4 producers | 1.03 M/s | 1.71 M/s | 2.35 M/s |
-| ask, 16 callers | 0.93 M/s | 1.37 M/s | 2.29 M/s |
-| ask, 256 callers | 0.95 M/s | 1.73 M/s | 2.36 M/s |
-| ask, 1 caller (round trip) | 8.9 µs | 8.9 µs | 8.3 µs |
-| concurrent starts, one type, 1 thread | 191 k/s | 264 k/s | 313 k/s |
-| concurrent starts, 64 types, 1 thread | 165 k/s | 232 k/s | 287 k/s |
-| starts with 100 000 live actors | 187 k/s | 259 k/s | 305 k/s |
-| one by one, one type | 37.6 k/s | 39.3 k/s | 43.6 k/s |
-| first actor of a new type | +20 µs | +23 µs | +16 µs |
+| Benchmark | Before | One listener | Plus fast path | Fewer shared writes |
+|---|---|---|---|---|
+| tell, 1 producer | 0.92 M/s | 1.29 M/s | 2.11 M/s | 2.90 M/s |
+| tell, 4 producers | 1.03 M/s | 1.71 M/s | 2.35 M/s | 4.42 M/s |
+| ask, 16 callers | 0.93 M/s | 1.37 M/s | 2.29 M/s | 2.24 M/s |
+| ask, 256 callers | 0.95 M/s | 1.73 M/s | 2.36 M/s | 3.98 M/s |
+| ask, 1 caller (round trip) | 8.9 µs | 8.9 µs | 8.3 µs | 8.0 µs |
+| concurrent starts, one type, 1 thread | 191 k/s | 264 k/s | 313 k/s | 323 k/s |
+| concurrent starts, 64 types, 1 thread | 165 k/s | 232 k/s | 287 k/s | 302 k/s |
+| starts with 100 000 live actors | 187 k/s | 259 k/s | 305 k/s | 306 k/s |
+| one by one, one type | 37.6 k/s | 39.3 k/s | 43.6 k/s | 44.9 k/s |
+| first actor of a new type | +20 µs | +23 µs | +16 µs | +16 µs |
 
 The fast path: `MailboxTx::send` first tries `try_send` and registers the listener only when the
 mailbox is full, and a running actor first takes a waiting message with `try_recv`. Both look at
 the lifecycle state before, so a stop still wins over waiting messages.
+
+Fewer shared writes: every sender touches the same few cache lines, so each atomic write there
+takes the line from the other senders and from the actor thread. A send now looks at the actor
+context once (it read it four times, each a lock and a reference count change on shared lines),
+the address no longer clones its cached actor reference for each message, and the sent and
+processed counters sit on cache lines of their own.
