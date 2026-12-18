@@ -5,6 +5,7 @@ namespace VActor.Verification.Directory
 
 open Aeneas Aeneas.Std Result WP
 open v_verified_core.directory.entry v_verified_core.directory.system
+open v_verified_core.directory.delivery
 
 /-!
 Formal verification of the directory entry of one id together with the instance it places
@@ -28,6 +29,14 @@ shard, deactivations, finished activations, ends of the instance and deliveries 
 
 Since placement and migration targets are arbitrary inputs, the properties hold for any
 placement strategy and any balancer.
+
+`DeliverySystem` adds the mailbox of the instance and a sender that sends its messages one
+after the other and sends a message handed back again before any later one. A stopping
+instance accepts no new message and ends only once it handled the messages it accepted.
+Proved for every sequence of events in any order (`DeliverySystem.step_preserves_inv`,
+`delivery_is_exactly_once_in_order`): besides 2 and 3 above, no accepted message is left
+behind for a new instance (`lost`), and every message is handled in the order it was sent
+(`out_of_order`): the instance handles exactly the sequence numbers 0, 1, 2, ... one by one.
 -/
 
 /-- The invariant. Before the first activation there is no instance and the entry is
@@ -126,5 +135,108 @@ theorem no_message_is_ever_misrouted (events : List SystemEvent) :
   apply spec_bind DirectorySystem.new_inv
   intro s hs
   exact spec_mono (run_preserves_inv events s hs) (fun _ h => h.2.1)
+
+
+/-! ### Delivery of the messages of one sender -/
+
+/-- The invariant of the delivery model. On top of the directory invariant: the mailbox of
+the latest instance ends at the message the sender is sending and starts at the message the
+sender expects to be handled next, so every accepted message is handled exactly once and in
+order; and an instance that ended has an empty mailbox. Before the first activation nothing
+was accepted. -/
+def DInv (s : DeliverySystem) : Prop :=
+  s.routing.doubled = false ∧ s.routing.misrouted = false ∧ s.delivery.lost = false ∧
+  s.delivery.out_of_order = false ∧
+  match s.instance with
+  | none =>
+    s.released_in_flight = none ∧ s.entry.state = DirectoryState.Absent ∧
+    s.next_to_handle = s.next_to_send
+  | some i =>
+    i.mailbox.end = s.next_to_send ∧ i.mailbox.first = s.next_to_handle ∧
+    (i.exists = false → i.mailbox.first = i.mailbox.end) ∧
+    (s.released_in_flight = none ∨
+      (s.released_in_flight = some i.generation ∧ i.exists = false)) ∧
+    (i.exists = true → s.released_in_flight = none) ∧
+    match s.entry.state with
+    | DirectoryState.Absent => i.exists = false ∧ s.released_in_flight = none
+    | DirectoryState.Activating sh g =>
+      i.shard = sh ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+    | DirectoryState.Active sh g =>
+      i.shard = sh ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+    | DirectoryState.Migrating f _ g =>
+      i.shard = f ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+    | DirectoryState.Deactivating sh g =>
+      i.shard = sh ∧ i.generation = g ∧ (i.exists = true ∨ s.released_in_flight = some g)
+
+/-- A fresh system satisfies the invariant. -/
+theorem DeliverySystem.new_inv : DeliverySystem.new ⦃ s => DInv s ⦄ := by
+  unfold DeliverySystem.new DirectoryEntry.new
+  simp [DInv]
+
+/-- Unfolds the delivery model, the entry and the execution of its effects. -/
+macro "del_simp" : tactic =>
+  `(tactic| simp_all [DInv, lift,
+      DeliverySystem.step, DeliverySystem.deliver, DeliverySystem.without_effect,
+      DeliverySystem.send, DeliverySystem.arrive, DeliverySystem.handle,
+      DeliverySystem.host_activated, DeliverySystem.host_released,
+      DeliverySystem.deliver_released, DeliverySystem.execute, DeliverySystem.wake,
+      DeliverySystem.hand_back, DeliverySystem.with_instance, DeliverySystem.with_transit,
+      DeliverySystem.targets_instance, DeliverySystem.instance_exists, Mailbox.is_empty,
+      DirectoryEntry.step, DirectoryEntry.on_request, DirectoryEntry.on_activated,
+      DirectoryEntry.on_released, DirectoryEntry.on_migrate, DirectoryEntry.on_deactivate,
+      DirectoryEntry.activate, DirectoryEntry.unchanged, DirectoryEntry.with_state])
+
+set_option maxHeartbeats 4000000 in
+/-- Every event keeps the invariant, and `step` never panics. -/
+theorem DeliverySystem.step_preserves_inv (s : DeliverySystem) (ev : DeliveryEvent)
+    (h : DInv s) : DeliverySystem.step s ev ⦃ r => DInv r.system ⦄ := by
+  obtain ⟨⟨st, ng⟩, inst, rif, nts, tr, nth, ⟨doubled, misrouted⟩, ⟨lost, ooo⟩⟩ := s
+  obtain ⟨hd, hm, hl, ho, hrest⟩ := h
+  simp only at hd hm hl ho hrest
+  subst hd hm hl ho
+  cases inst with
+  | none =>
+    obtain ⟨hrif, hst, hn⟩ := hrest
+    subst hrif hst hn
+    cases ev <;> cases tr <;> del_simp
+  | some i =>
+    obtain ⟨shard, gen, ex, stop, ⟨first, last⟩⟩ := i
+    obtain ⟨hend, hfirst, hdrained, hrif, hex, hst⟩ := hrest
+    simp only at hend hfirst hdrained
+    subst hend hfirst
+    cases ex <;> cases st <;> cases ev <;> cases tr <;> rcases hrif with hrif | ⟨hrif, _⟩ <;>
+      subst hrif <;> del_simp <;> (repeat' split) <;> del_simp
+
+/-- Applies a sequence of events to the delivery model. -/
+def runDelivery (s : DeliverySystem) : List DeliveryEvent → Result DeliverySystem
+  | [] => ok s
+  | ev :: rest => do
+    let r ← DeliverySystem.step s ev
+    runDelivery r.system rest
+
+/-- Any sequence of events keeps the invariant. -/
+theorem runDelivery_preserves_inv (events : List DeliveryEvent) (s : DeliverySystem)
+    (h : DInv s) : runDelivery s events ⦃ s' => DInv s' ⦄ := by
+  induction events generalizing s with
+  | nil => simpa [runDelivery] using h
+  | cons ev rest ih =>
+    unfold runDelivery
+    exact spec_bind (DeliverySystem.step_preserves_inv s ev h) (fun r hr => ih r.system hr)
+
+/-- Exactly once and in order, across any migrations. Whatever sends, arrivals, handling,
+migrations, deactivations, finished activations, ends of instances and late `Released`
+messages happen, in whatever order: no second instance starts while one exists, nothing goes
+to an instance the entry does not track, no accepted message is left behind for a new
+instance, and the messages of the sender are handled in the order they were sent. -/
+theorem delivery_is_exactly_once_in_order (events : List DeliveryEvent) :
+    (do
+      let s ← DeliverySystem.new
+      runDelivery s events) ⦃ s' =>
+        s'.routing.doubled = false ∧ s'.routing.misrouted = false ∧
+        s'.delivery.lost = false ∧ s'.delivery.out_of_order = false ⦄ := by
+  apply spec_bind DeliverySystem.new_inv
+  intro s hs
+  exact spec_mono (runDelivery_preserves_inv events s hs)
+    (fun _ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1⟩)
 
 end VActor.Verification.Directory

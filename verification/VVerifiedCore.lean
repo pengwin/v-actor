@@ -1345,6 +1345,493 @@ def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault :
     address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault.default
 }
 
+/-- [v_verified_core::directory::delivery::Mailbox]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 6:0-11:1
+    Visibility: public -/
+structure directory.delivery.Mailbox where
+  first : Std.U64
+  «end» : Std.U64
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::Mailbox}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:9-5:14
+    Visibility: public -/
+def directory.delivery.Mailbox.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.Mailbox) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugU64 self.first
+  let dyn1 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.end
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Mailbox first end")
+    dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::Mailbox}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:9-5:14 -/
+@[reducible]
+def directory.delivery.Mailbox.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.Mailbox := {
+  fmt := directory.delivery.Mailbox.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::Mailbox}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:16-5:21
+    Visibility: public -/
+def directory.delivery.Mailbox.Insts.CoreCloneClone.clone
+  (self : directory.delivery.Mailbox) : Result directory.delivery.Mailbox := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::Mailbox}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:16-5:21 -/
+@[reducible]
+def directory.delivery.Mailbox.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.Mailbox := {
+  clone := directory.delivery.Mailbox.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::Mailbox}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:23-5:27 -/
+@[reducible]
+def directory.delivery.Mailbox.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.Mailbox := {
+  cloneInst := directory.delivery.Mailbox.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::Mailbox> for v_verified_core::directory::delivery::Mailbox}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:29-5:38
+    Visibility: public -/
+def directory.delivery.Mailbox.Insts.CoreCmpPartialEqMailbox.eq
+  (self : directory.delivery.Mailbox) (other : directory.delivery.Mailbox) :
+  Result Bool
+  := do
+  if self.first = other.first
+  then ok (self.end = other.end)
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::Mailbox> for v_verified_core::directory::delivery::Mailbox}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:29-5:38 -/
+@[reducible]
+def directory.delivery.Mailbox.Insts.CoreCmpPartialEqMailbox :
+  core.cmp.PartialEq directory.delivery.Mailbox directory.delivery.Mailbox := {
+  eq := directory.delivery.Mailbox.Insts.CoreCmpPartialEqMailbox.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::Mailbox}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:29-5:38 -/
+@[reducible]
+def directory.delivery.Mailbox.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.Mailbox := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::Mailbox}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:40-5:42
+    Visibility: public -/
+def directory.delivery.Mailbox.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.Mailbox) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::Mailbox}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 5:40-5:42 -/
+@[reducible]
+def directory.delivery.Mailbox.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.Mailbox := {
+  partialEqInst := directory.delivery.Mailbox.Insts.CoreCmpPartialEqMailbox
+  assert_fields_are_eq :=
+    directory.delivery.Mailbox.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::Mailbox}::is_empty]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 16:4-18:5
+    Visibility: public -/
+def directory.delivery.Mailbox.is_empty
+  (self : directory.delivery.Mailbox) : Result Bool := do
+  ok (self.first = self.end)
+
+/-- [v_verified_core::directory::delivery::MailboxInstance]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 23:0-35:1
+    Visibility: public -/
+structure directory.delivery.MailboxInstance where
+  shard : Std.U32
+  generation : Std.U64
+  «exists» : Bool
+  stopping : Bool
+  mailbox : directory.delivery.Mailbox
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::MailboxInstance}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:9-22:14
+    Visibility: public -/
+def directory.delivery.MailboxInstance.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.MailboxInstance) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugU32 self.shard
+  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.generation
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.exists
+  let dyn3 := Dyn.mk _ core.fmt.DebugBool self.stopping
+  let dyn4 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      directory.delivery.Mailbox.Insts.CoreFmtDebug) self.mailbox
+  core.fmt.Formatter.debug_struct_field5_finish f (toStr
+    "MailboxInstance shard generation exists stopping mailbox") dyn dyn1 dyn2
+    dyn3 dyn4
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::MailboxInstance}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:9-22:14 -/
+@[reducible]
+def directory.delivery.MailboxInstance.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.MailboxInstance := {
+  fmt := directory.delivery.MailboxInstance.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::MailboxInstance}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:16-22:21
+    Visibility: public -/
+def directory.delivery.MailboxInstance.Insts.CoreCloneClone.clone
+  (self : directory.delivery.MailboxInstance) :
+  Result directory.delivery.MailboxInstance
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::MailboxInstance}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:16-22:21 -/
+@[reducible]
+def directory.delivery.MailboxInstance.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.MailboxInstance := {
+  clone := directory.delivery.MailboxInstance.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::MailboxInstance}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:23-22:27 -/
+@[reducible]
+def directory.delivery.MailboxInstance.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.MailboxInstance := {
+  cloneInst := directory.delivery.MailboxInstance.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::MailboxInstance> for v_verified_core::directory::delivery::MailboxInstance}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:29-22:38
+    Visibility: public -/
+def directory.delivery.MailboxInstance.Insts.CoreCmpPartialEqMailboxInstance.eq
+  (self : directory.delivery.MailboxInstance)
+  (other : directory.delivery.MailboxInstance) :
+  Result Bool
+  := do
+  if self.shard = other.shard
+  then
+    if self.generation = other.generation
+    then
+      if self.exists = other.exists
+      then
+        if self.stopping = other.stopping
+        then
+          directory.delivery.Mailbox.Insts.CoreCmpPartialEqMailbox.eq
+            self.mailbox other.mailbox
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::MailboxInstance> for v_verified_core::directory::delivery::MailboxInstance}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:29-22:38 -/
+@[reducible]
+def directory.delivery.MailboxInstance.Insts.CoreCmpPartialEqMailboxInstance :
+  core.cmp.PartialEq directory.delivery.MailboxInstance
+  directory.delivery.MailboxInstance := {
+  eq :=
+    directory.delivery.MailboxInstance.Insts.CoreCmpPartialEqMailboxInstance.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::MailboxInstance}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:29-22:38 -/
+@[reducible]
+def directory.delivery.MailboxInstance.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.MailboxInstance := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::MailboxInstance}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:40-22:42
+    Visibility: public -/
+def directory.delivery.MailboxInstance.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.MailboxInstance) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::MailboxInstance}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 22:40-22:42 -/
+@[reducible]
+def directory.delivery.MailboxInstance.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.MailboxInstance := {
+  partialEqInst :=
+    directory.delivery.MailboxInstance.Insts.CoreCmpPartialEqMailboxInstance
+  assert_fields_are_eq :=
+    directory.delivery.MailboxInstance.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::delivery::Transit]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 39:0-51:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.delivery.Transit where
+| AtSender : directory.delivery.Transit
+| Parked : directory.delivery.Transit
+| Routed : Std.U32 → Std.U64 → directory.delivery.Transit
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::Transit}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:9-38:14
+    Visibility: public -/
+def directory.delivery.Transit.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.Transit) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | directory.delivery.Transit.AtSender =>
+    core.fmt.Formatter.write_str f (toStr "AtSender")
+  | directory.delivery.Transit.Parked =>
+    core.fmt.Formatter.write_str f (toStr "Parked")
+  | directory.delivery.Transit.Routed __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Routed shard generation") __self_01 __self_11
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::Transit}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:9-38:14 -/
+@[reducible]
+def directory.delivery.Transit.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.Transit := {
+  fmt := directory.delivery.Transit.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::Transit}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:16-38:21
+    Visibility: public -/
+def directory.delivery.Transit.Insts.CoreCloneClone.clone
+  (self : directory.delivery.Transit) : Result directory.delivery.Transit := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::Transit}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:16-38:21 -/
+@[reducible]
+def directory.delivery.Transit.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.Transit := {
+  clone := directory.delivery.Transit.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::Transit}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:23-38:27 -/
+@[reducible]
+def directory.delivery.Transit.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.Transit := {
+  cloneInst := directory.delivery.Transit.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::Transit> for v_verified_core::directory::delivery::Transit}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:29-38:38
+    Visibility: public -/
+def directory.delivery.Transit.Insts.CoreCmpPartialEqTransit.eq
+  (self : directory.delivery.Transit) (other : directory.delivery.Transit) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | directory.delivery.Transit.AtSender => ok true
+    | directory.delivery.Transit.Parked => ok true
+    | directory.delivery.Transit.Routed __self_0 __self_1 =>
+      match other with
+      | directory.delivery.Transit.AtSender => ok true
+      | directory.delivery.Transit.Parked => ok true
+      | directory.delivery.Transit.Routed __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::Transit> for v_verified_core::directory::delivery::Transit}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:29-38:38 -/
+@[reducible]
+def directory.delivery.Transit.Insts.CoreCmpPartialEqTransit :
+  core.cmp.PartialEq directory.delivery.Transit directory.delivery.Transit := {
+  eq := directory.delivery.Transit.Insts.CoreCmpPartialEqTransit.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::Transit}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:29-38:38 -/
+@[reducible]
+def directory.delivery.Transit.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.Transit := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::Transit}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:40-38:42
+    Visibility: public -/
+def directory.delivery.Transit.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.Transit) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::Transit}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 38:40-38:42 -/
+@[reducible]
+def directory.delivery.Transit.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.Transit := {
+  partialEqInst := directory.delivery.Transit.Insts.CoreCmpPartialEqTransit
+  assert_fields_are_eq :=
+    directory.delivery.Transit.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::delivery::DeliveryEvent]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 55:0-80:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.delivery.DeliveryEvent where
+| Send : Std.U32 → directory.delivery.DeliveryEvent
+| Arrive : directory.delivery.DeliveryEvent
+| Handle : directory.delivery.DeliveryEvent
+| Migrate : Std.U32 → directory.delivery.DeliveryEvent
+| Deactivate : directory.delivery.DeliveryEvent
+| HostActivated : directory.delivery.DeliveryEvent
+| HostReleased : directory.delivery.DeliveryEvent
+| DeliverReleased : directory.delivery.DeliveryEvent
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:9-54:14
+    Visibility: public -/
+def directory.delivery.DeliveryEvent.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.DeliveryEvent) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | directory.delivery.DeliveryEvent.Send __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Send placement")
+      __self_01
+  | directory.delivery.DeliveryEvent.Arrive =>
+    core.fmt.Formatter.write_str f (toStr "Arrive")
+  | directory.delivery.DeliveryEvent.Handle =>
+    core.fmt.Formatter.write_str f (toStr "Handle")
+  | directory.delivery.DeliveryEvent.Migrate __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Migrate to")
+      __self_01
+  | directory.delivery.DeliveryEvent.Deactivate =>
+    core.fmt.Formatter.write_str f (toStr "Deactivate")
+  | directory.delivery.DeliveryEvent.HostActivated =>
+    core.fmt.Formatter.write_str f (toStr "HostActivated")
+  | directory.delivery.DeliveryEvent.HostReleased =>
+    core.fmt.Formatter.write_str f (toStr "HostReleased")
+  | directory.delivery.DeliveryEvent.DeliverReleased =>
+    core.fmt.Formatter.write_str f (toStr "DeliverReleased")
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryEvent}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:9-54:14 -/
+@[reducible]
+def directory.delivery.DeliveryEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.DeliveryEvent := {
+  fmt := directory.delivery.DeliveryEvent.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliveryEvent}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:16-54:21
+    Visibility: public -/
+def directory.delivery.DeliveryEvent.Insts.CoreCloneClone.clone
+  (self : directory.delivery.DeliveryEvent) :
+  Result directory.delivery.DeliveryEvent
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliveryEvent}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:16-54:21 -/
+@[reducible]
+def directory.delivery.DeliveryEvent.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.DeliveryEvent := {
+  clone := directory.delivery.DeliveryEvent.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::DeliveryEvent}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:23-54:27 -/
+@[reducible]
+def directory.delivery.DeliveryEvent.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.DeliveryEvent := {
+  cloneInst := directory.delivery.DeliveryEvent.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryEvent> for v_verified_core::directory::delivery::DeliveryEvent}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:29-54:38
+    Visibility: public -/
+def directory.delivery.DeliveryEvent.Insts.CoreCmpPartialEqDeliveryEvent.eq
+  (self : directory.delivery.DeliveryEvent)
+  (other : directory.delivery.DeliveryEvent) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | directory.delivery.DeliveryEvent.Send __self_0 =>
+      match other with
+      | directory.delivery.DeliveryEvent.Send __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+      | directory.delivery.DeliveryEvent.Arrive => ok true
+      | directory.delivery.DeliveryEvent.Handle => ok true
+      | directory.delivery.DeliveryEvent.Migrate _ => ok true
+      | directory.delivery.DeliveryEvent.Deactivate => ok true
+      | directory.delivery.DeliveryEvent.HostActivated => ok true
+      | directory.delivery.DeliveryEvent.HostReleased => ok true
+      | directory.delivery.DeliveryEvent.DeliverReleased => ok true
+    | directory.delivery.DeliveryEvent.Arrive => ok true
+    | directory.delivery.DeliveryEvent.Handle => ok true
+    | directory.delivery.DeliveryEvent.Migrate __self_0 =>
+      match other with
+      | directory.delivery.DeliveryEvent.Send _ => ok true
+      | directory.delivery.DeliveryEvent.Arrive => ok true
+      | directory.delivery.DeliveryEvent.Handle => ok true
+      | directory.delivery.DeliveryEvent.Migrate __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+      | directory.delivery.DeliveryEvent.Deactivate => ok true
+      | directory.delivery.DeliveryEvent.HostActivated => ok true
+      | directory.delivery.DeliveryEvent.HostReleased => ok true
+      | directory.delivery.DeliveryEvent.DeliverReleased => ok true
+    | directory.delivery.DeliveryEvent.Deactivate => ok true
+    | directory.delivery.DeliveryEvent.HostActivated => ok true
+    | directory.delivery.DeliveryEvent.HostReleased => ok true
+    | directory.delivery.DeliveryEvent.DeliverReleased => ok true
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryEvent> for v_verified_core::directory::delivery::DeliveryEvent}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:29-54:38 -/
+@[reducible]
+def directory.delivery.DeliveryEvent.Insts.CoreCmpPartialEqDeliveryEvent :
+  core.cmp.PartialEq directory.delivery.DeliveryEvent
+  directory.delivery.DeliveryEvent := {
+  eq := directory.delivery.DeliveryEvent.Insts.CoreCmpPartialEqDeliveryEvent.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::DeliveryEvent}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:29-54:38 -/
+@[reducible]
+def directory.delivery.DeliveryEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.DeliveryEvent := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliveryEvent}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:40-54:42
+    Visibility: public -/
+def directory.delivery.DeliveryEvent.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.DeliveryEvent) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliveryEvent}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 54:40-54:42 -/
+@[reducible]
+def directory.delivery.DeliveryEvent.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.DeliveryEvent := {
+  partialEqInst :=
+    directory.delivery.DeliveryEvent.Insts.CoreCmpPartialEqDeliveryEvent
+  assert_fields_are_eq :=
+    directory.delivery.DeliveryEvent.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
 /-- [v_verified_core::directory::entry::DirectoryState]
     Source: 'crates/v-verified-core/src/directory/entry.rs', lines 3:0-37:1
     Visibility: public -/
@@ -1359,6 +1846,40 @@ inductive directory.entry.DirectoryState where
   Std.U64 →
   directory.entry.DirectoryState
 | Deactivating : Std.U32 → Std.U64 → directory.entry.DirectoryState
+
+/-- [v_verified_core::directory::entry::DirectoryEntry]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 111:0-116:1
+    Visibility: public -/
+structure directory.entry.DirectoryEntry where
+  state : directory.entry.DirectoryState
+  next_generation : Std.U64
+
+/-- [v_verified_core::directory::delivery::DeliveryFaults]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 120:0-125:1
+    Visibility: public -/
+structure directory.delivery.DeliveryFaults where
+  lost : Bool
+  out_of_order : Bool
+
+/-- [v_verified_core::directory::delivery::RoutingFaults]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 111:0-116:1
+    Visibility: public -/
+structure directory.delivery.RoutingFaults where
+  doubled : Bool
+  misrouted : Bool
+
+/-- [v_verified_core::directory::delivery::DeliverySystem]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 90:0-107:1
+    Visibility: public -/
+structure directory.delivery.DeliverySystem where
+  entry : directory.entry.DirectoryEntry
+  «instance» : Option directory.delivery.MailboxInstance
+  released_in_flight : Option Std.U64
+  next_to_send : Std.U64
+  transit : directory.delivery.Transit
+  next_to_handle : Std.U64
+  routing : directory.delivery.RoutingFaults
+  delivery : directory.delivery.DeliveryFaults
 
 /-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryState}::fmt]:
     Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:9-2:14
@@ -1400,29 +1921,131 @@ def directory.entry.DirectoryState.Insts.CoreFmtDebug : core.fmt.Debug
   fmt := directory.entry.DirectoryState.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryState}::clone]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:16-2:21
+/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14
     Visibility: public -/
-def directory.entry.DirectoryState.Insts.CoreCloneClone.clone
-  (self : directory.entry.DirectoryState) :
-  Result directory.entry.DirectoryState
+def directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
+  (self : directory.entry.DirectoryEntry) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.entry.DirectoryState.Insts.CoreFmtDebug self.state
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.next_generation
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "DirectoryEntry state next_generation") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.entry.DirectoryEntry := {
+  fmt := directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryFaults}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:9-119:14
+    Visibility: public -/
+def directory.delivery.DeliveryFaults.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.DeliveryFaults) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.lost
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.out_of_order
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "DeliveryFaults lost out_of_order") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:9-119:14 -/
+@[reducible]
+def directory.delivery.DeliveryFaults.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.DeliveryFaults := {
+  fmt := directory.delivery.DeliveryFaults.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::RoutingFaults}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:9-110:14
+    Visibility: public -/
+def directory.delivery.RoutingFaults.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.RoutingFaults) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugBool self.doubled
+  let dyn1 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.misrouted
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "RoutingFaults doubled misrouted") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::RoutingFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:9-110:14 -/
+@[reducible]
+def directory.delivery.RoutingFaults.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.RoutingFaults := {
+  fmt := directory.delivery.RoutingFaults.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliverySystem}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:9-89:14
+    Visibility: public -/
+def directory.delivery.DeliverySystem.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.DeliverySystem) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
+  let dyn1 :=
+    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
+      directory.delivery.MailboxInstance.Insts.CoreFmtDebug) self.instance
+  let dyn2 :=
+    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
+      self.released_in_flight
+  let dyn3 := Dyn.mk _ core.fmt.DebugU64 self.next_to_send
+  let dyn4 :=
+    Dyn.mk _ directory.delivery.Transit.Insts.CoreFmtDebug self.transit
+  let dyn5 := Dyn.mk _ core.fmt.DebugU64 self.next_to_handle
+  let dyn6 :=
+    Dyn.mk _ directory.delivery.RoutingFaults.Insts.CoreFmtDebug self.routing
+  let dyn7 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      directory.delivery.DeliveryFaults.Insts.CoreFmtDebug) self.delivery
+  let s :=
+    Array.to_slice
+      (Array.make 8#usize [ dyn, dyn1, dyn2, dyn3, dyn4, dyn5, dyn6, dyn7 ])
+  core.fmt.Formatter.debug_struct_fields_finish f (toStr
+    "DeliverySystem entry instance released_in_flight next_to_send transit next_to_handle routing delivery")
+    s
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:9-89:14 -/
+@[reducible]
+def directory.delivery.DeliverySystem.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.DeliverySystem := {
+  fmt := directory.delivery.DeliverySystem.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliverySystem}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:16-89:21
+    Visibility: public -/
+def directory.delivery.DeliverySystem.Insts.CoreCloneClone.clone
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliverySystem
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryState}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:16-2:21 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:16-89:21 -/
 @[reducible]
-def directory.entry.DirectoryState.Insts.CoreCloneClone : core.clone.Clone
-  directory.entry.DirectoryState := {
-  clone := directory.entry.DirectoryState.Insts.CoreCloneClone.clone
+def directory.delivery.DeliverySystem.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.DeliverySystem := {
+  clone := directory.delivery.DeliverySystem.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryState}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:23-2:27 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:23-89:27 -/
 @[reducible]
-def directory.entry.DirectoryState.Insts.CoreMarkerCopy : core.marker.Copy
-  directory.entry.DirectoryState := {
-  cloneInst := directory.entry.DirectoryState.Insts.CoreCloneClone
+def directory.delivery.DeliverySystem.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.DeliverySystem := {
+  cloneInst := directory.delivery.DeliverySystem.Insts.CoreCloneClone
 }
 
 /-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryState> for v_verified_core::directory::entry::DirectoryState}::eq]:
@@ -1489,191 +2112,245 @@ def directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
         else ok false
   else ok false
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryState> for v_verified_core::directory::entry::DirectoryState}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:29-2:38 -/
-@[reducible]
-def directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState :
-  core.cmp.PartialEq directory.entry.DirectoryState
-  directory.entry.DirectoryState := {
-  eq := directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
-}
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryState}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:29-2:38 -/
-@[reducible]
-def directory.entry.DirectoryState.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq directory.entry.DirectoryState := {
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryState}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:40-2:42
+/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEntry> for v_verified_core::directory::entry::DirectoryEntry}::eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38
     Visibility: public -/
-def directory.entry.DirectoryState.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : directory.entry.DirectoryState) : Result Unit := do
+def directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
+  (self : directory.entry.DirectoryEntry)
+  (other : directory.entry.DirectoryEntry) :
+  Result Bool
+  := do
+  if self.next_generation = other.next_generation
+  then
+    directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
+      self.state other.state
+  else ok false
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryFaults> for v_verified_core::directory::delivery::DeliveryFaults}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:29-119:38
+    Visibility: public -/
+def directory.delivery.DeliveryFaults.Insts.CoreCmpPartialEqDeliveryFaults.eq
+  (self : directory.delivery.DeliveryFaults)
+  (other : directory.delivery.DeliveryFaults) :
+  Result Bool
+  := do
+  if self.lost = other.lost
+  then ok (self.out_of_order = other.out_of_order)
+  else ok false
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::RoutingFaults> for v_verified_core::directory::delivery::RoutingFaults}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:29-110:38
+    Visibility: public -/
+def directory.delivery.RoutingFaults.Insts.CoreCmpPartialEqRoutingFaults.eq
+  (self : directory.delivery.RoutingFaults)
+  (other : directory.delivery.RoutingFaults) :
+  Result Bool
+  := do
+  if self.doubled = other.doubled
+  then ok (self.misrouted = other.misrouted)
+  else ok false
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliverySystem> for v_verified_core::directory::delivery::DeliverySystem}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:29-89:38
+    Visibility: public -/
+def directory.delivery.DeliverySystem.Insts.CoreCmpPartialEqDeliverySystem.eq
+  (self : directory.delivery.DeliverySystem)
+  (other : directory.delivery.DeliverySystem) :
+  Result Bool
+  := do
+  if self.next_to_send = other.next_to_send
+  then
+    if self.next_to_handle = other.next_to_handle
+    then
+      let b ←
+        directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
+          self.entry other.entry
+      if b
+      then
+        let b1 ←
+          core.option.Option.Insts.CoreCmpPartialEqOption.eq
+            directory.delivery.MailboxInstance.Insts.CoreCmpPartialEqMailboxInstance
+            self.instance other.instance
+        if b1
+        then
+          let b2 ←
+            core.option.Option.Insts.CoreCmpPartialEqOption.eq
+              core.cmp.PartialEqU64 self.released_in_flight
+              other.released_in_flight
+          if b2
+          then
+            let b3 ←
+              directory.delivery.Transit.Insts.CoreCmpPartialEqTransit.eq
+                self.transit other.transit
+            if b3
+            then
+              let b4 ←
+                directory.delivery.RoutingFaults.Insts.CoreCmpPartialEqRoutingFaults.eq
+                  self.routing other.routing
+              if b4
+              then
+                directory.delivery.DeliveryFaults.Insts.CoreCmpPartialEqDeliveryFaults.eq
+                  self.delivery other.delivery
+              else ok false
+            else ok false
+          else ok false
+        else ok false
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliverySystem> for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:29-89:38 -/
+@[reducible]
+def directory.delivery.DeliverySystem.Insts.CoreCmpPartialEqDeliverySystem :
+  core.cmp.PartialEq directory.delivery.DeliverySystem
+  directory.delivery.DeliverySystem := {
+  eq :=
+    directory.delivery.DeliverySystem.Insts.CoreCmpPartialEqDeliverySystem.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:29-89:38 -/
+@[reducible]
+def directory.delivery.DeliverySystem.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.DeliverySystem := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliverySystem}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:40-89:42
+    Visibility: public -/
+def directory.delivery.DeliverySystem.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.DeliverySystem) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryState}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:40-2:42 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 89:40-89:42 -/
 @[reducible]
-def directory.entry.DirectoryState.Insts.CoreCmpEq : core.cmp.Eq
-  directory.entry.DirectoryState := {
+def directory.delivery.DeliverySystem.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.DeliverySystem := {
   partialEqInst :=
-    directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState
+    directory.delivery.DeliverySystem.Insts.CoreCmpPartialEqDeliverySystem
   assert_fields_are_eq :=
-    directory.entry.DirectoryState.Insts.CoreCmpEq.assert_fields_are_eq
+    directory.delivery.DeliverySystem.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
-/-- [v_verified_core::directory::entry::DirectoryEvent]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 41:0-66:1
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::RoutingFaults}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:16-110:21
     Visibility: public -/
-@[discriminant isize]
-inductive directory.entry.DirectoryEvent where
-| Request : Std.U32 → directory.entry.DirectoryEvent
-| Activated : Std.U64 → directory.entry.DirectoryEvent
-| Released : Std.U64 → directory.entry.DirectoryEvent
-| Migrate : Std.U32 → directory.entry.DirectoryEvent
-| Deactivate : directory.entry.DirectoryEvent
-
-/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:9-40:14
-    Visibility: public -/
-def directory.entry.DirectoryEvent.Insts.CoreFmtDebug.fmt
-  (self : directory.entry.DirectoryEvent) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | directory.entry.DirectoryEvent.Request __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Request placement")
-      __self_01
-  | directory.entry.DirectoryEvent.Activated __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "Activated generation") __self_01
-  | directory.entry.DirectoryEvent.Released __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "Released generation") __self_01
-  | directory.entry.DirectoryEvent.Migrate __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Migrate to")
-      __self_01
-  | directory.entry.DirectoryEvent.Deactivate =>
-    core.fmt.Formatter.write_str f (toStr "Deactivate")
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEvent}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:9-40:14 -/
-@[reducible]
-def directory.entry.DirectoryEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.entry.DirectoryEvent := {
-  fmt := directory.entry.DirectoryEvent.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEvent}::clone]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:16-40:21
-    Visibility: public -/
-def directory.entry.DirectoryEvent.Insts.CoreCloneClone.clone
-  (self : directory.entry.DirectoryEvent) :
-  Result directory.entry.DirectoryEvent
+def directory.delivery.RoutingFaults.Insts.CoreCloneClone.clone
+  (self : directory.delivery.RoutingFaults) :
+  Result directory.delivery.RoutingFaults
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEvent}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:16-40:21 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::RoutingFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:16-110:21 -/
 @[reducible]
-def directory.entry.DirectoryEvent.Insts.CoreCloneClone : core.clone.Clone
-  directory.entry.DirectoryEvent := {
-  clone := directory.entry.DirectoryEvent.Insts.CoreCloneClone.clone
+def directory.delivery.RoutingFaults.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.RoutingFaults := {
+  clone := directory.delivery.RoutingFaults.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryEvent}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:23-40:27 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::RoutingFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:23-110:27 -/
 @[reducible]
-def directory.entry.DirectoryEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  directory.entry.DirectoryEvent := {
-  cloneInst := directory.entry.DirectoryEvent.Insts.CoreCloneClone
+def directory.delivery.RoutingFaults.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.RoutingFaults := {
+  cloneInst := directory.delivery.RoutingFaults.Insts.CoreCloneClone
 }
 
-/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEvent> for v_verified_core::directory::entry::DirectoryEvent}::eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:29-40:38
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::RoutingFaults> for v_verified_core::directory::delivery::RoutingFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:29-110:38 -/
+@[reducible]
+def directory.delivery.RoutingFaults.Insts.CoreCmpPartialEqRoutingFaults :
+  core.cmp.PartialEq directory.delivery.RoutingFaults
+  directory.delivery.RoutingFaults := {
+  eq := directory.delivery.RoutingFaults.Insts.CoreCmpPartialEqRoutingFaults.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::RoutingFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:29-110:38 -/
+@[reducible]
+def directory.delivery.RoutingFaults.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.RoutingFaults := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::RoutingFaults}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:40-110:42
     Visibility: public -/
-def directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent.eq
-  (self : directory.entry.DirectoryEvent)
-  (other : directory.entry.DirectoryEvent) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | directory.entry.DirectoryEvent.Request __self_0 =>
-      match other with
-      | directory.entry.DirectoryEvent.Request __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | directory.entry.DirectoryEvent.Activated _ => ok true
-      | directory.entry.DirectoryEvent.Released _ => ok true
-      | directory.entry.DirectoryEvent.Migrate _ => ok true
-      | directory.entry.DirectoryEvent.Deactivate => ok true
-    | directory.entry.DirectoryEvent.Activated __self_0 =>
-      match other with
-      | directory.entry.DirectoryEvent.Request _ => ok true
-      | directory.entry.DirectoryEvent.Activated __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | directory.entry.DirectoryEvent.Released _ => ok true
-      | directory.entry.DirectoryEvent.Migrate _ => ok true
-      | directory.entry.DirectoryEvent.Deactivate => ok true
-    | directory.entry.DirectoryEvent.Released __self_0 =>
-      match other with
-      | directory.entry.DirectoryEvent.Request _ => ok true
-      | directory.entry.DirectoryEvent.Activated _ => ok true
-      | directory.entry.DirectoryEvent.Released __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | directory.entry.DirectoryEvent.Migrate _ => ok true
-      | directory.entry.DirectoryEvent.Deactivate => ok true
-    | directory.entry.DirectoryEvent.Migrate __self_0 =>
-      match other with
-      | directory.entry.DirectoryEvent.Request _ => ok true
-      | directory.entry.DirectoryEvent.Activated _ => ok true
-      | directory.entry.DirectoryEvent.Released _ => ok true
-      | directory.entry.DirectoryEvent.Migrate __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | directory.entry.DirectoryEvent.Deactivate => ok true
-    | directory.entry.DirectoryEvent.Deactivate => ok true
-  else ok false
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEvent> for v_verified_core::directory::entry::DirectoryEvent}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:29-40:38 -/
-@[reducible]
-def directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent :
-  core.cmp.PartialEq directory.entry.DirectoryEvent
-  directory.entry.DirectoryEvent := {
-  eq := directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent.eq
-}
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryEvent}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:29-40:38 -/
-@[reducible]
-def directory.entry.DirectoryEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq directory.entry.DirectoryEvent := {
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEvent}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:40-40:42
-    Visibility: public -/
-def directory.entry.DirectoryEvent.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : directory.entry.DirectoryEvent) : Result Unit := do
+def directory.delivery.RoutingFaults.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.RoutingFaults) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEvent}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:40-40:42 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::RoutingFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 110:40-110:42 -/
 @[reducible]
-def directory.entry.DirectoryEvent.Insts.CoreCmpEq : core.cmp.Eq
-  directory.entry.DirectoryEvent := {
+def directory.delivery.RoutingFaults.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.RoutingFaults := {
   partialEqInst :=
-    directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent
+    directory.delivery.RoutingFaults.Insts.CoreCmpPartialEqRoutingFaults
   assert_fields_are_eq :=
-    directory.entry.DirectoryEvent.Insts.CoreCmpEq.assert_fields_are_eq
+    directory.delivery.RoutingFaults.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliveryFaults}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:16-119:21
+    Visibility: public -/
+def directory.delivery.DeliveryFaults.Insts.CoreCloneClone.clone
+  (self : directory.delivery.DeliveryFaults) :
+  Result directory.delivery.DeliveryFaults
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliveryFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:16-119:21 -/
+@[reducible]
+def directory.delivery.DeliveryFaults.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.DeliveryFaults := {
+  clone := directory.delivery.DeliveryFaults.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::DeliveryFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:23-119:27 -/
+@[reducible]
+def directory.delivery.DeliveryFaults.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.DeliveryFaults := {
+  cloneInst := directory.delivery.DeliveryFaults.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryFaults> for v_verified_core::directory::delivery::DeliveryFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:29-119:38 -/
+@[reducible]
+def directory.delivery.DeliveryFaults.Insts.CoreCmpPartialEqDeliveryFaults :
+  core.cmp.PartialEq directory.delivery.DeliveryFaults
+  directory.delivery.DeliveryFaults := {
+  eq :=
+    directory.delivery.DeliveryFaults.Insts.CoreCmpPartialEqDeliveryFaults.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::DeliveryFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:29-119:38 -/
+@[reducible]
+def directory.delivery.DeliveryFaults.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.DeliveryFaults := {
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliveryFaults}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:40-119:42
+    Visibility: public -/
+def directory.delivery.DeliveryFaults.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.DeliveryFaults) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliveryFaults}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:40-119:42 -/
+@[reducible]
+def directory.delivery.DeliveryFaults.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.DeliveryFaults := {
+  partialEqInst :=
+    directory.delivery.DeliveryFaults.Insts.CoreCmpPartialEqDeliveryFaults
+  assert_fields_are_eq :=
+    directory.delivery.DeliveryFaults.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
 /-- [v_verified_core::directory::entry::DirectoryEffect]
@@ -1689,6 +2366,13 @@ inductive directory.entry.DirectoryEffect where
 | WakeWaiters : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
 | FailWaiters : directory.entry.DirectoryEffect
 | RetryWaiters : directory.entry.DirectoryEffect
+
+/-- [v_verified_core::directory::delivery::DeliveryStep]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 129:0-134:1
+    Visibility: public -/
+structure directory.delivery.DeliveryStep where
+  system : directory.delivery.DeliverySystem
+  effect : Option directory.entry.DirectoryEffect
 
 /-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEffect}::fmt]:
     Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:9-69:14
@@ -1735,29 +2419,52 @@ def directory.entry.DirectoryEffect.Insts.CoreFmtDebug : core.fmt.Debug
   fmt := directory.entry.DirectoryEffect.Insts.CoreFmtDebug.fmt
 }
 
-/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEffect}::clone]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:16-69:21
+/-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryStep}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:9-128:14
     Visibility: public -/
-def directory.entry.DirectoryEffect.Insts.CoreCloneClone.clone
-  (self : directory.entry.DirectoryEffect) :
-  Result directory.entry.DirectoryEffect
+def directory.delivery.DeliveryStep.Insts.CoreFmtDebug.fmt
+  (self : directory.delivery.DeliveryStep) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.delivery.DeliverySystem.Insts.CoreFmtDebug self.system
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared (core.option.Option.Insts.CoreFmtDebug
+      directory.entry.DirectoryEffect.Insts.CoreFmtDebug)) self.effect
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "DeliveryStep system effect") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:9-128:14 -/
+@[reducible]
+def directory.delivery.DeliveryStep.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.delivery.DeliveryStep := {
+  fmt := directory.delivery.DeliveryStep.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliveryStep}::clone]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:16-128:21
+    Visibility: public -/
+def directory.delivery.DeliveryStep.Insts.CoreCloneClone.clone
+  (self : directory.delivery.DeliveryStep) :
+  Result directory.delivery.DeliveryStep
   := do
   ok self
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEffect}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:16-69:21 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::clone::Clone for v_verified_core::directory::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:16-128:21 -/
 @[reducible]
-def directory.entry.DirectoryEffect.Insts.CoreCloneClone : core.clone.Clone
-  directory.entry.DirectoryEffect := {
-  clone := directory.entry.DirectoryEffect.Insts.CoreCloneClone.clone
+def directory.delivery.DeliveryStep.Insts.CoreCloneClone : core.clone.Clone
+  directory.delivery.DeliveryStep := {
+  clone := directory.delivery.DeliveryStep.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryEffect}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:23-69:27 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::Copy for v_verified_core::directory::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:23-128:27 -/
 @[reducible]
-def directory.entry.DirectoryEffect.Insts.CoreMarkerCopy : core.marker.Copy
-  directory.entry.DirectoryEffect := {
-  cloneInst := directory.entry.DirectoryEffect.Insts.CoreCloneClone
+def directory.delivery.DeliveryStep.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.delivery.DeliveryStep := {
+  cloneInst := directory.delivery.DeliveryStep.Insts.CoreCloneClone
 }
 
 /-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEffect> for v_verified_core::directory::entry::DirectoryEffect}::eq]:
@@ -1845,237 +2552,56 @@ def directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect :
     directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
 }
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryEffect}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:29-69:38 -/
-@[reducible]
-def directory.entry.DirectoryEffect.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq directory.entry.DirectoryEffect := {
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEffect}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:40-69:42
+/-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryStep> for v_verified_core::directory::delivery::DeliveryStep}::eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:29-128:38
     Visibility: public -/
-def directory.entry.DirectoryEffect.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : directory.entry.DirectoryEffect) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEffect}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:40-69:42 -/
-@[reducible]
-def directory.entry.DirectoryEffect.Insts.CoreCmpEq : core.cmp.Eq
-  directory.entry.DirectoryEffect := {
-  partialEqInst :=
-    directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect
-  assert_fields_are_eq :=
-    directory.entry.DirectoryEffect.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::directory::entry::DirectoryEntry]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 111:0-116:1
-    Visibility: public -/
-structure directory.entry.DirectoryEntry where
-  state : directory.entry.DirectoryState
-  next_generation : Std.U64
-
-/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14
-    Visibility: public -/
-def directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
-  (self : directory.entry.DirectoryEntry) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ directory.entry.DirectoryState.Insts.CoreFmtDebug self.state
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.next_generation
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "DirectoryEntry state next_generation") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.entry.DirectoryEntry := {
-  fmt := directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEntry}::clone]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:16-110:21
-    Visibility: public -/
-def directory.entry.DirectoryEntry.Insts.CoreCloneClone.clone
-  (self : directory.entry.DirectoryEntry) :
-  Result directory.entry.DirectoryEntry
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:16-110:21 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreCloneClone : core.clone.Clone
-  directory.entry.DirectoryEntry := {
-  clone := directory.entry.DirectoryEntry.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:23-110:27 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreMarkerCopy : core.marker.Copy
-  directory.entry.DirectoryEntry := {
-  cloneInst := directory.entry.DirectoryEntry.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEntry> for v_verified_core::directory::entry::DirectoryEntry}::eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38
-    Visibility: public -/
-def directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-  (self : directory.entry.DirectoryEntry)
-  (other : directory.entry.DirectoryEntry) :
-  Result Bool
-  := do
-  if self.next_generation = other.next_generation
-  then
-    directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
-      self.state other.state
-  else ok false
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEntry> for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry :
-  core.cmp.PartialEq directory.entry.DirectoryEntry
-  directory.entry.DirectoryEntry := {
-  eq := directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-}
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq directory.entry.DirectoryEntry := {
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEntry}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:40-110:42
-    Visibility: public -/
-def directory.entry.DirectoryEntry.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : directory.entry.DirectoryEntry) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:40-110:42 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreCmpEq : core.cmp.Eq
-  directory.entry.DirectoryEntry := {
-  partialEqInst :=
-    directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry
-  assert_fields_are_eq :=
-    directory.entry.DirectoryEntry.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::directory::entry::DirectoryStep]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 120:0-125:1
-    Visibility: public -/
-structure directory.entry.DirectoryStep where
-  entry : directory.entry.DirectoryEntry
-  effect : directory.entry.DirectoryEffect
-
-/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryStep}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:9-119:14
-    Visibility: public -/
-def directory.entry.DirectoryStep.Insts.CoreFmtDebug.fmt
-  (self : directory.entry.DirectoryStep) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared
-      directory.entry.DirectoryEffect.Insts.CoreFmtDebug) self.effect
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "DirectoryStep entry effect") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryStep}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:9-119:14 -/
-@[reducible]
-def directory.entry.DirectoryStep.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.entry.DirectoryStep := {
-  fmt := directory.entry.DirectoryStep.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryStep}::clone]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:16-119:21
-    Visibility: public -/
-def directory.entry.DirectoryStep.Insts.CoreCloneClone.clone
-  (self : directory.entry.DirectoryStep) :
-  Result directory.entry.DirectoryStep
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryStep}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:16-119:21 -/
-@[reducible]
-def directory.entry.DirectoryStep.Insts.CoreCloneClone : core.clone.Clone
-  directory.entry.DirectoryStep := {
-  clone := directory.entry.DirectoryStep.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryStep}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:23-119:27 -/
-@[reducible]
-def directory.entry.DirectoryStep.Insts.CoreMarkerCopy : core.marker.Copy
-  directory.entry.DirectoryStep := {
-  cloneInst := directory.entry.DirectoryStep.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryStep> for v_verified_core::directory::entry::DirectoryStep}::eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:29-119:38
-    Visibility: public -/
-def directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep.eq
-  (self : directory.entry.DirectoryStep)
-  (other : directory.entry.DirectoryStep) :
+def directory.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep.eq
+  (self : directory.delivery.DeliveryStep)
+  (other : directory.delivery.DeliveryStep) :
   Result Bool
   := do
   let b ←
-    directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-      self.entry other.entry
+    directory.delivery.DeliverySystem.Insts.CoreCmpPartialEqDeliverySystem.eq
+      self.system other.system
   if b
   then
-    directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
+    core.option.Option.Insts.CoreCmpPartialEqOption.eq
+      directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect
       self.effect other.effect
   else ok false
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryStep> for v_verified_core::directory::entry::DirectoryStep}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:29-119:38 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryStep> for v_verified_core::directory::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:29-128:38 -/
 @[reducible]
-def directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep :
-  core.cmp.PartialEq directory.entry.DirectoryStep
-  directory.entry.DirectoryStep := {
-  eq := directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep.eq
+def directory.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep :
+  core.cmp.PartialEq directory.delivery.DeliveryStep
+  directory.delivery.DeliveryStep := {
+  eq := directory.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep.eq
 }
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryStep}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:29-119:38 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::marker::StructuralPartialEq for v_verified_core::directory::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:29-128:38 -/
 @[reducible]
-def directory.entry.DirectoryStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq directory.entry.DirectoryStep := {
+def directory.delivery.DeliveryStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.delivery.DeliveryStep := {
 }
 
-/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:40-119:42
+/-- [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliveryStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:40-128:42
     Visibility: public -/
-def directory.entry.DirectoryStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : directory.entry.DirectoryStep) : Result Unit := do
+def directory.delivery.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.delivery.DeliveryStep) : Result Unit := do
   ok ()
 
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryStep}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:40-119:42 -/
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::cmp::Eq for v_verified_core::directory::delivery::DeliveryStep}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:40-128:42 -/
 @[reducible]
-def directory.entry.DirectoryStep.Insts.CoreCmpEq : core.cmp.Eq
-  directory.entry.DirectoryStep := {
+def directory.delivery.DeliveryStep.Insts.CoreCmpEq : core.cmp.Eq
+  directory.delivery.DeliveryStep := {
   partialEqInst :=
-    directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep
+    directory.delivery.DeliveryStep.Insts.CoreCmpPartialEqDeliveryStep
   assert_fields_are_eq :=
-    directory.entry.DirectoryStep.Insts.CoreCmpEq.assert_fields_are_eq
+    directory.delivery.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
 /-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::new]:
@@ -2086,6 +2612,206 @@ def directory.entry.DirectoryEntry.new
   ok
     { state := directory.entry.DirectoryState.Absent, next_generation := 0#u64
     }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::new]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 139:4-156:5
+    Visibility: public -/
+def directory.delivery.DeliverySystem.new
+  : Result directory.delivery.DeliverySystem := do
+  let de ← directory.entry.DirectoryEntry.new
+  ok
+    {
+      entry := de,
+      «instance» := none,
+      released_in_flight := none,
+      next_to_send := 0#u64,
+      transit := directory.delivery.Transit.AtSender,
+      next_to_handle := 0#u64,
+      routing := { doubled := false, misrouted := false },
+      delivery := { lost := false, out_of_order := false }
+    }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::instance_exists]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 160:4-165:5
+    Visibility: public -/
+def directory.delivery.DeliverySystem.instance_exists
+  (self : directory.delivery.DeliverySystem) : Result Bool := do
+  match self.instance with
+  | none => ok false
+  | some «instance» => ok «instance».exists
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::targets_instance]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 167:4-172:5 -/
+def directory.delivery.DeliverySystem.targets_instance
+  (self : directory.delivery.DeliverySystem) (shard : Std.U32)
+  (generation : Std.U64) :
+  Result Bool
+  := do
+  match self.instance with
+  | none => ok false
+  | some «instance» =>
+    if «instance».shard = shard
+    then ok («instance».generation = generation)
+    else ok false
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::with_instance]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 174:4-176:5 -/
+def directory.delivery.DeliverySystem.with_instance
+  (self : directory.delivery.DeliverySystem)
+  («instance» : Option directory.delivery.MailboxInstance) :
+  Result directory.delivery.DeliverySystem
+  := do
+  ok { self with «instance» }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::with_transit]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 178:4-180:5 -/
+def directory.delivery.DeliverySystem.with_transit
+  (self : directory.delivery.DeliverySystem)
+  (transit : directory.delivery.Transit) :
+  Result directory.delivery.DeliverySystem
+  := do
+  ok { self with transit }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::wake]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 183:4-196:5 -/
+def directory.delivery.DeliverySystem.wake
+  (self : directory.delivery.DeliverySystem) (shard : Std.U32)
+  (generation : Std.U64) :
+  Result directory.delivery.DeliverySystem
+  := do
+  let (t, transit) ←
+    match self.transit with
+    | directory.delivery.Transit.AtSender =>
+      ok (directory.delivery.Transit.AtSender,
+        directory.delivery.Transit.AtSender)
+    | directory.delivery.Transit.Parked =>
+      ok (directory.delivery.Transit.Parked, directory.delivery.Transit.Routed
+        shard generation)
+    | directory.delivery.Transit.Routed _ _ => ok (self.transit, self.transit)
+  if self.routing.misrouted
+  then ok { self with transit }
+  else
+    let b ←
+      directory.delivery.DeliverySystem.targets_instance
+        { self with transit := t } shard generation
+    ok
+      { self with transit, routing := { self.routing with misrouted := (¬ b) }
+      }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::hand_back]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 199:4-205:5 -/
+def directory.delivery.DeliverySystem.hand_back
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliverySystem
+  := do
+  match self.transit with
+  | directory.delivery.Transit.AtSender => ok self
+  | directory.delivery.Transit.Parked =>
+    ok { self with transit := directory.delivery.Transit.AtSender }
+  | directory.delivery.Transit.Routed _ _ => ok self
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::execute]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 208:4-255:5 -/
+def directory.delivery.DeliverySystem.execute
+  (self : directory.delivery.DeliverySystem)
+  (entry : directory.entry.DirectoryEntry)
+  (effect : directory.entry.DirectoryEffect) :
+  Result directory.delivery.DeliverySystem
+  := do
+  match effect with
+  | directory.entry.DirectoryEffect.None => ok { self with entry }
+  | directory.entry.DirectoryEffect.Activate shard generation =>
+    let b ←
+      if self.routing.doubled
+      then ok true
+      else
+        directory.delivery.DeliverySystem.instance_exists { self with entry }
+    if self.delivery.lost
+    then
+      ok
+        {
+          self
+            with
+            entry,
+            «instance» :=
+              (some
+                {
+                  shard,
+                  generation,
+                  «exists» := true,
+                  stopping := false,
+                  mailbox :=
+                    { first := self.next_to_send, «end» := self.next_to_send
+                    }
+                }),
+            routing := { self.routing with doubled := b }
+        }
+    else
+      ok
+        {
+          self
+            with
+            entry,
+            «instance» :=
+              (some
+                {
+                  shard,
+                  generation,
+                  «exists» := true,
+                  stopping := false,
+                  mailbox :=
+                    { first := self.next_to_send, «end» := self.next_to_send
+                    }
+                }),
+            routing := { self.routing with doubled := b },
+            delivery :=
+              {
+                self.delivery
+                  with
+                  lost := (self.next_to_handle != self.next_to_send)
+              }
+        }
+  | directory.entry.DirectoryEffect.Route shard generation =>
+    directory.delivery.DeliverySystem.wake { self with entry } shard generation
+  | directory.entry.DirectoryEffect.Wait => ok { self with entry }
+  | directory.entry.DirectoryEffect.Stop shard generation =>
+    let targets ←
+      directory.delivery.DeliverySystem.targets_instance { self with entry }
+        shard generation
+    let «instance» ←
+      match self.instance with
+      | none => ok none
+      | some instance1 =>
+        do
+        let mi ←
+          if targets
+          then ok { instance1 with stopping := true }
+          else ok instance1
+        ok (some mi)
+    if self.routing.misrouted
+    then ok { self with entry, «instance» }
+    else
+      ok
+        {
+          self
+            with
+            entry,
+            «instance»,
+            routing := { self.routing with misrouted := (¬ targets) }
+        }
+  | directory.entry.DirectoryEffect.WakeWaiters shard generation =>
+    directory.delivery.DeliverySystem.wake { self with entry } shard generation
+  | directory.entry.DirectoryEffect.FailWaiters =>
+    directory.delivery.DeliverySystem.hand_back { self with entry }
+  | directory.entry.DirectoryEffect.RetryWaiters =>
+    directory.delivery.DeliverySystem.hand_back { self with entry }
+
+/-- [v_verified_core::directory::entry::DirectoryStep]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 120:0-125:1
+    Visibility: public -/
+structure directory.entry.DirectoryStep where
+  entry : directory.entry.DirectoryEntry
+  effect : directory.entry.DirectoryEffect
 
 /-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::with_state]:
     Source: 'crates/v-verified-core/src/directory/entry.rs', lines 156:4-164:5 -/
@@ -2249,6 +2975,17 @@ def directory.entry.DirectoryEntry.on_request
   | directory.entry.DirectoryState.Deactivating _ _ =>
     ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
 
+/-- [v_verified_core::directory::entry::DirectoryEvent]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 41:0-66:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.entry.DirectoryEvent where
+| Request : Std.U32 → directory.entry.DirectoryEvent
+| Activated : Std.U64 → directory.entry.DirectoryEvent
+| Released : Std.U64 → directory.entry.DirectoryEvent
+| Migrate : Std.U32 → directory.entry.DirectoryEvent
+| Deactivate : directory.entry.DirectoryEvent
+
 /-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::step]:
     Source: 'crates/v-verified-core/src/directory/entry.rs', lines 139:4-147:5
     Visibility: public -/
@@ -2268,6 +3005,656 @@ def directory.entry.DirectoryEntry.step
     directory.entry.DirectoryEntry.on_migrate self «to»
   | directory.entry.DirectoryEvent.Deactivate =>
     directory.entry.DirectoryEntry.on_deactivate self
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::deliver]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 258:4-264:5 -/
+def directory.delivery.DeliverySystem.deliver
+  (self : directory.delivery.DeliverySystem)
+  (event : directory.entry.DirectoryEvent) :
+  Result directory.delivery.DeliveryStep
+  := do
+  let step ← directory.entry.DirectoryEntry.step self.entry event
+  let ds ←
+    directory.delivery.DeliverySystem.execute self step.entry step.effect
+  ok { system := ds, effect := (some step.effect) }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::without_effect]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 266:4-271:5 -/
+def directory.delivery.DeliverySystem.without_effect
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliveryStep
+  := do
+  ok { system := self, effect := none }
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::send]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 274:4-285:5 -/
+def directory.delivery.DeliverySystem.send
+  (self : directory.delivery.DeliverySystem) (placement : Std.U32) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match self.transit with
+  | directory.delivery.Transit.AtSender =>
+    let ds ←
+      directory.delivery.DeliverySystem.with_transit self
+        directory.delivery.Transit.Parked
+    directory.delivery.DeliverySystem.deliver ds
+      (directory.entry.DirectoryEvent.Request placement)
+  | directory.delivery.Transit.Parked =>
+    directory.delivery.DeliverySystem.without_effect self
+  | directory.delivery.Transit.Routed _ _ =>
+    directory.delivery.DeliverySystem.without_effect self
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::arrive]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 290:4-321:5 -/
+def directory.delivery.DeliverySystem.arrive
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match self.transit with
+  | directory.delivery.Transit.AtSender =>
+    directory.delivery.DeliverySystem.without_effect self
+  | directory.delivery.Transit.Parked =>
+    directory.delivery.DeliverySystem.without_effect self
+  | directory.delivery.Transit.Routed shard generation =>
+    match self.instance with
+    | none =>
+      let ds ←
+        directory.delivery.DeliverySystem.with_transit self
+          directory.delivery.Transit.AtSender
+      directory.delivery.DeliverySystem.without_effect ds
+    | some «instance» =>
+      if «instance».exists
+      then
+        if «instance».stopping
+        then
+          let ds ←
+            directory.delivery.DeliverySystem.with_transit self
+              directory.delivery.Transit.AtSender
+          directory.delivery.DeliverySystem.without_effect ds
+        else
+          if «instance».shard = shard
+          then
+            if «instance».generation = generation
+            then
+              let i ←
+                lift (core.num.U64.wrapping_add self.next_to_send 1#u64)
+              let i1 ←
+                lift (core.num.U64.wrapping_add self.next_to_send 1#u64)
+              let b ←
+                if self.delivery.lost
+                then ok true
+                else ok («instance».mailbox.end != self.next_to_send)
+              let ds ←
+                directory.delivery.DeliverySystem.with_instance self (some
+                  {
+                    «instance»
+                      with
+                      mailbox := { «instance».mailbox with «end» := i }
+                  })
+              let ds1 ←
+                directory.delivery.DeliverySystem.with_transit
+                  {
+                    ds
+                      with
+                      next_to_send := i1,
+                      delivery := { self.delivery with lost := b }
+                  } directory.delivery.Transit.AtSender
+              directory.delivery.DeliverySystem.without_effect ds1
+            else
+              let ds ←
+                directory.delivery.DeliverySystem.with_transit self
+                  directory.delivery.Transit.AtSender
+              directory.delivery.DeliverySystem.without_effect ds
+          else
+            let ds ←
+              directory.delivery.DeliverySystem.with_transit self
+                directory.delivery.Transit.AtSender
+            directory.delivery.DeliverySystem.without_effect ds
+      else
+        let ds ←
+          directory.delivery.DeliverySystem.with_transit self
+            directory.delivery.Transit.AtSender
+        directory.delivery.DeliverySystem.without_effect ds
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::handle]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 324:4-347:5 -/
+def directory.delivery.DeliverySystem.handle
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match self.instance with
+  | none => directory.delivery.DeliverySystem.without_effect self
+  | some «instance» =>
+    if «instance».exists
+    then
+      let b ← directory.delivery.Mailbox.is_empty «instance».mailbox
+      if b
+      then directory.delivery.DeliverySystem.without_effect self
+      else
+        let i ←
+          lift (core.num.U64.wrapping_add «instance».mailbox.first 1#u64)
+        let i1 ← lift (core.num.U64.wrapping_add self.next_to_handle 1#u64)
+        let b1 ←
+          if self.delivery.out_of_order
+          then ok true
+          else ok («instance».mailbox.first != self.next_to_handle)
+        let ds ←
+          directory.delivery.DeliverySystem.with_instance self (some
+            {
+              «instance»
+                with
+                mailbox := { «instance».mailbox with first := i }
+            })
+        directory.delivery.DeliverySystem.without_effect
+          {
+            ds
+              with
+              next_to_handle := i1,
+              delivery := { self.delivery with out_of_order := b1 }
+          }
+    else directory.delivery.DeliverySystem.without_effect self
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::host_activated]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 350:4-357:5 -/
+def directory.delivery.DeliverySystem.host_activated
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match self.instance with
+  | none => directory.delivery.DeliverySystem.without_effect self
+  | some «instance» =>
+    if «instance».exists
+    then
+      directory.delivery.DeliverySystem.deliver self
+        (directory.entry.DirectoryEvent.Activated «instance».generation)
+    else directory.delivery.DeliverySystem.without_effect self
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::host_released]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 360:4-372:5 -/
+def directory.delivery.DeliverySystem.host_released
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match self.instance with
+  | none => directory.delivery.DeliverySystem.without_effect self
+  | some «instance» =>
+    if «instance».exists
+    then
+      let b ← directory.delivery.Mailbox.is_empty «instance».mailbox
+      if b
+      then
+        let ds ←
+          directory.delivery.DeliverySystem.with_instance self (some
+            { «instance» with «exists» := false })
+        directory.delivery.DeliverySystem.without_effect
+          { ds with released_in_flight := (some «instance».generation) }
+      else directory.delivery.DeliverySystem.without_effect self
+    else directory.delivery.DeliverySystem.without_effect self
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::deliver_released]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 375:4-384:5 -/
+def directory.delivery.DeliverySystem.deliver_released
+  (self : directory.delivery.DeliverySystem) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match self.released_in_flight with
+  | none => directory.delivery.DeliverySystem.without_effect self
+  | some generation =>
+    directory.delivery.DeliverySystem.deliver
+      { self with released_in_flight := none }
+      (directory.entry.DirectoryEvent.Released generation)
+
+/-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::step]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 388:4-399:5
+    Visibility: public -/
+def directory.delivery.DeliverySystem.step
+  (self : directory.delivery.DeliverySystem)
+  (event : directory.delivery.DeliveryEvent) :
+  Result directory.delivery.DeliveryStep
+  := do
+  match event with
+  | directory.delivery.DeliveryEvent.Send placement =>
+    directory.delivery.DeliverySystem.send self placement
+  | directory.delivery.DeliveryEvent.Arrive =>
+    directory.delivery.DeliverySystem.arrive self
+  | directory.delivery.DeliveryEvent.Handle =>
+    directory.delivery.DeliverySystem.handle self
+  | directory.delivery.DeliveryEvent.Migrate «to» =>
+    directory.delivery.DeliverySystem.deliver self
+      (directory.entry.DirectoryEvent.Migrate «to»)
+  | directory.delivery.DeliveryEvent.Deactivate =>
+    directory.delivery.DeliverySystem.deliver self
+      directory.entry.DirectoryEvent.Deactivate
+  | directory.delivery.DeliveryEvent.HostActivated =>
+    directory.delivery.DeliverySystem.host_activated self
+  | directory.delivery.DeliveryEvent.HostReleased =>
+    directory.delivery.DeliverySystem.host_released self
+  | directory.delivery.DeliveryEvent.DeliverReleased =>
+    directory.delivery.DeliverySystem.deliver_released self
+
+/-- [v_verified_core::directory::delivery::{impl core::default::Default for v_verified_core::directory::delivery::DeliverySystem}::default]:
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 403:4-405:5
+    Visibility: public -/
+def directory.delivery.DeliverySystem.Insts.CoreDefaultDefault.default
+  : Result directory.delivery.DeliverySystem := do
+  directory.delivery.DeliverySystem.new
+
+/-- Trait implementation: [v_verified_core::directory::delivery::{impl core::default::Default for v_verified_core::directory::delivery::DeliverySystem}]
+    Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 402:0-406:1 -/
+@[reducible]
+def directory.delivery.DeliverySystem.Insts.CoreDefaultDefault :
+  core.default.Default directory.delivery.DeliverySystem := {
+  default := directory.delivery.DeliverySystem.Insts.CoreDefaultDefault.default
+}
+
+/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryState}::clone]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:16-2:21
+    Visibility: public -/
+def directory.entry.DirectoryState.Insts.CoreCloneClone.clone
+  (self : directory.entry.DirectoryState) :
+  Result directory.entry.DirectoryState
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryState}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:16-2:21 -/
+@[reducible]
+def directory.entry.DirectoryState.Insts.CoreCloneClone : core.clone.Clone
+  directory.entry.DirectoryState := {
+  clone := directory.entry.DirectoryState.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryState}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:23-2:27 -/
+@[reducible]
+def directory.entry.DirectoryState.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.entry.DirectoryState := {
+  cloneInst := directory.entry.DirectoryState.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryState> for v_verified_core::directory::entry::DirectoryState}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:29-2:38 -/
+@[reducible]
+def directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState :
+  core.cmp.PartialEq directory.entry.DirectoryState
+  directory.entry.DirectoryState := {
+  eq := directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryState}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:29-2:38 -/
+@[reducible]
+def directory.entry.DirectoryState.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.entry.DirectoryState := {
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryState}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:40-2:42
+    Visibility: public -/
+def directory.entry.DirectoryState.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.entry.DirectoryState) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryState}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:40-2:42 -/
+@[reducible]
+def directory.entry.DirectoryState.Insts.CoreCmpEq : core.cmp.Eq
+  directory.entry.DirectoryState := {
+  partialEqInst :=
+    directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState
+  assert_fields_are_eq :=
+    directory.entry.DirectoryState.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEvent}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:9-40:14
+    Visibility: public -/
+def directory.entry.DirectoryEvent.Insts.CoreFmtDebug.fmt
+  (self : directory.entry.DirectoryEvent) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | directory.entry.DirectoryEvent.Request __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Request placement")
+      __self_01
+  | directory.entry.DirectoryEvent.Activated __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "Activated generation") __self_01
+  | directory.entry.DirectoryEvent.Released __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr
+      "Released generation") __self_01
+  | directory.entry.DirectoryEvent.Migrate __self_0 =>
+    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Migrate to")
+      __self_01
+  | directory.entry.DirectoryEvent.Deactivate =>
+    core.fmt.Formatter.write_str f (toStr "Deactivate")
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEvent}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:9-40:14 -/
+@[reducible]
+def directory.entry.DirectoryEvent.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.entry.DirectoryEvent := {
+  fmt := directory.entry.DirectoryEvent.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEvent}::clone]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:16-40:21
+    Visibility: public -/
+def directory.entry.DirectoryEvent.Insts.CoreCloneClone.clone
+  (self : directory.entry.DirectoryEvent) :
+  Result directory.entry.DirectoryEvent
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEvent}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:16-40:21 -/
+@[reducible]
+def directory.entry.DirectoryEvent.Insts.CoreCloneClone : core.clone.Clone
+  directory.entry.DirectoryEvent := {
+  clone := directory.entry.DirectoryEvent.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryEvent}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:23-40:27 -/
+@[reducible]
+def directory.entry.DirectoryEvent.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.entry.DirectoryEvent := {
+  cloneInst := directory.entry.DirectoryEvent.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEvent> for v_verified_core::directory::entry::DirectoryEvent}::eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:29-40:38
+    Visibility: public -/
+def directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent.eq
+  (self : directory.entry.DirectoryEvent)
+  (other : directory.entry.DirectoryEvent) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | directory.entry.DirectoryEvent.Request __self_0 =>
+      match other with
+      | directory.entry.DirectoryEvent.Request __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+      | directory.entry.DirectoryEvent.Activated _ => ok true
+      | directory.entry.DirectoryEvent.Released _ => ok true
+      | directory.entry.DirectoryEvent.Migrate _ => ok true
+      | directory.entry.DirectoryEvent.Deactivate => ok true
+    | directory.entry.DirectoryEvent.Activated __self_0 =>
+      match other with
+      | directory.entry.DirectoryEvent.Request _ => ok true
+      | directory.entry.DirectoryEvent.Activated __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | directory.entry.DirectoryEvent.Released _ => ok true
+      | directory.entry.DirectoryEvent.Migrate _ => ok true
+      | directory.entry.DirectoryEvent.Deactivate => ok true
+    | directory.entry.DirectoryEvent.Released __self_0 =>
+      match other with
+      | directory.entry.DirectoryEvent.Request _ => ok true
+      | directory.entry.DirectoryEvent.Activated _ => ok true
+      | directory.entry.DirectoryEvent.Released __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
+      | directory.entry.DirectoryEvent.Migrate _ => ok true
+      | directory.entry.DirectoryEvent.Deactivate => ok true
+    | directory.entry.DirectoryEvent.Migrate __self_0 =>
+      match other with
+      | directory.entry.DirectoryEvent.Request _ => ok true
+      | directory.entry.DirectoryEvent.Activated _ => ok true
+      | directory.entry.DirectoryEvent.Released _ => ok true
+      | directory.entry.DirectoryEvent.Migrate __arg1_0 =>
+        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+      | directory.entry.DirectoryEvent.Deactivate => ok true
+    | directory.entry.DirectoryEvent.Deactivate => ok true
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEvent> for v_verified_core::directory::entry::DirectoryEvent}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:29-40:38 -/
+@[reducible]
+def directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent :
+  core.cmp.PartialEq directory.entry.DirectoryEvent
+  directory.entry.DirectoryEvent := {
+  eq := directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryEvent}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:29-40:38 -/
+@[reducible]
+def directory.entry.DirectoryEvent.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.entry.DirectoryEvent := {
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEvent}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:40-40:42
+    Visibility: public -/
+def directory.entry.DirectoryEvent.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.entry.DirectoryEvent) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEvent}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 40:40-40:42 -/
+@[reducible]
+def directory.entry.DirectoryEvent.Insts.CoreCmpEq : core.cmp.Eq
+  directory.entry.DirectoryEvent := {
+  partialEqInst :=
+    directory.entry.DirectoryEvent.Insts.CoreCmpPartialEqDirectoryEvent
+  assert_fields_are_eq :=
+    directory.entry.DirectoryEvent.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEffect}::clone]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:16-69:21
+    Visibility: public -/
+def directory.entry.DirectoryEffect.Insts.CoreCloneClone.clone
+  (self : directory.entry.DirectoryEffect) :
+  Result directory.entry.DirectoryEffect
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEffect}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:16-69:21 -/
+@[reducible]
+def directory.entry.DirectoryEffect.Insts.CoreCloneClone : core.clone.Clone
+  directory.entry.DirectoryEffect := {
+  clone := directory.entry.DirectoryEffect.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryEffect}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:23-69:27 -/
+@[reducible]
+def directory.entry.DirectoryEffect.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.entry.DirectoryEffect := {
+  cloneInst := directory.entry.DirectoryEffect.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryEffect}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:29-69:38 -/
+@[reducible]
+def directory.entry.DirectoryEffect.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.entry.DirectoryEffect := {
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEffect}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:40-69:42
+    Visibility: public -/
+def directory.entry.DirectoryEffect.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.entry.DirectoryEffect) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEffect}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:40-69:42 -/
+@[reducible]
+def directory.entry.DirectoryEffect.Insts.CoreCmpEq : core.cmp.Eq
+  directory.entry.DirectoryEffect := {
+  partialEqInst :=
+    directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect
+  assert_fields_are_eq :=
+    directory.entry.DirectoryEffect.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEntry}::clone]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:16-110:21
+    Visibility: public -/
+def directory.entry.DirectoryEntry.Insts.CoreCloneClone.clone
+  (self : directory.entry.DirectoryEntry) :
+  Result directory.entry.DirectoryEntry
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:16-110:21 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreCloneClone : core.clone.Clone
+  directory.entry.DirectoryEntry := {
+  clone := directory.entry.DirectoryEntry.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:23-110:27 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.entry.DirectoryEntry := {
+  cloneInst := directory.entry.DirectoryEntry.Insts.CoreCloneClone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEntry> for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry :
+  core.cmp.PartialEq directory.entry.DirectoryEntry
+  directory.entry.DirectoryEntry := {
+  eq := directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.entry.DirectoryEntry := {
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEntry}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:40-110:42
+    Visibility: public -/
+def directory.entry.DirectoryEntry.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.entry.DirectoryEntry) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:40-110:42 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreCmpEq : core.cmp.Eq
+  directory.entry.DirectoryEntry := {
+  partialEqInst :=
+    directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry
+  assert_fields_are_eq :=
+    directory.entry.DirectoryEntry.Insts.CoreCmpEq.assert_fields_are_eq
+}
+
+/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryStep}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:9-119:14
+    Visibility: public -/
+def directory.entry.DirectoryStep.Insts.CoreFmtDebug.fmt
+  (self : directory.entry.DirectoryStep) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared
+      directory.entry.DirectoryEffect.Insts.CoreFmtDebug) self.effect
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "DirectoryStep entry effect") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryStep}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:9-119:14 -/
+@[reducible]
+def directory.entry.DirectoryStep.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.entry.DirectoryStep := {
+  fmt := directory.entry.DirectoryStep.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryStep}::clone]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:16-119:21
+    Visibility: public -/
+def directory.entry.DirectoryStep.Insts.CoreCloneClone.clone
+  (self : directory.entry.DirectoryStep) :
+  Result directory.entry.DirectoryStep
+  := do
+  ok self
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::clone::Clone for v_verified_core::directory::entry::DirectoryStep}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:16-119:21 -/
+@[reducible]
+def directory.entry.DirectoryStep.Insts.CoreCloneClone : core.clone.Clone
+  directory.entry.DirectoryStep := {
+  clone := directory.entry.DirectoryStep.Insts.CoreCloneClone.clone
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::Copy for v_verified_core::directory::entry::DirectoryStep}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:23-119:27 -/
+@[reducible]
+def directory.entry.DirectoryStep.Insts.CoreMarkerCopy : core.marker.Copy
+  directory.entry.DirectoryStep := {
+  cloneInst := directory.entry.DirectoryStep.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryStep> for v_verified_core::directory::entry::DirectoryStep}::eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:29-119:38
+    Visibility: public -/
+def directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep.eq
+  (self : directory.entry.DirectoryStep)
+  (other : directory.entry.DirectoryStep) :
+  Result Bool
+  := do
+  let b ←
+    directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
+      self.entry other.entry
+  if b
+  then
+    directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
+      self.effect other.effect
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryStep> for v_verified_core::directory::entry::DirectoryStep}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:29-119:38 -/
+@[reducible]
+def directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep :
+  core.cmp.PartialEq directory.entry.DirectoryStep
+  directory.entry.DirectoryStep := {
+  eq := directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep.eq
+}
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::marker::StructuralPartialEq for v_verified_core::directory::entry::DirectoryStep}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:29-119:38 -/
+@[reducible]
+def directory.entry.DirectoryStep.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq directory.entry.DirectoryStep := {
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryStep}::assert_fields_are_eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:40-119:42
+    Visibility: public -/
+def directory.entry.DirectoryStep.Insts.CoreCmpEq.assert_fields_are_eq
+  (self : directory.entry.DirectoryStep) : Result Unit := do
+  ok ()
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::Eq for v_verified_core::directory::entry::DirectoryStep}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 119:40-119:42 -/
+@[reducible]
+def directory.entry.DirectoryStep.Insts.CoreCmpEq : core.cmp.Eq
+  directory.entry.DirectoryStep := {
+  partialEqInst :=
+    directory.entry.DirectoryStep.Insts.CoreCmpPartialEqDirectoryStep
+  assert_fields_are_eq :=
+    directory.entry.DirectoryStep.Insts.CoreCmpEq.assert_fields_are_eq
+}
 
 /-- [v_verified_core::directory::entry::{impl core::default::Default for v_verified_core::directory::entry::DirectoryEntry}::default]:
     Source: 'crates/v-verified-core/src/directory/entry.rs', lines 274:4-276:5

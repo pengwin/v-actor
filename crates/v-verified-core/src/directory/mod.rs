@@ -6,7 +6,13 @@
 //! shard only once the old one is released. `DirectorySystem` pairs the entry with the hosted
 //! instance and the messages between them, and states what the entry exists for: an id never
 //! has two instances, and a request goes only to the instance the entry tracks.
+//! `DeliverySystem` adds the mailbox of the instance and a sender that retries: across
+//! migrations no message is lost, none is handled twice, and they are handled in the order
+//! they were sent.
 
+mod delivery;
+#[cfg(test)]
+mod delivery_tests;
 mod entry;
 #[cfg(test)]
 mod entry_tests;
@@ -14,5 +20,6 @@ mod system;
 #[cfg(test)]
 mod system_tests;
 
+pub use delivery::*;
 pub use entry::*;
 pub use system::*;
