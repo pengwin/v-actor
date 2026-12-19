@@ -15,6 +15,7 @@
 
 mod address;
 mod client;
+mod codec;
 mod config;
 #[cfg(test)]
 mod config_tests;
@@ -30,6 +31,7 @@ mod registry;
 
 pub use address::ClusterAddress;
 pub use client::{DirectoryClient, MessageClient};
+pub use codec::{Codec, JsonCodec};
 pub use config::{ClusterConfig, ClusterNode, NodeId};
 pub use directory::{ClusterDirectory, ClusterPlacement};
 pub use error::ClusterError;

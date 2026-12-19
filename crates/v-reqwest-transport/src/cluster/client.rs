@@ -1,11 +1,12 @@
 use std::time::Duration;
 
 use reqwest::Url;
+use serde_json::value::RawValue;
 use v_axum_transport::utils::{CLUSTER_DIRECTORY_URI, cluster_message_uri};
 use v_core::{
     cluster::{
         ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest,
-        HostedMessage, HostedReply, MessageClient,
+        HostedMessage, HostedReply, JsonCodec, MessageClient,
     },
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
@@ -86,12 +87,14 @@ impl DirectoryClient for ReqwestClusterClient {
 }
 
 impl MessageClient for ReqwestClusterClient {
+    type Codec = JsonCodec;
+
     fn deliver<'a, A, M>(
         &'a self,
         node: &'a ClusterNode,
         id: &'a A::Id,
         generation: u64,
-        message: &'a serde_json::Value,
+        message: &'a [u8],
         wait_reply: bool,
     ) -> BoxedSendFuture<'a, Result<HostedReply<Option<M::Result>>, ClusterError>>
     where
@@ -102,6 +105,9 @@ impl MessageClient for ReqwestClusterClient {
     {
         Box::pin(async move {
             let url = Self::url(node, &cluster_message_uri::<A, M>(wait_reply))?;
+            // The message is JSON already; it goes into the body as it is.
+            let message = serde_json::from_slice::<&RawValue>(message)
+                .map_err(|err| ClusterError::Serialization(err.to_string()))?;
             let body = HostedMessage {
                 id,
                 generation,

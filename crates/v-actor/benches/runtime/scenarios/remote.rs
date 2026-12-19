@@ -13,7 +13,7 @@ use tokio::{net::TcpListener, task::JoinSet};
 
 use v_actor::{
     cluster::{
-        ClusterAddress, ClusterConfig, ClusterDirectory, ClusterNode, ClusterRegistry,
+        ClusterAddress, ClusterConfig, ClusterDirectory, ClusterNode, ClusterRegistry, JsonCodec,
         MessageClient, NodeId,
     },
     executor::ExecutorName,
@@ -85,6 +85,7 @@ impl Pair<ReqwestClusterClient> {
                 Arc::clone(&client) as _,
                 vec![shard],
                 WorkerFactory::<Remote>::new(Gc::On).into(),
+                JsonCodec,
             )?;
             let registry = ClusterRegistry::default();
             registry.register(&directory);

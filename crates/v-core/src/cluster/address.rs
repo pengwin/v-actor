@@ -7,7 +7,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::{ClusterDirectory, ClusterError, ClusterPlacement, HostedReply, MessageClient};
+use super::{ClusterDirectory, ClusterError, ClusterPlacement, Codec, HostedReply, MessageClient};
 
 /// Sends to one actor id from one node of the cluster, wherever its instance runs.
 ///
@@ -72,8 +72,8 @@ impl<A: VirtualActor, C: MessageClient> ClusterAddress<A, C> {
         self.deliver::<M>(&message, false).await.map(|_| ())
     }
 
-    /// Sends `message` until an instance takes it. It is kept serialized: a message the
-    /// instance refused may go to another node next.
+    /// Sends `message` until an instance takes it. It is kept encoded: a message the instance
+    /// refused may go to another node next.
     async fn deliver<M>(
         &self,
         message: &M,
@@ -84,13 +84,13 @@ impl<A: VirtualActor, C: MessageClient> ClusterAddress<A, C> {
         M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
         A::Envelope: FromMessage<M>,
     {
-        let value = serde_json::to_value(message)?;
+        let encoded = C::Codec::encode(message)?;
         let mut stale = None;
         loop {
             let placement = self.target(stale).await?;
             let config = self.directory.config();
             let reply = if config.is_local(&placement.node) {
-                let message = serde_json::from_value::<M>(value.clone())?;
+                let message = C::Codec::decode::<M>(&encoded)?;
                 self.directory
                     .deliver_hosted(&self.id, placement.generation, message, wait_reply)
                     .await
@@ -99,7 +99,7 @@ impl<A: VirtualActor, C: MessageClient> ClusterAddress<A, C> {
                     .node(&placement.node)
                     .ok_or_else(|| ClusterError::UnknownNode(placement.node.clone()))?;
                 self.client
-                    .deliver::<A, M>(node, &self.id, placement.generation, &value, wait_reply)
+                    .deliver::<A, M>(node, &self.id, placement.generation, &encoded, wait_reply)
                     .await?
             };
             match reply {

@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use parking_lot::RwLock;
 use v_core::{
     cluster::{
-        ClusterError, ClusterNode, ClusterRegistry, DirectoryClient, DirectoryReply,
-        DirectoryRequest, HostedReply, MessageClient, NodeId,
+        ClusterError, ClusterNode, ClusterRegistry, Codec, DirectoryClient, DirectoryReply,
+        DirectoryRequest, HostedReply, JsonCodec, MessageClient, NodeId,
     },
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
@@ -83,12 +83,14 @@ impl DirectoryClient for MemoryNet {
 }
 
 impl MessageClient for MemoryNet {
+    type Codec = JsonCodec;
+
     fn deliver<'a, A, M>(
         &'a self,
         node: &'a ClusterNode,
         id: &'a A::Id,
         generation: u64,
-        message: &'a serde_json::Value,
+        message: &'a [u8],
         wait_reply: bool,
     ) -> BoxedSendFuture<'a, Result<HostedReply<Option<M::Result>>, ClusterError>>
     where
@@ -102,7 +104,7 @@ impl MessageClient for MemoryNet {
                 .registry(&node.id)?
                 .directory::<A>()
                 .ok_or_else(|| ClusterError::Transport(format!("{} has no such actor", node.id)))?;
-            let message = serde_json::from_value::<M>(message.clone())?;
+            let message = JsonCodec::decode::<M>(message)?;
             Ok(directory
                 .deliver_hosted(id, generation, message, wait_reply)
                 .await)

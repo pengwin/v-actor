@@ -27,7 +27,7 @@ trait DirectoryEndpoint: Send + Sync + 'static {
 impl<A: VirtualActor> DirectoryEndpoint for ClusterDirectory<A> {
     fn handle(&self, request: DirectoryRequest) -> BoxedSendFuture<'_, DirectoryReply> {
         Box::pin(async move {
-            match serde_json::from_value::<A::Id>(request.id) {
+            match self.decode_id(&request.id) {
                 Ok(id) => Self::handle(self, id, request.command).await,
                 Err(err) => DirectoryReply::Failed {
                     reason: format!("bad id: {err}"),

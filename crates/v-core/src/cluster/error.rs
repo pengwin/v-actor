@@ -23,9 +23,9 @@ pub enum ClusterError {
     /// The directory has no local executor to run instances on.
     #[error("The directory has no local shards")]
     NoShards,
-    /// An id or a message could not be serialized or deserialized.
+    /// An id or a message could not be encoded or decoded.
     #[error("Serialization failed: {0}")]
-    Serialization(#[from] serde_json::Error),
+    Serialization(String),
     /// A node could not be reached.
     #[error("Transport failed: {0}")]
     Transport(String),

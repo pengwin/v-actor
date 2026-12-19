@@ -92,7 +92,8 @@ impl ClusterConfig {
     ///
     /// Returns an error when `id` cannot be serialized.
     pub fn owner<A: VirtualActor>(&self, id: &A::Id) -> Result<&ClusterNode, ClusterError> {
-        let bytes = serde_json::to_vec(id)?;
+        let bytes =
+            serde_json::to_vec(id).map_err(|err| ClusterError::Serialization(err.to_string()))?;
         Ok(self.owner_of_hash(key_hash(A::name().as_str(), &bytes)))
     }
 }

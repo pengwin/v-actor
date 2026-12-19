@@ -4,7 +4,7 @@ use crate::{
     virtual_actor::VirtualActor,
 };
 
-use super::{ClusterError, ClusterNode, DirectoryReply, DirectoryRequest, HostedReply};
+use super::{ClusterError, ClusterNode, Codec, DirectoryReply, DirectoryRequest, HostedReply};
 
 /// Sends directory requests to other nodes. A failed call may or may not have reached the
 /// node: the protocol tolerates both, and the caller sends the request again.
@@ -19,14 +19,17 @@ pub trait DirectoryClient: Send + Sync + 'static {
 
 /// Sends messages to an instance on another node.
 pub trait MessageClient: Send + Sync + 'static {
-    /// Sends `message` to the instance `generation` of `id` on `node` and waits for the
+    /// How messages are encoded for this client.
+    type Codec: Codec;
+
+    /// Sends `message`, encoded by [`MessageClient::Codec`], to the instance `generation` of `id` on `node` and waits for the
     /// reply, or only until it was accepted when `wait_reply` is false.
     fn deliver<'a, A, M>(
         &'a self,
         node: &'a ClusterNode,
         id: &'a A::Id,
         generation: u64,
-        message: &'a serde_json::Value,
+        message: &'a [u8],
         wait_reply: bool,
     ) -> BoxedSendFuture<'a, Result<HostedReply<Option<M::Result>>, ClusterError>>
     where

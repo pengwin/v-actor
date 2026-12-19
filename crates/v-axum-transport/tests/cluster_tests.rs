@@ -21,7 +21,7 @@ use v_core::{
     actor::{ActorParameters, ActorRunnerParameters},
     cluster::{
         ClusterAddress, ClusterConfig, ClusterDirectory, ClusterError, ClusterNode,
-        ClusterRegistry, NodeId,
+        ClusterRegistry, JsonCodec, NodeId,
     },
     executor::{
         ExecutorName, registry::ExecutorRegistryBuilder,
@@ -133,6 +133,7 @@ async fn cluster() -> Cluster {
                     journal: Arc::clone(&journal),
                 },
             ),
+            JsonCodec,
         )
         .unwrap_or_else(|err| panic!("directory: {err}"));
         let registry = ClusterRegistry::default();

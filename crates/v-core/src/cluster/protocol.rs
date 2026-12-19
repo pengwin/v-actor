@@ -4,14 +4,14 @@ use super::NodeId;
 
 /// A message of the directory protocol to the owner or a host of one id.
 ///
-/// The id travels as JSON so that a node can find the directory of the actor type by `actor`
-/// before it knows the type of the id.
+/// The id travels encoded by the codec of the cluster, so that a node can find the directory
+/// of the actor type by `actor` before it knows the type of the id.
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DirectoryRequest {
     /// Name of the actor type.
     pub actor: ActorName,
-    /// The actor id, serialized.
-    pub id: serde_json::Value,
+    /// The actor id, encoded.
+    pub id: Vec<u8>,
     /// What the sender asks for.
     pub command: DirectoryCommand,
 }

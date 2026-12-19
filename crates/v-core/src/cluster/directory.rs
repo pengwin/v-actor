@@ -15,8 +15,8 @@ use crate::{
 };
 
 use super::{
-    ClusterAddress, ClusterConfig, ClusterError, ClusterNode, DirectoryClient, DirectoryCommand,
-    DirectoryReply, DirectoryRequest, HostedReply, MessageClient, NodeId,
+    ClusterAddress, ClusterConfig, ClusterError, ClusterNode, Codec, DirectoryClient,
+    DirectoryCommand, DirectoryReply, DirectoryRequest, HostedReply, MessageClient, NodeId,
     host::Host,
     owner::{Next, OwnerEntry},
 };
@@ -50,6 +50,8 @@ pub struct ClusterDirectory<A: VirtualActor> {
 
 struct Shared<A: VirtualActor> {
     config: Arc<ClusterConfig>,
+    encode_id: fn(&A::Id) -> Result<Vec<u8>, ClusterError>,
+    decode_id: fn(&[u8]) -> Result<A::Id, ClusterError>,
     client: Arc<dyn DirectoryClient>,
     owned: scc::HashMap<A::Id, Arc<OwnerEntry>>,
     host: Host<A>,
@@ -66,19 +68,21 @@ impl<A: VirtualActor> Clone for ClusterDirectory<A> {
 impl<A: VirtualActor> ClusterDirectory<A> {
     /// Creates the directory of this node, as `config` names it, whose instances run on the
     /// local executors `shards` and are made by the factory of `params`; `client` reaches the
-    /// other nodes.
+    /// other nodes, and ids travel encoded by `codec`, the codec of the transport.
     ///
     /// # Errors
     ///
     /// Returns [`ClusterError::NoShards`] without local shards.
-    pub fn new<F>(
+    pub fn new<F, K>(
         runtime_ref: &RuntimeRef,
         config: Arc<ClusterConfig>,
         client: Arc<dyn DirectoryClient>,
         shards: Vec<ExecutorName>,
         params: ActorRunnerParameters<F>,
+        _codec: K,
     ) -> Result<Self, ClusterError>
     where
+        K: Codec,
         F: ActorFactory,
         F::Actor: crate::actor::Actor<VirtualActor = A>,
         ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
@@ -94,6 +98,8 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         Ok(Self {
             shared: Arc::new(Shared {
                 config,
+                encode_id: |id| K::encode(id),
+                decode_id: |bytes| K::decode(bytes),
                 client,
                 owned: scc::HashMap::new(),
                 host,
@@ -161,6 +167,11 @@ impl<A: VirtualActor> ClusterDirectory<A> {
             DirectoryReply::Done => Ok(()),
             other => Err(Self::unexpected(other)),
         }
+    }
+
+    /// Decodes an id that came from another node.
+    pub(super) fn decode_id(&self, bytes: &[u8]) -> Result<A::Id, ClusterError> {
+        (self.shared.decode_id)(bytes)
     }
 
     /// The instance `generation` of `id`, while this node hosts it.
@@ -269,7 +280,7 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         }
         let request = DirectoryRequest {
             actor: A::name(),
-            id: serde_json::to_value(id)?,
+            id: (self.shared.encode_id)(id)?,
             command,
         };
         let mut pause = RETRY_FIRST;
