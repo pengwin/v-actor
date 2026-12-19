@@ -1,7 +1,9 @@
 # Static cluster
 
-A first step towards distributing virtual actors over several nodes. The set of nodes is fixed
-in configuration; there is no consensus yet. Code: `crates/v-core/src/cluster`, HTTP routes in
+Distributing virtual actors over several nodes. This document describes the static cluster: the
+set of nodes is fixed in configuration and every configured node is a member. A directory that
+follows the membership decided by consensus works the same way within one epoch, and rebuilds
+its entries between epochs: see `docs/cluster-membership.md`. Code: `crates/v-core/src/cluster`, HTTP routes in
 `crates/v-axum-transport/src/cluster`, HTTP client in `crates/v-reqwest-transport/src/cluster`,
 model and proof in `crates/v-verified-core/src/cluster` and `verification/ClusterProofs.lean`.
 
@@ -34,6 +36,12 @@ so a host may receive any number of copies, late or not at all.
 | `Activate { generation }` | owner → host | `Activated` or `Released` for that generation |
 | `Stop { generation }` | owner → host | `Done`; the instance stops after what it accepted |
 | `Watch { generation }` | owner → host | `Released` once the instance no longer exists |
+| `Rebuild` | owner → every member | `Rebuilt { instances }`; only when following the membership |
+
+Every request carries the membership epoch of its sender, 0 in a static cluster. With epochs a
+host refuses requests of owners of earlier epochs with `StaleEpoch`, and an owner answers
+`NotOwner` or `NotYet` when it does not own the id in its epoch or is not ready
+(`docs/cluster-membership.md`, step 4).
 
 - A host creates an instance only for a generation of the id newer than every one it saw. Every
   other copy of `Activate` is answered with what became of that generation.
@@ -80,7 +88,7 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
 - **Writes**: one writer task per connection takes every frame that queued up while it was busy
   and writes them with one vectored write. Reads take frames out of one buffer without copying.
 - **Handshake**: the first frame of a connection is a `Hello` from the node that opened it:
-  the magic `VACT`, the protocol version (2), the codec (`postcard`), its node id and the
+  the magic `VACT`, the protocol version (3), the codec (`postcard`), its node id and the
   fingerprint of its cluster configuration (`ClusterConfig::fingerprint`, a hash of the sorted
   members, their endpoints, the voters of the consensus on membership and the lease settings). The server answers with a `HelloReply`: `Welcome` with its own
   node id and the routes it serves, or `Rejected` with the reason, after which it closes the
@@ -141,12 +149,9 @@ of the actors.
 `docs/cluster-membership.md` plans the next steps (membership epochs, failure and restart) and
 describes their verified model.
 
-- **Node failure and restart.** An owner retries a request to a node that is down forever. A
-  restarted host has forgotten the generations it saw, and a restarted owner has forgotten its
-  entries, so the generation numbers could repeat. Persistent or epoch-tagged generations are
-  needed first.
-- **Membership changes.** Nodes cannot join or leave. Moving the entries of a key to its new
-  owner needs agreement on the membership (Raft or similar), the second step of this work.
+- **Node failure, restart and membership changes** are handled by a directory that follows the
+  membership (`docs/cluster-membership.md`). A static directory still retries a request to a
+  node that is down forever.
 - **Liveness.** The proof covers safety only. That a waiting caller eventually gets an answer
   rests on the retries and is checked by tests, not proved.
 - **Back pressure and timeouts.** A sender waits as long as the owner and hosts take. A `Watch`

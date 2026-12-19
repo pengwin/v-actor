@@ -238,9 +238,8 @@ the lease and before the effect it checked for, and clocks outside the bound.
 
 ### Generations
 
-Generations stay as in the static cluster in this step. The scheme `epoch << 32 | counter` is
-needed once owners rebuild entries across epochs (step 4): a rebuilt entry without an instance
-starts at `epoch << 32`.
+Generations stay as in the static cluster in this step; step 4 introduces `epoch << 32 |
+counter`.
 
 ### Tests
 
@@ -261,89 +260,179 @@ starts at `epoch << 32`.
 
 ### Limits of step 3
 
-- Rejoining does not wait until the hosted instances finished stopping; with owner rebuild
-  (step 4) the new incarnation answers for what it still runs.
-- The owner entries a fenced node kept stay in memory; nothing reads them while it is fenced,
-  and step 4 rebuilds them per epoch.
+- Rejoining did not wait until the hosted instances finished stopping; step 4 does.
+- The owner entries a fenced node kept stayed in memory; step 4 drops them.
 - Raft itself does not depend on leases: a fenced voter keeps voting.
 
-## Step 4 onwards: plan
+## Step 4: epochs in the directory (done)
 
-### Membership state and owners
+`ClusterDirectory` follows the membership: the owners of an epoch are chosen among its members,
+an owner rebuilds its entries from the reports of every member before it serves in a new epoch,
+and hosts refuse owners of earlier epochs once they answered a later one. Code:
+`crates/v-core/src/cluster/{epochs,owner_ops,rebuild,host,directory}.rs`.
 
-- `Membership { epoch, members: [(NodeId, incarnation, endpoint)] }` is the replicated state.
-  Every committed change increments the epoch.
-- The owner of an id is derived from the members as today (rendezvous hashing over live
-  members), so consensus stores no table of owners: removing a node moves only its keys,
-  adding one only the keys it wins.
-- A restarted node is a new incarnation: it rejoins as a new member in a new epoch. Its old
-  incarnation is removed (or replaced in the same change), so nothing from before the restart
-  is trusted.
+### Wiring
+
+`ClusterDirectory::with_lease(lease)` switches a directory from the static view to the
+membership: until it applied a membership that includes the node it owns nothing, and its host
+refuses every `Activate` (its barrier is closed). The directory takes every `MembershipEvent`
+of the node through `ClusterDirectory::membership_listener()`, given to the cluster actor with
+`SubscribeMembership`, which also hands over the current membership at once. A directory without
+a lease keeps the static view: epoch 0, every configured node a member, serving from the start,
+the same owners and generations as before.
+
+### The view of the epochs
+
+`Epochs` holds the epoch, its members, the phase of the node and the owner entries of the epoch,
+under one lock:
+
+| Phase | Meaning |
+| --- | --- |
+| `Serving` | Owns the ids that hash to it among the members, and serves them. |
+| `Rebuilding` | A member in a new epoch: owner requests park until the rebuild is done. |
+| `Unknown` | No membership applied yet. |
+| `Outside` | Not a member of the epoch: owns nothing. |
+| `Behind` | A host answered a rebuild of a later epoch: waits until it applies that one. |
+| `Fenced` | The node fenced itself: owns nothing until it rejoined in a later epoch. |
+
+Every new epoch, a fence and falling behind retire every entry: a caller parked on one asks
+again, and an owner effect in progress ends with a retry. Entries are created and retired under
+the lock of the view, so no entry of an earlier epoch serves in a later one. Owners are
+rendezvous hashing over the member ids, the same hash as the static cluster, so removing a node
+moves only its keys and adding one only the keys it wins.
+
+### Protocol
+
+Every `DirectoryRequest` carries the epoch of its sender (0 in a static cluster).
+
+| Request or answer | Meaning |
+| --- | --- |
+| `Rebuild` (owner → every member) | Report every instance of the actor type; refuse owners of earlier epochs from now on. |
+| `Rebuilt { instances }` | The answer: id, generation and whether each instance finished its activation. |
+| `StaleEpoch { barrier }` | A host that answered the rebuild of `barrier` refuses `Activate`, `Stop` or `Watch` of an earlier epoch. |
+| `NotOwner { epoch }` | The node does not own the id in its epoch; the sender asks again once it applied `epoch`. |
+| `NotYet` | The owner has not applied the sender's epoch, is behind or fenced, or rebuilds for longer than it parks a request (1 s); the sender asks again. |
+
+- **Host barrier.** A host admits an instance with its barrier read-locked; a rebuild raises
+  the barrier and reports the instances under the write lock. So every instance an owner of an
+  earlier epoch created is in the report, and none is created after it. A host also raises its
+  barrier when its node applies an epoch: refusing more than the model requires only makes
+  owners ask again.
+- **Rebuild.** The first owner request in a new epoch drives the rebuild; later ones wait for
+  it, at most 1 s, then answer `NotYet`. A driver that is dropped (a caller that gave up) hands
+  the rebuild to the next request. The owner asks every member, itself directly, until each
+  answered; it gives up when the view leaves the epoch, and falls behind when a member answers
+  `StaleEpoch`. It serves once all answered, which is stricter than the model (the host of the
+  latest instance and the hosts of activations still in flight). The entry of each reported id
+  it owns is `Active` if the instance finished its activation and `Activating` otherwise, with
+  the next generation after it; an id without a report gets an `Absent` entry on its first
+  request. Two members may report two generations of one id when an older owner moved it while
+  they answered; the earlier one ended before the later one started, so the latest is kept.
+- **Callers.** `ClusterAddress` and the directory's `resolve`, `migrate` and `deactivate` ask the
+  owner of the id in the node's view, with the node's epoch, and ask again on `NotOwner` (after
+  the view reached that epoch) and `NotYet` (after a pause), for at most four times
+  `L + D`. A message the transport could not hand to a host now also clears the cached
+  placement, so the next one asks the owner: a killed host is never asked again forever.
+- **Owner effects.** `Activate`, `Stop` and `Watch` carry the epoch of the entry. `StaleEpoch`
+  makes the owner fall behind and the caller ask again in the later epoch. An effect retried
+  over a lossy network stops once the node left the epoch of the entry, so a request to a host
+  that is gone for good ends with the epoch.
+
+### Generations
+
+A generation is `epoch << 32 | counter`. An entry created without an instance starts at
+`epoch << 32`, above every generation of an earlier epoch while an owner uses fewer than 2^32
+generations of one id per epoch; a rebuilt entry continues after the reported generation, as
+the model requires. A host creates an instance only for an `Activate` of an epoch not below its
+barrier and a generation newer than every one it saw of the id. In a static cluster the epoch is
+0 and generations are as before.
+
+### Fence and rejoin
+
+`MembershipEvent::Fenced` drops every owner entry; the lease hook stops every hosted instance
+gracefully, and a fenced host answers messages to its instances with `Bounced`. The lease keeper
+rejoins only once `Lease::drained` completed, that is every instance the fence stopped has
+ended (`Lease::on_drain`, registered by each directory). After `Rejoined` the directory
+rebuilds in the first epoch later than the one it fenced in.
+
+### Where the runtime goes beyond the model
+
+The model's `Reassign` assumes the previous owner stopped serving before the next epoch is
+committed. For an owner that is removed this holds: it fenced itself before its lease expired.
+For an owner that stays a member (a node joins and wins some of its ids, or another node is
+removed and the owner keeps its ids) it does not: the owner serves the earlier epoch until it
+applies the new one. Safety then rests on the host barrier, not on the proof: the new owner
+serves only after every member answered its rebuild, so every `Activate` of the earlier owner
+either reached its host before that host answered, and the instance is in the report, or is
+refused. Extending `EpochSystem` with an owner that keeps serving an earlier epoch (or a
+handover before the commit, planned for joins and leaves) would bring this under the proof.
+
+### Tests
+
+- `crates/v-core/src/cluster/epochs_tests.rs`: the view: static serving, waiting for the
+  membership, the first request drives the rebuild and the next ones wait, an abandoned rebuild
+  is driven again, `NotOwner` and `NotYet`, retirement of entries, a node outside the
+  membership, fence and rejoin, falling behind.
+- `crates/v-core/tests/cluster/`: every directory test of the static cluster now runs in epoch 1
+  of a membership, so every owner rebuilds first, also over the network that loses and repeats
+  requests. `cluster_epochs.rs` adds: a host that answered the rebuild of epoch 2 refuses an
+  `Activate` of epoch 1 and accepts one of epoch 2; the ids of a fenced owner move to the others
+  once they applied the epoch without it, and a caller that asked meanwhile waits and then gets
+  the new instance, started only after the old one ended; senders lose nothing while ten epochs
+  come one after another, applied by the nodes at different times, while a balancer moves the
+  actor over the lossy network.
+- `crates/v-actor/tests/cluster_membership_tests.rs`, four nodes over TCP with leases of 2 s:
+  twelve actors hosted by the learner, with senders on the other nodes writing every 10 ms;
+  the learner is cut off from consensus (it fences itself, is removed, and rejoins once it can
+  talk again) or killed. The actors come back on the other nodes, every sender's messages are
+  handled once and in order (after a kill, a message sent again after a refused connection is
+  counted once), and no id ever has two instances, counted by the instances themselves. A node
+  that joins takes over the ids it wins by a rebuild while senders write: no instance moves or
+  is created again.
+
+### Limits of step 4
+
+- A fenced node stops its instances gracefully. The model assumes they are gone when the node
+  is removed; the margin is `2D` (the node stops acting at `L - D`, the leader removes it at
+  `L + D`), so an instance must finish what it accepted within that, or a new instance may
+  start while the old one still handles messages.
+- Owners keep serving the epoch before until they apply the next one; see above.
+- An owner that rebuilds waits for every member, so a member that is cut off but not yet
+  removed delays the owners for up to `L + D` plus detection.
+- Hosts report every instance of the actor type in one answer; with many instances per node
+  the answer is large. Filtering by the owner, or partitions, would cut it down.
+
+## Step 5 onwards: plan
 
 ### `ClusterActor` as the home of membership
 
-`ClusterActor` (already the home of configuration and peer status) holds the Raft handle:
-
-- It applies committed membership changes and publishes `MembershipChanged { epoch, members }`
-  to the directories of every actor type on the node.
-- It renews the lease of the node and self-fences when renewal fails: it tells the directories
-  to stop serving as owners and the hosts to stop their instances.
-- On the leader it is the failure detector: peer statuses (`PeerChanged`) and missed lease
-  renewals lead to a proposal to remove the node once its lease expired.
-- Join and leave go through it: `JoinCluster` on a new node, a graceful `LeaveCluster` that
-  hands partitions over before the node is removed.
-
-The configuration fingerprint in the handshake becomes the cluster identity plus the epoch: a
-node with an older epoch is not rejected but brought up to date by Raft.
-
-### Owner rebuild protocol on the wire
-
-Directory messages carry the epoch of the sender:
-
-- `Activate`, `Stop` and `Watch` from an owner carry its epoch. A host refuses them with
-  `StaleEpoch { epoch }` when the sender's epoch is below the host's barrier.
-- After applying epoch `e`, a new owner sends `Rebuild { epoch: e, partition }` to every live
-  member. The host raises its barrier for the partition to `e` and answers `RebuildReply` with
-  every instance it runs of an id of the partition: actor type, id, generation, shard, whether
-  it finished its activation. From then on its `Activated` and `Released` for those ids go to
-  the new owner, tagged with `e`; the owner ignores messages tagged with another epoch.
-- The owner serves the partition once every live member answered. That is stricter than the
-  model (which needs only the host of the latest instance and the hosts of activations still
-  in flight), so the proof applies.
-- Requests that reach an owner that is rebuilding are parked; requests that reach a node that
-  is no longer the owner are answered with `NotOwner { epoch }`, and the sender retries after it
-  learned the epoch.
-
-### Generation numbering across epochs
-
-The proof allows any first generation for an entry rebuilt without an instance and requires
-the one after the reported generation otherwise. Proposal: a generation is `epoch << 32 |
-counter`; a rebuilt entry without an instance starts at `epoch << 32`, one with an instance
-continues after the reported generation. A host creates an instance only for an `Activate` of
-an epoch not below its barrier and a generation it has not seen, and a restarted host starts
-with no history but a barrier equal to the epoch it joined in.
+`ClusterActor` holds the Raft handle, applies committed membership changes and publishes them
+to its subscribers (the directories), renews the lease and fences the node, and on the leader
+detects failures (steps 2 to 4). Still planned: a graceful `LeaveCluster` that hands
+partitions over before the node is removed, and joins that hand partitions over before the
+commit. The configuration fingerprint in the handshake becomes the cluster identity plus the
+epoch: a node with an older epoch is not rejected but brought up to date by Raft.
 
 ### Order of the next steps
 
 1. Membership state machine and openraft in `ClusterActor`, Raft frames on the TCP transport,
-   in-memory log; static bootstrap from the configuration. Tests with nodes in one process
-   (done, step 2 above).
-2. Leases, self-fencing and the failure detector; `HostDown` by lease expiry (done, step 3
-   above).
+   in-memory log; static bootstrap from the configuration (done, step 2).
+2. Leases, self-fencing and the failure detector; `HostDown` by lease expiry (done, step 3).
 3. Epoch-tagged directory protocol, host barriers, owner rebuild and parked requests in
-   `ClusterDirectory`, following `EpochSystem`.
-4. Joins, graceful leaves and handoff of partitions.
-5. Failure tests: kill, restart and partition nodes under load and check the one-instance
-   invariant from the instances' own reports.
+   `ClusterDirectory`, following `EpochSystem` (done, step 4).
+4. Joins, graceful leaves and handoff of partitions; an `EpochSystem` with an owner that keeps
+   serving an earlier epoch, or a handover before the commit.
+5. Failure tests: restart nodes under load and check the one-instance invariant from the
+   instances' own reports.
 
 ## Open questions
 
 Settled: openraft as the library, a fixed set of voters with learners, the log in memory
 (step 2); leases of 10 s with a drift bound of 500 ms by default, configurable, and a fenced or
-restarted node always as a new incarnation (step 3).
+restarted node always as a new incarnation (step 3); requests park while an owner rebuilds, for
+at most 1 s before the sender asks again; owners by rendezvous hashing over the members, rebuilt
+per epoch; generations `epoch << 32 | counter` (step 4).
 
-1. Requests while an owner rebuilds: park them (proposed) or fail fast with a retry hint?
-2. Owners per id by rendezvous hashing (proposed, rebuild per node that changed) or a fixed
-   number of partitions with an owner table in the replicated state (rebuild per partition,
-   allows balancing owners)?
-3. Generation scheme: `epoch << 32 | counter` (proposed) or another split of the 64 bits?
+1. Partitions with an owner table in the replicated state instead of rendezvous hashing, to
+   balance owners and to rebuild per partition?
+2. Should a host's rebuild answer be filtered to the ids the asking owner owns?
