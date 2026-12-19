@@ -39,7 +39,7 @@ fn scene(#[default(false)] slow_factory: bool, timeout: Duration) -> Scene {
     let params = ActorRunnerParameters::<ProbeActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
-            idle_timeout: None,
+            lifetime: v_core::actor::Lifetime::Pinned,
             ..Default::default()
         },
         ProbeActorFactory {

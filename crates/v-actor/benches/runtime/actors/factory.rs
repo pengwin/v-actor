@@ -48,9 +48,10 @@ where
 
     fn parameters(&self) -> ActorParameters {
         let defaults = ActorParameters::default();
-        ActorParameters {
-            gc_period: defaults.gc_period.filter(|_| self.gc == Gc::On),
-            ..defaults
+        if self.gc == Gc::On {
+            defaults
+        } else {
+            defaults.pinned()
         }
     }
 }

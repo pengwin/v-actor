@@ -1,7 +1,7 @@
 #![allow(missing_docs, clippy::future_not_send)]
 #![recursion_limit = "256"]
 
-//! Two nodes of a cluster on local ports, each with its own runtime and the system actors of
+//! Two nodes of a cluster on local ports, each with its own runtime and the pinned actors of
 //! the transport: the handshake, requests and their answers, the peer actor that opens the
 //! connection again after the server restarted, its backoff and status, and the listener
 //! actor that closes the connections of a stopped node.
@@ -30,7 +30,10 @@ use v_core::{
 };
 use v_runtime::{
     VRuntime, VRuntimeBuilder,
-    actors::cluster::{ClusterVirtualActor, DescribeCluster},
+    actors::{
+        cluster::{ClusterVirtualActor, DescribeCluster},
+        gc::GcAddrProvider,
+    },
 };
 use v_tcp_transport::{
     GetListenerStatus, GetPeerStatus, HelloReply, ListenerStatus, ListenerVirtualActor,
@@ -45,7 +48,7 @@ const NOWHERE: &str = "127.0.0.1:1";
 /// Upper bound for what a test waits for: a shutdown, a reconnect.
 const PATIENCE: Duration = Duration::from_secs(10);
 
-/// A node of a cluster: its runtime, with the system actors of the transport.
+/// A node of a cluster: its runtime, with the pinned actors of the transport.
 struct Node {
     transport: TcpCluster,
     runtime: VRuntime,
@@ -197,7 +200,8 @@ fn received() -> Vec<u8> {
 }
 
 /// Once a request went through, both sides report the connection: the peer actor of the
-/// client, the cluster actor it reports to, and the listener actor of the server.
+/// client, the cluster actor it reports to, and the listener actor of the server. Their types
+/// are pinned, so no garbage collector would stop them for being idle.
 #[rstest]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn both_nodes_report_the_connection(
@@ -215,7 +219,20 @@ async fn both_nodes_report_the_connection(
         .local_addr::<ClusterVirtualActor>(&())?
         .send_local(DescribeCluster.into())
         .await?;
+    let collectors = (
+        pair.client
+            .runtime
+            .weak()
+            .gc_addr::<PeerVirtualActor>()
+            .is_ok(),
+        pair.server
+            .runtime
+            .weak()
+            .gc_addr::<ListenerVirtualActor>()
+            .is_ok(),
+    );
 
+    assert_eq!(collectors, (false, false));
     assert_eq!(before.state, PeerState::Idle);
     assert!(matches!(reply, DirectoryReply::Failed { .. }), "{reply:?}");
     assert_eq!(peer.state, PeerState::Connected);

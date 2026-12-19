@@ -28,10 +28,6 @@ impl ActorFactory for ListenerActorFactory {
     }
 
     fn parameters(&self) -> ActorParameters {
-        ActorParameters {
-            gc_period: None,
-            idle_timeout: None,
-            ..ActorParameters::default()
-        }
+        ActorParameters::default().pinned()
     }
 }

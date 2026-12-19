@@ -5,19 +5,14 @@ use crate::{
     runtime::RuntimeRef, utils::BoxedSendFuture, virtual_actor::VirtualActor,
 };
 
-use super::{Actor, ActorFactory, ActorFactoryError, ActorId, FactoryVirtualActor};
+use super::{Actor, ActorFactory, ActorFactoryError, ActorId, FactoryVirtualActor, Lifetime};
 
 /// Parameters for an actor.
 pub struct ActorParameters {
     /// The desired size of the mailbox for the actor.
     pub mailbox_size: usize,
-    /// Idle timeout
-    /// period of time the actor will wait for a message before shutting down.
-    pub idle_timeout: Option<Duration>,
-    /// Garbage collection check period
-    /// period of time garbage collection actor will check state of this actor
-    /// if None it won't be scheduled.
-    pub gc_period: Option<Duration>,
+    /// How long the instances live: collected when idle, or pinned until stopped.
+    pub lifetime: Lifetime,
     /// Graceful shutdown timeout
     /// period to wait for graceful shutdown before forcefully terminating the actor.
     pub graceful_shutdown_timeout: Duration,
@@ -30,8 +25,7 @@ impl Clone for ActorParameters {
     fn clone(&self) -> Self {
         Self {
             mailbox_size: self.mailbox_size,
-            idle_timeout: self.idle_timeout,
-            gc_period: self.gc_period,
+            lifetime: self.lifetime,
             graceful_shutdown_timeout: self.graceful_shutdown_timeout,
             shutdown_timeout: self.shutdown_timeout,
         }
@@ -42,11 +36,30 @@ impl Default for ActorParameters {
     fn default() -> Self {
         Self {
             mailbox_size: 65535,
-            idle_timeout: Some(Duration::from_secs(60)),
-            gc_period: Some(Duration::from_millis(100)),
+            lifetime: Lifetime::DEFAULT,
             graceful_shutdown_timeout: Duration::from_secs(60),
             shutdown_timeout: Duration::from_secs(60),
         }
+    }
+}
+
+impl ActorParameters {
+    /// These parameters with instances that live until stopped ([`Lifetime::Pinned`]).
+    #[must_use]
+    pub const fn pinned(mut self) -> Self {
+        self.lifetime = Lifetime::Pinned;
+        self
+    }
+
+    /// These parameters with instances collected after `idle_timeout` without messages,
+    /// checked every `gc_period` ([`Lifetime::Collected`]).
+    #[must_use]
+    pub const fn collected(mut self, idle_timeout: Duration, gc_period: Duration) -> Self {
+        self.lifetime = Lifetime::Collected {
+            idle_timeout,
+            gc_period,
+        };
+        self
     }
 }
 

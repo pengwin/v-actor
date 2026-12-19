@@ -30,10 +30,6 @@ impl ActorFactory for ClusterActorFactory {
     }
 
     fn parameters(&self) -> ActorParameters {
-        ActorParameters {
-            gc_period: None,
-            idle_timeout: None,
-            ..ActorParameters::default()
-        }
+        ActorParameters::default().pinned()
     }
 }

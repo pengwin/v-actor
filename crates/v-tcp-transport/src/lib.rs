@@ -9,7 +9,7 @@
 //! in a cluster: [`TcpClusterClient`] is the [`v_core::cluster::DirectoryClient`] and
 //! [`v_core::cluster::MessageClient`], and [`TcpClusterServer`] serves a node.
 //!
-//! The parts with a life of their own are system actors of the runtime, registered by
+//! The parts with a life of their own are pinned actors on the runtime executor, registered by
 //! [`TcpCluster::install`]: a [`PeerActor`] per other node owns the connection to it (opens
 //! it, says hello, opens it again with backoff, closes it on shutdown, reports its status),
 //! and the [`ListenerActor`] owns the accept loop and the inbound connections. Requests and

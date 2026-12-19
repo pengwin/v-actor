@@ -165,7 +165,7 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
         let params = v_actor::actor::ActorRunnerParameters::new(
             ActorParameters {
                 mailbox_size: 16,
-                idle_timeout: None,
+                lifetime: v_actor::actor::Lifetime::Pinned,
                 ..Default::default()
             },
             JournalActorFactory {

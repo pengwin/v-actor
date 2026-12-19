@@ -10,8 +10,8 @@ use crate::{
 
 /// The TCP transport of the local node of a static cluster.
 ///
-/// [`TcpCluster::install`] registers its system actors with the runtime builder: the
-/// cluster actor, a peer actor per other node and the listener actor. After the runtime is
+/// [`TcpCluster::install`] registers its actors on the executor of the runtime, all of them
+/// pinned: the cluster actor, a peer actor per other node and the listener actor. After the runtime is
 /// built, [`TcpCluster::client`] reaches the other nodes through the peer actors and
 /// [`TcpClusterServer::start`] serves through the listener actor.
 #[derive(Clone)]
@@ -47,16 +47,19 @@ impl TcpCluster {
         &self.config
     }
 
-    /// Registers the system actors of the transport and the cluster actor with `builder`.
+    /// Registers the pinned actors of the transport and the cluster actor with `builder`.
     #[must_use]
     pub fn install<S: ServerTransport>(&self, builder: VRuntimeBuilder<S>) -> VRuntimeBuilder<S> {
         builder
             .with_cluster(Arc::clone(&self.config))
-            .with_system_actor(PeerActorFactory::new(
-                Arc::clone(&self.config),
-                self.io.clone(),
-            ))
-            .with_system_actor(ListenerActorFactory::new(self.io.clone()))
+            .with_runtime_actors(|registry| {
+                registry
+                    .register(PeerActorFactory::new(
+                        Arc::clone(&self.config),
+                        self.io.clone(),
+                    ))
+                    .register(ListenerActorFactory::new(self.io.clone()))
+            })
     }
 
     /// The client of the local node, on the runtime `install` set up.

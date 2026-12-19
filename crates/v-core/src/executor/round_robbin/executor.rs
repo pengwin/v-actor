@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use crate::{
-    actor::{ActorParameters, ActorRunnerParameters},
+    actor::{ActorParameters, ActorRunnerParameters, Lifetime},
     actor_task::{ActorSpawner, SpawnContextBuilder},
     context::{ActorWithContext, RequestContext},
     executor::{
@@ -123,8 +123,7 @@ impl RoundRobbinExecutor {
         let mailbox_size = params.params.start_queue_limit;
         ActorParameters {
             mailbox_size,
-            idle_timeout: None,
-            gc_period: None,
+            lifetime: Lifetime::Pinned,
             graceful_shutdown_timeout: Duration::from_secs(20),
             shutdown_timeout: Duration::from_secs(50),
         }

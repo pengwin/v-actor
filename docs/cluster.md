@@ -99,12 +99,16 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
 
 `docs/benchmarks.md` compares both transports.
 
-## System actors
+## Cluster actors
 
 Parts with a life of their own (they start, keep state, wait on timers, stop with the node)
-are system actors of the runtime, like the node and GC actors: registered with
-`VRuntimeBuilder::with_system_actor`, run on the runtime executor, never collected for being
-idle, stopped on shutdown. `TcpCluster::install` registers all of them.
+are actors registered on the executor of the runtime with
+`VRuntimeBuilder::with_runtime_actors`, as the node and GC actors are, the ordinary way: there
+is no separate kind of system actor. They stay up because their factories give them
+`Lifetime::Pinned` in their `ActorParameters`: a pinned type gets no garbage collector, so an
+instance lives until it is stopped or the runtime shuts down. The default,
+`Lifetime::Collected { idle_timeout: 60 s, gc_period: 100 ms }`, would stop the listener,
+which hardly receives messages, after a minute. `TcpCluster::install` registers all of them.
 
 - **`ClusterActor`** (v-runtime, id `()`): the configuration and the last status of every peer.
   `DescribeCluster` returns the local node, the members, the fingerprint and the peer

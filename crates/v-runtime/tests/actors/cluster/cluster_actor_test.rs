@@ -5,11 +5,15 @@ use test_log::test;
 
 use v_core::{
     cluster::{ClusterConfig, ClusterNode, NodeId, PeerState, PeerStatus},
+    registry::ActorActivationError,
     transport::TransportEndpoint,
 };
 use v_runtime::{
     VRuntime, VRuntimeBuilder,
-    actors::cluster::{ClusterVirtualActor, DescribeCluster, PeerChanged},
+    actors::{
+        cluster::{ClusterVirtualActor, DescribeCluster, PeerChanged},
+        gc::GcAddrProvider,
+    },
 };
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(10);
@@ -68,6 +72,22 @@ async fn the_cluster_actor_describes_the_configuration_and_the_reported_peers(
     assert_eq!(before.fingerprint, config.fingerprint());
     assert_eq!(before.peers, Vec::new());
     assert_eq!(after.peers, vec![reported_b, connected]);
+    runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
+    Ok(())
+}
+
+/// The cluster actor is registered the ordinary way, pinned: its type gets no garbage
+/// collector, so an idle instance is never stopped.
+#[rstest]
+#[test(tokio::test)]
+async fn the_cluster_actor_is_pinned(runtime: VRuntime) -> Result<(), Box<dyn std::error::Error>> {
+    let collector = runtime.weak().gc_addr::<ClusterVirtualActor>();
+
+    assert!(matches!(
+        collector,
+        Err(ActorActivationError::ActorNotFound(_))
+    ));
+
     runtime.shutdown(SHUTDOWN_TIMEOUT).await?;
     Ok(())
 }

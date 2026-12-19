@@ -123,7 +123,7 @@ fn cluster(members: Vec<ClusterNode>, net: MemoryNet) -> Cluster {
                 ActorRunnerParameters::new(
                     ActorParameters {
                         mailbox_size: 16,
-                        idle_timeout: None,
+                        lifetime: v_core::actor::Lifetime::Pinned,
                         ..Default::default()
                     },
                     JournalActorFactory {
