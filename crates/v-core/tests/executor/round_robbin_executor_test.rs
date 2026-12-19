@@ -68,7 +68,7 @@ fn actor_registry(executor_name: ExecutorName) -> VirtualActorRegistry {
     let params = ActorRunnerParameters::<TestActorFactory>::new(
         ActorParameters {
             mailbox_size: 10,
-            idle_timeout: None,
+            lifetime: v_core::actor::Lifetime::Pinned,
             ..Default::default()
         },
         TestActorFactory,

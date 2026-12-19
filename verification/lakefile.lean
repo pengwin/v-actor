@@ -39,3 +39,6 @@ lean_lib ShutdownProofs
 
 @[default_target]
 lean_lib DirectoryProofs
+
+@[default_target]
+lean_lib ClusterProofs

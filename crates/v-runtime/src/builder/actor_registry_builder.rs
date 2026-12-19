@@ -1,7 +1,7 @@
 use v_core::{
     actor::{
         Actor, ActorEnvelope, ActorFactory, ActorFactoryError, ActorId, ActorRunnerParameters,
-        FactoryActor, FactoryVirtualActor,
+        FactoryActor, FactoryVirtualActor, Lifetime,
     },
     executor::ExecutorName,
     message::HandleBy,
@@ -119,16 +119,18 @@ impl<S: ServerTransport> ActorRegistryBuilder<S> {
         F: ActorFactory,
         ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
     {
-        let on_activation = RegisterGcCallback::<FactoryVirtualActor<F>>::default();
+        // Only collected actors are tracked: a pinned type has no garbage collector to tell.
+        let on_activation = match params.parameters.lifetime {
+            Lifetime::Collected { .. } => {
+                RegisterGcCallback::<FactoryVirtualActor<F>>::default().into()
+            }
+            Lifetime::Pinned => None,
+        };
         self.node_builder.register_actor::<F>();
         self.registry = self
             .registry
             .register_gc(RUNTIME_EXECUTOR_NAME.clone(), &params)
-            .register_with_parameters::<F, _>(
-                self.executor_name.clone(),
-                params,
-                on_activation.into(),
-            );
+            .register_with_parameters::<F, _>(self.executor_name.clone(), params, on_activation);
 
         self
     }

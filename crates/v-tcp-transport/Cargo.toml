@@ -1,0 +1,43 @@
+[package]
+name = "v-tcp-transport"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "Binary TCP transport between the nodes of a v-actor cluster"
+readme = "../../README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes = "1.10"
+futures-lite = { workspace = true }
+parking_lot = { workspace = true }
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+serde = { workspace = true, features = ["derive"] }
+tracing = { workspace = true }
+tokio = { workspace = true, default-features = false, features = [
+    "io-util",
+    "net",
+    "rt",
+    "sync",
+    "time",
+] }
+
+v-actor-derive = { path = "../v-actor-derive" }
+v-core = { path = "../v-core" }
+v-runtime = { path = "../v-runtime" }
+
+[dev-dependencies]
+rstest = { workspace = true }
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "rt-multi-thread",
+] }

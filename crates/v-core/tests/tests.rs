@@ -28,3 +28,9 @@ mod mailbox;
 
 #[path = "directory/sharded_directory.rs"]
 mod sharded_directory;
+
+#[path = "cluster/memory_net.rs"]
+mod memory_net;
+
+#[path = "cluster/cluster_directory.rs"]
+mod cluster_directory;

@@ -19,6 +19,9 @@ until its reply, which is how an application activates one.
 | `throughput/ask` | `send_local` to one actor from 1, 16 and 256 concurrent callers |
 | `throughput/tell` | `dispatch_local` to one actor from 1 and 4 producers, until the actor handled all |
 | `baseline/*` | the same with a hand-written tokio actor: a `spawn_local` task reading an mpsc channel |
+| `remote/ask_latency` | one `ask` at a time from node `b` to the instance on node `a`, by transport |
+| `remote/ask_throughput` | `ask` from 64 concurrent senders on `b` to the instance on `a`, by transport |
+| `remote/directory_latency` | one `resolve` at a time from `b` to the owner `a`, by transport |
 
 ## Results
 
@@ -48,6 +51,18 @@ One actor:
 | tell, 1 producer | 0.90 M/s | 12 M/s |
 | tell, 4 producers | 1.0 M/s | 10.5 M/s |
 
+Between two cluster nodes in one process, on localhost (`remote/*`, commit 27aa6e1). Every
+request crosses the network once; the percentiles come from every timed request (250 000 to
+500 000 of them):
+
+| Benchmark | HTTP (axum + reqwest, JSON) | TCP (v-tcp-transport, postcard) |
+|---|---|---|
+| ask, mean | 41.1 µs | 28.7 µs |
+| ask, p50 / p99 | 37.5 / 74.1 µs | 27.8 / 42.9 µs |
+| ask, 64 senders | 173 k/s | 882 k/s |
+| directory request, mean | 34.8 µs | 19.9 µs |
+| directory request, p50 / p99 | 33.0 / 65.4 µs | 19.2 / 30.7 µs |
+
 ## Reading
 
 - A start costs about 17 µs beyond the round trip of its first message; a tokio task costs well
@@ -64,6 +79,13 @@ One actor:
   A trial that sent with `try_reserve` before that future raised tell to 2.8 M/s and ask with
   16 callers to 2.2 M/s; the same trial on the receiving side (`try_recv` before the
   cancellation futures) added 36% for 4 producers.
+- Over TCP a remote round trip costs about 14 µs less than over HTTP, and its p99 is a third
+  lower. Under load the gap is five-fold: HTTP/1.1 holds one request per connection at a time,
+  so 64 senders need 64 connections and as many system calls per message, while the TCP
+  transport multiplexes them over one connection and writes queued frames in one `writev`. What
+  remains of a TCP round trip is mostly task handoffs (caller → writer task → server reader →
+  request task → writer → client reader → caller) on top of two loopback hops; writing from the
+  caller when the connection is idle would save one of them on each side.
 
 ## One listener on the lifecycle cell
 

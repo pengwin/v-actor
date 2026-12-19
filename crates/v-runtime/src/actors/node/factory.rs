@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use v_core::{
-    actor::{ActorFactory, ActorFactoryError},
+    actor::{ActorFactory, ActorFactoryError, ActorParameters},
     prelude::TransportEndpoint,
     runtime::RuntimeRef,
 };
@@ -44,5 +44,13 @@ impl ActorFactory for NodeActorFactory {
             self.actors.clone(),
             self.endpoints.clone(),
         ))
+    }
+
+    fn parameters(&self) -> ActorParameters {
+        ActorParameters {
+            mailbox_size: 1024,
+            ..ActorParameters::default()
+        }
+        .pinned()
     }
 }

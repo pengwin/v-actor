@@ -1,6 +1,8 @@
-use crate::{NodeName, actors::node::NodeActorFactory, v_runtime::VRuntime};
+use std::sync::Arc;
+
+use crate::{NodeName, actors::cluster::ClusterActorFactory, v_runtime::VRuntime};
 use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters},
+    cluster::ClusterConfig,
     executor::{
         BoxedExecutorFactory, ExecutorName, name_literal, registry::ExecutorRegistryBuilder,
     },
@@ -67,6 +69,34 @@ impl<S: ServerTransport> VRuntimeBuilder<S> {
         }
     }
 
+    /// Registers actors on the executor of the runtime itself, where the node and GC actors
+    /// run, instead of on an executor of their own. They are registered as on any executor;
+    /// how long they live comes from their [`v_core::actor::Lifetime`].
+    #[must_use]
+    pub fn with_runtime_actors<C>(self, configurator: C) -> Self
+    where
+        C: FnOnce(ActorRegistryBuilder<S>) -> ActorRegistryBuilder<S>,
+    {
+        let builder = ActorRegistryBuilder::new(
+            &RUNTIME_EXECUTOR_NAME,
+            self.actor_registry,
+            self.node_builder,
+        );
+        let (actor_registry, node_builder) = configurator(builder).into();
+        Self {
+            executor_registry: self.executor_registry,
+            actor_registry,
+            node_builder,
+        }
+    }
+
+    /// Registers the [`ClusterActor`](crate::actors::cluster::ClusterActor) of the local node
+    /// of `config` on the executor of the runtime; it is pinned.
+    #[must_use]
+    pub fn with_cluster(self, config: Arc<ClusterConfig>) -> Self {
+        self.with_runtime_actors(|registry| registry.register(ClusterActorFactory::new(config)))
+    }
+
     /// Registers actors for the given executor factory
     #[must_use]
     pub fn with_transport<S2: ServerTransport>(self, transport: S2) -> VRuntimeBuilder<S2> {
@@ -77,6 +107,14 @@ impl<S: ServerTransport> VRuntimeBuilder<S> {
         }
     }
 
+    fn into_parts(self) -> (ExecutorRegistryBuilder, RegistryBuilder, NodeBuilder<S>) {
+        (
+            self.executor_registry,
+            self.actor_registry,
+            self.node_builder,
+        )
+    }
+
     /// Build the [`VRuntime`]
     #[must_use]
     pub fn build_transport<N>(self, name: N) -> (VRuntime, S::WithRuntime)
@@ -84,30 +122,12 @@ impl<S: ServerTransport> VRuntimeBuilder<S> {
         N: Into<NodeName>,
     {
         let node_name = name.into();
-        let mut node_builder = self.node_builder;
-        let actor_registry = add_node_actor(self.actor_registry, &node_name, &mut node_builder);
-        let runtime = VRuntime::new(node_name, self.executor_registry, actor_registry);
+        let factory = self.node_builder.node_actor_factory(&node_name);
+        let (executor_registry, actor_registry, node_builder) = self
+            .with_runtime_actors(|registry| registry.register(factory))
+            .into_parts();
+        let runtime = VRuntime::new(node_name, executor_registry, actor_registry);
         let runtime_ref = runtime.weak();
         (runtime, node_builder.with_runtime(&runtime_ref))
     }
-}
-
-fn add_node_actor<S: ServerTransport>(
-    builder: RegistryBuilder,
-    node_name: &NodeName,
-    node_builder: &mut NodeBuilder<S>,
-) -> RegistryBuilder {
-    let actor_parameters = ActorParameters {
-        gc_period: None,
-        mailbox_size: 1024,
-        idle_timeout: None,
-        ..Default::default()
-    };
-    let params = ActorRunnerParameters::<NodeActorFactory> {
-        parameters: actor_parameters,
-        placement_strategy: None,
-        factory: node_builder.node_actor_factory(node_name),
-    };
-    node_builder.register_actor::<NodeActorFactory>();
-    builder.register_with_parameters(RUNTIME_EXECUTOR_NAME.clone(), params, None)
 }

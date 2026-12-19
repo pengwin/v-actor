@@ -8,3 +8,6 @@ mod garbage_collector_test;
 
 #[path = "node/node_actor_test.rs"]
 mod node_actor_test;
+
+#[path = "cluster/cluster_actor_test.rs"]
+mod cluster_actor_test;

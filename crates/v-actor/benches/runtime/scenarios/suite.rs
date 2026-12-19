@@ -2,7 +2,7 @@ use criterion::Criterion;
 
 use crate::harness::Caller;
 
-use super::{activation, baseline, directory, throughput};
+use super::{activation, baseline, directory, remote, throughput};
 
 /// Runs every group; command line arguments filter them as usual for criterion.
 pub fn run() {
@@ -19,6 +19,9 @@ pub fn run() {
     directory::tell(&mut criterion, &caller);
     directory::actor_ask(&mut criterion, &caller);
     directory::migration(&mut criterion, &caller);
+    remote::ask_latency(&mut criterion, &caller);
+    remote::ask_throughput(&mut criterion, &caller);
+    remote::directory_latency(&mut criterion, &caller);
     baseline::activation(&mut criterion, &caller);
     baseline::throughput(&mut criterion, &caller);
     criterion.final_summary();

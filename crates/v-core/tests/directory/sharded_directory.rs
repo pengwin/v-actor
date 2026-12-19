@@ -67,7 +67,7 @@ fn scene(shard_names: Vec<ExecutorName>) -> Scene {
     let params = ActorRunnerParameters::new(
         ActorParameters {
             mailbox_size: 16,
-            idle_timeout: None,
+            lifetime: v_core::actor::Lifetime::Pinned,
             ..Default::default()
         },
         JournalActorFactory {
@@ -82,7 +82,7 @@ fn scene(shard_names: Vec<ExecutorName>) -> Scene {
         ActorRunnerParameters::new(
             ActorParameters {
                 mailbox_size: 16,
-                idle_timeout: None,
+                lifetime: v_core::actor::Lifetime::Pinned,
                 ..Default::default()
             },
             ForwarderActorFactory {

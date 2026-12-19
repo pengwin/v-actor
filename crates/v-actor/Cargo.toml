@@ -23,12 +23,18 @@ v-runtime = { path = "../v-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }
 v-axum-transport = { path = "../v-axum-transport" }
+v-tcp-transport = { path = "../v-tcp-transport" }
 v-actor-derive = { path = "../v-actor-derive" }
 
 [dev-dependencies]
+axum = { workspace = true }
 criterion = { workspace = true }
+parking_lot = { workspace = true }
+rstest = { workspace = true }
+test-log = { workspace = true, default-features = false, features = ["trace"] }
+tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-tokio = { workspace = true, features = ["rt-multi-thread"] }
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
 
 [[bench]]
 name = "runtime"

@@ -9,7 +9,7 @@ use v_verified_core::executor_start::{
 
 use crate::{
     DefaultRuntime,
-    actor::{Actor, ActorParameters},
+    actor::{Actor, ActorParameters, Lifetime},
     actor_task::{ActorSpawner, ActorTaskHandle, VirtualActorSpawner, new_actor_spawner_ctx},
     context::{ActorContext, ActorWithContext, RequestContext},
     executor::{
@@ -44,8 +44,7 @@ impl SingleThreadedExecutor {
         let mailbox_size = self.params.start_queue_limit;
         ActorParameters {
             mailbox_size,
-            idle_timeout: None,
-            gc_period: None,
+            lifetime: Lifetime::Pinned,
             graceful_shutdown_timeout: Duration::from_secs(20),
             shutdown_timeout: Duration::from_secs(50),
         }

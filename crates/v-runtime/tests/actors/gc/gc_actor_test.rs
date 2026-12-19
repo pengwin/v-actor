@@ -40,11 +40,7 @@ fn gc_period() -> Duration {
 #[fixture]
 fn stats_parameters(gc_period: Duration) -> ActorRunnerParameters<TestActorFactory> {
     ActorRunnerParameters::<TestActorFactory>::new(
-        ActorParameters {
-            idle_timeout: Some(Duration::from_millis(100)),
-            gc_period: Some(gc_period),
-            ..Default::default()
-        },
+        ActorParameters::default().collected(Duration::from_millis(100), gc_period),
         TestActorFactory::default(),
     )
 }
@@ -60,11 +56,7 @@ fn idle_actors() -> IdleActors {
     let factory = TestActorFactory::default();
     let idle_timeout = Duration::from_millis(1);
     let parameters = ActorRunnerParameters::<TestActorFactory>::new(
-        ActorParameters {
-            idle_timeout: Some(idle_timeout),
-            gc_period: Some(idle_timeout / 100),
-            ..Default::default()
-        },
+        ActorParameters::default().collected(idle_timeout, idle_timeout / 100),
         factory.clone(),
     );
     IdleActors {
@@ -101,19 +93,14 @@ async fn should_register_gc_actor(
 
 #[rstest]
 #[test(tokio::test)]
-async fn should_not_register_gc_actor_if_idle_timeout_not_specified(
+async fn should_not_register_gc_actor_for_a_pinned_type(
     runtime_builder: VRuntimeBuilder,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    // arrange
-
     // act
     let runtime = runtime_builder
         .with_executor("test_executor", |builder| {
             builder.register(ActorRunnerParameters::<TestActorFactory>::new(
-                ActorParameters {
-                    idle_timeout: None,
-                    ..ActorParameters::default()
-                },
+                ActorParameters::default().pinned(),
                 TestActorFactory::default(),
             ))
         })
@@ -133,33 +120,42 @@ async fn should_not_register_gc_actor_if_idle_timeout_not_specified(
     Ok(())
 }
 
+/// The same actors as `idle_actors`, pinned: an instance outlives the idle timeout many
+/// times over and keeps its state.
 #[rstest]
 #[test(tokio::test)]
-async fn should_not_register_gc_actor_if_gc_period_not_specified(
+async fn should_keep_pinned_actors_alive_past_the_idle_timeout(
     runtime_builder: VRuntimeBuilder,
+    #[from(idle_actors)] pinned: IdleActors,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // arrange
-
-    // act
+    let IdleActors {
+        factory,
+        mut parameters,
+    } = pinned;
+    parameters.parameters = parameters.parameters.pinned();
+    let counters = factory.counters;
     let runtime = runtime_builder
-        .with_executor("test_executor", |builder| {
-            builder.register(ActorRunnerParameters::<TestActorFactory>::new(
-                ActorParameters {
-                    gc_period: None,
-                    ..ActorParameters::default()
-                },
-                TestActorFactory::default(),
-            ))
-        })
+        .with_executor("test_executor", |builder| builder.register(parameters))
         .build("test_node");
     let runtime_ref = runtime.weak();
+    let addr = runtime_ref.local_addr::<TestVirtualActor>(&1)?;
+
+    // act
+    addr.send_local(IncrementMessage.into()).await?;
+    addr.send_local(IncrementMessage.into()).await?;
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let state = addr.send_local(IncrementMessage.into()).await?;
+    let counter = counters.get_sync(&1).ok_or("Missing counters 1")?;
+    let (created, dropped) = (
+        counter.created_counter.load(Ordering::Relaxed),
+        counter.drop_counter.load(Ordering::Relaxed),
+    );
 
     // assert
-    let res = runtime_ref.gc_addr::<TestVirtualActor>();
-    match res {
-        Err(ActorActivationError::ActorNotFound(_)) => {}
-        _ => panic!("Expected ActorNotActivated error"),
-    }
+    assert_that!(state, eq(3));
+    assert_that!(created, eq(1));
+    assert_that!(dropped, eq(0));
 
     // cleanup
     runtime.shutdown(SHUTDOWN_TIMEOUT).await?;

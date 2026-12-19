@@ -1,6 +1,6 @@
 use super::factory::GcActorFactory;
 use v_core::{
-    actor::{ActorFactory, ActorParameters, ActorRunnerParameters, FactoryVirtualActor},
+    actor::{ActorFactory, ActorParameters, ActorRunnerParameters, FactoryVirtualActor, Lifetime},
     executor::ExecutorName,
     registry::RegistryBuilder,
     virtual_actor::VirtualActor,
@@ -33,16 +33,16 @@ fn register_gc_actor<A: VirtualActor>(
     builder: RegistryBuilder,
     actor_params: &ActorParameters,
 ) -> RegistryBuilder {
-    let (Some(idle_timeout), Some(gc_period)) = (actor_params.idle_timeout, actor_params.gc_period)
+    let Lifetime::Collected {
+        idle_timeout,
+        gc_period,
+    } = actor_params.lifetime
     else {
         return builder;
     };
 
     let gc_params = ActorRunnerParameters::new(
-        ActorParameters {
-            idle_timeout: None,
-            ..Default::default()
-        },
+        ActorParameters::default().pinned(),
         GcActorFactory::new(idle_timeout, gc_period),
     );
     builder.register_with_parameters::<GcActorFactory<A>, _>(executor_name, gc_params, None)
