@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use crate::utils::{BoxedFuture, BoxedSendFuture};
+use v_core::utils::{BoxedFuture, BoxedSendFuture};
 
 use super::{ClusterConfig, ClusterError, ClusterNode, Lease, LeaseState, NodeId};
 

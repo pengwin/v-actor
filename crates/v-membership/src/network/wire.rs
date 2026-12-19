@@ -1,5 +1,5 @@
 use openraft::raft::{AppendError, ConflictHint};
-use v_core::cluster::{ClusterError, Member, Membership, NodeId};
+use v_cluster::{ClusterError, Member, Membership, NodeId};
 
 use crate::types::{
     AppendEntriesRequest, AppendResult, LogId, SnapshotMeta, SnapshotResponse, Vote, VoteRequest,

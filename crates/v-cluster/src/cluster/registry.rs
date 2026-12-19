@@ -1,6 +1,6 @@
 use std::{any::Any, sync::Arc};
 
-use crate::{
+use v_core::{
     utils::BoxedSendFuture,
     virtual_actor::{ActorName, VirtualActor},
 };

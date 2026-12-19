@@ -5,7 +5,7 @@
 use std::time::Instant;
 
 use proptest::prelude::*;
-use v_core::cluster::{Lease, LeaseSettings, NodeId};
+use v_cluster::{Lease, LeaseSettings, NodeId};
 use v_membership::LeaderLeases;
 
 use super::clocks::{Clock, MAX_RATE_PPM};

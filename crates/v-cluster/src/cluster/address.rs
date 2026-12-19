@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use parking_lot::RwLock;
 
-use crate::{
+use v_core::{
     message::{FromMessage, Message},
     virtual_actor::VirtualActor,
 };

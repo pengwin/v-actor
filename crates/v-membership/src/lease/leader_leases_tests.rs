@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use rstest::{fixture, rstest};
-use v_core::cluster::{LeaseSettings, NodeId};
+use v_cluster::{LeaseSettings, NodeId};
 
 use super::LeaderLeases;
 

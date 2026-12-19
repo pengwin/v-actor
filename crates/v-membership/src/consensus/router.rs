@@ -1,7 +1,7 @@
 use std::{cell::Cell, rc::Rc, sync::Arc, time::Instant};
 
 use openraft::async_runtime::WatchReceiver;
-use v_core::cluster::{ClusterConfig, ClusterError, Member, Membership, NodeId};
+use v_cluster::{ClusterConfig, ClusterError, Member, Membership, NodeId};
 
 use crate::{
     network::{ChangeError, RaftPeers, RaftRequest, RaftResponse},

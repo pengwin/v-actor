@@ -1,4 +1,4 @@
-use crate::{
+use v_core::{
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

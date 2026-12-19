@@ -1,13 +1,11 @@
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
 use tokio::task::JoinHandle;
-use v_core::{
-    cluster::{
-        ClusterConfig, ClusterError, ClusterNode, Lease, Member, Membership, MembershipConsensus,
-        MembershipEvent, MembershipListener, MembershipStatus, NodeId, RaftInbox,
-    },
-    utils::BoxedFuture,
+use v_cluster::{
+    ClusterConfig, ClusterError, ClusterNode, Lease, Member, Membership, MembershipConsensus,
+    MembershipEvent, MembershipListener, MembershipStatus, NodeId, RaftInbox,
 };
+use v_core::utils::BoxedFuture;
 
 use crate::{
     network::{RaftPeers, RaftRequest},

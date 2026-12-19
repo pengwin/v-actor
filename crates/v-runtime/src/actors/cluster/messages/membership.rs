@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use v_actor_derive::Message;
-use v_core::cluster::{
+use v_cluster::{
     ClusterError, Membership, MembershipEvent, MembershipListener, MembershipStatus, NodeId,
     RaftInbox,
 };

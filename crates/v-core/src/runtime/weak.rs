@@ -115,7 +115,7 @@ impl RuntimeRef {
     /// # Errors
     ///
     /// Returns an error when the runtime is dropped, the executor is unknown or fails to start.
-    pub(crate) async fn get_executor(
+    pub async fn get_executor(
         &self,
         name: &ExecutorName,
         request_ctx: &RequestContext,

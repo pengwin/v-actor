@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Instant};
 
 use parking_lot::Mutex;
 
-use crate::utils::BoxedSendFuture;
+use v_core::utils::BoxedSendFuture;
 
 /// Whether the local node may act as a member of the cluster.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

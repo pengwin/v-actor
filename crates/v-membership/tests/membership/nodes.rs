@@ -13,14 +13,11 @@ use std::{
 
 use parking_lot::Mutex;
 use tokio::net::TcpListener;
-use v_core::{
-    cluster::{
-        ClusterConfig, ClusterError, ClusterNode, LeaseSettings, Membership, MembershipEvent,
-        MembershipStatus, NodeId, RaftClient,
-    },
-    transport::TransportEndpoint,
-    utils::BoxedSendFuture,
+use v_cluster::{
+    ClusterConfig, ClusterError, ClusterNode, LeaseSettings, Membership, MembershipEvent,
+    MembershipStatus, NodeId, RaftClient,
 };
+use v_core::{transport::TransportEndpoint, utils::BoxedSendFuture};
 use v_membership::{RaftMembershipFactory, RaftSettings};
 use v_runtime::{
     VRuntime, VRuntimeBuilder,
@@ -180,7 +177,7 @@ impl Cluster {
                 .start(
                     &runtime.weak(),
                     listener,
-                    v_core::cluster::ClusterRegistry::default(),
+                    v_cluster::ClusterRegistry::default(),
                 )
                 .await?;
             let events: Events = Arc::new(Mutex::new(Vec::new()));

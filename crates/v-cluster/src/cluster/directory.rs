@@ -2,12 +2,12 @@ use std::{sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{
+use v_core::{
     DefaultRuntime,
     actor::{ActorEnvelope, ActorFactory, ActorRunnerParameters},
-    actor_task::SpawnContextBuilder,
     context::ActorRef,
     executor::ExecutorName,
+    hosting::SpawnContextBuilder,
     message::{FromMessage, HandleBy, Message},
     runtime::RuntimeRef,
     virtual_actor::VirtualActor,
@@ -92,7 +92,7 @@ impl<A: VirtualActor> ClusterDirectory<A> {
     where
         K: Codec,
         F: ActorFactory,
-        F::Actor: crate::actor::Actor<VirtualActor = A>,
+        F::Actor: v_core::actor::Actor<VirtualActor = A>,
         ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
     {
         if shards.is_empty() {

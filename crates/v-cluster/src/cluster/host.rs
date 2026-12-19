@@ -5,10 +5,10 @@ use std::{
 
 use parking_lot::{Mutex, RwLock};
 
-use crate::{
-    actor_task::{ActorSpawnContext, ActorTaskHandle, SpawnContextFactory},
+use v_core::{
     context::{ActorLifecycleState, ActorRef, MessageContext, RequestContext},
     executor::{ExecutorName, ExecutorRef},
+    hosting::{ActorSpawnContext, ActorTaskHandle, SpawnContextFactory},
     mailbox::MailboxSenderError,
     message::{FromMessage, Message},
     runtime::RuntimeRef,

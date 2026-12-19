@@ -29,6 +29,7 @@ tokio = { workspace = true, default-features = false, features = [
 tracing = { workspace = true }
 
 v-core = { path = "../v-core" }
+v-cluster = { path = "../v-cluster" }
 
 [dev-dependencies]
 parking_lot = { workspace = true }

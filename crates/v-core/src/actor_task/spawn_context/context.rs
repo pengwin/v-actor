@@ -26,6 +26,7 @@ where
     ///
     /// * `ctx_promise` - The promise which can be resolved to get [`ActorRef`].
     /// * `runner` - The run package to run the actual actor on the executor.
+    #[must_use]
     pub fn new(request_ctx: &RequestContext, runner: Box<dyn VirtualActorTask>) -> Self {
         Self {
             _a: std::marker::PhantomData,

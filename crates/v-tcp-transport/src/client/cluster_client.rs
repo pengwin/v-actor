@@ -1,11 +1,11 @@
 use std::{collections::HashMap, sync::Arc};
 
 use parking_lot::Mutex;
+use v_cluster::{
+    ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedReply,
+    MessageClient, NodeId, RaftClient,
+};
 use v_core::{
-    cluster::{
-        ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedReply,
-        MessageClient, NodeId, RaftClient,
-    },
     message::{FromMessage, Message},
     runtime::RuntimeRef,
     utils::BoxedSendFuture,

@@ -1,6 +1,6 @@
 use std::{collections::HashSet, time::Duration};
 
-use v_core::cluster::{ClusterConfig, NodeId};
+use v_cluster::{ClusterConfig, NodeId};
 
 /// First bytes of every `Hello`, so a stray client of another protocol is told apart from a
 /// node of another version.

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
+use v_cluster::{ClusterConfig, MembershipListener};
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorParameters},
-    cluster::{ClusterConfig, MembershipListener},
     runtime::RuntimeRef,
 };
 

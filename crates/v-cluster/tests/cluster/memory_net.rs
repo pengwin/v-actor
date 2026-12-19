@@ -4,11 +4,11 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::RwLock;
+use v_cluster::{
+    ClusterError, ClusterNode, ClusterRegistry, Codec, DirectoryClient, DirectoryReply,
+    DirectoryRequest, HostedReply, JsonCodec, MessageClient, NodeId,
+};
 use v_core::{
-    cluster::{
-        ClusterError, ClusterNode, ClusterRegistry, Codec, DirectoryClient, DirectoryReply,
-        DirectoryRequest, HostedReply, JsonCodec, MessageClient, NodeId,
-    },
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

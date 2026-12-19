@@ -4,7 +4,7 @@ use rstest::{fixture, rstest};
 use std::time::Duration;
 
 use super::{ClusterConfig, ClusterError, ClusterNode, LeaseSettings, NodeId};
-use crate::transport::TransportEndpoint;
+use v_core::transport::TransportEndpoint;
 
 #[fixture]
 fn nodes() -> Vec<ClusterNode> {

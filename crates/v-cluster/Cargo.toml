@@ -1,0 +1,42 @@
+[package]
+name = "v-cluster"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish.workspace = true
+license.workspace = true
+keywords.workspace = true
+categories.workspace = true
+repository.workspace = true
+
+description = "Cluster runtime of v-actor: owners of ids, the directory protocol between nodes, membership epochs and leases."
+readme = "../../README.md"
+
+[dependencies]
+serde = { workspace = true, features = ["derive", "rc"] }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+futures-lite = { workspace = true }
+scc = { workspace = true }
+parking_lot = { workspace = true }
+tracing = { workspace = true }
+event-listener = "5.4"
+
+v-async-runtime = { path = "../v-async-runtime" }
+v-core = { path = "../v-core" }
+v-verified-core = { path = "../v-verified-core" }
+
+[dev-dependencies]
+v-actor-derive = { path = "../v-actor-derive" }
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "rt",
+    "rt-multi-thread",
+] }
+test-log = { workspace = true, default-features = false, features = ["trace"] }
+rstest = { workspace = true }
+proptest = { workspace = true }
+
+[lints]
+workspace = true

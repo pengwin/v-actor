@@ -9,13 +9,11 @@ use rstest::{fixture, rstest};
 use test_log::test;
 use tokio::task::JoinSet;
 
-use v_core::{
-    cluster::{
-        ClusterConfig, ClusterError, ClusterNode, DirectoryCommand, DirectoryReply,
-        DirectoryRequest, Membership, MembershipEvent, NodeId,
-    },
-    virtual_actor::VirtualActor,
+use v_cluster::{
+    ClusterConfig, ClusterError, ClusterNode, DirectoryCommand, DirectoryReply, DirectoryRequest,
+    Membership, MembershipEvent, NodeId,
 };
+use v_core::virtual_actor::VirtualActor;
 
 use super::test_cluster::{
     Cluster, TestResult, cluster, expected, faulty_cluster, members, membership, per_sender, tasks,

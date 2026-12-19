@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use v_async_runtime::AsyncRuntime;
 
-use crate::{DefaultRuntime, virtual_actor::VirtualActor};
+use v_core::{DefaultRuntime, virtual_actor::VirtualActor};
 
 use super::{
     ClusterDirectory, ClusterNode, DirectoryCommand, DirectoryReply, DirectoryRequest,

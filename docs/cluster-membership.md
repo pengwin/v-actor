@@ -72,9 +72,9 @@ configuration with every other node a learner, and the Raft log **in memory**.
 
 ### Where it runs
 
-The crate `v-membership` holds the consensus; `v-core::cluster` holds only its interface
+The crate `v-membership` holds the consensus; `v-cluster` holds only its interface
 (`MembershipConsensus`, `MembershipConsensusFactory`, `RaftClient`, `RaftInbox`,
-`Membership`), so v-core and v-runtime do not depend on openraft.
+`Membership`), so v-cluster and v-runtime do not depend on openraft.
 
 - `ClusterActor` owns the consensus: its factory starts it when the actor is created
   (`VRuntimeBuilder::with_cluster_membership`, or `TcpCluster::with_membership`), and
@@ -196,7 +196,7 @@ differently refuse each other at the handshake.
 
 ### Self-fencing and rejoin
 
-The node keeps its lease in a `v_core::cluster::Lease`: after a renewal sent at `s` by its
+The node keeps its lease in a `v_cluster::Lease`: after a renewal sent at `s` by its
 monotonic clock was granted, it acts until `s + L - D`. `Lease::is_held` compares that deadline
 with the clock, so whatever checks it stops at the deadline even before the consensus notices.
 When the deadline passes without a newer grant, or the leader answers `NotMember`, the node
@@ -245,9 +245,9 @@ counter`.
 
 ### Tests
 
-- `crates/v-core/src/cluster/lease_tests.rs`: the lease handle (deadline, no shortening, fence
+- `crates/v-cluster/src/cluster/lease_tests.rs`: the lease handle (deadline, no shortening, fence
   hooks) and the settings check.
-- `crates/v-core/tests/cluster/cluster_directory.rs`: a fenced node stops the instance it hosts,
+- `crates/v-cluster/tests/cluster/cluster_directory.rs`: a fenced node stops the instance it hosts,
   refuses to resolve and answers `Activate` as gone without creating an instance.
 - `crates/v-membership/src/lease/leader_leases_tests.rs`: removal exactly `L + D` after the last
   renewal, a new leader waiting a full lease after taking over.
@@ -271,7 +271,7 @@ counter`.
 `ClusterDirectory` follows the membership: the owners of an epoch are chosen among its members,
 an owner rebuilds its entries from the reports of every member before it serves in a new epoch,
 and hosts refuse owners of earlier epochs once they answered a later one. Code:
-`crates/v-core/src/cluster/{epochs,owner_ops,rebuild,host,directory}.rs`.
+`crates/v-cluster/src/cluster/{epochs,owner_ops,rebuild,host,directory}.rs`.
 
 ### Wiring
 
@@ -387,11 +387,11 @@ What the model still leaves out:
 
 ### Tests
 
-- `crates/v-core/src/cluster/epochs_tests.rs`: the view: static serving, waiting for the
+- `crates/v-cluster/src/cluster/epochs_tests.rs`: the view: static serving, waiting for the
   membership, the first request drives the rebuild and the next ones wait, an abandoned rebuild
   is driven again, `NotOwner` and `NotYet`, retirement of entries, a node outside the
   membership, fence and rejoin, falling behind.
-- `crates/v-core/tests/cluster/`: every directory test of the static cluster now runs in epoch 1
+- `crates/v-cluster/tests/cluster/`: every directory test of the static cluster now runs in epoch 1
   of a membership, so every owner rebuilds first, also over the network that loses and repeats
   requests. `cluster_epochs.rs` adds: a host that answered the rebuild of epoch 2 refuses an
   `Activate` of epoch 1 and accepts one of epoch 2; the ids of a fenced owner move to the others

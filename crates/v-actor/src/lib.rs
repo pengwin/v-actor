@@ -1,6 +1,7 @@
 //! Virtual actor runtime
 
 // re-export
+pub use v_cluster as cluster;
 pub use v_core::*;
 pub use v_runtime as runtime;
 

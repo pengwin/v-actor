@@ -19,6 +19,7 @@ use crate::{
 /// Alias for [`ActorVirtualRef`] of the actor created by the factory
 type FactoryA<F> = ActorVirtualRef<<F as ActorFactory>::Actor>;
 
+/// Builds the spawn context of an instance from the runner parameters of its factory.
 pub struct SpawnContextBuilder<F>
 where
     F: ActorFactory,
@@ -32,10 +33,12 @@ where
     F: ActorFactory,
     ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
 {
+    /// A builder that runs instances with `parameters`.
     pub fn new(parameters: ActorRunnerParameters<F>) -> Self {
         Self { parameters }
     }
 
+    /// The spawn context of the instance `id`, asked for by `request_ctx`, with its context.
     pub fn package_with_context(
         &self,
         id: &ActorId<F::Actor>,

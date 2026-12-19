@@ -14,11 +14,11 @@ use tokio::{
     net::{TcpListener, TcpStream},
     sync::{mpsc, watch},
 };
+use v_cluster::{
+    ClusterConfig, ClusterError, ClusterRegistry, DirectoryReply, DirectoryRequest, NodeId,
+    RaftInbox,
+};
 use v_core::{
-    cluster::{
-        ClusterConfig, ClusterError, ClusterRegistry, DirectoryReply, DirectoryRequest, NodeId,
-        RaftInbox,
-    },
     message::{FromMessage, Message},
     runtime::RuntimeRef,
     transport::TransportRegistry,
@@ -306,9 +306,10 @@ async fn answer(frame: Frame, served: &Served, registry: &ClusterRegistry) -> Op
             let wait_reply = header.kind == Kind::Ask;
             let body = match served.routes.get(&header.route) {
                 Some(route) => route.handle(registry, payload, wait_reply).await,
-                None => postcard::to_allocvec(&v_core::cluster::HostedReply::<()>::Failed(
-                    format!("no route {}", header.route),
-                ))
+                None => postcard::to_allocvec(&v_cluster::HostedReply::<()>::Failed(format!(
+                    "no route {}",
+                    header.route
+                )))
                 .ok()?,
             };
             (Kind::MessageReply, body)

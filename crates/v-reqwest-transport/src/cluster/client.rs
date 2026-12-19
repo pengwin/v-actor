@@ -3,11 +3,11 @@ use std::time::Duration;
 use reqwest::Url;
 use serde_json::value::RawValue;
 use v_axum_transport::utils::{CLUSTER_DIRECTORY_URI, cluster_message_uri};
+use v_cluster::{
+    ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedMessage,
+    HostedReply, JsonCodec, MessageClient,
+};
 use v_core::{
-    cluster::{
-        ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest,
-        HostedMessage, HostedReply, JsonCodec, MessageClient,
-    },
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,

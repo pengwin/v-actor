@@ -3,8 +3,8 @@
 Distributing virtual actors over several nodes. This document describes the static cluster: the
 set of nodes is fixed in configuration and every configured node is a member. A directory that
 follows the membership decided by consensus works the same way within one epoch, and rebuilds
-its entries between epochs: see `docs/cluster-membership.md`. Code: `crates/v-core/src/cluster`, HTTP routes in
-`crates/v-axum-transport/src/cluster`, HTTP client in `crates/v-reqwest-transport/src/cluster`,
+its entries between epochs: see `docs/cluster-membership.md`. Code: `crates/v-cluster` (on top
+of the single-node `v-core`), HTTP routes in `crates/v-axum-transport/src/cluster`, HTTP client in `crates/v-reqwest-transport/src/cluster`,
 model and proof in `crates/v-verified-cluster/src/remote` and `verification/ClusterProofs.lean`.
 
 ## Roles

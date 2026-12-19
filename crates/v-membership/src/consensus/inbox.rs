@@ -4,10 +4,8 @@ use tokio::{
     sync::{mpsc, oneshot},
     task::JoinHandle,
 };
-use v_core::{
-    cluster::{ClusterError, RaftInbox},
-    utils::BoxedSendFuture,
-};
+use v_cluster::{ClusterError, RaftInbox};
+use v_core::utils::BoxedSendFuture;
 
 use super::handler::RequestHandler;
 

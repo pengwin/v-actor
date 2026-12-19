@@ -1,6 +1,6 @@
 use std::fmt;
 
-use v_core::cluster::{Member, NodeId};
+use v_cluster::{Member, NodeId};
 
 /// A change of the registered members, written to the Raft log by the leader.
 ///

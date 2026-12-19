@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use openraft::entry::RaftEntry;
-use v_core::cluster::{Member, Membership, NodeId};
+use v_cluster::{Member, Membership, NodeId};
 
 use crate::types::{Entry, EntryPayload, LogId, MembershipCommand, StoredMembership};
 

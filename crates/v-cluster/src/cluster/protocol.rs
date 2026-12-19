@@ -1,4 +1,4 @@
-use crate::{message::MessageProcessingError, virtual_actor::ActorName};
+use v_core::{message::MessageProcessingError, virtual_actor::ActorName};
 
 use super::NodeId;
 

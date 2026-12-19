@@ -33,6 +33,7 @@ tokio = { workspace = true, default-features = false, features = [
 
 v-actor-derive = { path = "../v-actor-derive" }
 v-core = { path = "../v-core" }
+v-cluster = { path = "../v-cluster" }
 v-runtime = { path = "../v-runtime" }
 
 [dev-dependencies]

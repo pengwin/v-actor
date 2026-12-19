@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use tokio::runtime::Handle;
+use v_cluster::{ClusterConfig, ClusterError, NodeId};
 use v_core::{
     actor::{ActorFactory, ActorFactoryError, ActorParameters},
-    cluster::{ClusterConfig, ClusterError, NodeId},
     runtime::RuntimeRef,
 };
 

@@ -1,7 +1,7 @@
 use std::{cell::RefCell, collections::BTreeSet, rc::Rc, sync::Arc, time::Instant};
 
 use openraft::{ReadPolicy, async_runtime::WatchReceiver, errors::RaftError, impls::ChangeMembers};
-use v_core::cluster::{ClusterConfig, ClusterError, Member, Membership, NodeId};
+use v_cluster::{ClusterConfig, ClusterError, Member, Membership, NodeId};
 
 use crate::{
     lease::LeaderLeases,

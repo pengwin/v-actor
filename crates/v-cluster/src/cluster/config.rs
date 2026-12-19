@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::{transport::TransportEndpoint, utils::name_type, virtual_actor::VirtualActor};
+use v_core::{transport::TransportEndpoint, utils::name_type, virtual_actor::VirtualActor};
 
 use super::{ClusterError, LeaseSettings, key_hash, rendezvous_score};
 

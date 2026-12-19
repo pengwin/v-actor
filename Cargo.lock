@@ -3328,6 +3328,7 @@ dependencies = [
  "v-actor-derive",
  "v-async-runtime",
  "v-axum-transport",
+ "v-cluster",
  "v-core",
  "v-membership",
  "v-reqwest-transport",
@@ -3379,10 +3380,33 @@ dependencies = [
  "tracing",
  "v-actor-derive",
  "v-async-runtime",
+ "v-cluster",
  "v-core",
  "v-reqwest-transport",
  "v-runtime",
  "v-tokio-runtime",
+]
+
+[[package]]
+name = "v-cluster"
+version = "0.0.1"
+dependencies = [
+ "event-listener",
+ "futures-lite",
+ "parking_lot",
+ "proptest",
+ "rstest",
+ "scc",
+ "serde",
+ "serde_json",
+ "test-log",
+ "thiserror",
+ "tokio",
+ "tracing",
+ "v-actor-derive",
+ "v-async-runtime",
+ "v-core",
+ "v-verified-core",
 ]
 
 [[package]]
@@ -3428,6 +3452,7 @@ dependencies = [
  "serde",
  "tokio",
  "tracing",
+ "v-cluster",
  "v-core",
  "v-runtime",
  "v-tcp-transport",
@@ -3443,6 +3468,7 @@ dependencies = [
  "thiserror",
  "v-async-runtime",
  "v-axum-transport",
+ "v-cluster",
  "v-core",
 ]
 
@@ -3463,6 +3489,7 @@ dependencies = [
  "tracing",
  "v-actor-derive",
  "v-async-runtime",
+ "v-cluster",
  "v-core",
  "v-tokio-runtime",
  "v-verified-runtime",
@@ -3481,6 +3508,7 @@ dependencies = [
  "tokio",
  "tracing",
  "v-actor-derive",
+ "v-cluster",
  "v-core",
  "v-runtime",
 ]

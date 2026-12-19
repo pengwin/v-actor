@@ -7,7 +7,7 @@ use rstest::rstest;
 use test_log::test;
 use tokio::task::JoinSet;
 
-use v_core::cluster::{ClusterError, DirectoryCommand, DirectoryReply, MembershipEvent, NodeId};
+use v_cluster::{ClusterError, DirectoryCommand, DirectoryReply, MembershipEvent, NodeId};
 
 use super::test_cluster::{
     Cluster, TestResult, cluster, expected, faulty_cluster, migrations, per_sender, tasks,

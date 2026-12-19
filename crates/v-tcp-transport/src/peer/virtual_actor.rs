@@ -9,5 +9,5 @@ use super::messages::{Connect, ConnectionLost, GetPeerStatus, Reconnect};
 #[message(Reconnect)]
 #[message(ConnectionLost)]
 #[message(GetPeerStatus)]
-#[id(v_core::cluster::NodeId)]
+#[id(v_cluster::NodeId)]
 pub struct PeerVirtualActor;

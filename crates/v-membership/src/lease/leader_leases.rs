@@ -1,6 +1,6 @@
 use std::{collections::HashMap, time::Instant};
 
-use v_core::cluster::{LeaseSettings, NodeId};
+use v_cluster::{LeaseSettings, NodeId};
 
 /// The leases of the members, as the leader sees them: when it last granted a renewal to each.
 ///

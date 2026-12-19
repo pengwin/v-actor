@@ -1,11 +1,8 @@
 use std::sync::Arc;
 
 use tokio::runtime::Handle;
-use v_core::{
-    cluster::{ClusterConfig, Lease, MembershipConsensusFactory, RaftClient},
-    runtime::RuntimeRef,
-    transport::ServerTransport,
-};
+use v_cluster::{ClusterConfig, Lease, MembershipConsensusFactory, RaftClient};
+use v_core::{runtime::RuntimeRef, transport::ServerTransport};
 use v_runtime::{VRuntimeBuilder, actors::cluster::MembershipSetup};
 
 use crate::{

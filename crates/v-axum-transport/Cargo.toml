@@ -24,6 +24,7 @@ tracing = { workspace = true }
 
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
+v-cluster = { path = "../v-cluster" }
 
 serde_json = "1.0"
 tower = "0.5"

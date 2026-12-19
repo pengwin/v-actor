@@ -1,10 +1,10 @@
 use std::{collections::HashMap, sync::Arc};
 
+use v_cluster::{
+    ClusterConfig, Membership, MembershipConsensus, MembershipListener, NodeId, PeerStatus,
+};
 use v_core::{
     actor::Actor,
-    cluster::{
-        ClusterConfig, Membership, MembershipConsensus, MembershipListener, NodeId, PeerStatus,
-    },
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
 };

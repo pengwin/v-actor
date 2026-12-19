@@ -20,14 +20,11 @@ use tokio::{
     task::JoinSet,
 };
 
-use v_core::{
-    cluster::{
-        ClusterConfig, ClusterError, ClusterNode, ClusterRegistry, DirectoryClient,
-        DirectoryCommand, DirectoryReply, DirectoryRequest, NodeId, PeerState, PeerStatus,
-    },
-    transport::TransportEndpoint,
-    virtual_actor::ActorName,
+use v_cluster::{
+    ClusterConfig, ClusterError, ClusterNode, ClusterRegistry, DirectoryClient, DirectoryCommand,
+    DirectoryReply, DirectoryRequest, NodeId, PeerState, PeerStatus,
 };
+use v_core::{transport::TransportEndpoint, virtual_actor::ActorName};
 use v_runtime::{
     VRuntime, VRuntimeBuilder,
     actors::{

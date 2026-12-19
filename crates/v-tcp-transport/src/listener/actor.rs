@@ -1,9 +1,9 @@
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
 use tokio::{runtime::Handle, sync::oneshot, task::JoinHandle};
+use v_cluster::ClusterError;
 use v_core::{
     actor::Actor,
-    cluster::ClusterError,
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
     virtual_actor::ActorName,

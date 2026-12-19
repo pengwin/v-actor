@@ -9,7 +9,7 @@ use std::{
 };
 
 use rstest::{fixture, rstest};
-use v_core::cluster::{LeaseSettings, LeaseState, MembershipEvent, NodeId};
+use v_cluster::{LeaseSettings, LeaseState, MembershipEvent, NodeId};
 
 use super::nodes::{Cluster, TestResult};
 

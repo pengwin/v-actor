@@ -1,9 +1,7 @@
 use std::sync::Arc;
 
-use v_core::{
-    cluster::{Lease, MembershipConsensusFactory, RaftClient},
-    runtime::RuntimeRef,
-};
+use v_cluster::{Lease, MembershipConsensusFactory, RaftClient};
+use v_core::runtime::RuntimeRef;
 
 /// Builds the [`RaftClient`] of a transport for the runtime of the node.
 pub type RaftClientFactory = Arc<dyn Fn(&RuntimeRef) -> Arc<dyn RaftClient> + Send + Sync>;

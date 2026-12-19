@@ -1,12 +1,10 @@
 use std::{rc::Rc, sync::Arc};
 
-use v_core::{
-    cluster::{
-        ClusterConfig, ClusterError, Lease, MembershipConsensus, MembershipConsensusFactory,
-        MembershipListener, RaftClient,
-    },
-    utils::BoxedFuture,
+use v_cluster::{
+    ClusterConfig, ClusterError, Lease, MembershipConsensus, MembershipConsensusFactory,
+    MembershipListener, RaftClient,
 };
+use v_core::utils::BoxedFuture;
 
 use crate::{
     log::MemoryLog, network::RaftPeers, state_machine::MembershipStateMachine, types::Raft,

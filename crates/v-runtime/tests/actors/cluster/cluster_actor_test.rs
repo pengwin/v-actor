@@ -3,11 +3,8 @@ use std::{sync::Arc, time::Duration};
 use rstest::{fixture, rstest};
 use test_log::test;
 
-use v_core::{
-    cluster::{ClusterConfig, ClusterNode, NodeId, PeerState, PeerStatus},
-    registry::ActorActivationError,
-    transport::TransportEndpoint,
-};
+use v_cluster::{ClusterConfig, ClusterNode, NodeId, PeerState, PeerStatus};
+use v_core::{registry::ActorActivationError, transport::TransportEndpoint};
 use v_runtime::{
     VRuntime, VRuntimeBuilder,
     actors::{

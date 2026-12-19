@@ -3,7 +3,7 @@ use std::{cell::RefCell, io, rc::Rc};
 use futures_lite::StreamExt;
 use openraft::{OptionalSend, RaftSnapshotBuilder, storage::RaftStateMachine};
 use tokio::sync::watch;
-use v_core::cluster::Membership;
+use v_cluster::Membership;
 
 use crate::types::{
     EntryResponder, LogId, MembershipTypes, Snapshot, SnapshotData, SnapshotMeta, StoredMembership,

@@ -2,7 +2,7 @@
 //!
 //! Consensus decides only which nodes take part in the cluster and which of them vote: a small
 //! fixed set of voters from the configuration, the other nodes learners that follow without
-//! voting. Every committed change starts a new epoch ([`v_core::cluster::Membership`]). No
+//! voting. Every committed change starts a new epoch ([`v_cluster::Membership`]). No
 //! activation of an actor goes through consensus.
 //!
 //! [`RaftMembershipFactory`] starts the consensus of a node for its cluster actor, which owns
@@ -10,7 +10,7 @@
 //! `single-threaded` runtime of openraft spawns its tasks with `spawn_local` there). The log
 //! and the state machine are kept in memory: a node that restarts comes back with nothing and
 //! joins again as a new incarnation, and a cluster that restarts as a whole starts again from
-//! its configuration. Messages between nodes go through the [`v_core::cluster::RaftClient`]
+//! its configuration. Messages between nodes go through the [`v_cluster::RaftClient`]
 //! of a transport, encoded with postcard.
 
 // Openraft runs here with its `single-threaded` runtime on the executor thread of the cluster

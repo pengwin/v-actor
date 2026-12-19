@@ -2,7 +2,7 @@ use std::net::SocketAddr;
 
 use tokio::net::TcpListener;
 use v_actor_derive::Message;
-use v_core::cluster::{ClusterError, ClusterRegistry, NodeId};
+use v_cluster::{ClusterError, ClusterRegistry, NodeId};
 
 use crate::TcpClusterServer;
 

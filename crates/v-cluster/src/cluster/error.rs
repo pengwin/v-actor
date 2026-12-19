@@ -1,4 +1,4 @@
-use crate::message::MessageProcessingError;
+use v_core::message::MessageProcessingError;
 
 use super::NodeId;
 

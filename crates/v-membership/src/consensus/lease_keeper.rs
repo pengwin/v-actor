@@ -1,6 +1,6 @@
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
-use v_core::cluster::{Lease, LeaseSettings, Member, MembershipEvent, MembershipListener};
+use v_cluster::{Lease, LeaseSettings, Member, MembershipEvent, MembershipListener};
 
 use crate::network::{ChangeError, RaftRequest};
 

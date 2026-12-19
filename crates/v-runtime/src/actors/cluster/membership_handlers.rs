@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
+use v_cluster::{ClusterError, MembershipConsensus, MembershipEvent, RaftInbox};
 use v_core::{
-    cluster::{ClusterError, MembershipConsensus, MembershipEvent, RaftInbox},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
 };

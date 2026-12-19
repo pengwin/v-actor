@@ -1,6 +1,6 @@
 use std::{io::Cursor, rc::Rc};
 
-use v_core::cluster::{ClusterNode, NodeId};
+use v_cluster::{ClusterNode, NodeId};
 
 use super::MembershipCommand;
 use crate::state_machine::MembershipStateMachine;

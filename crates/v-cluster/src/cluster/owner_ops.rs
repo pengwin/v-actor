@@ -7,7 +7,7 @@ use futures_lite::future;
 use v_async_runtime::AsyncRuntime;
 use v_verified_core::directory::DirectoryEvent;
 
-use crate::{DefaultRuntime, virtual_actor::VirtualActor};
+use v_core::{DefaultRuntime, virtual_actor::VirtualActor};
 
 use super::{
     ClusterDirectory, ClusterError, ClusterPlacement, DirectoryCommand, DirectoryReply, NodeId,

@@ -13,7 +13,9 @@ lives in pure state machines in `crates/v-verified-core`, `crates/v-verified-run
 ## Layout
 
 - `crates/v-actor`: facade crate that re-exports everything below.
-- `crates/v-core`: actors, mailboxes, executors, registries, runtime.
+- `crates/v-core`: actors, mailboxes, executors, registries, runtime of one node.
+- `crates/v-cluster`: the cluster on top of it: nodes, owners of ids, the directory protocol
+  between nodes, membership epochs and leases.
 - `crates/v-runtime`: runtime builder, garbage-collector and node actors.
 - `crates/v-actor-derive`: `Actor`, `VirtualActor` and `Message` derive macros.
 - `crates/v-async-runtime`, `crates/v-tokio-runtime`: async runtime abstraction and its Tokio implementation.

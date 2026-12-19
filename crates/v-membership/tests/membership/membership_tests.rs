@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use rstest::{fixture, rstest};
-use v_core::cluster::{LeaseSettings, NodeId, RaftInbox};
+use v_cluster::{LeaseSettings, NodeId, RaftInbox};
 use v_runtime::actors::cluster::{ClusterVirtualActor, GetRaftInbox};
 
 use super::nodes::{Cluster, NAMES, PATIENCE, TestResult};

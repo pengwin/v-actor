@@ -5,10 +5,8 @@ use openraft::{
     vote::{RaftLeaderIdExt, leader_id_adv::LeaderId},
 };
 use rstest::{fixture, rstest};
-use v_core::{
-    cluster::{ClusterNode, Member, NodeId},
-    transport::TransportEndpoint,
-};
+use v_cluster::{ClusterNode, Member, NodeId};
+use v_core::transport::TransportEndpoint;
 
 use crate::types::{Entry, LogId, MembershipCommand};
 

@@ -5,7 +5,7 @@ use openraft::{
     errors::{ReplicationClosed, Unreachable},
     network::{RPCOption, v2::RaftNetworkV2},
 };
-use v_core::cluster::{ClusterNode, NodeId, RaftClient};
+use v_cluster::{ClusterNode, NodeId, RaftClient};
 
 use crate::types::{
     AppendEntriesRequest, AppendResult, MembershipTypes, RpcError, Snapshot, SnapshotData,
@@ -32,7 +32,7 @@ impl RaftPeers {
         &self,
         node: &ClusterNode,
         request: &RaftRequest,
-    ) -> Result<RaftResponse, v_core::cluster::ClusterError> {
+    ) -> Result<RaftResponse, v_cluster::ClusterError> {
         let answer = self.client.raft_call(node, request.encode()?).await?;
         RaftResponse::decode(&answer)
     }

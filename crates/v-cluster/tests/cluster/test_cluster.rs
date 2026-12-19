@@ -6,12 +6,12 @@ use std::{sync::Arc, time::Duration};
 use rstest::fixture;
 use tokio::task::JoinSet;
 
+use v_cluster::{
+    ClusterAddress, ClusterConfig, ClusterDirectory, ClusterError, ClusterNode, ClusterRegistry,
+    JsonCodec, Lease, Member, Membership, MembershipEvent, NodeId,
+};
 use v_core::{
     actor::{ActorParameters, ActorRunnerParameters},
-    cluster::{
-        ClusterAddress, ClusterConfig, ClusterDirectory, ClusterError, ClusterNode,
-        ClusterRegistry, JsonCodec, Lease, Member, Membership, MembershipEvent, NodeId,
-    },
     executor::{
         ExecutorName, registry::ExecutorRegistryBuilder,
         single_threaded::SingleThreadedExecutorParams,

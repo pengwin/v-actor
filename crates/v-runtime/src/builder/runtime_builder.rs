@@ -5,8 +5,8 @@ use crate::{
     actors::cluster::{ClusterActorFactory, MembershipSetup},
     v_runtime::VRuntime,
 };
+use v_cluster::ClusterConfig;
 use v_core::{
-    cluster::ClusterConfig,
     executor::{
         BoxedExecutorFactory, ExecutorName, name_literal, registry::ExecutorRegistryBuilder,
     },
