@@ -78,6 +78,22 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
   that picks the owner of an id keeps using JSON, so every transport agrees on owners.
 - **Writes**: one writer task per connection takes every frame that queued up while it was busy
   and writes them with one vectored write. Reads take frames out of one buffer without copying.
+- **Handshake**: the first frame of a connection is a `Hello` from the node that opened it:
+  the magic `VACT`, the protocol version (1), the codec (`postcard`), its node id and the
+  fingerprint of its cluster configuration (`ClusterConfig::fingerprint`, a hash of the sorted
+  members and their endpoints). The server answers with a `HelloReply`: `Welcome` with its own
+  node id and the routes it serves, or `Rejected` with the reason, after which it closes the
+  connection. It refuses a different magic, version or codec, a node that is no member of its
+  configuration, and a different fingerprint; a first frame that is no `Hello`, or none within
+  5 s, ends the connection as well. The client checks that the node that answered is the one
+  it dialled, and fails a message to a route the node does not serve without sending it. Every
+  new connection, after a failure as well, says hello again.
+- **Incompatible nodes** give `ClusterError::Incompatible`, logged as an error on both sides.
+  A request of a caller to an owner fails with it at once instead of being sent again: the
+  nodes cannot talk until one is redeployed. An effect an owner executes on a host (`Activate`,
+  `Stop`, `Watch`) keeps being sent every 500 ms instead, because the entry waits for its
+  answer; it goes through once the host is compatible again. Requests of a single message type
+  that only some nodes serve still fail one by one with "no route".
 - **Failures** are those of HTTP: a request without an answer within 30 s or on a closed
   connection fails, and the cluster sends directory requests again but never a message.
 

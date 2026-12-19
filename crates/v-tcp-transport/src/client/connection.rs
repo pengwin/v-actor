@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -9,12 +9,16 @@ use std::{
 
 use parking_lot::Mutex;
 use tokio::{
+    io::AsyncWriteExt,
     net::TcpStream,
     sync::{mpsc, oneshot},
 };
-use v_core::cluster::ClusterError;
+use v_core::cluster::{ClusterError, ClusterNode};
 
-use crate::wire::{Frame, FrameReader, Header, Kind, encode_with, spawn_writer};
+use crate::{
+    handshake::{HANDSHAKE_TIMEOUT, HelloReply, Identity},
+    wire::{Frame, FrameReader, Header, Kind, encode_with, spawn_writer},
+};
 
 /// How long a request may wait for its answer. A node answers `Watch` only once an instance
 /// ended, after it handled what it accepted, so this bounds a graceful stop as well.
@@ -29,15 +33,79 @@ pub struct Connection {
     pending: Arc<Pending>,
     alive: Arc<AtomicBool>,
     next_id: AtomicU64,
+    routes: HashSet<u32>,
 }
 
 impl Connection {
-    /// Connects to `address` and starts the tasks that write requests and hand answers to
-    /// whoever waits for them.
-    pub async fn open(address: &str) -> std::io::Result<Self> {
-        let stream = TcpStream::connect(address).await?;
-        stream.set_nodelay(true)?;
-        let (read, write) = stream.into_split();
+    /// Connects to `node`, says hello as `identity`, and once the node welcomed it starts the
+    /// tasks that write requests and hand answers to whoever waits for them.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ClusterError::Incompatible`] when the node refused the handshake or is not the
+    /// node of the configuration, and [`ClusterError::Transport`] when it cannot be reached or
+    /// does not answer in time.
+    pub async fn open(node: &ClusterNode, identity: &Identity) -> Result<Self, ClusterError> {
+        let transport = |err: &dyn std::fmt::Display| {
+            ClusterError::Transport(format!("cannot reach {}: {err}", node.id))
+        };
+        let stream = TcpStream::connect(&node.endpoint.endpoint)
+            .await
+            .map_err(|err| transport(&err))?;
+        stream.set_nodelay(true).map_err(|err| transport(&err))?;
+        let (read, mut write) = stream.into_split();
+        let mut reader = FrameReader::new(read);
+        let hello = encode_with(
+            Header {
+                id: 0,
+                kind: Kind::Hello,
+                route: 0,
+            },
+            |buf| postcard::to_extend(&identity.hello(), buf),
+        )
+        .map_err(|err| ClusterError::Serialization(err.to_string()))?;
+        let reply = async {
+            write.write_all(&hello).await?;
+            reader.next().await
+        };
+        let frame = tokio::time::timeout(HANDSHAKE_TIMEOUT, reply)
+            .await
+            .map_err(|_| transport(&"no answer to the handshake"))?
+            .map_err(|err| transport(&err))?
+            .ok_or_else(|| transport(&"closed during the handshake"))?;
+        let incompatible = |reason: String| ClusterError::Incompatible {
+            node: node.id.clone(),
+            reason,
+        };
+        if frame.header.kind != Kind::HelloReply {
+            return Err(incompatible(format!(
+                "answered the handshake with {:?}",
+                frame.header.kind
+            )));
+        }
+        let welcome = match postcard::from_bytes::<HelloReply>(&frame.payload) {
+            Ok(HelloReply::Welcome(welcome)) => welcome,
+            Ok(HelloReply::Rejected { reason }) => return Err(incompatible(reason)),
+            Err(err) => return Err(incompatible(format!("unreadable handshake: {err}"))),
+        };
+        if welcome.node != node.id {
+            return Err(incompatible(format!(
+                "{} answers at {}",
+                welcome.node, node.endpoint.endpoint
+            )));
+        }
+        Ok(Self::start(
+            reader,
+            write,
+            welcome.routes.into_iter().collect(),
+        ))
+    }
+
+    fn start(
+        mut reader: FrameReader,
+        write: tokio::net::tcp::OwnedWriteHalf,
+        routes: HashSet<u32>,
+    ) -> Self {
         let (frames, queued) = mpsc::unbounded_channel();
         spawn_writer(write, queued);
         let pending: Arc<Pending> = Arc::new(Mutex::new(HashMap::with_capacity(64)));
@@ -45,7 +113,6 @@ impl Connection {
         let reader_pending = Arc::clone(&pending);
         let reader_alive = Arc::clone(&alive);
         tokio::spawn(async move {
-            let mut reader = FrameReader::new(read);
             loop {
                 match reader.next().await {
                     Ok(Some(frame)) => {
@@ -66,17 +133,23 @@ impl Connection {
             reader_alive.store(false, Ordering::SeqCst);
             reader_pending.lock().clear();
         });
-        Ok(Self {
+        Self {
             frames,
             pending,
             alive,
             next_id: AtomicU64::new(0),
-        })
+            routes,
+        }
     }
 
     /// Whether the connection can still carry requests.
     pub fn is_alive(&self) -> bool {
         self.alive.load(Ordering::SeqCst) && !self.frames.is_closed()
+    }
+
+    /// Whether the node delivers the messages of `route`.
+    pub fn serves(&self, route: u32) -> bool {
+        self.routes.contains(&route)
     }
 
     /// Sends a request of `kind` on `route` whose payload `fill` encodes, and waits for the

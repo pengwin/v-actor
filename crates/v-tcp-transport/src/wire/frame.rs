@@ -19,6 +19,10 @@ pub enum Kind {
     Tell,
     /// The answer to an `Ask` or a `Tell`.
     MessageReply,
+    /// The first frame of a connection, from the node that opened it.
+    Hello,
+    /// The answer to a `Hello`.
+    HelloReply,
 }
 
 impl Kind {
@@ -29,6 +33,8 @@ impl Kind {
             Self::Ask => 2,
             Self::Tell => 3,
             Self::MessageReply => 4,
+            Self::Hello => 5,
+            Self::HelloReply => 6,
         }
     }
 
@@ -39,6 +45,8 @@ impl Kind {
             2 => Some(Self::Ask),
             3 => Some(Self::Tell),
             4 => Some(Self::MessageReply),
+            5 => Some(Self::Hello),
+            6 => Some(Self::HelloReply),
             _ => None,
         }
     }

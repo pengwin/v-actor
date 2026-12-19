@@ -93,7 +93,8 @@ struct Cluster {
     wire: Wire,
     nodes: Vec<Node>,
     http: Arc<ReqwestClusterClient>,
-    tcp: Arc<TcpClusterClient>,
+    /// The TCP client of every node: a client says hello as its node.
+    tcp: Vec<Arc<TcpClusterClient>>,
     journal: Arc<Journal>,
 }
 
@@ -102,7 +103,7 @@ impl Cluster {
         let directory = &self.nodes[node].directory;
         match self.wire {
             Wire::Http => Address::Http(directory.address(&7, Arc::clone(&self.http))),
-            Wire::Tcp => Address::Tcp(directory.address(&7, Arc::clone(&self.tcp))),
+            Wire::Tcp => Address::Tcp(directory.address(&7, Arc::clone(&self.tcp[node]))),
         }
     }
 
@@ -137,7 +138,7 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
         listeners.push(listener);
     }
     let http = Arc::new(ReqwestClusterClient::new().unwrap_or_else(|err| panic!("{err}")));
-    let tcp = Arc::new(TcpClusterClient::new());
+    let mut tcp = Vec::new();
     let journal = Arc::new(Journal::default());
     let mut nodes = Vec::new();
     for (member, listener) in members.iter().zip(listeners) {
@@ -154,6 +155,8 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
             ClusterConfig::new(member.id.clone(), members.clone())
                 .unwrap_or_else(|err| panic!("config: {err}")),
         );
+        let client = Arc::new(TcpClusterClient::new(&config));
+        tcp.push(Arc::clone(&client));
         let params = v_actor::actor::ActorRunnerParameters::new(
             ActorParameters {
                 mailbox_size: 16,
@@ -167,7 +170,7 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
         let directory = match wire {
             Wire::Http => ClusterDirectory::new(
                 &runtime.weak(),
-                config,
+                Arc::clone(&config),
                 Arc::clone(&http) as _,
                 shards,
                 params,
@@ -175,8 +178,8 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
             ),
             Wire::Tcp => ClusterDirectory::new(
                 &runtime.weak(),
-                config,
-                Arc::clone(&tcp) as _,
+                Arc::clone(&config),
+                client as _,
                 shards,
                 params,
                 PostcardCodec,
@@ -193,7 +196,7 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
                 tokio::spawn(async move { axum::serve(listener, router).await });
             }
             Wire::Tcp => {
-                let server = TcpClusterServer::default().register::<JournalVirtualActor>();
+                let server = TcpClusterServer::new(&config).register::<JournalVirtualActor>();
                 tokio::spawn(server.serve(listener, registry));
             }
         }

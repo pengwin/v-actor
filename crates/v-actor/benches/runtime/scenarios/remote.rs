@@ -57,13 +57,13 @@ impl Wire {
 trait WireClient: MessageClient<Codec: Default> + DirectoryClient + Sized + 'static {
     const WIRE: Wire;
 
-    fn connect() -> BenchResult<Self>;
+    fn connect(config: &ClusterConfig) -> BenchResult<Self>;
 }
 
 impl WireClient for ReqwestClusterClient {
     const WIRE: Wire = Wire::Http;
 
-    fn connect() -> BenchResult<Self> {
+    fn connect(_config: &ClusterConfig) -> BenchResult<Self> {
         Ok(Self::new()?)
     }
 }
@@ -71,8 +71,8 @@ impl WireClient for ReqwestClusterClient {
 impl WireClient for TcpClusterClient {
     const WIRE: Wire = Wire::Tcp;
 
-    fn connect() -> BenchResult<Self> {
-        Ok(Self::new())
+    fn connect(config: &ClusterConfig) -> BenchResult<Self> {
+        Ok(Self::new(config))
     }
 }
 
@@ -92,7 +92,8 @@ macro_rules! for_every_wire {
 struct Pair<C: MessageClient> {
     runtimes: Vec<VRuntime>,
     directories: Vec<ClusterDirectory<Remote>>,
-    client: Arc<C>,
+    /// The client of every node, in the order of `directories`.
+    clients: Vec<Arc<C>>,
     /// Id of the measured actor; its owner is node `a`.
     id: u64,
 }
@@ -116,7 +117,7 @@ impl<C: WireClient> Pair<C> {
             });
             listeners.push(listener);
         }
-        let client = Arc::new(C::connect()?);
+        let mut clients = Vec::new();
         let mut runtimes = Vec::new();
         let mut directories = Vec::new();
         for (member, listener) in members.iter().zip(listeners) {
@@ -124,9 +125,11 @@ impl<C: WireClient> Pair<C> {
             let runtime = VRuntimeBuilder::default()
                 .with_executor(shard.clone(), |registry| registry)
                 .build("bench-cluster");
+            let config = Arc::new(ClusterConfig::new(member.id.clone(), members.clone())?);
+            let client = Arc::new(C::connect(&config)?);
             let directory = ClusterDirectory::new(
                 &runtime.weak(),
-                Arc::new(ClusterConfig::new(member.id.clone(), members.clone())?),
+                Arc::clone(&config),
                 Arc::clone(&client) as _,
                 vec![shard],
                 WorkerFactory::<Remote>::new(Gc::On).into(),
@@ -142,17 +145,18 @@ impl<C: WireClient> Pair<C> {
                     tokio::spawn(async move { axum::serve(listener, router).await });
                 }
                 Wire::Tcp => {
-                    let server = TcpClusterServer::default().register::<Remote>();
+                    let server = TcpClusterServer::new(&config).register::<Remote>();
                     tokio::spawn(server.serve(listener, registry));
                 }
             }
+            clients.push(client);
             runtimes.push(runtime);
             directories.push(directory);
         }
         let mut pair = Self {
             runtimes,
             directories,
-            client,
+            clients,
             id: 0,
         };
         pair.place().await?;
@@ -171,7 +175,7 @@ impl<C: WireClient> Pair<C> {
             })
             .unwrap_or(0);
         self.directories[0]
-            .address(&self.id, Arc::clone(&self.client))
+            .address(&self.id, Arc::clone(&self.clients[0]))
             .ask(Touch)
             .await?;
         Ok(())
@@ -179,7 +183,7 @@ impl<C: WireClient> Pair<C> {
 
     /// An address on node `b`.
     fn sender(&self) -> Arc<ClusterAddress<Remote, C>> {
-        Arc::new(self.directories[1].address(&self.id, Arc::clone(&self.client)))
+        Arc::new(self.directories[1].address(&self.id, Arc::clone(&self.clients[1])))
     }
 
     fn stop(self, caller: &Caller) -> BenchResult<()> {

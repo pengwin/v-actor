@@ -6,13 +6,16 @@ use tokio::{
     sync::{mpsc, watch},
 };
 use v_core::{
-    cluster::{ClusterRegistry, DirectoryReply, DirectoryRequest},
+    cluster::{ClusterConfig, ClusterRegistry, DirectoryReply, DirectoryRequest},
     message::{FromMessage, Message},
     transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
 
-use crate::wire::{Frame, FrameReader, Header, Kind, encode_with, route_id, spawn_writer};
+use crate::{
+    handshake::{HANDSHAKE_TIMEOUT, Hello, HelloReply, Identity, Welcome},
+    wire::{Frame, FrameReader, Header, Kind, encode_with, route_id, spawn_writer},
+};
 
 use super::route::{MessageRoute, Route};
 
@@ -20,14 +23,32 @@ use super::route::{MessageRoute, Route};
 /// registry, and the messages of every actor type registered with
 /// [`TcpClusterServer::register`].
 ///
-/// Every request runs in a task of its own, so a long one, such as a `Watch` that waits for an
-/// instance to end, holds up nothing else on the connection.
-#[derive(Default)]
+/// A connection starts with the handshake: the first frame must be a `Hello` of a member of
+/// the same cluster configuration, protocol version and codec, or the server answers
+/// `Rejected` and closes it. Every request after it runs in a task of its own, so a long one,
+/// such as a `Watch` that waits for an instance to end, holds up nothing else on the
+/// connection.
 pub struct TcpClusterServer {
+    identity: Identity,
+    routes: HashMap<u32, Arc<dyn Route>>,
+}
+
+/// What every connection of a server shares.
+struct Served {
+    identity: Identity,
     routes: HashMap<u32, Arc<dyn Route>>,
 }
 
 impl TcpClusterServer {
+    /// Creates the server of the local node of `config`, without message routes.
+    #[must_use]
+    pub fn new(config: &ClusterConfig) -> Self {
+        Self {
+            identity: Identity::new(config),
+            routes: HashMap::new(),
+        }
+    }
+
     /// Adds the message routes of the actor type `A`.
     #[must_use]
     pub fn register<A: VirtualActor>(mut self) -> Self {
@@ -62,21 +83,24 @@ impl TcpClusterServer {
         registry: ClusterRegistry,
         shutdown: impl Future<Output = ()>,
     ) -> std::io::Result<()> {
-        let routes = Arc::new(self.routes);
+        let served = Arc::new(Served {
+            identity: self.identity,
+            routes: self.routes,
+        });
         let (stop, stopped) = watch::channel(());
         let accept = async {
             loop {
                 let (stream, _) = listener.accept().await?;
-                let routes = Arc::clone(&routes);
+                let served = Arc::clone(&served);
                 let registry = registry.clone();
                 let mut stopped = stopped.clone();
                 tokio::spawn(async move {
-                    let served = serve_connection(stream, &routes, &registry);
+                    let serving = serve_connection(stream, &served, &registry);
                     let closed = async {
                         let _ = stopped.changed().await;
                         Ok(())
                     };
-                    if let Err(err) = served.or(closed).await {
+                    if let Err(err) = serving.or(closed).await {
                         tracing::debug!(%err, "connection closed");
                     }
                 });
@@ -120,7 +144,7 @@ impl TransportRegistry for TcpClusterServer {
 
 async fn serve_connection(
     stream: TcpStream,
-    routes: &Arc<HashMap<u32, Arc<dyn Route>>>,
+    served: &Arc<Served>,
     registry: &ClusterRegistry,
 ) -> std::io::Result<()> {
     stream.set_nodelay(true)?;
@@ -128,12 +152,40 @@ async fn serve_connection(
     let (frames, queued) = mpsc::unbounded_channel();
     spawn_writer(write, queued);
     let mut reader = FrameReader::new(read);
+    let Ok(first) = tokio::time::timeout(HANDSHAKE_TIMEOUT, reader.next()).await else {
+        tracing::debug!("no hello in time");
+        return Ok(());
+    };
+    let Some(first) = first? else {
+        return Ok(());
+    };
+    let reply = greet(&first, served);
+    let welcome = matches!(reply, HelloReply::Welcome(_));
+    if let HelloReply::Rejected { reason } = &reply {
+        tracing::warn!(local = %served.identity.node(), %reason, "handshake refused");
+    }
+    let header = Header {
+        id: first.header.id,
+        kind: Kind::HelloReply,
+        route: 0,
+    };
+    if let Ok(frame) = encode_with(header, |buf| postcard::to_extend(&reply, buf)) {
+        let _ = frames.send(frame);
+    }
+    if !welcome {
+        // The writer sends the answer and closes its side; reading until the other side closes
+        // too keeps unread bytes from turning the close into a reset that loses the answer.
+        drop(frames);
+        let drain = async { while let Ok(Some(_)) = reader.next().await {} };
+        let _ = tokio::time::timeout(HANDSHAKE_TIMEOUT, drain).await;
+        return Ok(());
+    }
     while let Some(frame) = reader.next().await? {
         let frames = frames.clone();
-        let routes = Arc::clone(routes);
+        let served = Arc::clone(served);
         let registry = registry.clone();
         tokio::spawn(async move {
-            if let Some(answer) = answer(frame, &routes, &registry).await {
+            if let Some(answer) = answer(frame, &served, &registry).await {
                 let _ = frames.send(answer);
             }
         });
@@ -141,12 +193,31 @@ async fn serve_connection(
     Ok(())
 }
 
+/// The answer to the first frame of a connection.
+fn greet(first: &Frame, served: &Served) -> HelloReply {
+    if first.header.kind != Kind::Hello {
+        return HelloReply::Rejected {
+            reason: format!("expected a hello, got {:?}", first.header.kind),
+        };
+    }
+    let checked = postcard::from_bytes::<Hello>(&first.payload)
+        .map_err(|err| format!("unreadable hello: {err}"))
+        .and_then(|hello| served.identity.check(&hello));
+    match checked {
+        Ok(()) => {
+            let mut routes: Vec<u32> = served.routes.keys().copied().collect();
+            routes.sort_unstable();
+            HelloReply::Welcome(Welcome {
+                node: served.identity.node().clone(),
+                routes,
+            })
+        }
+        Err(reason) => HelloReply::Rejected { reason },
+    }
+}
+
 /// The answer frame to a request frame; `None` for a frame that is no request.
-async fn answer(
-    frame: Frame,
-    routes: &HashMap<u32, Arc<dyn Route>>,
-    registry: &ClusterRegistry,
-) -> Option<Vec<u8>> {
+async fn answer(frame: Frame, served: &Served, registry: &ClusterRegistry) -> Option<Vec<u8>> {
     let Frame { header, payload } = frame;
     let (kind, body) = match header.kind {
         Kind::Directory => {
@@ -160,7 +231,7 @@ async fn answer(
         }
         Kind::Ask | Kind::Tell => {
             let wait_reply = header.kind == Kind::Ask;
-            let body = match routes.get(&header.route) {
+            let body = match served.routes.get(&header.route) {
                 Some(route) => route.handle(registry, payload, wait_reply).await,
                 None => postcard::to_allocvec(&v_core::cluster::HostedReply::<()>::Failed(
                     format!("no route {}", header.route),
@@ -169,7 +240,9 @@ async fn answer(
             };
             (Kind::MessageReply, body)
         }
-        Kind::DirectoryReply | Kind::MessageReply => return None,
+        Kind::DirectoryReply | Kind::MessageReply | Kind::Hello | Kind::HelloReply => {
+            return None;
+        }
     };
     let header = Header {
         id: header.id,

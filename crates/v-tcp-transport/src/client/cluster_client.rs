@@ -3,8 +3,8 @@ use std::{collections::HashMap, sync::Arc};
 use parking_lot::Mutex;
 use v_core::{
     cluster::{
-        ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedReply,
-        MessageClient, NodeId,
+        ClusterConfig, ClusterError, ClusterNode, DirectoryClient, DirectoryReply,
+        DirectoryRequest, HostedReply, MessageClient, NodeId,
     },
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
@@ -13,6 +13,7 @@ use v_core::{
 
 use crate::{
     PostcardCodec,
+    handshake::Identity,
     wire::{Frame, Kind, route_id},
 };
 
@@ -21,18 +22,22 @@ use super::connection::Connection;
 /// Reaches the other nodes of a cluster over TCP, at the endpoints of their configuration.
 ///
 /// An endpoint is `host:port`. The client keeps one connection per node, opened on the first
-/// request and opened again after it failed. As with the HTTP client, the cluster sends a failed directory
-/// request again but never a failed message.
-#[derive(Default)]
+/// request and opened again after it failed, each time with a handshake. As with the HTTP
+/// client, the cluster sends a failed directory request again but never a failed message; a
+/// node that refused the handshake is [`ClusterError::Incompatible`].
 pub struct TcpClusterClient {
+    identity: Identity,
     connections: Mutex<HashMap<NodeId, Arc<Connection>>>,
 }
 
 impl TcpClusterClient {
-    /// Creates a client without connections.
+    /// Creates the client of the local node of `config`, without connections.
     #[must_use]
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(config: &ClusterConfig) -> Self {
+        Self {
+            identity: Identity::new(config),
+            connections: Mutex::new(HashMap::new()),
+        }
     }
 
     async fn connection(&self, node: &ClusterNode) -> Result<Arc<Connection>, ClusterError> {
@@ -40,9 +45,13 @@ impl TcpClusterClient {
         if let Some(connection) = open.filter(|connection| connection.is_alive()) {
             return Ok(connection);
         }
-        let connection = Connection::open(&node.endpoint.endpoint)
+        let connection = Connection::open(node, &self.identity)
             .await
-            .map_err(|err| ClusterError::Transport(format!("cannot reach {}: {err}", node.id)))?;
+            .inspect_err(|err| {
+                if matches!(err, ClusterError::Incompatible { .. }) {
+                    tracing::error!(local = %self.identity.node(), %err, "handshake refused");
+                }
+            })?;
         let connection = Arc::new(connection);
         self.connections
             .lock()
@@ -58,6 +67,12 @@ impl TcpClusterClient {
         fill: impl FnOnce(Vec<u8>) -> Result<Vec<u8>, ClusterError>,
     ) -> Result<Frame, ClusterError> {
         let connection = self.connection(node).await?;
+        if matches!(kind, Kind::Ask | Kind::Tell) && !connection.serves(route) {
+            return Err(ClusterError::Delivery(format!(
+                "{} delivers no messages of route {route}",
+                node.id
+            )));
+        }
         connection.request(kind, route, fill).await
     }
 }
