@@ -101,3 +101,46 @@ proptest! {
         }
     }
 }
+
+/// Every node of one configuration computes the same fingerprint, whatever its list order;
+/// the value is pinned because nodes of different builds compare it.
+#[rstest]
+#[case("node-a", false)]
+#[case("node-b", false)]
+#[case("node-c", true)]
+fn test_fingerprint_is_shared_by_every_node(
+    mut nodes: Vec<ClusterNode>,
+    #[case] local: &str,
+    #[case] reversed: bool,
+) {
+    if reversed {
+        nodes.reverse();
+    }
+    assert_eq!(
+        ClusterConfig::new(NodeId::new(local), nodes)
+            .map(|config| config.fingerprint())
+            .ok(),
+        Some(0x3a01_24c4_6091_e472)
+    );
+}
+
+/// A different endpoint, transport or member changes the fingerprint.
+#[rstest]
+#[case(0, "http", "elsewhere")]
+#[case(1, "tcp", "node-b")]
+#[case(2, "http", "node-d")]
+fn test_fingerprint_changes_with_the_members(
+    config: ClusterConfig,
+    mut nodes: Vec<ClusterNode>,
+    #[case] index: usize,
+    #[case] transport: &str,
+    #[case] endpoint: &str,
+) {
+    nodes[index].endpoint = TransportEndpoint::from((transport, endpoint));
+    assert_ne!(
+        ClusterConfig::new(NodeId::new("node-b"), nodes)
+            .map(|changed| changed.fingerprint())
+            .ok(),
+        Some(config.fingerprint())
+    );
+}

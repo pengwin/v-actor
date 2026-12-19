@@ -29,6 +29,16 @@ pub enum ClusterError {
     /// A node could not be reached.
     #[error("Transport failed: {0}")]
     Transport(String),
+    /// A node refused to talk to this one, or this one to it: a different protocol version,
+    /// codec or cluster configuration. Sending again does not help until one of them is
+    /// redeployed.
+    #[error("Node {node} is incompatible: {reason}")]
+    Incompatible {
+        /// The other node.
+        node: NodeId,
+        /// Why they cannot talk.
+        reason: String,
+    },
     /// Another node could not carry out a request.
     #[error("Remote node failed: {0}")]
     Remote(String),

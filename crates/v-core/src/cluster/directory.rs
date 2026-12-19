@@ -261,7 +261,7 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         command: DirectoryCommand,
     ) -> Result<DirectoryReply, ClusterError> {
         let owner = self.config().owner::<A>(id)?.clone();
-        match self.call(&owner, id, command).await? {
+        match self.call(&owner, id, command, true).await? {
             DirectoryReply::Failed { reason } => Err(ClusterError::Remote(reason)),
             reply => Ok(reply),
         }
@@ -269,11 +269,17 @@ impl<A: VirtualActor> ClusterDirectory<A> {
 
     /// Sends `command` about `id` to `node` until it answers. The local node is called
     /// directly.
+    ///
+    /// An incompatible node ends a request of a waiter to an owner at once (`fail_fast`): the
+    /// caller gets the error and nothing changed. An effect the owner executes on a host is sent
+    /// again instead, because the entry waits for its answer; it goes through once the node is
+    /// redeployed.
     async fn call(
         &self,
         node: &ClusterNode,
         id: &A::Id,
         command: DirectoryCommand,
+        fail_fast: bool,
     ) -> Result<DirectoryReply, ClusterError> {
         if self.config().is_local(&node.id) {
             return Ok(Box::pin(self.handle(id.clone(), command)).await);
@@ -287,6 +293,13 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         loop {
             match self.shared.client.call(node, &request).await {
                 Ok(reply) => return Ok(reply),
+                Err(err @ ClusterError::Incompatible { .. }) => {
+                    tracing::error!(node = %node.id, %err, "node is incompatible");
+                    if fail_fast {
+                        return Err(err);
+                    }
+                    DefaultRuntime::sleep(RETRY_MAX).await;
+                }
                 Err(err) => {
                     tracing::debug!(node = %node.id, %err, "directory request sent again");
                     DefaultRuntime::sleep(pause).await;
@@ -399,7 +412,7 @@ impl<A: VirtualActor> ClusterDirectory<A> {
             Next::Activate { shard, generation } => {
                 let node = self.node_of(shard)?;
                 match self
-                    .call(node, id, DirectoryCommand::Activate { generation })
+                    .call(node, id, DirectoryCommand::Activate { generation }, false)
                     .await?
                 {
                     DirectoryReply::Activated { generation } => {
@@ -425,7 +438,7 @@ impl<A: VirtualActor> ClusterDirectory<A> {
             Next::Stop { shard, generation } => {
                 let node = self.node_of(shard)?;
                 match self
-                    .call(node, id, DirectoryCommand::Stop { generation })
+                    .call(node, id, DirectoryCommand::Stop { generation }, false)
                     .await?
                 {
                     DirectoryReply::Done => Ok(()),
@@ -435,7 +448,7 @@ impl<A: VirtualActor> ClusterDirectory<A> {
             Next::AwaitRelease { shard, generation } => {
                 let node = self.node_of(shard)?;
                 match self
-                    .call(node, id, DirectoryCommand::Watch { generation })
+                    .call(node, id, DirectoryCommand::Watch { generation }, false)
                     .await?
                 {
                     DirectoryReply::Released { generation } => {

@@ -314,3 +314,39 @@ async fn migration_between_nodes_loses_nothing_and_keeps_order(
     assert!(cluster.journal.threads().len() > 1, "the actor never moved");
     cluster.shutdown().await
 }
+
+/// A request to an incompatible owner fails at once instead of being sent again forever; it
+/// changes nothing, and once the nodes are compatible again everything works. The owner of
+/// the id answers its own callers locally, so only the other two fail.
+#[rstest]
+#[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 4))]
+async fn an_incompatible_owner_fails_requests_at_once(cluster: Cluster) -> TestResult {
+    cluster.net.set_incompatible(true);
+    let refused = tokio::time::timeout(
+        Duration::from_secs(5),
+        futures_lite::future::zip(
+            cluster.address(0).ask(ThreadNameMessage),
+            futures_lite::future::zip(
+                cluster.address(1).ask(ThreadNameMessage),
+                cluster.address(2).ask(ThreadNameMessage),
+            ),
+        ),
+    )
+    .await?;
+    cluster.net.set_incompatible(false);
+    let thread = cluster.address(0).ask(ThreadNameMessage).await?;
+
+    let (first, (second, third)) = refused;
+    let failed = [&first, &second, &third]
+        .into_iter()
+        .filter(|result| matches!(result, Err(ClusterError::Incompatible { .. })))
+        .count();
+    assert_eq!(failed, 2, "{first:?} {second:?} {third:?}");
+    assert!(
+        [first, second, third]
+            .into_iter()
+            .any(|result| result.is_ok_and(|owner| owner == thread)),
+        "the owner hosts the one instance"
+    );
+    cluster.shutdown().await
+}

@@ -35,6 +35,14 @@ pub fn key_hash(actor: &str, id: &[u8]) -> u64 {
     fnv1a(fnv1a(state, &[SEPARATOR]), id)
 }
 
+/// Hash of a sequence of strings, each followed by a byte that no UTF-8 string contains.
+#[must_use]
+pub fn strings_hash<'a>(parts: impl IntoIterator<Item = &'a str>) -> u64 {
+    parts.into_iter().fold(FNV_OFFSET, |hash, part| {
+        fnv1a(fnv1a(hash, part.as_bytes()), &[SEPARATOR])
+    })
+}
+
 /// Score of the node `node` for a key whose hash is `key`; the highest score owns the key.
 #[must_use]
 pub fn rendezvous_score(node: &str, key: u64) -> u64 {

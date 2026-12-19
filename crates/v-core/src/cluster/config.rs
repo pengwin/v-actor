@@ -52,6 +52,24 @@ impl ClusterConfig {
         &self.local
     }
 
+    /// Hash of the members of the cluster and their endpoints.
+    ///
+    /// It is the same on every node of one configuration, whatever the order of its list.
+    /// Nodes compare it when they connect, so
+    /// two nodes configured differently refuse each other instead of disagreeing on owners.
+    #[must_use]
+    pub fn fingerprint(&self) -> u64 {
+        let mut nodes: Vec<&ClusterNode> = self.nodes.iter().collect();
+        nodes.sort_unstable_by(|left, right| left.id.as_str().cmp(right.id.as_str()));
+        super::hash::strings_hash(nodes.iter().flat_map(|node| {
+            [
+                node.id.as_str(),
+                node.endpoint.name.as_str(),
+                node.endpoint.endpoint.as_str(),
+            ]
+        }))
+    }
+
     /// Every node of the cluster, this one included, in the order of the configuration.
     #[must_use]
     pub fn nodes(&self) -> &[ClusterNode] {

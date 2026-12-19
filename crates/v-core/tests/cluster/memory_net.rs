@@ -1,7 +1,7 @@
 //! An in-process network between the nodes of a test cluster that loses and repeats
 //! directory requests on purpose.
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use parking_lot::RwLock;
 use v_core::{
@@ -23,12 +23,14 @@ const REPEAT: u64 = 7;
 
 /// Hands requests to the registry of the node they are sent to. Directory requests are lost
 /// before or after they are carried out, and repeated, by a fixed pattern when `faulty`;
-/// messages to actors always arrive once, as the protocol does not resend them.
+/// messages to actors always arrive once, as the protocol does not resend them. When
+/// `incompatible`, every directory request is refused as by a node of another version.
 #[derive(Default)]
 pub struct MemoryNet {
     nodes: RwLock<Vec<(NodeId, ClusterRegistry)>>,
     calls: AtomicU64,
     faulty: bool,
+    incompatible: AtomicBool,
 }
 
 impl MemoryNet {
@@ -37,6 +39,11 @@ impl MemoryNet {
             faulty: true,
             ..Self::default()
         }
+    }
+
+    /// Makes every node refuse directory requests as incompatible, or accept them again.
+    pub fn set_incompatible(&self, incompatible: bool) {
+        self.incompatible.store(incompatible, Ordering::SeqCst);
     }
 
     pub fn connect(&self, node: NodeId, registry: ClusterRegistry) {
@@ -61,6 +68,12 @@ impl DirectoryClient for MemoryNet {
     ) -> BoxedSendFuture<'a, Result<DirectoryReply, ClusterError>> {
         Box::pin(async move {
             let registry = self.registry(&node.id)?;
+            if self.incompatible.load(Ordering::SeqCst) {
+                return Err(ClusterError::Incompatible {
+                    node: node.id.clone(),
+                    reason: "refused on purpose".to_owned(),
+                });
+            }
             let call = self.calls.fetch_add(1, Ordering::Relaxed) + 1;
             if self.faulty && call.is_multiple_of(LOSE_REQUEST) {
                 return Err(ClusterError::Transport("request lost".to_owned()));
