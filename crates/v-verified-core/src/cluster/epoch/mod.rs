@@ -10,6 +10,8 @@
 //! an id never has two instances, and requests and stops go only to the instance the entry
 //! tracks, whatever happens to membership.
 
+mod host;
+mod lame;
 mod model;
 mod system;
 #[cfg(test)]

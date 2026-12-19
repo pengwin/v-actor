@@ -39,12 +39,30 @@ pub struct EpochActivation {
     pub fenced: bool,
 }
 
+/// An owner of an earlier epoch that still serves while the current owner rebuilds.
+///
+/// It has not applied the current epoch yet. It steps its entry, sends
+/// `Activate` tagged with its own epoch and stops, and hears `Activated` and `Released` from
+/// hosts that have not answered the current owner. Once the current owner serves, every host
+/// answered it and refuses whatever the earlier owner sends, so it is dropped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LameDuck {
+    /// The epoch the earlier owner serves in.
+    pub epoch: u64,
+    /// Its directory entry.
+    pub entry: DirectoryEntry,
+    /// Generation in the copies of `Activated` on their way to it.
+    pub activated_in_flight: Option<u64>,
+    /// Generation in the copies of `Released` on their way to it.
+    pub released_in_flight: Option<u64>,
+}
+
 /// What can happen to membership, the owner, the hosts and the messages between them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EpochEvent {
     /// Consensus commits the next epoch with `owner` as the owner of the partition of the id;
-    /// it may be the current owner. The previous owner stopped serving before the commit, either
-    /// by handing the partition over or because its lease expired.
+    /// it may be the current owner. A serving owner keeps serving its entry as a lame duck until
+    /// it applies the epoch; one that was still rebuilding never serves.
     Reassign {
         /// Owner node of the next epoch.
         owner: u32,
@@ -99,6 +117,24 @@ pub enum EpochEvent {
     DeliverReleased,
     /// The serving owner acknowledged `Released`; the copies on the network are lost.
     DropReleased,
+    /// A caller asks the lame duck for the instance; a new one would go to `placement`.
+    LameRequest {
+        /// Host shard for a new instance.
+        placement: u32,
+    },
+    /// The balancer asks the lame duck to move the instance to `to`.
+    LameMigrate {
+        /// Host shard for the next instance.
+        to: u32,
+    },
+    /// The lame duck is to stop the instance without a next one.
+    LameDeactivate,
+    /// A copy of `Activated` reaches the lame duck.
+    LameDeliverActivated,
+    /// A copy of `Released` reaches the lame duck.
+    LameDeliverReleased,
+    /// The lame duck applied the current epoch and stops serving.
+    LameApplies,
 }
 
 /// Result of [`EpochSystem::step`].
@@ -140,4 +176,6 @@ pub struct EpochSystem {
     pub doubled: bool,
     /// Whether a request, a wake-up or a stop ever went to anything but the latest instance.
     pub misrouted: bool,
+    /// An owner of an earlier epoch that still serves, while the current owner rebuilds.
+    pub lame: Option<LameDuck>,
 }

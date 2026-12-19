@@ -195,11 +195,96 @@ fn test_released_after_the_answer_reaches_the_owner_once_it_serves(active: Epoch
     assert_eq!(freed.entry.next_generation, 1);
 }
 
+/// An owner that keeps serving after the next epoch was committed moves the instance while the
+/// new owner rebuilds: the hosts that have not answered still talk to it, the new owner
+/// rebuilds from the instance it created, and what it sends after its host answered creates
+/// nothing.
+#[rstest]
+fn test_a_lame_duck_moves_the_instance_until_its_hosts_answered(active: EpochSystem) {
+    let moved = [
+        EpochEvent::Reassign { owner: 7 },
+        EpochEvent::LameMigrate { to: 2 },
+        EpochEvent::HostReleased,
+        EpochEvent::LameDeliverReleased,
+        EpochEvent::DeliverActivation,
+        EpochEvent::HostActivated,
+        EpochEvent::LameDeliverActivated,
+    ]
+    .into_iter()
+    .fold(active, |system, event| system.step(event).system);
+    let rebuilt = [
+        EpochEvent::HostReply { shard: 1 },
+        EpochEvent::HostReply { shard: 2 },
+        EpochEvent::RebuildDone { next_generation: 9 },
+        EpochEvent::LameMigrate { to: 0 },
+    ]
+    .into_iter()
+    .fold(moved, |system, event| system.step(event).system);
+
+    assert_eq!(
+        moved.lame.map(|lame| lame.entry.state),
+        Some(DirectoryState::Active {
+            shard: 2,
+            generation: 1
+        })
+    );
+    assert_eq!(
+        rebuilt.entry.state,
+        DirectoryState::Active {
+            shard: 2,
+            generation: 1
+        }
+    );
+    assert_eq!(rebuilt.lame, None);
+    assert!(!rebuilt.doubled && !rebuilt.misrouted);
+}
+
+/// The `Activate` of an earlier owner that reaches a host after the host answered the current
+/// owner creates nothing, and the rebuild does not wait for it.
+#[rstest]
+fn test_a_host_that_answered_refuses_the_lame_duck(active: EpochSystem) {
+    let refused = [
+        EpochEvent::Reassign { owner: 7 },
+        EpochEvent::HostReply { shard: 1 },
+        EpochEvent::Deactivate,
+        EpochEvent::LameDeactivate,
+        EpochEvent::HostReleased,
+        EpochEvent::LameRequest { placement: 2 },
+    ]
+    .into_iter()
+    .fold(active, |system, event| system.step(event).system);
+    let rebuilt = [
+        EpochEvent::RebuildDone { next_generation: 9 },
+        EpochEvent::DeliverReleased,
+        EpochEvent::Request { placement: 0 },
+        EpochEvent::DeliverActivation,
+    ]
+    .into_iter()
+    .fold(refused, |system, event| system.step(event).system);
+
+    assert_eq!(
+        refused.lame.map(|lame| lame.entry.state),
+        Some(DirectoryState::Deactivating {
+            shard: 1,
+            generation: 0
+        })
+    );
+    assert!(rebuilt.serving);
+    assert!(!rebuilt.doubled);
+    assert_eq!(
+        rebuilt
+            .instance
+            .map(|instance| (instance.shard, instance.generation)),
+        Some((0, 1))
+    );
+}
+
 proptest! {
     /// No sequence of membership changes, removed hosts, answers, rebuilds, requests,
-    /// migrations, deactivations, host reports, copies of messages and lost messages, in any
-    /// order, creates a second instance or sends anything to an instance the entry does not
-    /// track.
+    /// migrations, deactivations, host reports, copies of messages and lost messages, and
+    /// requests, migrations, deactivations and messages of an earlier owner that keeps serving,
+    /// in any order, creates a second instance or sends anything to an instance the entry does
+    /// not track.
     #[test]
     fn prop_no_sequence_doubles_or_misroutes_an_instance(
         events in proptest::collection::vec(
@@ -219,6 +304,12 @@ proptest! {
                 Just(EpochEvent::HostReleased),
                 Just(EpochEvent::DeliverReleased),
                 Just(EpochEvent::DropReleased),
+                (0u32..3).prop_map(|placement| EpochEvent::LameRequest { placement }),
+                (0u32..3).prop_map(|to| EpochEvent::LameMigrate { to }),
+                Just(EpochEvent::LameDeactivate),
+                Just(EpochEvent::LameDeliverActivated),
+                Just(EpochEvent::LameDeliverReleased),
+                Just(EpochEvent::LameApplies),
             ],
             0..128,
         )

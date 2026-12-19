@@ -16,7 +16,9 @@ hosts refuse what owners of earlier epochs send once they answered the new one.
 `v_verified_core::cluster::epoch::EpochSystem` models one id: the epoch and its owner, whether
 the owner serves, its `DirectoryEntry` (the one of the static cluster, unchanged), the latest
 instance on its host, the latest `Activate` with the epoch of its sender, and the copies of
-`Activated` and `Released` on their way. `verification/ClusterEpochProofs.lean` proves for every
+`Activated` and `Released` on their way. Beside the owner that rebuilds, the owner of an earlier
+epoch may still serve: it has not applied the new epoch yet (the lame duck, with its own entry
+and its own copies of `Activated` and `Released`). `verification/ClusterEpochProofs.lean` proves for every
 sequence of events that an id never has two instances (`no_instance_is_ever_doubled`) and that
 requests, wake-ups and stops go only to the latest instance (`no_message_is_ever_misrouted`).
 `crates/v-verified-core/src/cluster/epoch/system_tests.rs` has scenarios and a property test
@@ -24,12 +26,14 @@ over the same events.
 
 | Event | Meaning |
 | --- | --- |
-| `Reassign { owner }` | Consensus commits the next epoch with `owner` (possibly the same node). The previous owner stopped serving before the commit. |
+| `Reassign { owner }` | Consensus commits the next epoch with `owner` (possibly the same node). A serving previous owner becomes the lame duck: it keeps its entry and the host messages on their way to it. |
 | `HostDown { shard, owner }` | Consensus removes the node of `shard` in the next epoch, after its lease expired: its instance ends without `Released`, an `Activate` to it is lost, and it counts as having answered "nothing". |
 | `HostReply { shard }` | A host answers the rebuilding owner with what it runs of the id (exists? activated?). From then on it reports to that owner and refuses an `Activate` of an earlier epoch (its barrier is the epoch). |
 | `RebuildDone { next_generation }` | The owner serves. Allowed only once the host of the latest instance answered and an `Activate` of an earlier epoch that may still create an instance is fenced (its host answered). |
 | `Request`, `Migrate`, `Deactivate` | As in the static cluster, only while the owner serves; a rebuilding owner parks requests. |
-| `DeliverActivation`, `HostActivated`, `HostReleased`, deliveries and acknowledgements | As in the static cluster. A message a host sends before its answer goes to the previous owner and is lost; `Activated` after the answer is added to the answer while the owner rebuilds; `Released` after the answer reaches the owner once it serves. |
+| `DeliverActivation`, `HostActivated`, `HostReleased`, deliveries and acknowledgements | As in the static cluster. A message a host sends before its answer goes to the lame duck (lost if there is none); `Activated` after the answer is added to the answer while the owner rebuilds; `Released` after the answer reaches the owner once it serves. |
+| `LameRequest`, `LameMigrate`, `LameDeactivate`, `LameDeliverActivated`, `LameDeliverReleased` | The lame duck steps its entry and executes what it decides: `Activate` tagged with its own epoch, `Stop`, routes and wake-ups. Only while the new owner rebuilds. |
+| `LameApplies` | The lame duck applied the new epoch and stops serving. When the new owner serves, the lame duck can do nothing more and is dropped: every host answered, so its `Activate` and `Stop` are refused. |
 
 The rebuilt entry: an instance reported as existing and activated is `Active`, one reported as
 existing only is `Activating`, otherwise `Absent`. With an instance the next generation is the
@@ -38,16 +42,14 @@ choice, because no message about an earlier instance can reach the new owner.
 
 ### Assumption: lease timing
 
-`Reassign` and `HostDown` are atomic in the model. In the system they rest on leases and a
-bound on clock drift:
+`HostDown` is atomic in the model. In the system it rests on leases and a bound on clock drift:
+a node is removed only after its lease expired by the clock of the committing leader, with the
+drift bound added. A node that cannot renew its lease stops serving and stops its instances
+before the lease runs out by its own clock (self-fencing), so by the time it is removed its
+instances are gone and it handles nothing that is still in flight to it.
 
-- An owner serves a partition only while it holds a lease. The next epoch is committed only
-  after the previous owner handed the partition over (it stopped serving and said so), or after
-  its lease expired by the clock of the committing leader, with the drift bound added.
-- A node is removed only after its lease expired the same way. A node that cannot renew its
-  lease stops serving and stops its instances before the lease runs out by its own clock
-  (self-fencing), so by the time it is removed its instances are gone and it handles nothing
-  that is still in flight to it.
+`Reassign` needs no such assumption: the previous owner may serve on as the lame duck, and the
+proof shows that the host barriers are enough.
 
 If clocks drift more than the bound, or a paused process (GC, VM migration, `SIGSTOP`) resumes
 after its lease ended without checking it, two owners or two instances can exist. The proof
@@ -357,15 +359,31 @@ rebuilds in the first epoch later than the one it fenced in.
 
 ### Where the runtime goes beyond the model
 
-The model's `Reassign` assumes the previous owner stopped serving before the next epoch is
-committed. For an owner that is removed this holds: it fenced itself before its lease expired.
-For an owner that stays a member (a node joins and wins some of its ids, or another node is
-removed and the owner keeps its ids) it does not: the owner serves the earlier epoch until it
-applies the new one. Safety then rests on the host barrier, not on the proof: the new owner
-serves only after every member answered its rebuild, so every `Activate` of the earlier owner
-either reached its host before that host answered, and the instance is in the report, or is
-refused. Extending `EpochSystem` with an owner that keeps serving an earlier epoch (or a
-handover before the commit, planned for joins and leaves) would bring this under the proof.
+An owner that stays a member (a node joins and wins some of its ids, or another node is removed
+and the owner keeps its ids) serves the earlier epoch until it applies the new one. The model
+covers this since the lame duck was added to `EpochSystem` (step 1): while the new owner
+rebuilds, the lame duck steps its entry, sends `Activate` with its own epoch, stops and routes,
+and hears `Activated` and `Released` from hosts that have not answered yet; the proof
+(`LameInv` in `ClusterEpochProofs.lean`) shows that this never doubles an instance and never
+routes or stops anything but the latest instance. The host barrier is what makes it hold: an
+`Activate` of the lame duck either reaches its host before the host answered, and the instance
+is in the answer, or is refused.
+
+What the model still leaves out:
+
+- The model has one lame duck, the last owner that served. Owners of epochs that never served
+  (consensus moved on during their rebuild) never executed anything, so there is nothing of
+  theirs to model.
+- A host refuses an `Activate` of an earlier epoch by remembering the highest epoch it answered.
+  The model marks only the `Activate` in flight as fenced when its host answers; an `Activate`
+  of the lame duck that reaches a host after its answer is the same as one fenced by a repeated
+  answer, since `HostReply` may happen any number of times.
+- Once the new owner serves, the model drops the lame duck. In the runtime it may still route a
+  request before it applies the epoch; its `Activate` and `Stop` are refused by every host, and
+  a routed request names the generation: the host hands it to that instance while it runs and
+  bounces it otherwise. Generations of different owners differ (`epoch << 32`), so a late route
+  never reaches a newer instance by accident. This is about where a message goes, not about how
+  many instances exist; the model does not need distinct generations for its properties.
 
 ### Tests
 
@@ -396,7 +414,8 @@ handover before the commit, planned for joins and leaves) would bring this under
   is removed; the margin is `2D` (the node stops acting at `L - D`, the leader removes it at
   `L + D`), so an instance must finish what it accepted within that, or a new instance may
   start while the old one still handles messages.
-- Owners keep serving the epoch before until they apply the next one; see above.
+- Owners keep serving the epoch before until they apply the next one; the proof covers it
+  (see above).
 - An owner that rebuilds waits for every member, so a member that is cut off but not yet
   removed delays the owners for up to `L + D` plus detection.
 - Hosts report every instance of the actor type in one answer; with many instances per node
@@ -420,8 +439,9 @@ epoch: a node with an older epoch is not rejected but brought up to date by Raft
 2. Leases, self-fencing and the failure detector; `HostDown` by lease expiry (done, step 3).
 3. Epoch-tagged directory protocol, host barriers, owner rebuild and parked requests in
    `ClusterDirectory`, following `EpochSystem` (done, step 4).
-4. Joins, graceful leaves and handoff of partitions; an `EpochSystem` with an owner that keeps
-   serving an earlier epoch, or a handover before the commit.
+4. Joins, graceful leaves and handoff of partitions. `EpochSystem` already has an owner that
+   keeps serving an earlier epoch (proved); a handover before the commit would shorten the
+   time owners park requests.
 5. Failure tests: restart nodes under load and check the one-instance invariant from the
    instances' own reports.
 

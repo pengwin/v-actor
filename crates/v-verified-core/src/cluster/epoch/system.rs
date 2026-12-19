@@ -1,6 +1,6 @@
 use crate::directory::{DirectoryEffect, DirectoryEntry, DirectoryEvent, DirectoryState};
 
-use super::{EpochActivation, EpochEvent, EpochInstance, EpochStep, EpochSystem};
+use super::{EpochActivation, EpochEvent, EpochInstance, EpochStep, EpochSystem, LameDuck};
 
 impl EpochSystem {
     /// Creates the first epoch: its owner serves an entry without an instance, and the network
@@ -18,6 +18,7 @@ impl EpochSystem {
             released_in_flight: None,
             doubled: false,
             misrouted: false,
+            lame: None,
         }
     }
 
@@ -31,14 +32,14 @@ impl EpochSystem {
     }
 
     /// Whether `shard` and `generation` name anything but the latest instance.
-    const fn misses_instance(&self, shard: u32, generation: u64) -> bool {
+    pub(super) const fn misses_instance(&self, shard: u32, generation: u64) -> bool {
         match self.instance {
             None => true,
             Some(instance) => instance.shard != shard || instance.generation != generation,
         }
     }
 
-    const fn unchanged(self) -> EpochStep {
+    pub(super) const fn unchanged(self) -> EpochStep {
         EpochStep {
             system: self,
             effect: None,
@@ -46,11 +47,12 @@ impl EpochSystem {
     }
 
     /// The system with another latest instance and other copies of host messages.
-    const fn with_host(
+    pub(super) const fn with_host(
         self,
         instance: Option<EpochInstance>,
         activated: Option<u64>,
         released: Option<u64>,
+        lame: Option<LameDuck>,
     ) -> EpochStep {
         EpochStep {
             system: Self {
@@ -64,19 +66,37 @@ impl EpochSystem {
                 released_in_flight: released,
                 doubled: self.doubled,
                 misrouted: self.misrouted,
+                lame,
             },
             effect: None,
         }
     }
 
+    /// The owner that keeps serving in the next epoch until it applies it: a serving owner
+    /// becomes the lame duck, with the host messages on their way to it; while the owner still
+    /// rebuilt, the lame duck stays the one before it.
+    const fn next_lame(&self) -> Option<LameDuck> {
+        if self.serving {
+            Some(LameDuck {
+                epoch: self.epoch,
+                entry: self.entry,
+                activated_in_flight: self.activated_in_flight,
+                released_in_flight: self.released_in_flight,
+            })
+        } else {
+            self.lame
+        }
+    }
+
     /// Starts the epoch after the current one with `owner`, which rebuilds the entry. Host
-    /// messages in flight were addressed to the previous owner and are lost.
+    /// messages in flight to the current owner now go to the lame duck.
     const fn next_epoch(
         self,
         owner: u32,
         instance: Option<EpochInstance>,
         activation: Option<EpochActivation>,
     ) -> EpochStep {
+        let lame = self.next_lame();
         EpochStep {
             system: Self {
                 epoch: self.epoch.wrapping_add(1),
@@ -89,13 +109,13 @@ impl EpochSystem {
                 released_in_flight: None,
                 doubled: self.doubled,
                 misrouted: self.misrouted,
+                lame,
             },
             effect: None,
         }
     }
 
-    /// The previous owner stopped serving, and consensus commits the next epoch. No host has
-    /// answered the new owner yet.
+    /// Consensus commits the next epoch. No host has answered the new owner yet.
     const fn reassign(self, owner: u32) -> EpochStep {
         let instance = match self.instance {
             Some(instance) => Some(EpochInstance {
@@ -112,8 +132,7 @@ impl EpochSystem {
     }
 
     /// The lease of the node of `shard` expired, and consensus removes it in the next epoch:
-    /// its instance ends without `Released`, an `Activate` on its way to it is lost, and it
-    /// counts as having answered that it runs nothing.
+    /// its instance ends without `Released`, an `Activate` on its way to it is lost, and it counts as having answered that it runs nothing.
     const fn host_down(self, shard: u32, owner: u32) -> EpochStep {
         let instance = match self.instance {
             Some(instance) => Some(EpochInstance {
@@ -224,7 +243,8 @@ impl EpochSystem {
         }
     }
 
-    /// The owner starts to serve the rebuilt entry.
+    /// The owner starts to serve the rebuilt entry. Every host answered it, so the lame duck
+    /// can do nothing more: what it sends is refused.
     const fn serve(self, next_generation: u64) -> EpochStep {
         EpochStep {
             system: Self {
@@ -238,6 +258,7 @@ impl EpochSystem {
                 released_in_flight: self.released_in_flight,
                 doubled: self.doubled,
                 misrouted: self.misrouted,
+                lame: None,
             },
             effect: Some(DirectoryEffect::RetryWaiters),
         }
@@ -262,6 +283,7 @@ impl EpochSystem {
             released_in_flight: self.released_in_flight,
             doubled: self.doubled,
             misrouted,
+            lame: self.lame,
         }
     }
 
@@ -310,7 +332,7 @@ impl EpochSystem {
 
     /// Steps the entry with `event` and executes what it decides. An owner that does not
     /// serve yet parks requests and ignores the balancer.
-    const fn deliver(self, event: DirectoryEvent) -> EpochStep {
+    pub(super) const fn deliver(self, event: DirectoryEvent) -> EpochStep {
         if self.serving {
             let step = self.entry.step(event);
             EpochStep {
@@ -362,97 +384,11 @@ impl EpochSystem {
                     released_in_flight: None,
                     doubled: self.doubled || self.instance_exists(),
                     misrouted: self.misrouted,
+                    lame: Self::lame_forgets(self.lame),
                 },
                 effect: None,
             },
             _ => self.unchanged(),
-        }
-    }
-
-    /// The instance finished its activation. A reporting host sends `Activated` to a serving
-    /// owner and adds it to its answer for a rebuilding one; anything else is lost.
-    const fn host_activated(self) -> EpochStep {
-        match self.instance {
-            Some(instance) if instance.exists => {
-                let activated = if instance.reported && self.serving {
-                    Some(instance.generation)
-                } else {
-                    self.activated_in_flight
-                };
-                let released = self.released_in_flight;
-                self.with_host(
-                    Some(EpochInstance {
-                        shard: instance.shard,
-                        generation: instance.generation,
-                        exists: true,
-                        stop_requested: instance.stop_requested,
-                        activated: true,
-                        reported: instance.reported,
-                    }),
-                    activated,
-                    released,
-                )
-            }
-            _ => self.unchanged(),
-        }
-    }
-
-    /// The instance ends. A reporting host sends `Released`, which reaches the owner once it
-    /// serves; the `Released` of a host that has not answered the owner is lost.
-    const fn host_released(self) -> EpochStep {
-        match self.instance {
-            Some(instance) if instance.exists => {
-                let released = if instance.reported {
-                    Some(instance.generation)
-                } else {
-                    self.released_in_flight
-                };
-                let activated = self.activated_in_flight;
-                self.with_host(
-                    Some(EpochInstance {
-                        shard: instance.shard,
-                        generation: instance.generation,
-                        exists: false,
-                        stop_requested: instance.stop_requested,
-                        activated: instance.activated,
-                        reported: instance.reported,
-                    }),
-                    activated,
-                    released,
-                )
-            }
-            _ => self.unchanged(),
-        }
-    }
-
-    /// A copy of `Activated` reaches the serving owner; the others stay on the network.
-    const fn deliver_activated(self) -> EpochStep {
-        match self.activated_in_flight {
-            Some(generation) => self.deliver(DirectoryEvent::Activated { generation }),
-            None => self.unchanged(),
-        }
-    }
-
-    /// A copy of `Released` reaches the serving owner; the others stay on the network.
-    const fn deliver_released(self) -> EpochStep {
-        match self.released_in_flight {
-            Some(generation) => self.deliver(DirectoryEvent::Released { generation }),
-            None => self.unchanged(),
-        }
-    }
-
-    /// The serving owner acknowledged `Activated` or `Released`: the host stops sending it,
-    /// and the copies on the network are lost.
-    const fn acknowledge(self, activated: bool) -> EpochStep {
-        let instance = self.instance;
-        if !self.serving {
-            self.unchanged()
-        } else if activated {
-            let released = self.released_in_flight;
-            self.with_host(instance, None, released)
-        } else {
-            let activated_copies = self.activated_in_flight;
-            self.with_host(instance, activated_copies, None)
         }
     }
 
@@ -476,6 +412,14 @@ impl EpochSystem {
             EpochEvent::HostReleased => self.host_released(),
             EpochEvent::DeliverReleased => self.deliver_released(),
             EpochEvent::DropReleased => self.acknowledge(false),
+            EpochEvent::LameRequest { placement } => {
+                self.lame_deliver(DirectoryEvent::Request { placement })
+            }
+            EpochEvent::LameMigrate { to } => self.lame_deliver(DirectoryEvent::Migrate { to }),
+            EpochEvent::LameDeactivate => self.lame_deliver(DirectoryEvent::Deactivate),
+            EpochEvent::LameDeliverActivated => self.lame_deliver_activated(),
+            EpochEvent::LameDeliverReleased => self.lame_deliver_released(),
+            EpochEvent::LameApplies => self.lame_applies(),
         }
     }
 }
