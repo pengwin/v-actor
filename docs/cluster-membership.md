@@ -160,12 +160,114 @@ failure tests.
 
 ### Not done in step 2
 
-- Leases, self-fencing and the failure detector (next step): a node that stopped stays a member
-  until someone sends `RemoveNode`.
+- Leases, self-fencing and the failure detector: step 3 below.
 - Directories do not listen to the membership yet, and owners are still computed from the
   configured node list.
 
-## Step 3 onwards: plan
+## Step 3: leases, failure detection and self-fencing (done)
+
+A node acts as a member only while it holds a lease; the leader removes a member only once its
+lease must have run out. This is the assumption the proof of step 1 makes about `HostDown`: by
+the time a node is removed, it stopped acting and its instances are gone.
+
+### Settings
+
+`ClusterConfig::lease` holds the `LeaseSettings`: the lease `L` (default 10 s), the drift bound
+`D` (default 500 ms) and the renew interval (default `L / 3`). `LeaseSettings::new` refuses
+settings that do not leave two renewals before the node stops acting
+(`2 * renew < L - 2 * D`). They are part of the fingerprint: nodes that time leases
+differently refuse each other at the handshake.
+
+### Renewal and the failure detector
+
+- Every member renews with the leader every renew interval: a `Renew(member)` Raft frame, no log
+  entry. The leader first confirms with a quorum that it still leads (`ensure_linearizable`
+  with `ReadIndex`), then checks that the incarnation is the registered one, and records the
+  renewal at its clock, in memory only (`LeaderLeases`). A join counts as a renewal.
+- A leader that takes over knows no earlier renewal: it counts every lease from its takeover.
+- On the leader the failure detector runs every half renew interval: a member whose last
+  renewal (or the takeover, if later) is `L + D` old by the leader's clock is unregistered in a
+  new epoch (the `HostDown` of the model). A learner also leaves Raft; a voter stays a voter, so
+  the quorum keeps its size and the voter registers again when it comes back. An explicit
+  `RemoveNode` still takes a voter out of the voters.
+- A renewal from an incarnation that is not registered any more is answered `NotMember`.
+
+### Self-fencing and rejoin
+
+The node keeps its lease in a `v_core::cluster::Lease`: after a renewal sent at `s` by its
+monotonic clock was granted, it acts until `s + L - D`. `Lease::is_held` compares that deadline
+with the clock, so whatever checks it stops at the deadline even before the consensus notices.
+When the deadline passes without a newer grant, or the leader answers `NotMember`, the node
+fences itself (`Lease::fence`):
+
+- every `ClusterDirectory` given the lease (`with_lease`, the lease comes from
+  `TcpCluster::lease`) asks every instance it hosts to stop gracefully;
+- without the lease a directory refuses owner requests (`ClusterError::Fenced`), sends no
+  directory request, not even an owner's effect it was retrying, and answers an `Activate` as
+  an instance that is gone (`Released`) after recording the generation as seen, so it creates
+  nothing;
+- the cluster actor publishes `MembershipEvent::Fenced { incarnation }` to its subscribers;
+- the node rejoins as a new incarnation (the clock, and at least the old one plus one) until a
+  leader registers it, which replaces the old incarnation in a new epoch, and then publishes
+  `MembershipEvent::Rejoined(member)`. Every applied membership is published as
+  `MembershipEvent::Changed`.
+
+Step 4 subscribes the directories to these events to rebuild owners.
+
+### The timing inequality
+
+Let the node send its last granted renewal at real time `s`, and let every clock run at a rate
+within `ρ` of real time.
+
+- The node stops acting by real time `s + (L - D)(1 + ρ)`.
+- The leader that granted the renewal received it at `r >= s` and recorded it after its quorum
+  round, at `c >= r`; it removes the node no earlier than real time `c + (L + D)(1 - ρ)`.
+- A successor takes over at `t > s`: the granting leader started its quorum round after `r`,
+  so a voter that answered it voted for the successor only afterwards. The successor removes
+  the node no earlier than `t + (L + D)(1 - ρ)`.
+
+So the node stops acting strictly before any leader may remove it when
+`(L - D)(1 + ρ) < (L + D)(1 - ρ)`, that is `ρ < D / L`: 5 % with the defaults, far above the
+drift of real clocks. A deposed leader that has not noticed yet grants nothing, since it cannot
+complete the quorum round. `lease_timing_tests.rs` checks the inequality with `LeaderLeases`
+and `Lease` over clocks that run up to `D / (2L)` fast or slow, with and without a successor;
+weakening the node's deadline to `s + L` makes it fail.
+
+What the inequality does not cover is the same as in step 1: a process paused after it checked
+the lease and before the effect it checked for, and clocks outside the bound.
+
+### Generations
+
+Generations stay as in the static cluster in this step. The scheme `epoch << 32 | counter` is
+needed once owners rebuild entries across epochs (step 4): a rebuilt entry without an instance
+starts at `epoch << 32`.
+
+### Tests
+
+- `crates/v-core/src/cluster/lease_tests.rs`: the lease handle (deadline, no shortening, fence
+  hooks) and the settings check.
+- `crates/v-core/tests/cluster/cluster_directory.rs`: a fenced node stops the instance it hosts,
+  refuses to resolve and answers `Activate` as gone without creating an instance.
+- `crates/v-membership/src/lease/leader_leases_tests.rs`: removal exactly `L + D` after the last
+  renewal, a new leader waiting a full lease after taking over.
+- `crates/v-membership/tests/membership/lease_tests.rs`, four nodes over TCP with a lease of
+  2 s, a drift bound of 200 ms and renewals every 400 ms: a healthy cluster removes nobody over
+  two leases; a learner whose consensus messages are cut fences itself before the leader
+  removes it in a later epoch, and rejoins as a new incarnation once it can talk again; when the
+  leader stops, the new leader removes it no earlier than `L + D` after it stopped, and nobody
+  else fences. These run on real time (each a few seconds; nextest gives them 30 s): the TCP
+  connections and the executors of every node have their own runtimes, so tokio's paused
+  clock cannot drive them. The timing logic itself is tested without I/O, as above.
+
+### Limits of step 3
+
+- Rejoining does not wait until the hosted instances finished stopping; with owner rebuild
+  (step 4) the new incarnation answers for what it still runs.
+- The owner entries a fenced node kept stay in memory; nothing reads them while it is fenced,
+  and step 4 rebuilds them per epoch.
+- Raft itself does not depend on leases: a fenced voter keeps voting.
+
+## Step 4 onwards: plan
 
 ### Membership state and owners
 
@@ -226,7 +328,8 @@ with no history but a barrier equal to the epoch it joined in.
 1. Membership state machine and openraft in `ClusterActor`, Raft frames on the TCP transport,
    in-memory log; static bootstrap from the configuration. Tests with nodes in one process
    (done, step 2 above).
-2. Leases, self-fencing and the failure detector; `HostDown` by lease expiry.
+2. Leases, self-fencing and the failure detector; `HostDown` by lease expiry (done, step 3
+   above).
 3. Epoch-tagged directory protocol, host barriers, owner rebuild and parked requests in
    `ClusterDirectory`, following `EpochSystem`.
 4. Joins, graceful leaves and handoff of partitions.
@@ -236,14 +339,11 @@ with no history but a barrier equal to the epoch it joined in.
 ## Open questions
 
 Settled: openraft as the library, a fixed set of voters with learners, the log in memory
-(step 2).
+(step 2); leases of 10 s with a drift bound of 500 ms by default, configurable, and a fenced or
+restarted node always as a new incarnation (step 3).
 
-4. Lease length and drift bound: for example a 10 s lease and 500 ms bound. Shorter leases make
-   failover faster and self-fencing more frequent under load.
-5. Requests while an owner rebuilds: park them (proposed) or fail fast with a retry hint?
-6. Owners per id by rendezvous hashing (proposed, rebuild per node that changed) or a fixed
+1. Requests while an owner rebuilds: park them (proposed) or fail fast with a retry hint?
+2. Owners per id by rendezvous hashing (proposed, rebuild per node that changed) or a fixed
    number of partitions with an owner table in the replicated state (rebuild per partition,
    allows balancing owners)?
-7. Generation scheme: `epoch << 32 | counter` (proposed) or another split of the 64 bits?
-8. A restarted node always as a new incarnation (proposed), or may it keep its identity when it
-   comes back before its lease expired?
+3. Generation scheme: `epoch << 32 | counter` (proposed) or another split of the 64 bits?

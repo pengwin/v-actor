@@ -82,7 +82,7 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
 - **Handshake**: the first frame of a connection is a `Hello` from the node that opened it:
   the magic `VACT`, the protocol version (2), the codec (`postcard`), its node id and the
   fingerprint of its cluster configuration (`ClusterConfig::fingerprint`, a hash of the sorted
-  members, their endpoints and the voters of the consensus on membership). The server answers with a `HelloReply`: `Welcome` with its own
+  members, their endpoints, the voters of the consensus on membership and the lease settings). The server answers with a `HelloReply`: `Welcome` with its own
   node id and the routes it serves, or `Rejected` with the reason, after which it closes the
   connection. It refuses a different magic, version or codec, a node that is no member of its
   configuration, and a different fingerprint; a first frame that is no `Hello`, or none within
