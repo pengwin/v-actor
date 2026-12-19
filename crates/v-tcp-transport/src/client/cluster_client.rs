@@ -3,17 +3,18 @@ use std::{collections::HashMap, sync::Arc};
 use parking_lot::Mutex;
 use v_core::{
     cluster::{
-        ClusterConfig, ClusterError, ClusterNode, DirectoryClient, DirectoryReply,
-        DirectoryRequest, HostedReply, MessageClient, NodeId,
+        ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedReply,
+        MessageClient, NodeId,
     },
     message::{FromMessage, Message},
+    runtime::RuntimeRef,
     utils::BoxedSendFuture,
     virtual_actor::VirtualActor,
 };
 
 use crate::{
     PostcardCodec,
-    handshake::Identity,
+    peer::{Connect, PeerConnection, PeerVirtualActor},
     wire::{Frame, Kind, route_id},
 };
 
@@ -21,21 +22,24 @@ use super::connection::Connection;
 
 /// Reaches the other nodes of a cluster over TCP, at the endpoints of their configuration.
 ///
-/// An endpoint is `host:port`. The client keeps one connection per node, opened on the first
-/// request and opened again after it failed, each time with a handshake. As with the HTTP
+/// An endpoint is `host:port`. The connection to every node belongs to its peer actor
+/// ([`PeerVirtualActor`]), which opens it with a handshake, opens it again after it failed
+/// and closes it when the runtime stops. The client keeps the open connections and sends on
+/// them directly; only when one is missing or failed does it ask the actor. As with the HTTP
 /// client, the cluster sends a failed directory request again but never a failed message; a
 /// node that refused the handshake is [`ClusterError::Incompatible`].
 pub struct TcpClusterClient {
-    identity: Identity,
+    runtime: RuntimeRef,
     connections: Mutex<HashMap<NodeId, Arc<Connection>>>,
 }
 
 impl TcpClusterClient {
-    /// Creates the client of the local node of `config`, without connections.
+    /// Creates the client of the node of `runtime`, whose builder installed a
+    /// [`crate::TcpCluster`].
     #[must_use]
-    pub fn new(config: &ClusterConfig) -> Self {
+    pub fn new(runtime: &RuntimeRef) -> Self {
         Self {
-            identity: Identity::new(config),
+            runtime: runtime.clone(),
             connections: Mutex::new(HashMap::new()),
         }
     }
@@ -45,14 +49,16 @@ impl TcpClusterClient {
         if let Some(connection) = open.filter(|connection| connection.is_alive()) {
             return Ok(connection);
         }
-        let connection = Connection::open(node, &self.identity)
+        let unreachable = |err: &dyn std::fmt::Display| {
+            ClusterError::Transport(format!("no peer actor for {}: {err}", node.id))
+        };
+        let PeerConnection(connection) = self
+            .runtime
+            .local_addr::<PeerVirtualActor>(&node.id)
+            .map_err(|err| unreachable(&err))?
+            .send_local(Connect.into())
             .await
-            .inspect_err(|err| {
-                if matches!(err, ClusterError::Incompatible { .. }) {
-                    tracing::error!(local = %self.identity.node(), %err, "handshake refused");
-                }
-            })?;
-        let connection = Arc::new(connection);
+            .map_err(|err| unreachable(&err))??;
         self.connections
             .lock()
             .insert(node.id.clone(), Arc::clone(&connection));

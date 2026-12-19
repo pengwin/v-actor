@@ -3284,7 +3284,9 @@ dependencies = [
  "serde",
  "tokio",
  "tracing",
+ "v-actor-derive",
  "v-core",
+ "v-runtime",
 ]
 
 [[package]]

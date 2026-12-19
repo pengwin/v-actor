@@ -99,6 +99,38 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
 
 `docs/benchmarks.md` compares both transports.
 
+## System actors
+
+Parts with a life of their own (they start, keep state, wait on timers, stop with the node)
+are system actors of the runtime, like the node and GC actors: registered with
+`VRuntimeBuilder::with_system_actor`, run on the runtime executor, never collected for being
+idle, stopped on shutdown. `TcpCluster::install` registers all of them.
+
+- **`ClusterActor`** (v-runtime, id `()`): the configuration and the last status of every peer.
+  `DescribeCluster` returns the local node, the members, the fingerprint and the peer
+  statuses; transports report with `PeerChanged`. Membership and balancing belong here once
+  they exist.
+- **`PeerActor`** (v-tcp-transport, one per other node, id `NodeId`): owns the connection to
+  that node. `Connect` opens it with the handshake, or returns the open one; when it fails the
+  actor opens it again, and after a failed attempt it waits `backoff` (10 ms doubling to 2 s,
+  ±25% jitter; 5 s for an incompatible peer) and answers `Connect` at once with the last error
+  meanwhile. `GetPeerStatus` gives the state (idle, connected, backoff, incompatible, stopped),
+  reconnects, failures in a row and requests in flight; every change goes to the cluster
+  actor. On shutdown it closes the connection.
+- **`ListenerActor`** (v-tcp-transport, id `()`): `Serve` starts the accept loop, which
+  `TcpClusterServer::start` sends; `GetListenerStatus` lists the peers connected after their
+  handshake. On shutdown it stops accepting and reading, lets the requests it took finish (up
+  to 5 s) and closes the connections.
+
+What stays off the mailboxes is the path of every request: a client keeps the connection the
+peer actor handed it and writes frames to its writer task directly, answers come from the
+reader task, and the server runs each request in a task of its own. The owner of a directory
+entry stays a mutex around the verified state machine and `ClusterAddress` a plain handle:
+every resolve and message would otherwise wait in a mailbox, and an owner actor would
+serialise every id of a node, as the orchestrator does for starts. Connections and the accept
+loop run on the tokio runtime `TcpCluster` was created on, not on the single executor thread
+of the actors.
+
 ## Not covered yet
 
 - **Node failure and restart.** An owner retries a request to a node that is down forever. A

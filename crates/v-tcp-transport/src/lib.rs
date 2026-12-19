@@ -9,19 +9,39 @@
 //! in a cluster: [`TcpClusterClient`] is the [`v_core::cluster::DirectoryClient`] and
 //! [`v_core::cluster::MessageClient`], and [`TcpClusterServer`] serves a node.
 //!
+//! The parts with a life of their own are system actors of the runtime, registered by
+//! [`TcpCluster::install`]: a [`PeerActor`] per other node owns the connection to it (opens
+//! it, says hello, opens it again with backoff, closes it on shutdown, reports its status),
+//! and the [`ListenerActor`] owns the accept loop and the inbound connections. Requests and
+//! answers do not pass through them: clients write frames straight into the connection.
+//!
 //! Every connection opens with a handshake: the node that connects sends a [`Hello`] with the
 //! protocol version, the codec, its id and the fingerprint of its cluster configuration, and
 //! the server answers with a [`HelloReply`]. Nodes that differ in any of these refuse each
 //! other with [`v_core::cluster::ClusterError::Incompatible`] instead of misreading frames.
 
+#![recursion_limit = "256"]
+
 mod client;
 mod codec;
 mod handshake;
+mod listener;
+mod peer;
 mod server;
+mod setup;
 mod wire;
 
 pub use client::TcpClusterClient;
 pub use codec::PostcardCodec;
 pub use handshake::{CODEC, Hello, HelloReply, MAGIC, PROTOCOL_VERSION, Welcome};
+pub use listener::{
+    GetListenerStatus, ListenerActor, ListenerActorFactory, ListenerStatus, ListenerVirtualActor,
+    Serve,
+};
+pub use peer::{
+    BACKOFF_FIRST, BACKOFF_MAX, Connect, ConnectionLost, GetPeerStatus, INCOMPATIBLE_RETRY,
+    PeerActor, PeerActorFactory, PeerConnection, PeerVirtualActor, Reconnect, backoff,
+};
 pub use server::TcpClusterServer;
+pub use setup::TcpCluster;
 pub use wire::route_id;

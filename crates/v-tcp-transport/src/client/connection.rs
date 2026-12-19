@@ -11,7 +11,8 @@ use parking_lot::Mutex;
 use tokio::{
     io::AsyncWriteExt,
     net::TcpStream,
-    sync::{mpsc, oneshot},
+    sync::{Notify, mpsc, oneshot},
+    task::AbortHandle,
 };
 use v_core::cluster::{ClusterError, ClusterNode};
 
@@ -28,10 +29,15 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 type Pending = Mutex<HashMap<u64, oneshot::Sender<Frame>>>;
 
 /// One connection to a node, shared by every request to it.
+///
+/// Requests go straight to the writer task and answers straight from the reader task to the
+/// one waiting; the peer actor that opened the connection only watches over its life.
 pub struct Connection {
     frames: mpsc::UnboundedSender<Vec<u8>>,
     pending: Arc<Pending>,
     alive: Arc<AtomicBool>,
+    closed: Arc<Notify>,
+    tasks: [AbortHandle; 2],
     next_id: AtomicU64,
     routes: HashSet<u32>,
 }
@@ -107,12 +113,14 @@ impl Connection {
         routes: HashSet<u32>,
     ) -> Self {
         let (frames, queued) = mpsc::unbounded_channel();
-        spawn_writer(write, queued);
+        let writer = spawn_writer(write, queued).abort_handle();
         let pending: Arc<Pending> = Arc::new(Mutex::new(HashMap::with_capacity(64)));
         let alive = Arc::new(AtomicBool::new(true));
+        let closed = Arc::new(Notify::new());
         let reader_pending = Arc::clone(&pending);
         let reader_alive = Arc::clone(&alive);
-        tokio::spawn(async move {
+        let reader_closed = Arc::clone(&closed);
+        let reader = tokio::spawn(async move {
             loop {
                 match reader.next().await {
                     Ok(Some(frame)) => {
@@ -132,14 +140,44 @@ impl Connection {
             // loses its waiter here and fails.
             reader_alive.store(false, Ordering::SeqCst);
             reader_pending.lock().clear();
-        });
+            reader_closed.notify_waiters();
+        })
+        .abort_handle();
         Self {
             frames,
             pending,
             alive,
+            closed,
+            tasks: [reader, writer],
             next_id: AtomicU64::new(0),
             routes,
         }
+    }
+
+    /// Waits until the connection failed or was closed.
+    pub async fn closed(&self) {
+        loop {
+            let notified = self.closed.notified();
+            if !self.is_alive() {
+                return;
+            }
+            notified.await;
+        }
+    }
+
+    /// Closes the connection: requests waiting for an answer fail, and new ones are refused.
+    pub fn close(&self) {
+        self.alive.store(false, Ordering::SeqCst);
+        for task in &self.tasks {
+            task.abort();
+        }
+        self.pending.lock().clear();
+        self.closed.notify_waiters();
+    }
+
+    /// Requests sent and not answered yet.
+    pub fn in_flight(&self) -> usize {
+        self.pending.lock().len()
     }
 
     /// Whether the connection can still carry requests.

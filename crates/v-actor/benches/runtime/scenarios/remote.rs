@@ -17,13 +17,13 @@ use v_actor::{
         DirectoryClient, MessageClient, NodeId,
     },
     executor::ExecutorName,
-    prelude::VRuntimeBuilder,
+    prelude::{RuntimeRef, VRuntimeBuilder},
     runtime::VRuntime,
     transport::{
         TransportEndpoint,
         clients::reqwest_cluster::ReqwestClusterClient,
         servers::axum_cluster::ClusterRouter,
-        tcp::{TcpClusterClient, TcpClusterServer},
+        tcp::{TcpCluster, TcpClusterClient},
     },
 };
 
@@ -57,13 +57,13 @@ impl Wire {
 trait WireClient: MessageClient<Codec: Default> + DirectoryClient + Sized + 'static {
     const WIRE: Wire;
 
-    fn connect(config: &ClusterConfig) -> BenchResult<Self>;
+    fn connect(runtime: &RuntimeRef) -> BenchResult<Self>;
 }
 
 impl WireClient for ReqwestClusterClient {
     const WIRE: Wire = Wire::Http;
 
-    fn connect(_config: &ClusterConfig) -> BenchResult<Self> {
+    fn connect(_runtime: &RuntimeRef) -> BenchResult<Self> {
         Ok(Self::new()?)
     }
 }
@@ -71,8 +71,8 @@ impl WireClient for ReqwestClusterClient {
 impl WireClient for TcpClusterClient {
     const WIRE: Wire = Wire::Tcp;
 
-    fn connect(config: &ClusterConfig) -> BenchResult<Self> {
-        Ok(Self::new(config))
+    fn connect(runtime: &RuntimeRef) -> BenchResult<Self> {
+        Ok(Self::new(runtime))
     }
 }
 
@@ -122,11 +122,16 @@ impl<C: WireClient> Pair<C> {
         let mut directories = Vec::new();
         for (member, listener) in members.iter().zip(listeners) {
             let shard: ExecutorName = format!("{}-shard", member.id).into();
-            let runtime = VRuntimeBuilder::default()
-                .with_executor(shard.clone(), |registry| registry)
-                .build("bench-cluster");
             let config = Arc::new(ClusterConfig::new(member.id.clone(), members.clone())?);
-            let client = Arc::new(C::connect(&config)?);
+            let transport = TcpCluster::new(Arc::clone(&config));
+            let builder =
+                VRuntimeBuilder::default().with_executor(shard.clone(), |registry| registry);
+            let runtime = match C::WIRE {
+                Wire::Http => builder,
+                Wire::Tcp => transport.install(builder),
+            }
+            .build("bench-cluster");
+            let client = Arc::new(C::connect(&runtime.weak())?);
             let directory = ClusterDirectory::new(
                 &runtime.weak(),
                 Arc::clone(&config),
@@ -145,8 +150,11 @@ impl<C: WireClient> Pair<C> {
                     tokio::spawn(async move { axum::serve(listener, router).await });
                 }
                 Wire::Tcp => {
-                    let server = TcpClusterServer::new(&config).register::<Remote>();
-                    tokio::spawn(server.serve(listener, registry));
+                    transport
+                        .server()
+                        .register::<Remote>()
+                        .start(&runtime.weak(), listener, registry)
+                        .await?;
                 }
             }
             clients.push(client);

@@ -1,4 +1,13 @@
-use std::{collections::HashMap, sync::Arc};
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+};
+
+use parking_lot::Mutex;
 
 use futures_lite::FutureExt;
 use tokio::{
@@ -6,14 +15,18 @@ use tokio::{
     sync::{mpsc, watch},
 };
 use v_core::{
-    cluster::{ClusterConfig, ClusterRegistry, DirectoryReply, DirectoryRequest},
+    cluster::{
+        ClusterConfig, ClusterError, ClusterRegistry, DirectoryReply, DirectoryRequest, NodeId,
+    },
     message::{FromMessage, Message},
+    runtime::RuntimeRef,
     transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
 
 use crate::{
     handshake::{HANDSHAKE_TIMEOUT, Hello, HelloReply, Identity, Welcome},
+    listener::{ListenerVirtualActor, Serve},
     wire::{Frame, FrameReader, Header, Kind, encode_with, route_id, spawn_writer},
 };
 
@@ -33,10 +46,27 @@ pub struct TcpClusterServer {
     routes: HashMap<u32, Arc<dyn Route>>,
 }
 
+/// The peers connected to a server after their handshake, by connection.
+pub type Inbound = Mutex<HashMap<u64, NodeId>>;
+
 /// What every connection of a server shares.
 struct Served {
     identity: Identity,
     routes: HashMap<u32, Arc<dyn Route>>,
+    inbound: Arc<Inbound>,
+    next_connection: AtomicU64,
+}
+
+/// Removes a connection from the inbound peers when it ends, however it ends.
+struct InboundGuard<'a> {
+    inbound: &'a Inbound,
+    connection: u64,
+}
+
+impl Drop for InboundGuard<'_> {
+    fn drop(&mut self) {
+        self.inbound.lock().remove(&self.connection);
+    }
 }
 
 impl TcpClusterServer {
@@ -49,6 +79,37 @@ impl TcpClusterServer {
         }
     }
 
+    /// Serves through the listener actor of `runtime`, whose builder installed a
+    /// [`crate::TcpCluster`]: accepts connections on `listener` and serves the directories of
+    /// `registry` until the runtime stops. Returns the address it listens at.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the runtime has no listener actor or it serves already.
+    pub async fn start(
+        self,
+        runtime: &RuntimeRef,
+        listener: TcpListener,
+        registry: ClusterRegistry,
+    ) -> Result<SocketAddr, ClusterError> {
+        let actor = |err: &dyn std::fmt::Display| {
+            ClusterError::Transport(format!("no listener actor: {err}"))
+        };
+        runtime
+            .local_addr::<ListenerVirtualActor>(&())
+            .map_err(|err| actor(&err))?
+            .send_local(
+                Serve {
+                    listener,
+                    server: self,
+                    registry,
+                }
+                .into(),
+            )
+            .await
+            .map_err(|err| actor(&err))?
+    }
+
     /// Adds the message routes of the actor type `A`.
     #[must_use]
     pub fn register<A: VirtualActor>(mut self) -> Self {
@@ -56,36 +117,26 @@ impl TcpClusterServer {
         self
     }
 
-    /// Accepts connections on `listener` and serves the directories of `registry`, until
-    /// accepting fails.
+    /// Accepts connections on `listener` and serves the directories of `registry` until
+    /// `shutdown` completes or accepting fails. Then it stops reading requests; those it
+    /// already took still get their answers before the connections close. The peers that
+    /// passed the handshake are in `inbound` while they stay connected.
     ///
     /// # Errors
     ///
     /// Returns the error of a failed accept.
-    pub async fn serve(
-        self,
-        listener: TcpListener,
-        registry: ClusterRegistry,
-    ) -> std::io::Result<()> {
-        self.serve_until(listener, registry, std::future::pending())
-            .await
-    }
-
-    /// Like [`TcpClusterServer::serve`], until `shutdown` completes; then every connection is
-    /// closed, and requests on them fail on the other side.
-    ///
-    /// # Errors
-    ///
-    /// Returns the error of a failed accept.
-    pub async fn serve_until(
+    pub(crate) async fn serve_until(
         self,
         listener: TcpListener,
         registry: ClusterRegistry,
         shutdown: impl Future<Output = ()>,
+        inbound: Arc<Inbound>,
     ) -> std::io::Result<()> {
         let served = Arc::new(Served {
             identity: self.identity,
             routes: self.routes,
+            inbound,
+            next_connection: AtomicU64::new(0),
         });
         let (stop, stopped) = watch::channel(());
         let accept = async {
@@ -172,6 +223,18 @@ async fn serve_connection(
     if let Ok(frame) = encode_with(header, |buf| postcard::to_extend(&reply, buf)) {
         let _ = frames.send(frame);
     }
+    let peer = postcard::from_bytes::<Hello>(&first.payload).map(|hello| hello.node);
+    let connection = served.next_connection.fetch_add(1, Ordering::Relaxed);
+    let _registered = match (welcome, peer) {
+        (true, Ok(peer)) => {
+            served.inbound.lock().insert(connection, peer);
+            Some(InboundGuard {
+                inbound: &served.inbound,
+                connection,
+            })
+        }
+        _ => None,
+    };
     if !welcome {
         // The writer sends the answer and closes its side; reading until the other side closes
         // too keeps unread bytes from turning the close into a reset that loses the answer.

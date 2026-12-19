@@ -3,4 +3,4 @@
 mod cluster_server;
 mod route;
 
-pub use cluster_server::TcpClusterServer;
+pub use cluster_server::{Inbound, TcpClusterServer};

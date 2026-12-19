@@ -30,7 +30,7 @@ use v_actor::{
         TransportEndpoint,
         clients::reqwest_cluster::ReqwestClusterClient,
         servers::axum_cluster::ClusterRouter,
-        tcp::{PostcardCodec, TcpClusterClient, TcpClusterServer},
+        tcp::{PostcardCodec, TcpCluster, TcpClusterClient},
     },
 };
 
@@ -145,17 +145,22 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
         let shards: Vec<ExecutorName> = (0..SHARDS)
             .map(|shard| format!("{}-shard-{shard}", member.id).into())
             .collect();
-        let runtime = shards
-            .iter()
-            .fold(VRuntimeBuilder::default(), |builder, name| {
-                builder.with_executor(name.clone(), |registry| registry)
-            })
-            .build(member.id.as_str());
         let config = Arc::new(
             ClusterConfig::new(member.id.clone(), members.clone())
                 .unwrap_or_else(|err| panic!("config: {err}")),
         );
-        let client = Arc::new(TcpClusterClient::new(&config));
+        let transport = TcpCluster::new(Arc::clone(&config));
+        let builder = shards
+            .iter()
+            .fold(VRuntimeBuilder::default(), |builder, name| {
+                builder.with_executor(name.clone(), |registry| registry)
+            });
+        let runtime = match wire {
+            Wire::Http => builder,
+            Wire::Tcp => transport.install(builder),
+        }
+        .build(member.id.as_str());
+        let client = Arc::new(transport.client(&runtime.weak()));
         tcp.push(Arc::clone(&client));
         let params = v_actor::actor::ActorRunnerParameters::new(
             ActorParameters {
@@ -196,8 +201,12 @@ async fn cluster(#[default(Wire::Http)] wire: Wire) -> Cluster {
                 tokio::spawn(async move { axum::serve(listener, router).await });
             }
             Wire::Tcp => {
-                let server = TcpClusterServer::new(&config).register::<JournalVirtualActor>();
-                tokio::spawn(server.serve(listener, registry));
+                transport
+                    .server()
+                    .register::<JournalVirtualActor>()
+                    .start(&runtime.weak(), listener, registry)
+                    .await
+                    .unwrap_or_else(|err| panic!("serve: {err}"));
             }
         }
         nodes.push(Node {

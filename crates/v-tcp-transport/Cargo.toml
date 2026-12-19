@@ -31,7 +31,9 @@ tokio = { workspace = true, default-features = false, features = [
     "time",
 ] }
 
+v-actor-derive = { path = "../v-actor-derive" }
 v-core = { path = "../v-core" }
+v-runtime = { path = "../v-runtime" }
 
 [dev-dependencies]
 rstest = { workspace = true }
