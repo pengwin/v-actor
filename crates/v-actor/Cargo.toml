@@ -26,9 +26,11 @@ v-axum-transport = { path = "../v-axum-transport" }
 v-actor-derive = { path = "../v-actor-derive" }
 
 [dev-dependencies]
+axum = { workspace = true }
 criterion = { workspace = true }
+parking_lot = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
-tokio = { workspace = true, features = ["rt-multi-thread"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "net"] }
 
 [[bench]]
 name = "runtime"
