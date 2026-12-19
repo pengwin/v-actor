@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use tokio::runtime::Handle;
 use v_core::{
-    cluster::{ClusterConfig, MembershipConsensusFactory, RaftClient},
+    cluster::{ClusterConfig, Lease, MembershipConsensusFactory, RaftClient},
     runtime::RuntimeRef,
     transport::ServerTransport,
 };
@@ -11,6 +11,18 @@ use v_runtime::{VRuntimeBuilder, actors::cluster::MembershipSetup};
 use crate::{
     TcpClusterClient, TcpClusterServer, listener::ListenerActorFactory, peer::PeerActorFactory,
 };
+
+/// Wraps the client the consensus on membership sends through, for example to observe or to
+/// drop its messages.
+pub type RaftClientLayer = Arc<dyn Fn(Arc<dyn RaftClient>) -> Arc<dyn RaftClient> + Send + Sync>;
+
+/// The consensus on membership of a transport, with the lease of the node it keeps.
+#[derive(Clone)]
+struct Consensus {
+    factory: Arc<dyn MembershipConsensusFactory>,
+    lease: Lease,
+    layer: Option<RaftClientLayer>,
+}
 
 /// The TCP transport of the local node of a static cluster.
 ///
@@ -22,7 +34,7 @@ use crate::{
 pub struct TcpCluster {
     config: Arc<ClusterConfig>,
     io: Handle,
-    membership: Option<Arc<dyn MembershipConsensusFactory>>,
+    membership: Option<Consensus>,
 }
 
 impl TcpCluster {
@@ -51,11 +63,32 @@ impl TcpCluster {
     }
 
     /// The transport of a cluster whose cluster actor runs the consensus on membership that
-    /// `consensus` starts, with its messages over the connections of the peer actors.
+    /// `consensus` starts, with its messages over the connections of the peer actors. The
+    /// consensus keeps the lease of the node: give [`TcpCluster::lease`] to the directories.
     #[must_use]
     pub fn with_membership(mut self, consensus: Arc<dyn MembershipConsensusFactory>) -> Self {
-        self.membership = Some(consensus);
+        self.membership = Some(Consensus {
+            factory: consensus,
+            lease: Lease::new(),
+            layer: None,
+        });
         self
+    }
+
+    /// Sends the messages of the consensus on membership through `layer` around the TCP client;
+    /// without [`TcpCluster::with_membership`] first, it does nothing.
+    #[must_use]
+    pub fn with_raft_layer(mut self, layer: RaftClientLayer) -> Self {
+        if let Some(consensus) = &mut self.membership {
+            consensus.layer = Some(layer);
+        }
+        self
+    }
+
+    /// The lease of the node, kept by the consensus on membership; `None` without one.
+    #[must_use]
+    pub fn lease(&self) -> Option<&Lease> {
+        self.membership.as_ref().map(|consensus| &consensus.lease)
     }
 
     /// The configuration of the cluster.
@@ -69,15 +102,24 @@ impl TcpCluster {
     pub fn install<S: ServerTransport>(&self, builder: VRuntimeBuilder<S>) -> VRuntimeBuilder<S> {
         let builder = match &self.membership {
             None => builder.with_cluster(Arc::clone(&self.config)),
-            Some(consensus) => builder.with_cluster_membership(
-                Arc::clone(&self.config),
-                MembershipSetup {
-                    consensus: Arc::clone(consensus),
-                    client: Arc::new(|runtime: &RuntimeRef| {
-                        Arc::new(TcpClusterClient::new(runtime)) as Arc<dyn RaftClient>
-                    }),
-                },
-            ),
+            Some(consensus) => {
+                let layer = consensus.layer.clone();
+                builder.with_cluster_membership(
+                    Arc::clone(&self.config),
+                    MembershipSetup {
+                        consensus: Arc::clone(&consensus.factory),
+                        client: Arc::new(move |runtime: &RuntimeRef| {
+                            let client: Arc<dyn RaftClient> =
+                                Arc::new(TcpClusterClient::new(runtime));
+                            match &layer {
+                                Some(layer) => layer(client),
+                                None => client,
+                            }
+                        }),
+                        lease: consensus.lease.clone(),
+                    },
+                )
+            }
         };
         builder.with_runtime_actors(|registry| {
             registry

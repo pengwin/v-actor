@@ -31,6 +31,8 @@ tracing = { workspace = true }
 v-core = { path = "../v-core" }
 
 [dev-dependencies]
+parking_lot = { workspace = true }
+proptest = { workspace = true }
 rstest = { workspace = true }
 tokio = { workspace = true, default-features = false, features = [
     "macros",

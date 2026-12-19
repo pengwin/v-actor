@@ -19,11 +19,13 @@
 #![allow(clippy::future_not_send)]
 
 mod consensus;
+mod lease;
 mod log;
 mod network;
 mod state_machine;
 mod types;
 
 pub use consensus::{RaftMembership, RaftMembershipFactory, RaftSettings};
+pub use lease::LeaderLeases;
 pub use network::{RaftRequest, RaftResponse};
 pub use types::{MembershipCommand, MembershipTypes};

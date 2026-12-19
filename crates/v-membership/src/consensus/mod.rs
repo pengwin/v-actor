@@ -4,7 +4,9 @@
 mod factory;
 mod handler;
 mod inbox;
+mod lease_keeper;
 mod membership;
+mod router;
 mod settings;
 
 pub use factory::RaftMembershipFactory;

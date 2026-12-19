@@ -1,7 +1,7 @@
 use v_actor_derive::VirtualActor;
 
 use super::messages::{
-    DescribeCluster, GetMembership, GetRaftInbox, JoinCluster, LeaveCluster, MembershipApplied,
+    DescribeCluster, GetMembership, GetRaftInbox, JoinCluster, LeaveCluster, MembershipNotice,
     PeerChanged, RemoveNode, SubscribeMembership,
 };
 
@@ -16,5 +16,5 @@ use super::messages::{
 #[message(GetMembership)]
 #[message(SubscribeMembership)]
 #[message(GetRaftInbox)]
-#[message(MembershipApplied)]
+#[message(MembershipNotice)]
 pub struct ClusterVirtualActor;

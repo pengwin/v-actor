@@ -2,4 +2,4 @@
 
 mod tcp_cluster;
 
-pub use tcp_cluster::TcpCluster;
+pub use tcp_cluster::{RaftClientLayer, TcpCluster};

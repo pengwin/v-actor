@@ -8,7 +8,7 @@ use v_core::{
     actor::{ActorParameters, ActorRunnerParameters},
     cluster::{
         ClusterAddress, ClusterConfig, ClusterDirectory, ClusterError, ClusterNode,
-        ClusterRegistry, JsonCodec, NodeId,
+        ClusterRegistry, DirectoryCommand, DirectoryReply, JsonCodec, Lease, NodeId,
     },
     executor::{
         ExecutorName, registry::ExecutorRegistryBuilder,
@@ -29,11 +29,13 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 /// Local shards of every node.
 const SHARDS: u32 = 2;
 
-/// One node of the test cluster: its runtime and its directory of journal actors.
+/// One node of the test cluster: its runtime, its directory of journal actors and the lease
+/// the directory follows, held for an hour unless a test fences it.
 struct Node {
     id: NodeId,
     runtime: Runtime,
     directory: ClusterDirectory<JournalVirtualActor>,
+    lease: Lease,
 }
 
 /// Three nodes in one process, joined by an in-memory network, whose journal actors all
@@ -133,6 +135,9 @@ fn cluster(members: Vec<ClusterNode>, net: MemoryNet) -> Cluster {
                 JsonCodec,
             )
             .unwrap_or_else(|err| panic!("directory: {err}"));
+            let lease = Lease::new();
+            lease.hold(1, std::time::Instant::now() + Duration::from_secs(3_600));
+            let directory = directory.with_lease(lease.clone());
             let registry = ClusterRegistry::default();
             registry.register(&directory);
             net.connect(member.id.clone(), registry);
@@ -140,6 +145,7 @@ fn cluster(members: Vec<ClusterNode>, net: MemoryNet) -> Cluster {
                 id: member.id.clone(),
                 runtime,
                 directory,
+                lease,
             }
         })
         .collect();
@@ -348,5 +354,46 @@ async fn an_incompatible_owner_fails_requests_at_once(cluster: Cluster) -> TestR
             .any(|result| result.is_ok_and(|owner| owner == thread)),
         "the owner hosts the one instance"
     );
+    cluster.shutdown().await
+}
+
+/// A node that fences itself stops the instance it hosts, owns nothing and sends nothing, and
+/// answers an `Activate` as an instance that is gone without creating one.
+#[rstest]
+#[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 4))]
+async fn a_fenced_node_stops_its_instances_and_acts_no_more(cluster: Cluster) -> TestResult {
+    cluster.address(1).ask(ThreadNameMessage).await?;
+    let hosted = cluster.journal.live();
+
+    let fenced = cluster.nodes[1].lease.fence();
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while cluster.journal.live() > 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await?;
+    let resolved = cluster.nodes[1].directory.resolve(&7).await;
+    let activated = cluster.nodes[1]
+        .directory
+        .handle(
+            7,
+            DirectoryCommand::Activate {
+                generation: 1 << 40,
+            },
+        )
+        .await;
+
+    assert_eq!((hosted, fenced), (1, Some(1)));
+    assert!(
+        matches!(resolved, Err(ClusterError::Fenced(_))),
+        "{resolved:?}"
+    );
+    assert_eq!(
+        activated,
+        DirectoryReply::Released {
+            generation: 1 << 40
+        }
+    );
+    assert_eq!(cluster.journal.constructed(), 1);
     cluster.shutdown().await
 }

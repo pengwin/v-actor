@@ -7,7 +7,7 @@ use v_core::{
 };
 
 use super::{
-    actor::ClusterActor, membership_setup::MembershipSetup, messages::MembershipApplied,
+    actor::ClusterActor, membership_setup::MembershipSetup, messages::MembershipNotice,
     virtual_actor::ClusterVirtualActor,
 };
 
@@ -36,16 +36,14 @@ impl ClusterActorFactory {
     }
 }
 
-/// Hands every applied membership to the cluster actor of `runtime`.
+/// Hands every event of the consensus to the cluster actor of `runtime`.
 fn listener(runtime: &RuntimeRef) -> MembershipListener {
     let runtime = runtime.clone();
-    Arc::new(move |membership| {
+    Arc::new(move |event| {
         let runtime = runtime.clone();
         Box::pin(async move {
             if let Ok(cluster) = runtime.local_addr::<ClusterVirtualActor>(&()) {
-                let _ = cluster
-                    .dispatch_local(MembershipApplied(membership).into())
-                    .await;
+                let _ = cluster.dispatch_local(MembershipNotice(event).into()).await;
             }
         })
     })
@@ -67,6 +65,7 @@ impl ActorFactory for ClusterActorFactory {
                     .start(
                         Arc::clone(&self.config),
                         (setup.client)(runtime),
+                        setup.lease.clone(),
                         listener(runtime),
                     )
                     .await

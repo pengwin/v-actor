@@ -1,47 +1,63 @@
-use std::{collections::BTreeMap, rc::Rc, sync::Arc};
+use std::{cell::RefCell, collections::BTreeMap, rc::Rc, sync::Arc};
 
-use openraft::async_runtime::WatchReceiver;
-use tokio::{task::JoinHandle, time::Instant};
+use tokio::task::JoinHandle;
 use v_core::{
     cluster::{
-        ClusterConfig, ClusterError, ClusterNode, Member, Membership, MembershipConsensus,
-        MembershipStatus, NodeId, RaftInbox,
+        ClusterConfig, ClusterError, ClusterNode, Lease, Member, Membership, MembershipConsensus,
+        MembershipEvent, MembershipListener, MembershipStatus, NodeId, RaftInbox,
     },
     utils::BoxedFuture,
 };
 
 use crate::{
-    network::{ChangeError, RaftPeers, RaftRequest, RaftResponse},
+    network::{RaftPeers, RaftRequest},
     state_machine::MembershipStateMachine,
     types::Raft,
 };
 
-use super::{RaftSettings, handler::RequestHandler, inbox::ChannelInbox};
+use super::{
+    RaftSettings, handler::RequestHandler, inbox::ChannelInbox, lease_keeper::LeaseKeeper,
+    router::Router,
+};
 
 /// The consensus on membership of the local node, through openraft.
 ///
 /// Its tasks run on the thread it was started on: the executor thread of the cluster actor.
 pub struct RaftMembership {
-    local: Member,
+    local: Rc<RefCell<Member>>,
     config: Arc<ClusterConfig>,
-    settings: RaftSettings,
     raft: Raft,
-    handler: Rc<RequestHandler>,
-    peers: RaftPeers,
+    router: Rc<Router>,
     inbox: Arc<ChannelInbox>,
     machine: Rc<MembershipStateMachine>,
-    tasks: Vec<JoinHandle<()>>,
+    lease: Lease,
+    listener: MembershipListener,
+    tasks: RefCell<Vec<JoinHandle<()>>>,
+    keeping: RefCell<bool>,
+}
+
+/// What the consensus of a node is made of, once its Raft node runs.
+pub struct Parts {
+    pub config: Arc<ClusterConfig>,
+    pub settings: RaftSettings,
+    pub raft: Raft,
+    pub peers: RaftPeers,
+    pub machine: Rc<MembershipStateMachine>,
+    pub lease: Lease,
+    pub listener: MembershipListener,
 }
 
 impl RaftMembership {
-    pub(crate) fn new(
-        config: Arc<ClusterConfig>,
-        settings: RaftSettings,
-        raft: Raft,
-        peers: RaftPeers,
-        machine: Rc<MembershipStateMachine>,
-        listener: v_core::cluster::MembershipListener,
-    ) -> Result<Self, ClusterError> {
+    pub(crate) fn new(parts: Parts) -> Result<Self, ClusterError> {
+        let Parts {
+            config,
+            settings,
+            raft,
+            peers,
+            machine,
+            lease,
+            listener,
+        } = parts;
         let node = config
             .node(config.local())
             .cloned()
@@ -51,32 +67,44 @@ impl RaftMembership {
             Arc::clone(&config),
             Rc::clone(&machine),
         ));
+        let router = Rc::new(Router::new(
+            Arc::clone(&config),
+            settings.clone(),
+            raft.clone(),
+            Rc::clone(&handler),
+            peers,
+        ));
         let (inbox, inbox_task) = ChannelInbox::start(Rc::clone(&handler));
         let mut changes = machine.subscribe();
+        let notify = Arc::clone(&listener);
         let listener_task = tokio::task::spawn_local(async move {
             while changes.changed().await.is_ok() {
                 let membership = changes.borrow_and_update().clone();
-                listener(membership).await;
+                notify(MembershipEvent::Changed(membership)).await;
+            }
+        });
+        let period = config.lease().renew_interval() / 2;
+        let detector_task = tokio::task::spawn_local(async move {
+            loop {
+                tokio::time::sleep(period).await;
+                handler.detect().await;
             }
         });
         Ok(Self {
-            local: Member {
+            local: Rc::new(RefCell::new(Member {
                 node,
                 incarnation: settings.incarnation,
-            },
+            })),
             config,
-            settings,
             raft,
-            handler,
-            peers,
+            router,
             inbox: Arc::new(inbox),
             machine,
-            tasks: vec![inbox_task, listener_task],
+            lease,
+            listener,
+            tasks: RefCell::new(vec![inbox_task, listener_task, detector_task]),
+            keeping: RefCell::new(false),
         })
-    }
-
-    fn leader(&self) -> Option<NodeId> {
-        self.raft.metrics().borrow_watched().current_leader.clone()
     }
 
     /// Starts the consensus with the other voters, if the local node is a voter and its log
@@ -96,55 +124,21 @@ impl RaftMembership {
         }
     }
 
-    /// Sends a membership change to the leader: the one the local node knows of, or else each
-    /// voter in turn, until one carries it out or [`RaftSettings::change_timeout`] passes.
-    async fn change(&self, request: RaftRequest) -> Result<Membership, ClusterError> {
-        let deadline = Instant::now() + self.settings.change_timeout;
-        let voters = self.config.voters();
-        let mut next_voter = 0;
-        let mut hint: Option<NodeId> = None;
-        loop {
-            let target = hint.take().or_else(|| self.leader()).unwrap_or_else(|| {
-                next_voter += 1;
-                voters[next_voter % voters.len()].clone()
-            });
-            let answer = if target == *self.config.local() {
-                self.handler.change(&request).await
-            } else {
-                self.remote_change(&target, &request).await
-            };
-            let failure = match answer {
-                Ok(membership) => return Ok(membership),
-                Err(ChangeError::NotLeader {
-                    leader: Some(leader),
-                }) if leader != target => {
-                    hint = Some(leader);
-                    continue;
-                }
-                Err(err) => err,
-            };
-            if Instant::now() >= deadline {
-                return Err(failure.into());
-            }
-            next_voter += 1;
-            tokio::time::sleep(self.settings.retry_pause).await;
+    /// Starts keeping the lease, once.
+    fn keep_lease(&self) {
+        if self.keeping.replace(true) {
+            return;
         }
-    }
-
-    async fn remote_change(
-        &self,
-        target: &NodeId,
-        request: &RaftRequest,
-    ) -> Result<Membership, ChangeError> {
-        let node = self
-            .config
-            .node(target)
-            .ok_or_else(|| ChangeError::Failed(format!("{target} is no node of the cluster")))?;
-        match self.peers.call(node, request).await {
-            Ok(RaftResponse::Change(answer)) => answer,
-            Ok(other) => Err(ChangeError::Failed(format!("{target} answered {other:?}"))),
-            Err(err) => Err(ChangeError::Failed(err.to_string())),
-        }
+        let keeper = LeaseKeeper {
+            router: Rc::clone(&self.router),
+            lease: self.lease.clone(),
+            settings: *self.config.lease(),
+            local: Rc::clone(&self.local),
+            listener: Arc::clone(&self.listener),
+        };
+        self.tasks
+            .borrow_mut()
+            .push(tokio::task::spawn_local(keeper.keep()));
     }
 }
 
@@ -156,24 +150,36 @@ impl MembershipConsensus for RaftMembership {
     fn join(&self) -> BoxedFuture<'_, Result<Membership, ClusterError>> {
         Box::pin(async move {
             self.bootstrap().await;
-            self.change(RaftRequest::Join(self.local.clone())).await
+            let member = self.local.borrow().clone();
+            let (membership, sent) = self
+                .router
+                .change(RaftRequest::Join(member.clone()))
+                .await?;
+            self.lease
+                .hold(member.incarnation, sent + self.config.lease().acting());
+            self.keep_lease();
+            Ok(membership)
         })
     }
 
     fn remove(&self, node: NodeId) -> BoxedFuture<'_, Result<Membership, ClusterError>> {
-        Box::pin(self.change(RaftRequest::Remove(node)))
+        Box::pin(async move {
+            let (membership, _) = self.router.change(RaftRequest::Remove(node)).await?;
+            Ok(membership)
+        })
     }
 
     fn status(&self) -> MembershipStatus {
         MembershipStatus {
-            leader: self.leader(),
+            leader: self.router.leader(),
             membership: self.machine.membership(),
+            lease: self.lease.state(),
         }
     }
 
     fn shutdown(&self) -> BoxedFuture<'_, ()> {
         Box::pin(async move {
-            for task in &self.tasks {
+            for task in self.tasks.borrow_mut().drain(..) {
                 task.abort();
             }
             if let Err(err) = self.raft.shutdown().await {

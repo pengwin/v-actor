@@ -1,7 +1,9 @@
 use proptest::prelude::*;
 use rstest::{fixture, rstest};
 
-use super::{ClusterConfig, ClusterError, ClusterNode, NodeId};
+use std::time::Duration;
+
+use super::{ClusterConfig, ClusterError, ClusterNode, LeaseSettings, NodeId};
 use crate::transport::TransportEndpoint;
 
 #[fixture]
@@ -120,7 +122,7 @@ fn test_fingerprint_is_shared_by_every_node(
         ClusterConfig::new(NodeId::new(local), nodes)
             .map(|config| config.fingerprint())
             .ok(),
-        Some(0x3d15_eeb1_77b5_e150)
+        Some(0xe5d4_22f0_dd99_e735)
     );
 }
 
@@ -190,4 +192,27 @@ fn test_config_rejects_invalid_voters(config: ClusterConfig, #[case] voters: &[&
         config.with_voters(voters.iter().map(|id| NodeId::new(id)).collect()),
         Err(ClusterError::InvalidVoters(_))
     ));
+}
+
+/// Lease settings other than the default ones.
+#[fixture]
+fn other_lease() -> Result<LeaseSettings, ClusterError> {
+    LeaseSettings::new(
+        Duration::from_secs(5),
+        Duration::from_millis(500),
+        Duration::from_secs(1),
+    )
+}
+
+/// Other lease settings change the fingerprint, so nodes that time leases differently refuse
+/// each other.
+#[rstest]
+fn test_lease_settings_change_the_fingerprint(
+    config: ClusterConfig,
+    other_lease: Result<LeaseSettings, ClusterError>,
+) {
+    let fingerprint = config.fingerprint();
+
+    let changed = other_lease.map(|settings| config.with_lease(settings).fingerprint());
+    assert!(changed.is_ok_and(|changed| changed != fingerprint));
 }

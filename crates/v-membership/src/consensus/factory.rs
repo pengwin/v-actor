@@ -2,7 +2,7 @@ use std::{rc::Rc, sync::Arc};
 
 use v_core::{
     cluster::{
-        ClusterConfig, ClusterError, MembershipConsensus, MembershipConsensusFactory,
+        ClusterConfig, ClusterError, Lease, MembershipConsensus, MembershipConsensusFactory,
         MembershipListener, RaftClient,
     },
     utils::BoxedFuture,
@@ -12,7 +12,7 @@ use crate::{
     log::MemoryLog, network::RaftPeers, state_machine::MembershipStateMachine, types::Raft,
 };
 
-use super::{RaftMembership, RaftSettings};
+use super::{RaftMembership, RaftSettings, membership::Parts};
 
 /// Starts the [`RaftMembership`] of a node; give it to the cluster actor through the transport
 /// (`TcpCluster::with_membership`).
@@ -38,6 +38,7 @@ impl MembershipConsensusFactory for RaftMembershipFactory {
         &self,
         config: Arc<ClusterConfig>,
         client: Arc<dyn RaftClient>,
+        lease: Lease,
         listener: MembershipListener,
     ) -> BoxedFuture<'static, Result<Box<dyn MembershipConsensus>, ClusterError>> {
         let settings = self.settings.clone();
@@ -63,7 +64,15 @@ impl MembershipConsensusFactory for RaftMembershipFactory {
             )
             .await
             .map_err(|err| failed(&err))?;
-            let consensus = RaftMembership::new(config, settings, raft, peers, machine, listener)?;
+            let consensus = RaftMembership::new(Parts {
+                config,
+                settings,
+                raft,
+                peers,
+                machine,
+                lease,
+                listener,
+            })?;
             Ok(Box::new(consensus) as Box<dyn MembershipConsensus>)
         })
     }

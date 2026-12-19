@@ -1,6 +1,6 @@
 use std::{
     hash::{DefaultHasher, Hash, Hasher},
-    sync::Arc,
+    sync::{Arc, OnceLock, Weak},
 };
 
 use parking_lot::Mutex;
@@ -16,7 +16,7 @@ use crate::{
     virtual_actor::{MessageSendError, VirtualActor},
 };
 
-use super::{DirectoryReply, HostedReply};
+use super::{DirectoryReply, HostedReply, Lease};
 
 /// The instances of one actor type that this node hosts, at most one per id.
 ///
@@ -28,6 +28,7 @@ pub struct Host<A: VirtualActor> {
     factory: Box<dyn SpawnContextFactory<A>>,
     runtime_ref: RuntimeRef,
     slots: scc::HashMap<A::Id, Arc<Slot<A>>>,
+    lease: OnceLock<Lease>,
 }
 
 /// What a host knows of one id: the latest generation it saw, and the instance of it.
@@ -61,13 +62,55 @@ impl<A: VirtualActor> Host<A> {
             factory,
             runtime_ref,
             slots: scc::HashMap::new(),
+            lease: OnceLock::new(),
         }
+    }
+
+    /// Makes the host act only while `lease` is held, and stop every instance when the node
+    /// fences itself. Returns `false` when it follows a lease already.
+    pub fn follow(host: &Arc<Self>, lease: Lease) -> bool
+    where
+        A: 'static,
+    {
+        let weak: Weak<Self> = Arc::downgrade(host);
+        lease.on_fence(Box::new(move || {
+            if let Some(host) = weak.upgrade() {
+                host.stop_all();
+            }
+        }));
+        host.lease.set(lease).is_ok()
+    }
+
+    /// Whether the node may act: it follows no lease, or holds the one it follows.
+    pub fn acting(&self) -> bool {
+        self.lease.get().is_none_or(Lease::is_held)
+    }
+
+    /// Asks every instance to stop once it handled what it accepted.
+    pub fn stop_all(&self) {
+        let mut stopped = 0_usize;
+        self.slots.iter_sync(|_, slot| {
+            if let Some(actor_ref) = slot.current() {
+                actor_ref.graceful_shutdown();
+                stopped += 1;
+            }
+            true
+        });
+        tracing::info!(stopped, "fenced: stopping hosted instances");
     }
 
     /// Carries out `Activate` for `generation`: creates and starts the instance for a new
     /// generation, and answers once the instance started or is gone.
     pub async fn activate(&self, id: &A::Id, generation: u64) -> DirectoryReply {
         let slot = self.slot(id);
+        if !self.acting() {
+            // A fenced node creates nothing: the generation counts as seen and gone, so a later
+            // copy of the `Activate` creates nothing either.
+            if let Some(actor_ref) = slot.refuse(generation) {
+                actor_ref.wait_for_finish().await;
+            }
+            return DirectoryReply::Released { generation };
+        }
         let admission = slot.admit(generation, || {
             ExecutorRef::prepare(
                 id,
@@ -254,6 +297,28 @@ impl<A: VirtualActor> Slot<A> {
             }
             _ => Admission::Gone,
         }
+    }
+
+    /// Records `generation` as seen without creating an instance; returns the instance of
+    /// `generation` if an earlier copy created it.
+    fn refuse(&self, generation: u64) -> Option<ActorRef<A>> {
+        let mut cell = self.cell.lock();
+        if cell.seen.is_none_or(|seen| generation > seen) {
+            cell.seen = Some(generation);
+        }
+        cell.instance
+            .as_ref()
+            .filter(|(current, _)| *current == generation)
+            .map(|(_, handle)| handle.actor_ref().clone())
+    }
+
+    /// The latest instance, if this node still has it.
+    fn current(&self) -> Option<ActorRef<A>> {
+        self.cell
+            .lock()
+            .instance
+            .as_ref()
+            .map(|(_, handle)| handle.actor_ref().clone())
     }
 
     /// Whether `generation` was seen, and its instance if this node still has it.

@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 use crate::{transport::TransportEndpoint, utils::name_type, virtual_actor::VirtualActor};
 
-use super::{ClusterError, key_hash, rendezvous_score};
+use super::{ClusterError, LeaseSettings, key_hash, rendezvous_score};
 
 name_type!(NodeId);
 
@@ -22,8 +22,8 @@ pub const DEFAULT_VOTERS: usize = 3;
 /// survive no more failures than a cluster needs.
 pub const MAX_VOTERS: usize = 7;
 
-/// The nodes a cluster may consist of, which of them vote on its membership, and which of them
-/// is this one.
+/// The nodes a cluster may consist of, which of them vote on its membership, how long their
+/// leases last, and which of them is this one.
 ///
 /// Every node a cluster may ever have is listed with its endpoint; which of them are members
 /// at a time is decided by consensus among the voters (see [`super::Membership`]).
@@ -32,6 +32,7 @@ pub struct ClusterConfig {
     local: NodeId,
     nodes: Box<[ClusterNode]>,
     voters: Box<[NodeId]>,
+    lease: LeaseSettings,
 }
 
 impl ClusterConfig {
@@ -59,6 +60,7 @@ impl ClusterConfig {
             local,
             nodes: nodes.into_boxed_slice(),
             voters: voters.into_boxed_slice(),
+            lease: LeaseSettings::DEFAULT,
         })
     }
 
@@ -96,6 +98,19 @@ impl ClusterConfig {
         Ok(self)
     }
 
+    /// The configuration with the leases of `lease`; by default [`LeaseSettings::DEFAULT`].
+    #[must_use]
+    pub const fn with_lease(mut self, lease: LeaseSettings) -> Self {
+        self.lease = lease;
+        self
+    }
+
+    /// The settings of the leases of the nodes.
+    #[must_use]
+    pub const fn lease(&self) -> &LeaseSettings {
+        &self.lease
+    }
+
     /// The nodes that vote on membership, in sorted order.
     #[must_use]
     pub fn voters(&self) -> &[NodeId] {
@@ -114,7 +129,7 @@ impl ClusterConfig {
         &self.local
     }
 
-    /// Hash of the nodes of the cluster, their endpoints and the voters.
+    /// Hash of the nodes of the cluster, their endpoints, the voters and the lease settings.
     ///
     /// It is the same on every node of one configuration, whatever the order of its list.
     /// Nodes compare it when they connect, so two nodes configured differently refuse each
@@ -131,7 +146,13 @@ impl ClusterConfig {
             ]
         });
         let voters = std::iter::once("voters").chain(self.voters.iter().map(NodeId::as_str));
-        super::hash::strings_hash(members.chain(voters))
+        let lease = format!(
+            "lease {} {} {}",
+            self.lease.duration().as_micros(),
+            self.lease.drift().as_micros(),
+            self.lease.renew_interval().as_micros()
+        );
+        super::hash::strings_hash(members.chain(voters).chain(std::iter::once(lease.as_str())))
     }
 
     /// Every node of the cluster, this one included, in the order of the configuration.

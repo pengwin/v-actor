@@ -43,5 +43,5 @@ pub use peer::{
     PeerActor, PeerActorFactory, PeerConnection, PeerVirtualActor, Reconnect, backoff,
 };
 pub use server::TcpClusterServer;
-pub use setup::TcpCluster;
+pub use setup::{RaftClientLayer, TcpCluster};
 pub use wire::route_id;

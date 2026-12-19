@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::utils::{BoxedFuture, BoxedSendFuture};
 
-use super::{ClusterConfig, ClusterError, ClusterNode, NodeId};
+use super::{ClusterConfig, ClusterError, ClusterNode, Lease, LeaseState, NodeId};
 
 /// A node that takes part in the cluster, as consensus registered it.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -45,6 +45,24 @@ pub struct MembershipStatus {
     pub leader: Option<NodeId>,
     /// The latest membership the local node applied.
     pub membership: Membership,
+    /// The lease of the local node.
+    pub lease: LeaseState,
+}
+
+/// What the consensus of the local node reports to the cluster actor, which passes it on to
+/// its subscribers (the directories, once they rebuild owners).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MembershipEvent {
+    /// The local node applied a new membership.
+    Changed(Membership),
+    /// The local node lost its lease: it stopped acting as a member. It tries to rejoin as a
+    /// new incarnation.
+    Fenced {
+        /// The incarnation that lost its lease.
+        incarnation: u64,
+    },
+    /// The local node joined again, as the new incarnation `member`, after it was fenced.
+    Rejoined(Member),
 }
 
 /// Carries consensus messages to other nodes: a transport implements it.
@@ -63,8 +81,9 @@ pub trait RaftInbox: Send + Sync + 'static {
     fn deliver(&self, request: Vec<u8>) -> BoxedSendFuture<'static, Result<Vec<u8>, ClusterError>>;
 }
 
-/// Called with every membership the local node applies.
-pub type MembershipListener = Arc<dyn Fn(Membership) -> BoxedSendFuture<'static, ()> + Send + Sync>;
+/// Called with every [`MembershipEvent`] of the local node.
+pub type MembershipListener =
+    Arc<dyn Fn(MembershipEvent) -> BoxedSendFuture<'static, ()> + Send + Sync>;
 
 /// The consensus on membership of the local node. It lives on the executor thread of the
 /// cluster actor, which owns it, and need not be `Send`.
@@ -74,7 +93,8 @@ pub trait MembershipConsensus {
 
     /// Makes the local node a member: a voter of the configuration starts the consensus
     /// with the other voters, and every node registers with the leader, as a learner unless
-    /// it is a voter. Returns the membership that includes the node.
+    /// it is a voter. From then on the node renews its lease, fences itself when it cannot,
+    /// and rejoins as a new incarnation. Returns the membership that includes the node.
     fn join(&self) -> BoxedFuture<'_, Result<Membership, ClusterError>>;
 
     /// Removes `node` from the members and the voters, through the leader.
@@ -90,11 +110,13 @@ pub trait MembershipConsensus {
 /// Starts the [`MembershipConsensus`] of a node, on the thread of the cluster actor.
 pub trait MembershipConsensusFactory: Send + Sync + 'static {
     /// Starts the consensus of the local node of `config`, which reaches other nodes through
-    /// `client` and reports every applied membership to `listener`.
+    /// `client`, renews `lease` while the node is a member, and reports every event to
+    /// `listener`.
     fn start(
         &self,
         config: Arc<ClusterConfig>,
         client: Arc<dyn RaftClient>,
+        lease: Lease,
         listener: MembershipListener,
     ) -> BoxedFuture<'static, Result<Box<dyn MembershipConsensus>, ClusterError>>;
 }

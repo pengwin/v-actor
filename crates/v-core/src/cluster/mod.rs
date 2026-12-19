@@ -9,7 +9,8 @@
 //!
 //! Which of the nodes take part at a time is the [`Membership`], decided by consensus among
 //! the voters of the configuration through a [`MembershipConsensus`]; the directory does not
-//! follow it yet.
+//! follow it yet. A member acts only while it holds its [`Lease`]: a directory given the lease
+//! refuses to own and to host without it, and stops its instances when the node fences itself.
 //!
 //! [`ClusterDirectory`] is the directory of one actor type on one node: the owner of the ids
 //! that hash to the node, and the host of the instances the owners place on it. Owners and
@@ -29,6 +30,10 @@ mod hash;
 #[cfg(test)]
 mod hash_tests;
 mod host;
+mod lease;
+mod lease_settings;
+#[cfg(test)]
+mod lease_tests;
 mod membership;
 mod owner;
 mod peer;
@@ -42,9 +47,11 @@ pub use config::{ClusterConfig, ClusterNode, DEFAULT_VOTERS, MAX_VOTERS, NodeId}
 pub use directory::{ClusterDirectory, ClusterPlacement};
 pub use error::ClusterError;
 pub use hash::{key_hash, rendezvous_score};
+pub use lease::{FenceHook, Lease, LeaseState};
+pub use lease_settings::LeaseSettings;
 pub use membership::{
-    Member, Membership, MembershipConsensus, MembershipConsensusFactory, MembershipListener,
-    MembershipStatus, RaftClient, RaftInbox,
+    Member, Membership, MembershipConsensus, MembershipConsensusFactory, MembershipEvent,
+    MembershipListener, MembershipStatus, RaftClient, RaftInbox,
 };
 pub use peer::{PeerState, PeerStatus};
 pub use protocol::{

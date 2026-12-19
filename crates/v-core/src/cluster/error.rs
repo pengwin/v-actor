@@ -17,6 +17,12 @@ pub enum ClusterError {
     /// The voters of the configuration are not a valid quorum.
     #[error("Invalid voters: {0}")]
     InvalidVoters(String),
+    /// The lease settings of the configuration leave no time to renew.
+    #[error("Invalid lease: {0}")]
+    InvalidLease(String),
+    /// The local node lost its lease and acts no more until it rejoined.
+    #[error("The node {0} is fenced: it holds no lease")]
+    Fenced(NodeId),
     /// The consensus on membership refused or could not carry out a change.
     #[error("Membership change failed: {0}")]
     Membership(String),

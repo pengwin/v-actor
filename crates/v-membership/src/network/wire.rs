@@ -7,7 +7,7 @@ use crate::types::{
 };
 
 /// A Raft message from one node to another, encoded with postcard.
-#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum RaftRequest {
     /// The leader replicates entries or sends a heartbeat.
     Append(AppendEntriesRequest),
@@ -28,6 +28,8 @@ pub enum RaftRequest {
     Join(Member),
     /// A node asks the leader to remove a member.
     Remove(NodeId),
+    /// A member asks the leader to renew the lease of its incarnation.
+    Renew(Member),
 }
 
 /// The answer to a [`RaftRequest`]. Failures travel as text: the caller only reports them.
@@ -42,6 +44,8 @@ pub enum RaftResponse {
     /// Answer to [`RaftRequest::Join`] and [`RaftRequest::Remove`]: the membership with the
     /// change.
     Change(Result<Membership, ChangeError>),
+    /// Answer to [`RaftRequest::Renew`]: the leader granted the renewal.
+    Renew(Result<(), ChangeError>),
 }
 
 /// Why a membership change was not carried out.
@@ -52,6 +56,8 @@ pub enum ChangeError {
         /// The leader, if known.
         leader: Option<NodeId>,
     },
+    /// The incarnation that asked is no registered member (any more).
+    NotMember,
     /// The change failed.
     Failed(String),
 }
@@ -63,6 +69,7 @@ impl From<ChangeError> for ClusterError {
                 "not the leader; the leader is {}",
                 leader.map_or_else(|| "unknown".to_owned(), |leader| leader.to_string())
             )),
+            ChangeError::NotMember => Self::Membership("not a registered member".to_owned()),
             ChangeError::Failed(reason) => Self::Membership(reason),
         }
     }

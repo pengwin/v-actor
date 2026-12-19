@@ -3420,7 +3420,9 @@ version = "0.0.1"
 dependencies = [
  "futures-lite",
  "openraft",
+ "parking_lot",
  "postcard",
+ "proptest",
  "rstest",
  "serde",
  "tokio",

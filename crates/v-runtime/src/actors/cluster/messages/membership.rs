@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use v_actor_derive::Message;
 use v_core::cluster::{
-    ClusterError, Membership, MembershipListener, MembershipStatus, NodeId, RaftInbox,
+    ClusterError, Membership, MembershipEvent, MembershipListener, MembershipStatus, NodeId,
+    RaftInbox,
 };
 
 /// Makes the local node a member of the cluster; answers with the membership that includes it.
@@ -30,8 +31,9 @@ pub struct RemoveNode(pub NodeId);
 #[result(Option<MembershipStatus>)]
 pub struct GetMembership;
 
-/// Registers a listener for every membership the local node applies; it gets the current one
-/// at once.
+/// Registers a listener for every [`MembershipEvent`] of the local node: a new membership
+/// (`MembershipChanged`), the node fencing itself, and the node rejoining. It gets the current
+/// membership at once.
 #[derive(Message)]
 #[v_core]
 pub struct SubscribeMembership(pub MembershipListener);
@@ -43,7 +45,7 @@ pub struct SubscribeMembership(pub MembershipListener);
 #[result(Option<Arc<dyn RaftInbox>>)]
 pub struct GetRaftInbox;
 
-/// The consensus applied a new membership. Sent by the consensus of the local node only.
+/// An event of the consensus of the local node. Sent by that consensus only.
 #[derive(Message)]
 #[v_core]
-pub struct MembershipApplied(pub Membership);
+pub struct MembershipNotice(pub MembershipEvent);

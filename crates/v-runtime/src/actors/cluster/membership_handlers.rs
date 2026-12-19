@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use v_core::{
-    cluster::{ClusterError, Membership, MembershipConsensus, RaftInbox},
+    cluster::{ClusterError, MembershipConsensus, MembershipEvent, RaftInbox},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
 };
@@ -9,7 +9,7 @@ use v_core::{
 use super::{
     actor::ClusterActor,
     messages::{
-        GetMembership, GetRaftInbox, JoinCluster, LeaveCluster, MembershipApplied, RemoveNode,
+        GetMembership, GetRaftInbox, JoinCluster, LeaveCluster, MembershipNotice, RemoveNode,
         SubscribeMembership,
     },
 };
@@ -84,30 +84,40 @@ impl MessageHandler<SubscribeMembership> for ClusterActor {
     ) -> <SubscribeMembership as Message>::Result {
         let SubscribeMembership(listener) = message.message;
         if let Some(membership) = &self.membership {
-            listener(membership.clone()).await;
+            listener(MembershipEvent::Changed(membership.clone())).await;
         }
         self.subscribers.push(listener);
     }
 }
 
-impl MessageHandler<MembershipApplied> for ClusterActor {
+impl MessageHandler<MembershipNotice> for ClusterActor {
     async fn handle(
         &mut self,
-        message: MessageContext<MembershipApplied>,
+        message: MessageContext<MembershipNotice>,
         _: &ActorContext<Self::VirtualActor>,
-    ) -> <MembershipApplied as Message>::Result {
-        let MembershipApplied(membership) = message.message;
-        if self
-            .membership
-            .as_ref()
-            .is_some_and(|known| known.epoch > membership.epoch)
-        {
-            return;
+    ) -> <MembershipNotice as Message>::Result {
+        let MembershipNotice(event) = message.message;
+        match &event {
+            MembershipEvent::Changed(membership) => {
+                if self
+                    .membership
+                    .as_ref()
+                    .is_some_and(|known| known.epoch > membership.epoch)
+                {
+                    return;
+                }
+                tracing::debug!(epoch = membership.epoch, "membership changed");
+                self.membership = Some(membership.clone());
+            }
+            MembershipEvent::Fenced { incarnation } => {
+                tracing::warn!(incarnation, "the node fenced itself");
+            }
+            MembershipEvent::Rejoined(member) => {
+                tracing::info!(incarnation = member.incarnation, "the node rejoined");
+            }
         }
-        tracing::debug!(epoch = membership.epoch, "membership changed");
         for subscriber in &self.subscribers {
-            subscriber(membership.clone()).await;
+            subscriber(event.clone()).await;
         }
-        self.membership = Some::<Membership>(membership);
     }
 }

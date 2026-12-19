@@ -13,6 +13,6 @@ pub use factory::ClusterActorFactory;
 pub use membership_setup::{MembershipSetup, RaftClientFactory};
 pub use messages::{
     ClusterDescription, DescribeCluster, GetMembership, GetRaftInbox, JoinCluster, LeaveCluster,
-    MembershipApplied, PeerChanged, RemoveNode, SubscribeMembership,
+    MembershipNotice, PeerChanged, RemoveNode, SubscribeMembership,
 };
 pub use virtual_actor::ClusterVirtualActor;

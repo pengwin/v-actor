@@ -25,12 +25,18 @@ impl RaftSettings {
             election_timeout: (Duration::from_millis(400), Duration::from_millis(800)),
             change_timeout: Duration::from_secs(10),
             retry_pause: Duration::from_millis(50),
-            incarnation: SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_or(0, |since| {
-                    u64::try_from(since.as_nanos()).unwrap_or(u64::MAX)
-                }),
+            incarnation: Self::clock_incarnation(),
         }
+    }
+
+    /// An incarnation from the clock: nanoseconds since the Unix epoch.
+    #[must_use]
+    pub fn clock_incarnation() -> u64 {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |since| {
+                u64::try_from(since.as_nanos()).unwrap_or(u64::MAX)
+            })
     }
 }
 

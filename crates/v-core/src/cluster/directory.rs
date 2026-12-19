@@ -16,7 +16,7 @@ use crate::{
 
 use super::{
     ClusterAddress, ClusterConfig, ClusterError, ClusterNode, Codec, DirectoryClient,
-    DirectoryCommand, DirectoryReply, DirectoryRequest, HostedReply, MessageClient, NodeId,
+    DirectoryCommand, DirectoryReply, DirectoryRequest, HostedReply, Lease, MessageClient, NodeId,
     host::Host,
     owner::{Next, OwnerEntry},
 };
@@ -54,7 +54,7 @@ struct Shared<A: VirtualActor> {
     decode_id: fn(&[u8]) -> Result<A::Id, ClusterError>,
     client: Arc<dyn DirectoryClient>,
     owned: scc::HashMap<A::Id, Arc<OwnerEntry>>,
-    host: Host<A>,
+    host: Arc<Host<A>>,
 }
 
 impl<A: VirtualActor> Clone for ClusterDirectory<A> {
@@ -90,11 +90,11 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         if shards.is_empty() {
             return Err(ClusterError::NoShards);
         }
-        let host = Host::new(
+        let host = Arc::new(Host::new(
             shards.into_boxed_slice(),
             Box::new(SpawnContextBuilder::<F>::new(params)),
             runtime_ref.clone(),
-        );
+        ));
         Ok(Self {
             shared: Arc::new(Shared {
                 config,
@@ -105,6 +105,17 @@ impl<A: VirtualActor> ClusterDirectory<A> {
                 host,
             }),
         })
+    }
+
+    /// Makes the directory act only while the node holds `lease`: without it, it refuses to
+    /// own ids and to create instances, and when the node fences itself it stops every
+    /// instance it hosts. A directory follows one lease; a second one is ignored.
+    #[must_use]
+    pub fn with_lease(self, lease: Lease) -> Self {
+        if !Host::follow(&self.shared.host, lease) {
+            tracing::warn!(actor = %A::name(), "the directory follows a lease already");
+        }
+        self
     }
 
     /// The configuration of the cluster.
@@ -214,6 +225,11 @@ impl<A: VirtualActor> ClusterDirectory<A> {
                 | DirectoryCommand::Migrate { .. }
                 | DirectoryCommand::Deactivate
         );
+        if owner_command && !self.shared.host.acting() {
+            return DirectoryReply::Failed {
+                reason: ClusterError::Fenced(self.config().local().clone()).to_string(),
+            };
+        }
         if owner_command && !self.owns(&id) {
             return DirectoryReply::Failed {
                 reason: format!("{} does not own the id", self.config().local()),
@@ -291,6 +307,10 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         };
         let mut pause = RETRY_FIRST;
         loop {
+            // A fenced node sends nothing more: not even an owner's effect retried until now.
+            if !self.shared.host.acting() {
+                return Err(ClusterError::Fenced(self.config().local().clone()));
+            }
             match self.shared.client.call(node, &request).await {
                 Ok(reply) => return Ok(reply),
                 Err(err @ ClusterError::Incompatible { .. }) => {

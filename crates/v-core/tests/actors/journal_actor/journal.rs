@@ -51,6 +51,11 @@ impl Journal {
         self.constructed.load(Ordering::SeqCst)
     }
 
+    /// Instances alive now.
+    pub fn live(&self) -> usize {
+        self.live.load(Ordering::SeqCst)
+    }
+
     /// Most instances that lived at the same time.
     pub fn max_live(&self) -> usize {
         self.max_live.load(Ordering::SeqCst)

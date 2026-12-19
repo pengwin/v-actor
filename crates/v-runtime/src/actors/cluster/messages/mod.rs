@@ -6,7 +6,7 @@ mod peer_changed;
 
 pub use describe_cluster::{ClusterDescription, DescribeCluster};
 pub use membership::{
-    GetMembership, GetRaftInbox, JoinCluster, LeaveCluster, MembershipApplied, RemoveNode,
+    GetMembership, GetRaftInbox, JoinCluster, LeaveCluster, MembershipNotice, RemoveNode,
     SubscribeMembership,
 };
 pub use peer_changed::PeerChanged;
