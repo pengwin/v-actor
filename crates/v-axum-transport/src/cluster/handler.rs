@@ -1,6 +1,6 @@
 use axum::{Json, extract::State};
+use v_cluster::{ClusterRegistry, DirectoryReply, DirectoryRequest, HostedMessage, HostedReply};
 use v_core::{
-    cluster::{ClusterRegistry, DirectoryReply, DirectoryRequest, HostedMessage, HostedReply},
     message::{FromMessage, Message},
     virtual_actor::VirtualActor,
 };

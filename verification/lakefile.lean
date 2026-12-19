@@ -14,6 +14,9 @@ lean_lib VVerifiedCore
 lean_lib VVerifiedRuntime
 
 @[default_target]
+lean_lib VVerifiedCluster
+
+@[default_target]
 lean_lib Proofs
 
 @[default_target]
@@ -42,3 +45,10 @@ lean_lib DirectoryProofs
 
 @[default_target]
 lean_lib ClusterProofs
+
+-- The step lemmas of `ClusterEpochProofs`, one file per shape of the state, checked in parallel.
+lean_lib ClusterEpoch where
+  globs := #[.submodules `ClusterEpoch]
+
+@[default_target]
+lean_lib ClusterEpochProofs

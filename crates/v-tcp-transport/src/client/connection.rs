@@ -14,7 +14,7 @@ use tokio::{
     sync::{Notify, mpsc, oneshot},
     task::AbortHandle,
 };
-use v_core::cluster::{ClusterError, ClusterNode};
+use v_cluster::{ClusterError, ClusterNode};
 
 use crate::{
     handshake::{HANDSHAKE_TIMEOUT, HelloReply, Identity},

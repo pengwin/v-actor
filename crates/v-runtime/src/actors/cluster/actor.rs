@@ -1,8 +1,10 @@
 use std::{collections::HashMap, sync::Arc};
 
-use v_actor_derive::Actor;
+use v_cluster::{
+    ClusterConfig, Membership, MembershipConsensus, MembershipListener, NodeId, PeerStatus,
+};
 use v_core::{
-    cluster::{ClusterConfig, NodeId, PeerStatus},
+    actor::Actor,
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
 };
@@ -17,21 +19,47 @@ use super::{
 /// Transports push the status of their peers here; observers ask with [`DescribeCluster`].
 /// Membership and balancing, once the cluster has them, belong here as well: they change
 /// rarely, depend on order and keep state, which is what an actor serialises.
-#[derive(Actor)]
-#[v_core]
-#[virtual_actor(ClusterVirtualActor)]
 pub struct ClusterActor {
     config: Arc<ClusterConfig>,
     peers: HashMap<NodeId, PeerStatus>,
+    pub(super) consensus: Option<Box<dyn MembershipConsensus>>,
+    pub(super) membership: Option<Membership>,
+    pub(super) subscribers: Vec<MembershipListener>,
 }
 
 impl ClusterActor {
     /// Creates the actor of the local node of `config`, without peer statuses.
     #[must_use]
-    pub fn new(config: Arc<ClusterConfig>) -> Self {
+    pub fn new(
+        config: Arc<ClusterConfig>,
+        consensus: Option<Box<dyn MembershipConsensus>>,
+    ) -> Self {
         Self {
             config,
             peers: HashMap::new(),
+            consensus,
+            membership: None,
+            subscribers: Vec::new(),
+        }
+    }
+
+    pub(super) fn local(&self) -> &NodeId {
+        self.config.local()
+    }
+}
+
+impl Actor for ClusterActor {
+    type VirtualActor = ClusterVirtualActor;
+
+    fn name() -> v_core::virtual_actor::ActorName {
+        static NAME: v_core::virtual_actor::ActorName =
+            v_core::prelude::actor_name_literal!("ClusterActor");
+        NAME.clone()
+    }
+
+    async fn on_shutdown(&mut self) {
+        if let Some(consensus) = self.consensus.take() {
+            consensus.shutdown().await;
         }
     }
 }

@@ -1,16 +1,17 @@
 import Aeneas
-import VVerifiedCore
+import VVerifiedCluster
 
 namespace VActor.Verification.Cluster
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.directory.entry v_verified_core.directory.system
-open v_verified_core.cluster.model v_verified_core.cluster.system
+open v_verified_cluster.v_verified_core.directory.entry
+open v_verified_cluster.v_verified_core.directory.system
+open v_verified_cluster.remote.model v_verified_cluster.remote.system
 
 /-!
 Formal verification of the directory entry of one id in a static cluster, where the owner of
 the entry and the hosts of its instances are different nodes
-(`crates/v-verified-core/src/cluster/{model,system}.rs`).
+(`crates/v-verified-cluster/src/remote/{model,system}.rs`).
 
 The owner talks to the hosts over a network that delays, loses and duplicates messages. The
 owner sends `Activate` until a copy arrives; a host creates an instance only for a generation

@@ -1,13 +1,13 @@
 use std::{collections::HashSet, time::Duration};
 
-use v_core::cluster::{ClusterConfig, NodeId};
+use v_cluster::{ClusterConfig, NodeId};
 
 /// First bytes of every `Hello`, so a stray client of another protocol is told apart from a
 /// node of another version.
 pub const MAGIC: [u8; 4] = *b"VACT";
 
 /// Version of the frames and of what they carry. Nodes talk only with the same version.
-pub const PROTOCOL_VERSION: u16 = 1;
+pub const PROTOCOL_VERSION: u16 = 3;
 
 /// Name of the codec of the payloads.
 pub const CODEC: &str = "postcard";

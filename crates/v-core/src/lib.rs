@@ -59,10 +59,10 @@ pub mod prelude {
 // Re-exported modules
 pub mod actor;
 pub mod address;
-pub mod cluster;
 pub mod context;
 pub mod directory;
 pub mod executor;
+pub mod hosting;
 pub mod mailbox;
 pub mod message;
 pub mod placement;

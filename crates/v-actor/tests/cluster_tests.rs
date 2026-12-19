@@ -287,6 +287,7 @@ async fn migration_moves_the_instance_to_another_node(
     assert!(thread.starts_with("node-c"), "{thread}");
     assert_eq!(cluster.journal.constructed(), 2);
     assert_eq!(cluster.journal.max_live(), 1);
+    assert_eq!(cluster.journal.max_live_per_id(), 1);
     cluster.shutdown().await
 }
 
@@ -344,6 +345,7 @@ async fn migration_between_nodes_loses_nothing_and_keeps_order(
         );
     }
     assert_eq!(cluster.journal.max_live(), 1);
+    assert_eq!(cluster.journal.max_live_per_id(), 1);
     assert!(cluster.journal.threads().len() > 1, "the actor never moved");
     cluster.shutdown().await
 }

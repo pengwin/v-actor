@@ -1,8 +1,8 @@
 use std::marker::PhantomData;
 
 use bytes::Bytes;
+use v_cluster::{ClusterRegistry, HostedReply};
 use v_core::{
-    cluster::{ClusterRegistry, HostedReply},
     message::{FromMessage, Message},
     utils::BoxedSendFuture,
     virtual_actor::{ActorName, VirtualActor},

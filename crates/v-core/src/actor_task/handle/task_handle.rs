@@ -50,7 +50,8 @@ where
         }
     }
 
-    pub(crate) fn actor_ref(&self) -> &ActorRef<A> {
+    /// The reference to the instance this handle runs.
+    pub fn actor_ref(&self) -> &ActorRef<A> {
         &self.actor_ref
     }
 

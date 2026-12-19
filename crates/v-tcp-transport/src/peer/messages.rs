@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use v_actor_derive::Message;
-use v_core::cluster::{ClusterError, PeerStatus};
+use v_cluster::{ClusterError, PeerStatus};
 
 use crate::client::Connection;
 

@@ -19,6 +19,7 @@ workspace = true
 [dependencies]
 v-async-runtime = { path = "../v-async-runtime" }
 v-core = { path = "../v-core" }
+v-cluster = { path = "../v-cluster" }
 v-runtime = { path = "../v-runtime" }
 v-tokio-runtime = { path = "../v-tokio-runtime" }
 v-reqwest-transport = { path = "../v-reqwest-transport" }
@@ -35,6 +36,7 @@ test-log = { workspace = true, default-features = false, features = ["trace"] }
 tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+v-membership = { path = "../v-membership" }
 
 [[bench]]
 name = "runtime"

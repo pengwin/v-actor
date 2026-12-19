@@ -4,3 +4,11 @@ slow-timeout = { period = "2s", terminate-after = 2, grace-period = "1s" }
 [[profile.default.overrides]]
 filter = 'package(v-actor-derive)'
 slow-timeout = { period = "120s", terminate-after = 5 }
+# Leases run over real time: each test waits for one or two leases of 2 s to pass.
+[[profile.default.overrides]]
+filter = 'package(v-membership) & test(/^lease_tests::/)'
+slow-timeout = { period = "10s", terminate-after = 3 }
+# Four nodes over TCP with leases of 2 s: a test waits for a node to be removed or to join.
+[[profile.default.overrides]]
+filter = 'package(v-actor) & binary(cluster_membership_tests)'
+slow-timeout = { period = "10s", terminate-after = 4 }

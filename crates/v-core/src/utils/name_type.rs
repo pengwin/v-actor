@@ -3,7 +3,9 @@
 macro_rules! generate_name_struct {
     ($struct_name:ident) => {
         /// Type for `ActorName`.
-        #[derive(Clone, PartialEq, Eq, Hash, ::serde::Serialize, ::serde::Deserialize)]
+        #[derive(
+            Clone, PartialEq, Eq, PartialOrd, Ord, Hash, ::serde::Serialize, ::serde::Deserialize,
+        )]
         pub struct $struct_name(pub $crate::utils::ArcStr);
 
         impl $struct_name {

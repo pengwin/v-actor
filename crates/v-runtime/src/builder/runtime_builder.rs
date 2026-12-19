@@ -1,8 +1,12 @@
 use std::sync::Arc;
 
-use crate::{NodeName, actors::cluster::ClusterActorFactory, v_runtime::VRuntime};
+use crate::{
+    NodeName,
+    actors::cluster::{ClusterActorFactory, MembershipSetup},
+    v_runtime::VRuntime,
+};
+use v_cluster::ClusterConfig;
 use v_core::{
-    cluster::ClusterConfig,
     executor::{
         BoxedExecutorFactory, ExecutorName, name_literal, registry::ExecutorRegistryBuilder,
     },
@@ -95,6 +99,20 @@ impl<S: ServerTransport> VRuntimeBuilder<S> {
     #[must_use]
     pub fn with_cluster(self, config: Arc<ClusterConfig>) -> Self {
         self.with_runtime_actors(|registry| registry.register(ClusterActorFactory::new(config)))
+    }
+
+    /// Registers the [`ClusterActor`](crate::actors::cluster::ClusterActor) of the local node
+    /// of `config` with the consensus on membership of `membership`; it is pinned, and starts
+    /// the consensus when it is created.
+    #[must_use]
+    pub fn with_cluster_membership(
+        self,
+        config: Arc<ClusterConfig>,
+        membership: MembershipSetup,
+    ) -> Self {
+        self.with_runtime_actors(|registry| {
+            registry.register(ClusterActorFactory::new(config).with_membership(membership))
+        })
     }
 
     /// Registers actors for the given executor factory

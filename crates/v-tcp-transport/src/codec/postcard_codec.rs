@@ -1,4 +1,4 @@
-use v_core::cluster::{ClusterError, Codec};
+use v_cluster::{ClusterError, Codec};
 
 /// postcard: a compact binary form of the serde data model, without field names.
 #[derive(Debug, Clone, Copy, Default)]

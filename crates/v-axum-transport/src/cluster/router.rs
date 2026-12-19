@@ -1,6 +1,6 @@
 use axum::{Router, routing::post};
+use v_cluster::ClusterRegistry;
 use v_core::{
-    cluster::ClusterRegistry,
     message::{FromMessage, Message},
     transport::TransportRegistry,
     virtual_actor::VirtualActor,

@@ -20,7 +20,7 @@ workspace = true
 bytes = "1.10"
 futures-lite = { workspace = true }
 parking_lot = { workspace = true }
-postcard = { version = "1.1", default-features = false, features = ["use-std"] }
+postcard = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 tracing = { workspace = true }
 tokio = { workspace = true, default-features = false, features = [
@@ -33,6 +33,7 @@ tokio = { workspace = true, default-features = false, features = [
 
 v-actor-derive = { path = "../v-actor-derive" }
 v-core = { path = "../v-core" }
+v-cluster = { path = "../v-cluster" }
 v-runtime = { path = "../v-runtime" }
 
 [dev-dependencies]

@@ -4,9 +4,9 @@ use std::{
 };
 
 use tokio::runtime::Handle;
+use v_cluster::{ClusterError, ClusterNode, NodeId, PeerState, PeerStatus};
 use v_core::{
     actor::{Actor, ActorWithId},
-    cluster::{ClusterError, ClusterNode, NodeId, PeerState, PeerStatus},
     context::{ActorContext, MessageContext},
     message::{Message, MessageHandler},
     virtual_actor::ActorName,

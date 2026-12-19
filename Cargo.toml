@@ -53,6 +53,7 @@ serde = { version = "1.0" }
 serde_json = "1.0"
 thiserror = "2.0"
 futures-lite = "2.6"
+postcard = { version = "1.1", default-features = false, features = ["use-std"] }
 chrono = { version = "0.4", features = ["serde"] }
 scc = "3.4"
 
@@ -67,6 +68,15 @@ tokio = { version = "1.48", default-features = false, features = [
 axum = "0.8"
 
 parking_lot = { version = "0.12" }
+
+# Consensus on cluster membership. Its core runs on the executor thread of the cluster actor
+# (`single-threaded`: tasks are spawned with `spawn_local`, on the tokio runtime of the thread).
+openraft = { version = "=0.10.2", default-features = false, features = [
+    "serde",
+    "single-threaded",
+    "tokio-rt",
+    "type-alias",
+] }
 crossbeam-utils = "0.8"
 
 # dev-dependencies

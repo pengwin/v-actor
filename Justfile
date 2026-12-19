@@ -83,6 +83,24 @@ docs *args:
 verify:
     cd verification && lake build
 
+# Regenerates `verification/<Crate>.lean` of a verified crate with Charon and Aeneas, from the
+# binaries in `AENEAS_DIR` (default `../.aeneas`) and the nightly they need (`CHARON_TOOLCHAIN`).
+# `v-verified-cluster` takes the directory entry of `v-verified-core` into its own output, so
+# cluster proofs build without `VVerifiedCore`.
+extract crate:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    aeneas_dir="$(realpath "${AENEAS_DIR:-../.aeneas}")"
+    toolchain="${CHARON_TOOLCHAIN:-nightly-2026-11-25}"
+    include=()
+    if [[ "$1" == "v-verified-cluster" ]]; then include=(--include 'v_verified_core::directory::_'); fi
+    out="$PWD/target/aeneas"
+    mkdir -p "$out"
+    llbc="$out/${1//-/_}.llbc"
+    RUSTUP_TOOLCHAIN="$toolchain" PATH="$aeneas_dir:$PATH" CARGO_TARGET_DIR="$out" \
+        "$aeneas_dir/charon" cargo --preset=aeneas "${include[@]}" --dest-file "$llbc" -- -p "$1"
+    "$aeneas_dir/aeneas" -backend lean -dest verification "$llbc"
+
 example-axum-server:
     just run axum-server
 

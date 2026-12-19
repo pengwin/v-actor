@@ -1,8 +1,6 @@
 use rstest::{fixture, rstest};
-use v_core::{
-    cluster::{ClusterConfig, ClusterNode, NodeId},
-    transport::TransportEndpoint,
-};
+use v_cluster::{ClusterConfig, ClusterNode, NodeId};
+use v_core::transport::TransportEndpoint;
 
 use super::{CODEC, Hello, Identity, MAGIC, PROTOCOL_VERSION};
 
