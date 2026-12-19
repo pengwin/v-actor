@@ -1,4 +1,4 @@
-use crate::directory::DirectoryEvent;
+use v_verified_core::directory::DirectoryEvent;
 
 use super::{EpochInstance, EpochStep, EpochSystem};
 

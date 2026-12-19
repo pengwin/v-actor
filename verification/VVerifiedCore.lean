@@ -1345,3217 +1345,6 @@ def address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault :
     address_retry.ref_acquire.RefAcquireMachine.Insts.CoreDefaultDefault.default
 }
 
-/-- [v_verified_core::directory::entry::DirectoryState]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 3:0-37:1
-    Visibility: public -/
-@[discriminant isize]
-inductive directory.entry.DirectoryState where
-| Absent : directory.entry.DirectoryState
-| Activating : Std.U32 → Std.U64 → directory.entry.DirectoryState
-| Active : Std.U32 → Std.U64 → directory.entry.DirectoryState
-| Migrating :
-  Std.U32 →
-  Std.U32 →
-  Std.U64 →
-  directory.entry.DirectoryState
-| Deactivating : Std.U32 → Std.U64 → directory.entry.DirectoryState
-
-/-- [v_verified_core::directory::entry::DirectoryEntry]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 111:0-116:1
-    Visibility: public -/
-structure directory.entry.DirectoryEntry where
-  state : directory.entry.DirectoryState
-  next_generation : Std.U64
-
-/-- [v_verified_core::directory::entry::DirectoryEffect]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 70:0-107:1
-    Visibility: public -/
-@[discriminant isize]
-inductive directory.entry.DirectoryEffect where
-| None : directory.entry.DirectoryEffect
-| Activate : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
-| Route : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
-| Wait : directory.entry.DirectoryEffect
-| Stop : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
-| WakeWaiters : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
-| FailWaiters : directory.entry.DirectoryEffect
-| RetryWaiters : directory.entry.DirectoryEffect
-
-/-- [v_verified_core::cluster::epoch::model::LameDuck]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 49:0-58:1
-    Visibility: public -/
-structure cluster.epoch.model.LameDuck where
-  epoch : Std.U64
-  entry : directory.entry.DirectoryEntry
-  activated_in_flight : Option Std.U64
-  released_in_flight : Option Std.U64
-
-/-- [v_verified_core::cluster::epoch::model::EpochActivation]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 27:0-40:1
-    Visibility: public -/
-structure cluster.epoch.model.EpochActivation where
-  shard : Std.U32
-  generation : Std.U64
-  epoch : Std.U64
-  delivered : Bool
-  fenced : Bool
-
-/-- [v_verified_core::cluster::epoch::model::EpochInstance]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 8:0-23:1
-    Visibility: public -/
-structure cluster.epoch.model.EpochInstance where
-  shard : Std.U32
-  generation : Std.U64
-  «exists» : Bool
-  stop_requested : Bool
-  activated : Bool
-  reported : Bool
-
-/-- [v_verified_core::cluster::epoch::model::EpochSystem]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 158:0-181:1
-    Visibility: public -/
-structure cluster.epoch.model.EpochSystem where
-  epoch : Std.U64
-  owner : Std.U32
-  serving : Bool
-  entry : directory.entry.DirectoryEntry
-  «instance» : Option cluster.epoch.model.EpochInstance
-  activation : Option cluster.epoch.model.EpochActivation
-  activated_in_flight : Option Std.U64
-  released_in_flight : Option Std.U64
-  doubled : Bool
-  misrouted : Bool
-  lame : Option cluster.epoch.model.LameDuck
-
-/-- [v_verified_core::cluster::epoch::model::EpochStep]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 142:0-147:1
-    Visibility: public -/
-structure cluster.epoch.model.EpochStep where
-  system : cluster.epoch.model.EpochSystem
-  effect : Option directory.entry.DirectoryEffect
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::with_host]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 50:4-73:5 -/
-def cluster.epoch.system.EpochSystem.with_host
-  (self : cluster.epoch.model.EpochSystem)
-  («instance» : Option cluster.epoch.model.EpochInstance)
-  (activated : Option Std.U64) (released : Option Std.U64)
-  (lame : Option cluster.epoch.model.LameDuck) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  ok
-    {
-      system :=
-        {
-          self
-            with
-            «instance»,
-            activated_in_flight := activated,
-            released_in_flight := released,
-            lame
-        },
-      effect := none
-    }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::unchanged]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 42:4-47:5 -/
-def cluster.epoch.system.EpochSystem.unchanged
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  ok { system := self, effect := none }
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_hears_activated]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 21:4-34:5 -/
-def cluster.epoch.lame.EpochSystem.lame_hears_activated
-  (lame : Option cluster.epoch.model.LameDuck) (generation : Std.U64) :
-  Result (Option cluster.epoch.model.LameDuck)
-  := do
-  match lame with
-  | none => ok none
-  | some lame1 =>
-    ok (some { lame1 with activated_in_flight := (some generation) })
-
-/-- [v_verified_core::cluster::epoch::host::{v_verified_core::cluster::epoch::model::EpochSystem}::host_activated]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/host.rs', lines 9:4-39:5 -/
-def cluster.epoch.host.EpochSystem.host_activated
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.instance with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some «instance» =>
-    if «instance».exists
-    then
-      let activated ←
-        if «instance».reported
-        then
-          if self.serving
-          then ok (some «instance».generation)
-          else ok self.activated_in_flight
-        else ok self.activated_in_flight
-      let lame ←
-        if «instance».reported
-        then ok self.lame
-        else
-          cluster.epoch.lame.EpochSystem.lame_hears_activated self.lame
-            «instance».generation
-      cluster.epoch.system.EpochSystem.with_host self (some
-        { «instance» with activated := true }) activated
-        self.released_in_flight lame
-    else cluster.epoch.system.EpochSystem.unchanged self
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_hears_released]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 37:4-50:5 -/
-def cluster.epoch.lame.EpochSystem.lame_hears_released
-  (lame : Option cluster.epoch.model.LameDuck) (generation : Std.U64) :
-  Result (Option cluster.epoch.model.LameDuck)
-  := do
-  match lame with
-  | none => ok none
-  | some lame1 =>
-    ok (some { lame1 with released_in_flight := (some generation) })
-
-/-- [v_verified_core::cluster::epoch::host::{v_verified_core::cluster::epoch::model::EpochSystem}::host_released]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/host.rs', lines 44:4-74:5 -/
-def cluster.epoch.host.EpochSystem.host_released
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.instance with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some «instance» =>
-    if «instance».exists
-    then
-      let released ←
-        if «instance».reported
-        then ok (some «instance».generation)
-        else ok self.released_in_flight
-      let lame ←
-        if «instance».reported
-        then ok self.lame
-        else
-          cluster.epoch.lame.EpochSystem.lame_hears_released self.lame
-            «instance».generation
-      cluster.epoch.system.EpochSystem.with_host self (some
-        { «instance» with «exists» := false }) self.activated_in_flight
-        released lame
-    else cluster.epoch.system.EpochSystem.unchanged self
-
-/-- [v_verified_core::directory::entry::DirectoryEvent]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 41:0-66:1
-    Visibility: public -/
-@[discriminant isize]
-inductive directory.entry.DirectoryEvent where
-| Request : Std.U32 → directory.entry.DirectoryEvent
-| Activated : Std.U64 → directory.entry.DirectoryEvent
-| Released : Std.U64 → directory.entry.DirectoryEvent
-| Migrate : Std.U32 → directory.entry.DirectoryEvent
-| Deactivate : directory.entry.DirectoryEvent
-
-/-- [v_verified_core::directory::entry::DirectoryStep]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 120:0-125:1
-    Visibility: public -/
-structure directory.entry.DirectoryStep where
-  entry : directory.entry.DirectoryEntry
-  effect : directory.entry.DirectoryEffect
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::with_state]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 156:4-164:5 -/
-def directory.entry.DirectoryEntry.with_state
-  (self : directory.entry.DirectoryEntry)
-  (state : directory.entry.DirectoryState)
-  (effect : directory.entry.DirectoryEffect) :
-  Result directory.entry.DirectoryStep
-  := do
-  ok { entry := { self with state }, effect }
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::unchanged]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 149:4-154:5 -/
-def directory.entry.DirectoryEntry.unchanged
-  (self : directory.entry.DirectoryEntry) :
-  Result directory.entry.DirectoryStep
-  := do
-  ok { entry := self, effect := directory.entry.DirectoryEffect.None }
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_deactivate]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 262:4-270:5 -/
-def directory.entry.DirectoryEntry.on_deactivate
-  (self : directory.entry.DirectoryEntry) :
-  Result directory.entry.DirectoryStep
-  := do
-  match self.state with
-  | directory.entry.DirectoryState.Absent =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Activating _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Active shard generation =>
-    directory.entry.DirectoryEntry.with_state self
-      (directory.entry.DirectoryState.Deactivating shard generation)
-      (directory.entry.DirectoryEffect.Stop shard generation)
-  | directory.entry.DirectoryState.Migrating _ _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Deactivating _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_migrate]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 248:4-260:5 -/
-def directory.entry.DirectoryEntry.on_migrate
-  (self : directory.entry.DirectoryEntry) («to» : Std.U32) :
-  Result directory.entry.DirectoryStep
-  := do
-  match self.state with
-  | directory.entry.DirectoryState.Absent =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Activating _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Active shard generation =>
-    if shard != «to»
-    then
-      directory.entry.DirectoryEntry.with_state self
-        (directory.entry.DirectoryState.Migrating shard «to» generation)
-        (directory.entry.DirectoryEffect.Stop shard generation)
-    else directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Migrating _ _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Deactivating _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::activate]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 167:4-176:5 -/
-def directory.entry.DirectoryEntry.activate
-  (self : directory.entry.DirectoryEntry) (shard : Std.U32) :
-  Result directory.entry.DirectoryStep
-  := do
-  let i ← lift (core.num.U64.wrapping_add self.next_generation 1#u64)
-  ok
-    {
-      entry :=
-        {
-          state :=
-            (directory.entry.DirectoryState.Activating
-              shard
-              self.next_generation),
-          next_generation := i
-        },
-      effect :=
-        (directory.entry.DirectoryEffect.Activate shard self.next_generation)
-    }
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_released]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 219:4-246:5 -/
-def directory.entry.DirectoryEntry.on_released
-  (self : directory.entry.DirectoryEntry) (generation : Std.U64) :
-  Result directory.entry.DirectoryStep
-  := do
-  match self.state with
-  | directory.entry.DirectoryState.Absent =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Activating _ current =>
-    if current = generation
-    then
-      directory.entry.DirectoryEntry.with_state self
-        directory.entry.DirectoryState.Absent
-        directory.entry.DirectoryEffect.FailWaiters
-    else directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Active _ current =>
-    if current = generation
-    then
-      directory.entry.DirectoryEntry.with_state self
-        directory.entry.DirectoryState.Absent
-        directory.entry.DirectoryEffect.None
-    else directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Migrating _ «to» current =>
-    if current = generation
-    then directory.entry.DirectoryEntry.activate self «to»
-    else directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Deactivating _ current =>
-    if current = generation
-    then
-      directory.entry.DirectoryEntry.with_state self
-        directory.entry.DirectoryState.Absent
-        directory.entry.DirectoryEffect.RetryWaiters
-    else directory.entry.DirectoryEntry.unchanged self
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_activated]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 204:4-215:5 -/
-def directory.entry.DirectoryEntry.on_activated
-  (self : directory.entry.DirectoryEntry) (generation : Std.U64) :
-  Result directory.entry.DirectoryStep
-  := do
-  match self.state with
-  | directory.entry.DirectoryState.Absent =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Activating shard current =>
-    if current = generation
-    then
-      directory.entry.DirectoryEntry.with_state self
-        (directory.entry.DirectoryState.Active shard generation)
-        (directory.entry.DirectoryEffect.WakeWaiters shard generation)
-    else directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Active _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Migrating _ _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-  | directory.entry.DirectoryState.Deactivating _ _ =>
-    directory.entry.DirectoryEntry.unchanged self
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_request]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 178:4-202:5 -/
-def directory.entry.DirectoryEntry.on_request
-  (self : directory.entry.DirectoryEntry) (placement : Std.U32) :
-  Result directory.entry.DirectoryStep
-  := do
-  match self.state with
-  | directory.entry.DirectoryState.Absent =>
-    directory.entry.DirectoryEntry.activate self placement
-  | directory.entry.DirectoryState.Activating _ _ =>
-    ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
-  | directory.entry.DirectoryState.Active shard generation =>
-    ok
-      {
-        entry := self,
-        effect := (directory.entry.DirectoryEffect.Route shard generation)
-      }
-  | directory.entry.DirectoryState.Migrating _ _ _ =>
-    ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
-  | directory.entry.DirectoryState.Deactivating _ _ =>
-    ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::step]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 139:4-147:5
-    Visibility: public -/
-def directory.entry.DirectoryEntry.step
-  (self : directory.entry.DirectoryEntry)
-  (event : directory.entry.DirectoryEvent) :
-  Result directory.entry.DirectoryStep
-  := do
-  match event with
-  | directory.entry.DirectoryEvent.Request placement =>
-    directory.entry.DirectoryEntry.on_request self placement
-  | directory.entry.DirectoryEvent.Activated generation =>
-    directory.entry.DirectoryEntry.on_activated self generation
-  | directory.entry.DirectoryEvent.Released generation =>
-    directory.entry.DirectoryEntry.on_released self generation
-  | directory.entry.DirectoryEvent.Migrate «to» =>
-    directory.entry.DirectoryEntry.on_migrate self «to»
-  | directory.entry.DirectoryEvent.Deactivate =>
-    directory.entry.DirectoryEntry.on_deactivate self
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::with_owner]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 268:4-288:5 -/
-def cluster.epoch.system.EpochSystem.with_owner
-  (self : cluster.epoch.model.EpochSystem)
-  (entry : directory.entry.DirectoryEntry)
-  («instance» : Option cluster.epoch.model.EpochInstance)
-  (activation : Option cluster.epoch.model.EpochActivation) (misrouted : Bool)
-  :
-  Result cluster.epoch.model.EpochSystem
-  := do
-  ok { self with entry, «instance», activation, misrouted }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::misses_instance]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 35:4-40:5 -/
-def cluster.epoch.system.EpochSystem.misses_instance
-  (self : cluster.epoch.model.EpochSystem) (shard : Std.U32)
-  (generation : Std.U64) :
-  Result Bool
-  := do
-  match self.instance with
-  | none => ok true
-  | some «instance» =>
-    if «instance».shard != shard
-    then ok true
-    else ok («instance».generation != generation)
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::execute]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 291:4-331:5 -/
-def cluster.epoch.system.EpochSystem.execute
-  (self : cluster.epoch.model.EpochSystem)
-  (entry : directory.entry.DirectoryEntry)
-  (effect : directory.entry.DirectoryEffect) :
-  Result cluster.epoch.model.EpochSystem
-  := do
-  match effect with
-  | directory.entry.DirectoryEffect.None =>
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance
-      self.activation self.misrouted
-  | directory.entry.DirectoryEffect.Activate shard generation =>
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance (some
-      {
-        shard,
-        generation,
-        epoch := self.epoch,
-        delivered := false,
-        fenced := false
-      }) self.misrouted
-  | directory.entry.DirectoryEffect.Route shard generation =>
-    let misrouted ←
-      if self.misrouted
-      then ok true
-      else
-        cluster.epoch.system.EpochSystem.misses_instance self shard generation
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance
-      self.activation misrouted
-  | directory.entry.DirectoryEffect.Wait =>
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance
-      self.activation self.misrouted
-  | directory.entry.DirectoryEffect.Stop shard generation =>
-    let misses ←
-      cluster.epoch.system.EpochSystem.misses_instance self shard generation
-    let (o, «instance») ←
-      match self.instance with
-      | none => ok (none, none)
-      | some instance1 =>
-        do
-        let ei ←
-          if misses
-          then ok instance1
-          else ok { instance1 with stop_requested := true }
-        ok (self.instance, some ei)
-    let misrouted ← if self.misrouted
-                      then ok true
-                      else ok misses
-    cluster.epoch.system.EpochSystem.with_owner { self with «instance» := o }
-      entry «instance» self.activation misrouted
-  | directory.entry.DirectoryEffect.WakeWaiters shard generation =>
-    let misrouted ←
-      if self.misrouted
-      then ok true
-      else
-        cluster.epoch.system.EpochSystem.misses_instance self shard generation
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance
-      self.activation misrouted
-  | directory.entry.DirectoryEffect.FailWaiters =>
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance
-      self.activation self.misrouted
-  | directory.entry.DirectoryEffect.RetryWaiters =>
-    cluster.epoch.system.EpochSystem.with_owner self entry self.instance
-      self.activation self.misrouted
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::deliver]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 335:4-354:5 -/
-def cluster.epoch.system.EpochSystem.deliver
-  (self : cluster.epoch.model.EpochSystem)
-  (event : directory.entry.DirectoryEvent) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  if self.serving
-  then
-    let step ← directory.entry.DirectoryEntry.step self.entry event
-    let es ←
-      cluster.epoch.system.EpochSystem.execute self step.entry step.effect
-    ok { system := es, effect := (some step.effect) }
-  else
-    match event with
-    | directory.entry.DirectoryEvent.Request _ =>
-      ok
-        { system := self, effect := (some directory.entry.DirectoryEffect.Wait)
-        }
-    | directory.entry.DirectoryEvent.Activated _ =>
-      cluster.epoch.system.EpochSystem.unchanged self
-    | directory.entry.DirectoryEvent.Released _ =>
-      cluster.epoch.system.EpochSystem.unchanged self
-    | directory.entry.DirectoryEvent.Migrate _ =>
-      cluster.epoch.system.EpochSystem.unchanged self
-    | directory.entry.DirectoryEvent.Deactivate =>
-      cluster.epoch.system.EpochSystem.unchanged self
-
-/-- [v_verified_core::cluster::epoch::host::{v_verified_core::cluster::epoch::model::EpochSystem}::deliver_activated]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/host.rs', lines 77:4-82:5 -/
-def cluster.epoch.host.EpochSystem.deliver_activated
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.activated_in_flight with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some generation =>
-    cluster.epoch.system.EpochSystem.deliver self
-      (directory.entry.DirectoryEvent.Activated generation)
-
-/-- [v_verified_core::cluster::epoch::host::{v_verified_core::cluster::epoch::model::EpochSystem}::deliver_released]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/host.rs', lines 85:4-90:5 -/
-def cluster.epoch.host.EpochSystem.deliver_released
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.released_in_flight with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some generation =>
-    cluster.epoch.system.EpochSystem.deliver self
-      (directory.entry.DirectoryEvent.Released generation)
-
-/-- [v_verified_core::cluster::epoch::host::{v_verified_core::cluster::epoch::model::EpochSystem}::acknowledge]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/host.rs', lines 94:4-105:5 -/
-def cluster.epoch.host.EpochSystem.acknowledge
-  (self : cluster.epoch.model.EpochSystem) (activated : Bool) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  if self.serving
-  then
-    if activated
-    then
-      cluster.epoch.system.EpochSystem.with_host self self.instance none
-        self.released_in_flight self.lame
-    else
-      cluster.epoch.system.EpochSystem.with_host self self.instance
-        self.activated_in_flight none self.lame
-  else cluster.epoch.system.EpochSystem.unchanged self
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_forgets]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 8:4-18:5 -/
-def cluster.epoch.lame.EpochSystem.lame_forgets
-  (lame : Option cluster.epoch.model.LameDuck) :
-  Result (Option cluster.epoch.model.LameDuck)
-  := do
-  match lame with
-  | none => ok none
-  | some lame1 =>
-    ok (some
-      { lame1 with activated_in_flight := none, released_in_flight := none })
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::with_lame]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 53:4-73:5 -/
-def cluster.epoch.lame.EpochSystem.with_lame
-  (self : cluster.epoch.model.EpochSystem)
-  (lame : Option cluster.epoch.model.LameDuck)
-  («instance» : Option cluster.epoch.model.EpochInstance)
-  (activation : Option cluster.epoch.model.EpochActivation) (misrouted : Bool)
-  :
-  Result cluster.epoch.model.EpochSystem
-  := do
-  ok { self with «instance», activation, misrouted, lame }
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_execute]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 78:4-129:5 -/
-def cluster.epoch.lame.EpochSystem.lame_execute
-  (self : cluster.epoch.model.EpochSystem)
-  (lame : cluster.epoch.model.LameDuck)
-  (entry : directory.entry.DirectoryEntry)
-  (effect : directory.entry.DirectoryEffect) :
-  Result cluster.epoch.model.EpochSystem
-  := do
-  match effect with
-  | directory.entry.DirectoryEffect.None =>
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance self.activation self.misrouted
-  | directory.entry.DirectoryEffect.Activate shard generation =>
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance (some
-      {
-        shard,
-        generation,
-        epoch := lame.epoch,
-        delivered := false,
-        fenced := false
-      }) self.misrouted
-  | directory.entry.DirectoryEffect.Route shard generation =>
-    let misrouted ←
-      if self.misrouted
-      then ok true
-      else
-        cluster.epoch.system.EpochSystem.misses_instance self shard generation
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance self.activation misrouted
-  | directory.entry.DirectoryEffect.Wait =>
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance self.activation self.misrouted
-  | directory.entry.DirectoryEffect.Stop shard generation =>
-    let misses ←
-      cluster.epoch.system.EpochSystem.misses_instance self shard generation
-    let (o, «instance») ←
-      match self.instance with
-      | none => ok (none, none)
-      | some instance1 =>
-        do
-        let ei ←
-          if misses
-          then ok instance1
-          else ok { instance1 with stop_requested := true }
-        ok (self.instance, some ei)
-    let misrouted ← if self.misrouted
-                      then ok true
-                      else ok misses
-    cluster.epoch.lame.EpochSystem.with_lame { self with «instance» := o }
-      (some { lame with entry }) «instance» self.activation misrouted
-  | directory.entry.DirectoryEffect.WakeWaiters shard generation =>
-    let misrouted ←
-      if self.misrouted
-      then ok true
-      else
-        cluster.epoch.system.EpochSystem.misses_instance self shard generation
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance self.activation misrouted
-  | directory.entry.DirectoryEffect.FailWaiters =>
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance self.activation self.misrouted
-  | directory.entry.DirectoryEffect.RetryWaiters =>
-    cluster.epoch.lame.EpochSystem.with_lame self (some { lame with entry })
-      self.instance self.activation self.misrouted
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_deliver]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 133:4-144:5 -/
-def cluster.epoch.lame.EpochSystem.lame_deliver
-  (self : cluster.epoch.model.EpochSystem)
-  (event : directory.entry.DirectoryEvent) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.lame with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some lame =>
-    if self.serving
-    then cluster.epoch.system.EpochSystem.unchanged self
-    else
-      let step ← directory.entry.DirectoryEntry.step lame.entry event
-      let es ←
-        cluster.epoch.lame.EpochSystem.lame_execute self lame step.entry
-          step.effect
-      ok { system := es, effect := (some step.effect) }
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_deliver_activated]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 147:4-157:5 -/
-def cluster.epoch.lame.EpochSystem.lame_deliver_activated
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.lame with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some ld =>
-    match ld.activated_in_flight with
-    | none => cluster.epoch.system.EpochSystem.unchanged self
-    | some generation =>
-      cluster.epoch.lame.EpochSystem.lame_deliver self
-        (directory.entry.DirectoryEvent.Activated generation)
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_deliver_released]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 160:4-170:5 -/
-def cluster.epoch.lame.EpochSystem.lame_deliver_released
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.lame with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some ld =>
-    match ld.released_in_flight with
-    | none => cluster.epoch.system.EpochSystem.unchanged self
-    | some generation =>
-      cluster.epoch.lame.EpochSystem.lame_deliver self
-        (directory.entry.DirectoryEvent.Released generation)
-
-/-- [v_verified_core::cluster::epoch::lame::{v_verified_core::cluster::epoch::model::EpochSystem}::lame_applies]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/lame.rs', lines 173:4-181:5 -/
-def cluster.epoch.lame.EpochSystem.lame_applies
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  let es ←
-    cluster.epoch.lame.EpochSystem.with_lame self none self.instance
-      self.activation self.misrouted
-  ok { system := es, effect := none }
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochInstance}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:9-7:14
-    Visibility: public -/
-def cluster.epoch.model.EpochInstance.Insts.CoreFmtDebug.fmt
-  (self : cluster.epoch.model.EpochInstance) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU32 self.shard
-  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.generation
-  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.exists
-  let dyn3 := Dyn.mk _ core.fmt.DebugBool self.stop_requested
-  let dyn4 := Dyn.mk _ core.fmt.DebugBool self.activated
-  let dyn5 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.reported
-  let s :=
-    Array.to_slice (Array.make 6#usize [ dyn, dyn1, dyn2, dyn3, dyn4, dyn5 ])
-  core.fmt.Formatter.debug_struct_fields_finish f (toStr
-    "EpochInstance shard generation exists stop_requested activated reported")
-    s
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochInstance}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:9-7:14 -/
-@[reducible]
-def cluster.epoch.model.EpochInstance.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.epoch.model.EpochInstance := {
-  fmt := cluster.epoch.model.EpochInstance.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochInstance}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:16-7:21
-    Visibility: public -/
-def cluster.epoch.model.EpochInstance.Insts.CoreCloneClone.clone
-  (self : cluster.epoch.model.EpochInstance) :
-  Result cluster.epoch.model.EpochInstance
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochInstance}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:16-7:21 -/
-@[reducible]
-def cluster.epoch.model.EpochInstance.Insts.CoreCloneClone : core.clone.Clone
-  cluster.epoch.model.EpochInstance := {
-  clone := cluster.epoch.model.EpochInstance.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::Copy for v_verified_core::cluster::epoch::model::EpochInstance}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:23-7:27 -/
-@[reducible]
-def cluster.epoch.model.EpochInstance.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.epoch.model.EpochInstance := {
-  cloneInst := cluster.epoch.model.EpochInstance.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochInstance> for v_verified_core::cluster::epoch::model::EpochInstance}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:29-7:38
-    Visibility: public -/
-def cluster.epoch.model.EpochInstance.Insts.CoreCmpPartialEqEpochInstance.eq
-  (self : cluster.epoch.model.EpochInstance)
-  (other : cluster.epoch.model.EpochInstance) :
-  Result Bool
-  := do
-  if self.shard = other.shard
-  then
-    if self.generation = other.generation
-    then
-      if self.exists = other.exists
-      then
-        if self.stop_requested = other.stop_requested
-        then
-          if self.activated = other.activated
-          then ok (self.reported = other.reported)
-          else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochInstance> for v_verified_core::cluster::epoch::model::EpochInstance}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:29-7:38 -/
-@[reducible]
-def cluster.epoch.model.EpochInstance.Insts.CoreCmpPartialEqEpochInstance :
-  core.cmp.PartialEq cluster.epoch.model.EpochInstance
-  cluster.epoch.model.EpochInstance := {
-  eq :=
-    cluster.epoch.model.EpochInstance.Insts.CoreCmpPartialEqEpochInstance.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::epoch::model::EpochInstance}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:29-7:38 -/
-@[reducible]
-def cluster.epoch.model.EpochInstance.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.epoch.model.EpochInstance := {
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochInstance}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:40-7:42
-    Visibility: public -/
-def cluster.epoch.model.EpochInstance.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.epoch.model.EpochInstance) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochInstance}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 7:40-7:42 -/
-@[reducible]
-def cluster.epoch.model.EpochInstance.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.epoch.model.EpochInstance := {
-  partialEqInst :=
-    cluster.epoch.model.EpochInstance.Insts.CoreCmpPartialEqEpochInstance
-  assert_fields_are_eq :=
-    cluster.epoch.model.EpochInstance.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochActivation}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:9-26:14
-    Visibility: public -/
-def cluster.epoch.model.EpochActivation.Insts.CoreFmtDebug.fmt
-  (self : cluster.epoch.model.EpochActivation) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU32 self.shard
-  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.generation
-  let dyn2 := Dyn.mk _ core.fmt.DebugU64 self.epoch
-  let dyn3 := Dyn.mk _ core.fmt.DebugBool self.delivered
-  let dyn4 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.fenced
-  core.fmt.Formatter.debug_struct_field5_finish f (toStr
-    "EpochActivation shard generation epoch delivered fenced") dyn dyn1 dyn2
-    dyn3 dyn4
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochActivation}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:9-26:14 -/
-@[reducible]
-def cluster.epoch.model.EpochActivation.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.epoch.model.EpochActivation := {
-  fmt := cluster.epoch.model.EpochActivation.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochActivation}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:16-26:21
-    Visibility: public -/
-def cluster.epoch.model.EpochActivation.Insts.CoreCloneClone.clone
-  (self : cluster.epoch.model.EpochActivation) :
-  Result cluster.epoch.model.EpochActivation
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochActivation}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:16-26:21 -/
-@[reducible]
-def cluster.epoch.model.EpochActivation.Insts.CoreCloneClone : core.clone.Clone
-  cluster.epoch.model.EpochActivation := {
-  clone := cluster.epoch.model.EpochActivation.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::Copy for v_verified_core::cluster::epoch::model::EpochActivation}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:23-26:27 -/
-@[reducible]
-def cluster.epoch.model.EpochActivation.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.epoch.model.EpochActivation := {
-  cloneInst := cluster.epoch.model.EpochActivation.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochActivation> for v_verified_core::cluster::epoch::model::EpochActivation}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:29-26:38
-    Visibility: public -/
-def
-  cluster.epoch.model.EpochActivation.Insts.CoreCmpPartialEqEpochActivation.eq
-  (self : cluster.epoch.model.EpochActivation)
-  (other : cluster.epoch.model.EpochActivation) :
-  Result Bool
-  := do
-  if self.shard = other.shard
-  then
-    if self.generation = other.generation
-    then
-      if self.epoch = other.epoch
-      then
-        if self.delivered = other.delivered
-        then ok (self.fenced = other.fenced)
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochActivation> for v_verified_core::cluster::epoch::model::EpochActivation}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:29-26:38 -/
-@[reducible]
-def cluster.epoch.model.EpochActivation.Insts.CoreCmpPartialEqEpochActivation :
-  core.cmp.PartialEq cluster.epoch.model.EpochActivation
-  cluster.epoch.model.EpochActivation := {
-  eq :=
-    cluster.epoch.model.EpochActivation.Insts.CoreCmpPartialEqEpochActivation.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::epoch::model::EpochActivation}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:29-26:38 -/
-@[reducible]
-def cluster.epoch.model.EpochActivation.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.epoch.model.EpochActivation := {
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochActivation}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:40-26:42
-    Visibility: public -/
-def cluster.epoch.model.EpochActivation.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.epoch.model.EpochActivation) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochActivation}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 26:40-26:42 -/
-@[reducible]
-def cluster.epoch.model.EpochActivation.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.epoch.model.EpochActivation := {
-  partialEqInst :=
-    cluster.epoch.model.EpochActivation.Insts.CoreCmpPartialEqEpochActivation
-  assert_fields_are_eq :=
-    cluster.epoch.model.EpochActivation.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryState}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:9-2:14
-    Visibility: public -/
-def directory.entry.DirectoryState.Insts.CoreFmtDebug.fmt
-  (self : directory.entry.DirectoryState) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | directory.entry.DirectoryState.Absent =>
-    core.fmt.Formatter.write_str f (toStr "Absent")
-  | directory.entry.DirectoryState.Activating __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "Activating shard generation") __self_01 __self_11
-  | directory.entry.DirectoryState.Active __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "Active shard generation") __self_01 __self_11
-  | directory.entry.DirectoryState.Migrating __self_0 __self_1 __self_2 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ core.fmt.DebugU32 __self_1
-    let __self_21 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_2
-    core.fmt.Formatter.debug_struct_field3_finish f (toStr
-      "Migrating from to generation") __self_01 __self_11 __self_21
-  | directory.entry.DirectoryState.Deactivating __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "Deactivating shard generation") __self_01 __self_11
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryState}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:9-2:14 -/
-@[reducible]
-def directory.entry.DirectoryState.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.entry.DirectoryState := {
-  fmt := directory.entry.DirectoryState.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14
-    Visibility: public -/
-def directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
-  (self : directory.entry.DirectoryEntry) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ directory.entry.DirectoryState.Insts.CoreFmtDebug self.state
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.next_generation
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "DirectoryEntry state next_generation") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14 -/
-@[reducible]
-def directory.entry.DirectoryEntry.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.entry.DirectoryEntry := {
-  fmt := directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::LameDuck}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:9-48:14
-    Visibility: public -/
-def cluster.epoch.model.LameDuck.Insts.CoreFmtDebug.fmt
-  (self : cluster.epoch.model.LameDuck) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU64 self.epoch
-  let dyn1 :=
-    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
-  let dyn2 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
-      self.activated_in_flight
-  let dyn3 :=
-    Dyn.mk _ (core.fmt.DebugShared (core.option.Option.Insts.CoreFmtDebug
-      core.fmt.DebugU64)) self.released_in_flight
-  core.fmt.Formatter.debug_struct_field4_finish f (toStr
-    "LameDuck epoch entry activated_in_flight released_in_flight") dyn dyn1
-    dyn2 dyn3
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::LameDuck}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:9-48:14 -/
-@[reducible]
-def cluster.epoch.model.LameDuck.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.epoch.model.LameDuck := {
-  fmt := cluster.epoch.model.LameDuck.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::LameDuck}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:16-48:21
-    Visibility: public -/
-def cluster.epoch.model.LameDuck.Insts.CoreCloneClone.clone
-  (self : cluster.epoch.model.LameDuck) :
-  Result cluster.epoch.model.LameDuck
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::LameDuck}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:16-48:21 -/
-@[reducible]
-def cluster.epoch.model.LameDuck.Insts.CoreCloneClone : core.clone.Clone
-  cluster.epoch.model.LameDuck := {
-  clone := cluster.epoch.model.LameDuck.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::Copy for v_verified_core::cluster::epoch::model::LameDuck}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:23-48:27 -/
-@[reducible]
-def cluster.epoch.model.LameDuck.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.epoch.model.LameDuck := {
-  cloneInst := cluster.epoch.model.LameDuck.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryState> for v_verified_core::directory::entry::DirectoryState}::eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:29-2:38
-    Visibility: public -/
-def directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
-  (self : directory.entry.DirectoryState)
-  (other : directory.entry.DirectoryState) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | directory.entry.DirectoryState.Absent => ok true
-    | directory.entry.DirectoryState.Activating __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryState.Absent => ok true
-      | directory.entry.DirectoryState.Activating __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-      | directory.entry.DirectoryState.Active _ _ => ok true
-      | directory.entry.DirectoryState.Migrating _ _ _ => ok true
-      | directory.entry.DirectoryState.Deactivating _ _ => ok true
-    | directory.entry.DirectoryState.Active __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryState.Absent => ok true
-      | directory.entry.DirectoryState.Activating _ _ => ok true
-      | directory.entry.DirectoryState.Active __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-      | directory.entry.DirectoryState.Migrating _ _ _ => ok true
-      | directory.entry.DirectoryState.Deactivating _ _ => ok true
-    | directory.entry.DirectoryState.Migrating __self_0 __self_1 __self_2 =>
-      match other with
-      | directory.entry.DirectoryState.Absent => ok true
-      | directory.entry.DirectoryState.Activating _ _ => ok true
-      | directory.entry.DirectoryState.Active _ _ => ok true
-      | directory.entry.DirectoryState.Migrating __arg1_0 __arg1_1 __arg1_2 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then
-          let b1 ← lift (core.cmp.impls.PartialEqU32.eq __self_1 __arg1_1)
-          if b1
-          then lift (core.cmp.impls.PartialEqU64.eq __self_2 __arg1_2)
-          else ok false
-        else ok false
-      | directory.entry.DirectoryState.Deactivating _ _ => ok true
-    | directory.entry.DirectoryState.Deactivating __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryState.Absent => ok true
-      | directory.entry.DirectoryState.Activating _ _ => ok true
-      | directory.entry.DirectoryState.Active _ _ => ok true
-      | directory.entry.DirectoryState.Migrating _ _ _ => ok true
-      | directory.entry.DirectoryState.Deactivating __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-  else ok false
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEntry> for v_verified_core::directory::entry::DirectoryEntry}::eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38
-    Visibility: public -/
-def directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-  (self : directory.entry.DirectoryEntry)
-  (other : directory.entry.DirectoryEntry) :
-  Result Bool
-  := do
-  if self.next_generation = other.next_generation
-  then
-    directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
-      self.state other.state
-  else ok false
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::LameDuck> for v_verified_core::cluster::epoch::model::LameDuck}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:29-48:38
-    Visibility: public -/
-def cluster.epoch.model.LameDuck.Insts.CoreCmpPartialEqLameDuck.eq
-  (self : cluster.epoch.model.LameDuck) (other : cluster.epoch.model.LameDuck)
-  :
-  Result Bool
-  := do
-  if self.epoch = other.epoch
-  then
-    let b ←
-      directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-        self.entry other.entry
-    if b
-    then
-      let b1 ←
-        core.option.Option.Insts.CoreCmpPartialEqOption.eq
-          core.cmp.PartialEqU64 self.activated_in_flight
-          other.activated_in_flight
-      if b1
-      then
-        core.option.Option.Insts.CoreCmpPartialEqOption.eq
-          core.cmp.PartialEqU64 self.released_in_flight
-          other.released_in_flight
-      else ok false
-    else ok false
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::LameDuck> for v_verified_core::cluster::epoch::model::LameDuck}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:29-48:38 -/
-@[reducible]
-def cluster.epoch.model.LameDuck.Insts.CoreCmpPartialEqLameDuck :
-  core.cmp.PartialEq cluster.epoch.model.LameDuck cluster.epoch.model.LameDuck
-  := {
-  eq := cluster.epoch.model.LameDuck.Insts.CoreCmpPartialEqLameDuck.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::epoch::model::LameDuck}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:29-48:38 -/
-@[reducible]
-def cluster.epoch.model.LameDuck.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.epoch.model.LameDuck := {
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::LameDuck}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:40-48:42
-    Visibility: public -/
-def cluster.epoch.model.LameDuck.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.epoch.model.LameDuck) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::LameDuck}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 48:40-48:42 -/
-@[reducible]
-def cluster.epoch.model.LameDuck.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.epoch.model.LameDuck := {
-  partialEqInst := cluster.epoch.model.LameDuck.Insts.CoreCmpPartialEqLameDuck
-  assert_fields_are_eq :=
-    cluster.epoch.model.LameDuck.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::cluster::epoch::model::EpochEvent]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 62:0-138:1
-    Visibility: public -/
-@[discriminant isize]
-inductive cluster.epoch.model.EpochEvent where
-| Reassign : Std.U32 → cluster.epoch.model.EpochEvent
-| HostDown : Std.U32 → Std.U32 → cluster.epoch.model.EpochEvent
-| HostReply : Std.U32 → cluster.epoch.model.EpochEvent
-| RebuildDone : Std.U64 → cluster.epoch.model.EpochEvent
-| Request : Std.U32 → cluster.epoch.model.EpochEvent
-| Migrate : Std.U32 → cluster.epoch.model.EpochEvent
-| Deactivate : cluster.epoch.model.EpochEvent
-| DeliverActivation : cluster.epoch.model.EpochEvent
-| HostActivated : cluster.epoch.model.EpochEvent
-| DeliverActivated : cluster.epoch.model.EpochEvent
-| DropActivated : cluster.epoch.model.EpochEvent
-| HostReleased : cluster.epoch.model.EpochEvent
-| DeliverReleased : cluster.epoch.model.EpochEvent
-| DropReleased : cluster.epoch.model.EpochEvent
-| LameRequest : Std.U32 → cluster.epoch.model.EpochEvent
-| LameMigrate : Std.U32 → cluster.epoch.model.EpochEvent
-| LameDeactivate : cluster.epoch.model.EpochEvent
-| LameDeliverActivated : cluster.epoch.model.EpochEvent
-| LameDeliverReleased : cluster.epoch.model.EpochEvent
-| LameApplies : cluster.epoch.model.EpochEvent
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:9-61:14
-    Visibility: public -/
-def cluster.epoch.model.EpochEvent.Insts.CoreFmtDebug.fmt
-  (self : cluster.epoch.model.EpochEvent) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | cluster.epoch.model.EpochEvent.Reassign __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Reassign owner")
-      __self_01
-  | cluster.epoch.model.EpochEvent.HostDown __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "HostDown shard owner") __self_01 __self_11
-  | cluster.epoch.model.EpochEvent.HostReply __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "HostReply shard")
-      __self_01
-  | cluster.epoch.model.EpochEvent.RebuildDone __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "RebuildDone next_generation") __self_01
-  | cluster.epoch.model.EpochEvent.Request __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Request placement")
-      __self_01
-  | cluster.epoch.model.EpochEvent.Migrate __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Migrate to")
-      __self_01
-  | cluster.epoch.model.EpochEvent.Deactivate =>
-    core.fmt.Formatter.write_str f (toStr "Deactivate")
-  | cluster.epoch.model.EpochEvent.DeliverActivation =>
-    core.fmt.Formatter.write_str f (toStr "DeliverActivation")
-  | cluster.epoch.model.EpochEvent.HostActivated =>
-    core.fmt.Formatter.write_str f (toStr "HostActivated")
-  | cluster.epoch.model.EpochEvent.DeliverActivated =>
-    core.fmt.Formatter.write_str f (toStr "DeliverActivated")
-  | cluster.epoch.model.EpochEvent.DropActivated =>
-    core.fmt.Formatter.write_str f (toStr "DropActivated")
-  | cluster.epoch.model.EpochEvent.HostReleased =>
-    core.fmt.Formatter.write_str f (toStr "HostReleased")
-  | cluster.epoch.model.EpochEvent.DeliverReleased =>
-    core.fmt.Formatter.write_str f (toStr "DeliverReleased")
-  | cluster.epoch.model.EpochEvent.DropReleased =>
-    core.fmt.Formatter.write_str f (toStr "DropReleased")
-  | cluster.epoch.model.EpochEvent.LameRequest __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr
-      "LameRequest placement") __self_01
-  | cluster.epoch.model.EpochEvent.LameMigrate __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "LameMigrate to")
-      __self_01
-  | cluster.epoch.model.EpochEvent.LameDeactivate =>
-    core.fmt.Formatter.write_str f (toStr "LameDeactivate")
-  | cluster.epoch.model.EpochEvent.LameDeliverActivated =>
-    core.fmt.Formatter.write_str f (toStr "LameDeliverActivated")
-  | cluster.epoch.model.EpochEvent.LameDeliverReleased =>
-    core.fmt.Formatter.write_str f (toStr "LameDeliverReleased")
-  | cluster.epoch.model.EpochEvent.LameApplies =>
-    core.fmt.Formatter.write_str f (toStr "LameApplies")
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochEvent}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:9-61:14 -/
-@[reducible]
-def cluster.epoch.model.EpochEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.epoch.model.EpochEvent := {
-  fmt := cluster.epoch.model.EpochEvent.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochEvent}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:16-61:21
-    Visibility: public -/
-def cluster.epoch.model.EpochEvent.Insts.CoreCloneClone.clone
-  (self : cluster.epoch.model.EpochEvent) :
-  Result cluster.epoch.model.EpochEvent
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochEvent}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:16-61:21 -/
-@[reducible]
-def cluster.epoch.model.EpochEvent.Insts.CoreCloneClone : core.clone.Clone
-  cluster.epoch.model.EpochEvent := {
-  clone := cluster.epoch.model.EpochEvent.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::Copy for v_verified_core::cluster::epoch::model::EpochEvent}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:23-61:27 -/
-@[reducible]
-def cluster.epoch.model.EpochEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.epoch.model.EpochEvent := {
-  cloneInst := cluster.epoch.model.EpochEvent.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochEvent> for v_verified_core::cluster::epoch::model::EpochEvent}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:29-61:38
-    Visibility: public -/
-def cluster.epoch.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent.eq
-  (self : cluster.epoch.model.EpochEvent)
-  (other : cluster.epoch.model.EpochEvent) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | cluster.epoch.model.EpochEvent.Reassign __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.HostDown __self_0 __self_1 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU32.eq __self_1 __arg1_1)
-        else ok false
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.HostReply __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.RebuildDone __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU64.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.Request __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.Migrate __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.Deactivate => ok true
-    | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-    | cluster.epoch.model.EpochEvent.HostActivated => ok true
-    | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-    | cluster.epoch.model.EpochEvent.DropActivated => ok true
-    | cluster.epoch.model.EpochEvent.HostReleased => ok true
-    | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-    | cluster.epoch.model.EpochEvent.DropReleased => ok true
-    | cluster.epoch.model.EpochEvent.LameRequest __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.LameMigrate _ => ok true
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.LameMigrate __self_0 =>
-      match other with
-      | cluster.epoch.model.EpochEvent.Reassign _ => ok true
-      | cluster.epoch.model.EpochEvent.HostDown _ _ => ok true
-      | cluster.epoch.model.EpochEvent.HostReply _ => ok true
-      | cluster.epoch.model.EpochEvent.RebuildDone _ => ok true
-      | cluster.epoch.model.EpochEvent.Request _ => ok true
-      | cluster.epoch.model.EpochEvent.Migrate _ => ok true
-      | cluster.epoch.model.EpochEvent.Deactivate => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivation => ok true
-      | cluster.epoch.model.EpochEvent.HostActivated => ok true
-      | cluster.epoch.model.EpochEvent.DeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.DropActivated => ok true
-      | cluster.epoch.model.EpochEvent.HostReleased => ok true
-      | cluster.epoch.model.EpochEvent.DeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.DropReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameRequest _ => ok true
-      | cluster.epoch.model.EpochEvent.LameMigrate __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-      | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-      | cluster.epoch.model.EpochEvent.LameApplies => ok true
-    | cluster.epoch.model.EpochEvent.LameDeactivate => ok true
-    | cluster.epoch.model.EpochEvent.LameDeliverActivated => ok true
-    | cluster.epoch.model.EpochEvent.LameDeliverReleased => ok true
-    | cluster.epoch.model.EpochEvent.LameApplies => ok true
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochEvent> for v_verified_core::cluster::epoch::model::EpochEvent}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:29-61:38 -/
-@[reducible]
-def cluster.epoch.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent :
-  core.cmp.PartialEq cluster.epoch.model.EpochEvent
-  cluster.epoch.model.EpochEvent := {
-  eq := cluster.epoch.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::epoch::model::EpochEvent}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:29-61:38 -/
-@[reducible]
-def cluster.epoch.model.EpochEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.epoch.model.EpochEvent := {
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochEvent}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:40-61:42
-    Visibility: public -/
-def cluster.epoch.model.EpochEvent.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.epoch.model.EpochEvent) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochEvent}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 61:40-61:42 -/
-@[reducible]
-def cluster.epoch.model.EpochEvent.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.epoch.model.EpochEvent := {
-  partialEqInst :=
-    cluster.epoch.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent
-  assert_fields_are_eq :=
-    cluster.epoch.model.EpochEvent.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEffect}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:9-69:14
-    Visibility: public -/
-def directory.entry.DirectoryEffect.Insts.CoreFmtDebug.fmt
-  (self : directory.entry.DirectoryEffect) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | directory.entry.DirectoryEffect.None =>
-    core.fmt.Formatter.write_str f (toStr "None")
-  | directory.entry.DirectoryEffect.Activate __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "Activate shard generation") __self_01 __self_11
-  | directory.entry.DirectoryEffect.Route __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "Route shard generation") __self_01 __self_11
-  | directory.entry.DirectoryEffect.Wait =>
-    core.fmt.Formatter.write_str f (toStr "Wait")
-  | directory.entry.DirectoryEffect.Stop __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "Stop shard generation") __self_01 __self_11
-  | directory.entry.DirectoryEffect.WakeWaiters __self_0 __self_1 =>
-    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
-    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
-    core.fmt.Formatter.debug_struct_field2_finish f (toStr
-      "WakeWaiters shard generation") __self_01 __self_11
-  | directory.entry.DirectoryEffect.FailWaiters =>
-    core.fmt.Formatter.write_str f (toStr "FailWaiters")
-  | directory.entry.DirectoryEffect.RetryWaiters =>
-    core.fmt.Formatter.write_str f (toStr "RetryWaiters")
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEffect}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:9-69:14 -/
-@[reducible]
-def directory.entry.DirectoryEffect.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.entry.DirectoryEffect := {
-  fmt := directory.entry.DirectoryEffect.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochSystem}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:9-157:14
-    Visibility: public -/
-def cluster.epoch.model.EpochSystem.Insts.CoreFmtDebug.fmt
-  (self : cluster.epoch.model.EpochSystem) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU64 self.epoch
-  let dyn1 := Dyn.mk _ core.fmt.DebugU32 self.owner
-  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.serving
-  let dyn3 :=
-    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
-  let dyn4 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
-      cluster.epoch.model.EpochInstance.Insts.CoreFmtDebug) self.instance
-  let dyn5 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
-      cluster.epoch.model.EpochActivation.Insts.CoreFmtDebug) self.activation
-  let dyn6 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
-      self.activated_in_flight
-  let dyn7 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
-      self.released_in_flight
-  let dyn8 := Dyn.mk _ core.fmt.DebugBool self.doubled
-  let dyn9 := Dyn.mk _ core.fmt.DebugBool self.misrouted
-  let dyn10 :=
-    Dyn.mk _ (core.fmt.DebugShared (core.option.Option.Insts.CoreFmtDebug
-      cluster.epoch.model.LameDuck.Insts.CoreFmtDebug)) self.lame
-  let s :=
-    Array.to_slice
-      (Array.make 11#usize [
-        dyn, dyn1, dyn2, dyn3, dyn4, dyn5, dyn6, dyn7, dyn8, dyn9, dyn10
-        ])
-  core.fmt.Formatter.debug_struct_fields_finish f (toStr
-    "EpochSystem epoch owner serving entry instance activation activated_in_flight released_in_flight doubled misrouted lame")
-    s
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:9-157:14 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.epoch.model.EpochSystem := {
-  fmt := cluster.epoch.model.EpochSystem.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochStep}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:9-141:14
-    Visibility: public -/
-def cluster.epoch.model.EpochStep.Insts.CoreFmtDebug.fmt
-  (self : cluster.epoch.model.EpochStep) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ cluster.epoch.model.EpochSystem.Insts.CoreFmtDebug self.system
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared (core.option.Option.Insts.CoreFmtDebug
-      directory.entry.DirectoryEffect.Insts.CoreFmtDebug)) self.effect
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "EpochStep system effect") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::fmt::Debug for v_verified_core::cluster::epoch::model::EpochStep}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:9-141:14 -/
-@[reducible]
-def cluster.epoch.model.EpochStep.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.epoch.model.EpochStep := {
-  fmt := cluster.epoch.model.EpochStep.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochStep}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:16-141:21
-    Visibility: public -/
-def cluster.epoch.model.EpochStep.Insts.CoreCloneClone.clone
-  (self : cluster.epoch.model.EpochStep) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochStep}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:16-141:21 -/
-@[reducible]
-def cluster.epoch.model.EpochStep.Insts.CoreCloneClone : core.clone.Clone
-  cluster.epoch.model.EpochStep := {
-  clone := cluster.epoch.model.EpochStep.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::Copy for v_verified_core::cluster::epoch::model::EpochStep}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:23-141:27 -/
-@[reducible]
-def cluster.epoch.model.EpochStep.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.epoch.model.EpochStep := {
-  cloneInst := cluster.epoch.model.EpochStep.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEffect> for v_verified_core::directory::entry::DirectoryEffect}::eq]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:29-69:38
-    Visibility: public -/
-def directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
-  (self : directory.entry.DirectoryEffect)
-  (other : directory.entry.DirectoryEffect) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | directory.entry.DirectoryEffect.None => ok true
-    | directory.entry.DirectoryEffect.Activate __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryEffect.None => ok true
-      | directory.entry.DirectoryEffect.Activate __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-      | directory.entry.DirectoryEffect.Route _ _ => ok true
-      | directory.entry.DirectoryEffect.Wait => ok true
-      | directory.entry.DirectoryEffect.Stop _ _ => ok true
-      | directory.entry.DirectoryEffect.WakeWaiters _ _ => ok true
-      | directory.entry.DirectoryEffect.FailWaiters => ok true
-      | directory.entry.DirectoryEffect.RetryWaiters => ok true
-    | directory.entry.DirectoryEffect.Route __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryEffect.None => ok true
-      | directory.entry.DirectoryEffect.Activate _ _ => ok true
-      | directory.entry.DirectoryEffect.Route __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-      | directory.entry.DirectoryEffect.Wait => ok true
-      | directory.entry.DirectoryEffect.Stop _ _ => ok true
-      | directory.entry.DirectoryEffect.WakeWaiters _ _ => ok true
-      | directory.entry.DirectoryEffect.FailWaiters => ok true
-      | directory.entry.DirectoryEffect.RetryWaiters => ok true
-    | directory.entry.DirectoryEffect.Wait => ok true
-    | directory.entry.DirectoryEffect.Stop __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryEffect.None => ok true
-      | directory.entry.DirectoryEffect.Activate _ _ => ok true
-      | directory.entry.DirectoryEffect.Route _ _ => ok true
-      | directory.entry.DirectoryEffect.Wait => ok true
-      | directory.entry.DirectoryEffect.Stop __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-      | directory.entry.DirectoryEffect.WakeWaiters _ _ => ok true
-      | directory.entry.DirectoryEffect.FailWaiters => ok true
-      | directory.entry.DirectoryEffect.RetryWaiters => ok true
-    | directory.entry.DirectoryEffect.WakeWaiters __self_0 __self_1 =>
-      match other with
-      | directory.entry.DirectoryEffect.None => ok true
-      | directory.entry.DirectoryEffect.Activate _ _ => ok true
-      | directory.entry.DirectoryEffect.Route _ _ => ok true
-      | directory.entry.DirectoryEffect.Wait => ok true
-      | directory.entry.DirectoryEffect.Stop _ _ => ok true
-      | directory.entry.DirectoryEffect.WakeWaiters __arg1_0 __arg1_1 =>
-        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-        if b
-        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
-        else ok false
-      | directory.entry.DirectoryEffect.FailWaiters => ok true
-      | directory.entry.DirectoryEffect.RetryWaiters => ok true
-    | directory.entry.DirectoryEffect.FailWaiters => ok true
-    | directory.entry.DirectoryEffect.RetryWaiters => ok true
-  else ok false
-
-/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEffect> for v_verified_core::directory::entry::DirectoryEffect}]
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:29-69:38 -/
-@[reducible]
-def directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect :
-  core.cmp.PartialEq directory.entry.DirectoryEffect
-  directory.entry.DirectoryEffect := {
-  eq :=
-    directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochSystem> for v_verified_core::cluster::epoch::model::EpochSystem}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:29-157:38
-    Visibility: public -/
-def cluster.epoch.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem.eq
-  (self : cluster.epoch.model.EpochSystem)
-  (other : cluster.epoch.model.EpochSystem) :
-  Result Bool
-  := do
-  if self.epoch = other.epoch
-  then
-    if self.owner = other.owner
-    then
-      if self.serving = other.serving
-      then
-        if self.doubled = other.doubled
-        then
-          if self.misrouted = other.misrouted
-          then
-            let b ←
-              directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-                self.entry other.entry
-            if b
-            then
-              let b1 ←
-                core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                  cluster.epoch.model.EpochInstance.Insts.CoreCmpPartialEqEpochInstance
-                  self.instance other.instance
-              if b1
-              then
-                let b2 ←
-                  core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                    cluster.epoch.model.EpochActivation.Insts.CoreCmpPartialEqEpochActivation
-                    self.activation other.activation
-                if b2
-                then
-                  let b3 ←
-                    core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                      core.cmp.PartialEqU64 self.activated_in_flight
-                      other.activated_in_flight
-                  if b3
-                  then
-                    let b4 ←
-                      core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                        core.cmp.PartialEqU64 self.released_in_flight
-                        other.released_in_flight
-                    if b4
-                    then
-                      core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                        cluster.epoch.model.LameDuck.Insts.CoreCmpPartialEqLameDuck
-                        self.lame other.lame
-                    else ok false
-                  else ok false
-                else ok false
-              else ok false
-            else ok false
-          else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochStep> for v_verified_core::cluster::epoch::model::EpochStep}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:29-141:38
-    Visibility: public -/
-def cluster.epoch.model.EpochStep.Insts.CoreCmpPartialEqEpochStep.eq
-  (self : cluster.epoch.model.EpochStep)
-  (other : cluster.epoch.model.EpochStep) :
-  Result Bool
-  := do
-  let b ←
-    cluster.epoch.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem.eq
-      self.system other.system
-  if b
-  then
-    core.option.Option.Insts.CoreCmpPartialEqOption.eq
-      directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect
-      self.effect other.effect
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochStep> for v_verified_core::cluster::epoch::model::EpochStep}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:29-141:38 -/
-@[reducible]
-def cluster.epoch.model.EpochStep.Insts.CoreCmpPartialEqEpochStep :
-  core.cmp.PartialEq cluster.epoch.model.EpochStep
-  cluster.epoch.model.EpochStep := {
-  eq := cluster.epoch.model.EpochStep.Insts.CoreCmpPartialEqEpochStep.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::epoch::model::EpochStep}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:29-141:38 -/
-@[reducible]
-def cluster.epoch.model.EpochStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.epoch.model.EpochStep := {
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:40-141:42
-    Visibility: public -/
-def cluster.epoch.model.EpochStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.epoch.model.EpochStep) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochStep}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 141:40-141:42 -/
-@[reducible]
-def cluster.epoch.model.EpochStep.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.epoch.model.EpochStep := {
-  partialEqInst :=
-    cluster.epoch.model.EpochStep.Insts.CoreCmpPartialEqEpochStep
-  assert_fields_are_eq :=
-    cluster.epoch.model.EpochStep.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochSystem}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:16-157:21
-    Visibility: public -/
-def cluster.epoch.model.EpochSystem.Insts.CoreCloneClone.clone
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochSystem
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::clone::Clone for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:16-157:21 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreCloneClone : core.clone.Clone
-  cluster.epoch.model.EpochSystem := {
-  clone := cluster.epoch.model.EpochSystem.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::Copy for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:23-157:27 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.epoch.model.EpochSystem := {
-  cloneInst := cluster.epoch.model.EpochSystem.Insts.CoreCloneClone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::PartialEq<v_verified_core::cluster::epoch::model::EpochSystem> for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:29-157:38 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem :
-  core.cmp.PartialEq cluster.epoch.model.EpochSystem
-  cluster.epoch.model.EpochSystem := {
-  eq := cluster.epoch.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:29-157:38 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.epoch.model.EpochSystem := {
-}
-
-/-- [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochSystem}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:40-157:42
-    Visibility: public -/
-def cluster.epoch.model.EpochSystem.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.epoch.model.EpochSystem) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::model::{impl core::cmp::Eq for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/model.rs', lines 157:40-157:42 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.epoch.model.EpochSystem := {
-  partialEqInst :=
-    cluster.epoch.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem
-  assert_fields_are_eq :=
-    cluster.epoch.model.EpochSystem.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::new]:
-    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 130:4-135:5
-    Visibility: public -/
-def directory.entry.DirectoryEntry.new
-  : Result directory.entry.DirectoryEntry := do
-  ok
-    { state := directory.entry.DirectoryState.Absent, next_generation := 0#u64
-    }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::new]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 9:4-23:5
-    Visibility: public -/
-def cluster.epoch.system.EpochSystem.new
-  : Result cluster.epoch.model.EpochSystem := do
-  let de ← directory.entry.DirectoryEntry.new
-  ok
-    {
-      epoch := 0#u64,
-      owner := 0#u32,
-      serving := true,
-      entry := de,
-      «instance» := none,
-      activation := none,
-      activated_in_flight := none,
-      released_in_flight := none,
-      doubled := false,
-      misrouted := false,
-      lame := none
-    }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::instance_exists]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 27:4-32:5
-    Visibility: public -/
-def cluster.epoch.system.EpochSystem.instance_exists
-  (self : cluster.epoch.model.EpochSystem) : Result Bool := do
-  match self.instance with
-  | none => ok false
-  | some «instance» => ok «instance».exists
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::next_lame]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 78:4-89:5 -/
-def cluster.epoch.system.EpochSystem.next_lame
-  (self : cluster.epoch.model.EpochSystem) :
-  Result (Option cluster.epoch.model.LameDuck)
-  := do
-  if self.serving
-  then
-    ok (some
-      {
-        epoch := self.epoch,
-        entry := self.entry,
-        activated_in_flight := self.activated_in_flight,
-        released_in_flight := self.released_in_flight
-      })
-  else ok self.lame
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::next_epoch]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 93:4-116:5 -/
-def cluster.epoch.system.EpochSystem.next_epoch
-  (self : cluster.epoch.model.EpochSystem) (owner : Std.U32)
-  («instance» : Option cluster.epoch.model.EpochInstance)
-  (activation : Option cluster.epoch.model.EpochActivation) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  let lame ← cluster.epoch.system.EpochSystem.next_lame self
-  let i ← lift (core.num.U64.wrapping_add self.epoch 1#u64)
-  let de ← directory.entry.DirectoryEntry.new
-  ok
-    {
-      system :=
-        {
-          self
-            with
-            epoch := i,
-            owner,
-            serving := false,
-            entry := de,
-            «instance»,
-            activation,
-            activated_in_flight := none,
-            released_in_flight := none,
-            lame
-        },
-      effect := none
-    }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::reassign]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 119:4-132:5 -/
-def cluster.epoch.system.EpochSystem.reassign
-  (self : cluster.epoch.model.EpochSystem) (owner : Std.U32) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  let (o, «instance») ←
-    match self.instance with
-    | none => ok (none, none)
-    | some instance1 =>
-      ok (self.instance, some { instance1 with reported := false })
-  cluster.epoch.system.EpochSystem.next_epoch { self with «instance» := o }
-    owner «instance» self.activation
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::host_down]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 136:4-153:5 -/
-def cluster.epoch.system.EpochSystem.host_down
-  (self : cluster.epoch.model.EpochSystem) (shard : Std.U32) (owner : Std.U32)
-  :
-  Result cluster.epoch.model.EpochStep
-  := do
-  let (o, «instance») ←
-    match self.instance with
-    | none => ok (none, none)
-    | some instance1 =>
-      do
-      let b ←
-        if instance1.exists
-        then ok (instance1.shard != shard)
-        else ok false
-      ok (self.instance, some
-        { instance1 with «exists» := b, reported := (instance1.shard = shard)
-        })
-  let (o1, activation) ←
-    match self.activation with
-    | none => ok (none, none)
-    | some activation1 =>
-      do
-      let o2 ←
-        if activation1.shard = shard
-        then ok none
-        else ok self.activation
-      ok (self.activation, o2)
-  cluster.epoch.system.EpochSystem.next_epoch
-    { self with «instance» := o, activation := o1 } owner «instance»
-    activation
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::fence]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 167:4-195:5 -/
-def cluster.epoch.system.EpochSystem.fence
-  (self : cluster.epoch.model.EpochSystem) (shard : Std.U32) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  let (o, «instance») ←
-    match self.instance with
-    | none => ok (none, none)
-    | some instance1 =>
-      do
-      let b ←
-        if instance1.shard = shard
-        then ok true
-        else ok instance1.reported
-      ok (self.instance, some { instance1 with reported := b })
-  let (o1, activation) ←
-    match self.activation with
-    | none => ok (none, none)
-    | some activation1 =>
-      do
-      let (i, i1, i2, b, b1) ←
-        if activation1.shard = shard
-        then
-          do
-          let b2 ←
-            if activation1.epoch != self.epoch
-            then ok true
-            else ok activation1.fenced
-          ok (activation1.shard, activation1.generation, activation1.epoch,
-            activation1.delivered, b2)
-        else
-          ok (activation1.shard, activation1.generation, activation1.epoch,
-            activation1.delivered, activation1.fenced)
-      ok (self.activation, some
-        ({
-           shard := i,
-           generation := i1,
-           epoch := i2,
-           delivered := b,
-           fenced := b1
-         } : cluster.epoch.model.EpochActivation))
-  let es ←
-    cluster.epoch.system.EpochSystem.with_owner
-      { self with «instance» := o, activation := o1 } self.entry «instance»
-      activation self.misrouted
-  ok { system := es, effect := none }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::host_reply]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 157:4-163:5 -/
-def cluster.epoch.system.EpochSystem.host_reply
-  (self : cluster.epoch.model.EpochSystem) (shard : Std.U32) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  if self.serving
-  then cluster.epoch.system.EpochSystem.unchanged self
-  else cluster.epoch.system.EpochSystem.fence self shard
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::rebuilt_entry]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 200:4-221:5 -/
-def cluster.epoch.system.EpochSystem.rebuilt_entry
-  (self : cluster.epoch.model.EpochSystem) (next_generation : Std.U64) :
-  Result directory.entry.DirectoryEntry
-  := do
-  let released := core.option.Option.is_some self.released_in_flight
-  match self.instance with
-  | none =>
-    ok { state := directory.entry.DirectoryState.Absent, next_generation }
-  | some «instance» =>
-    if «instance».exists
-    then
-      let state ←
-        if «instance».activated
-        then
-          ok (directory.entry.DirectoryState.Active «instance».shard
-            «instance».generation)
-        else
-          ok (directory.entry.DirectoryState.Activating «instance».shard
-            «instance».generation)
-      let i ← lift (core.num.U64.wrapping_add «instance».generation 1#u64)
-      ok { state, next_generation := i }
-    else
-      if released
-      then
-        let state ←
-          if «instance».activated
-          then
-            ok (directory.entry.DirectoryState.Active «instance».shard
-              «instance».generation)
-          else
-            ok (directory.entry.DirectoryState.Activating «instance».shard
-              «instance».generation)
-        let i ←
-          lift (core.num.U64.wrapping_add «instance».generation 1#u64)
-        ok { state, next_generation := i }
-      else
-        ok { state := directory.entry.DirectoryState.Absent, next_generation }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::rebuild_ready]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 225:4-235:5 -/
-def cluster.epoch.system.EpochSystem.rebuild_ready
-  (self : cluster.epoch.model.EpochSystem) : Result Bool := do
-  let instance_reported ←
-    match self.instance with
-    | none => ok true
-    | some «instance» => ok «instance».reported
-  let activation_settled ←
-    match self.activation with
-    | none => ok true
-    | some activation =>
-      if activation.delivered
-      then ok true
-      else ok activation.fenced
-  if instance_reported
-  then ok activation_settled
-  else ok false
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::serve]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 248:4-265:5 -/
-def cluster.epoch.system.EpochSystem.serve
-  (self : cluster.epoch.model.EpochSystem) (next_generation : Std.U64) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  let de ←
-    cluster.epoch.system.EpochSystem.rebuilt_entry self next_generation
-  ok
-    {
-      system := { self with serving := true, entry := de, lame := none },
-      effect := (some directory.entry.DirectoryEffect.RetryWaiters)
-    }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::rebuild_done]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 238:4-244:5 -/
-def cluster.epoch.system.EpochSystem.rebuild_done
-  (self : cluster.epoch.model.EpochSystem) (next_generation : Std.U64) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  if self.serving
-  then cluster.epoch.system.EpochSystem.unchanged self
-  else
-    let b ← cluster.epoch.system.EpochSystem.rebuild_ready self
-    if b
-    then cluster.epoch.system.EpochSystem.serve self next_generation
-    else cluster.epoch.system.EpochSystem.unchanged self
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::deliver_activation]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 360:4-393:5 -/
-def cluster.epoch.system.EpochSystem.deliver_activation
-  (self : cluster.epoch.model.EpochSystem) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match self.activation with
-  | none => cluster.epoch.system.EpochSystem.unchanged self
-  | some activation =>
-    if activation.delivered
-    then cluster.epoch.system.EpochSystem.unchanged self
-    else
-      if activation.fenced
-      then cluster.epoch.system.EpochSystem.unchanged self
-      else
-        let b ←
-          if self.doubled
-          then ok true
-          else cluster.epoch.system.EpochSystem.instance_exists self
-        let o ← cluster.epoch.lame.EpochSystem.lame_forgets self.lame
-        ok
-          {
-            system :=
-              {
-                self
-                  with
-                  «instance» :=
-                    (some
-                      {
-                        shard := activation.shard,
-                        generation := activation.generation,
-                        «exists» := true,
-                        stop_requested := false,
-                        activated := false,
-                        reported := (activation.epoch = self.epoch)
-                      }),
-                  activation := (some { activation with delivered := true }),
-                  activated_in_flight := none,
-                  released_in_flight := none,
-                  doubled := b,
-                  lame := o
-              },
-            effect := none
-          }
-
-/-- [v_verified_core::cluster::epoch::system::{v_verified_core::cluster::epoch::model::EpochSystem}::step]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 397:4-424:5
-    Visibility: public -/
-def cluster.epoch.system.EpochSystem.step
-  (self : cluster.epoch.model.EpochSystem)
-  (event : cluster.epoch.model.EpochEvent) :
-  Result cluster.epoch.model.EpochStep
-  := do
-  match event with
-  | cluster.epoch.model.EpochEvent.Reassign owner =>
-    cluster.epoch.system.EpochSystem.reassign self owner
-  | cluster.epoch.model.EpochEvent.HostDown shard owner =>
-    cluster.epoch.system.EpochSystem.host_down self shard owner
-  | cluster.epoch.model.EpochEvent.HostReply shard =>
-    cluster.epoch.system.EpochSystem.host_reply self shard
-  | cluster.epoch.model.EpochEvent.RebuildDone next_generation =>
-    cluster.epoch.system.EpochSystem.rebuild_done self next_generation
-  | cluster.epoch.model.EpochEvent.Request placement =>
-    cluster.epoch.system.EpochSystem.deliver self
-      (directory.entry.DirectoryEvent.Request placement)
-  | cluster.epoch.model.EpochEvent.Migrate «to» =>
-    cluster.epoch.system.EpochSystem.deliver self
-      (directory.entry.DirectoryEvent.Migrate «to»)
-  | cluster.epoch.model.EpochEvent.Deactivate =>
-    cluster.epoch.system.EpochSystem.deliver self
-      directory.entry.DirectoryEvent.Deactivate
-  | cluster.epoch.model.EpochEvent.DeliverActivation =>
-    cluster.epoch.system.EpochSystem.deliver_activation self
-  | cluster.epoch.model.EpochEvent.HostActivated =>
-    cluster.epoch.host.EpochSystem.host_activated self
-  | cluster.epoch.model.EpochEvent.DeliverActivated =>
-    cluster.epoch.host.EpochSystem.deliver_activated self
-  | cluster.epoch.model.EpochEvent.DropActivated =>
-    cluster.epoch.host.EpochSystem.acknowledge self true
-  | cluster.epoch.model.EpochEvent.HostReleased =>
-    cluster.epoch.host.EpochSystem.host_released self
-  | cluster.epoch.model.EpochEvent.DeliverReleased =>
-    cluster.epoch.host.EpochSystem.deliver_released self
-  | cluster.epoch.model.EpochEvent.DropReleased =>
-    cluster.epoch.host.EpochSystem.acknowledge self false
-  | cluster.epoch.model.EpochEvent.LameRequest placement =>
-    cluster.epoch.lame.EpochSystem.lame_deliver self
-      (directory.entry.DirectoryEvent.Request placement)
-  | cluster.epoch.model.EpochEvent.LameMigrate «to» =>
-    cluster.epoch.lame.EpochSystem.lame_deliver self
-      (directory.entry.DirectoryEvent.Migrate «to»)
-  | cluster.epoch.model.EpochEvent.LameDeactivate =>
-    cluster.epoch.lame.EpochSystem.lame_deliver self
-      directory.entry.DirectoryEvent.Deactivate
-  | cluster.epoch.model.EpochEvent.LameDeliverActivated =>
-    cluster.epoch.lame.EpochSystem.lame_deliver_activated self
-  | cluster.epoch.model.EpochEvent.LameDeliverReleased =>
-    cluster.epoch.lame.EpochSystem.lame_deliver_released self
-  | cluster.epoch.model.EpochEvent.LameApplies =>
-    cluster.epoch.lame.EpochSystem.lame_applies self
-
-/-- [v_verified_core::cluster::epoch::system::{impl core::default::Default for v_verified_core::cluster::epoch::model::EpochSystem}::default]:
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 428:4-430:5
-    Visibility: public -/
-def cluster.epoch.model.EpochSystem.Insts.CoreDefaultDefault.default
-  : Result cluster.epoch.model.EpochSystem := do
-  cluster.epoch.system.EpochSystem.new
-
-/-- Trait implementation: [v_verified_core::cluster::epoch::system::{impl core::default::Default for v_verified_core::cluster::epoch::model::EpochSystem}]
-    Source: 'crates/v-verified-core/src/cluster/epoch/system.rs', lines 427:0-431:1 -/
-@[reducible]
-def cluster.epoch.model.EpochSystem.Insts.CoreDefaultDefault :
-  core.default.Default cluster.epoch.model.EpochSystem := {
-  default := cluster.epoch.model.EpochSystem.Insts.CoreDefaultDefault.default
-}
-
-/-- [v_verified_core::cluster::model::RemoteActivation]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 5:0-13:1
-    Visibility: public -/
-structure cluster.model.RemoteActivation where
-  shard : Std.U32
-  generation : Std.U64
-  delivered : Bool
-
-/-- [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteActivation}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:9-4:14
-    Visibility: public -/
-def cluster.model.RemoteActivation.Insts.CoreFmtDebug.fmt
-  (self : cluster.model.RemoteActivation) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU32 self.shard
-  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.generation
-  let dyn2 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.delivered
-  core.fmt.Formatter.debug_struct_field3_finish f (toStr
-    "RemoteActivation shard generation delivered") dyn dyn1 dyn2
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteActivation}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:9-4:14 -/
-@[reducible]
-def cluster.model.RemoteActivation.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.model.RemoteActivation := {
-  fmt := cluster.model.RemoteActivation.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteActivation}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:16-4:21
-    Visibility: public -/
-def cluster.model.RemoteActivation.Insts.CoreCloneClone.clone
-  (self : cluster.model.RemoteActivation) :
-  Result cluster.model.RemoteActivation
-  := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteActivation}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:16-4:21 -/
-@[reducible]
-def cluster.model.RemoteActivation.Insts.CoreCloneClone : core.clone.Clone
-  cluster.model.RemoteActivation := {
-  clone := cluster.model.RemoteActivation.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::Copy for v_verified_core::cluster::model::RemoteActivation}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:23-4:27 -/
-@[reducible]
-def cluster.model.RemoteActivation.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.model.RemoteActivation := {
-  cloneInst := cluster.model.RemoteActivation.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteActivation> for v_verified_core::cluster::model::RemoteActivation}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:29-4:38
-    Visibility: public -/
-def cluster.model.RemoteActivation.Insts.CoreCmpPartialEqRemoteActivation.eq
-  (self : cluster.model.RemoteActivation)
-  (other : cluster.model.RemoteActivation) :
-  Result Bool
-  := do
-  if self.shard = other.shard
-  then
-    if self.generation = other.generation
-    then ok (self.delivered = other.delivered)
-    else ok false
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteActivation> for v_verified_core::cluster::model::RemoteActivation}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:29-4:38 -/
-@[reducible]
-def cluster.model.RemoteActivation.Insts.CoreCmpPartialEqRemoteActivation :
-  core.cmp.PartialEq cluster.model.RemoteActivation
-  cluster.model.RemoteActivation := {
-  eq :=
-    cluster.model.RemoteActivation.Insts.CoreCmpPartialEqRemoteActivation.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::model::RemoteActivation}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:29-4:38 -/
-@[reducible]
-def cluster.model.RemoteActivation.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.model.RemoteActivation := {
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteActivation}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:40-4:42
-    Visibility: public -/
-def cluster.model.RemoteActivation.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.model.RemoteActivation) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteActivation}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 4:40-4:42 -/
-@[reducible]
-def cluster.model.RemoteActivation.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.model.RemoteActivation := {
-  partialEqInst :=
-    cluster.model.RemoteActivation.Insts.CoreCmpPartialEqRemoteActivation
-  assert_fields_are_eq :=
-    cluster.model.RemoteActivation.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::cluster::model::RemoteEvent]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 17:0-48:1
-    Visibility: public -/
-@[discriminant isize]
-inductive cluster.model.RemoteEvent where
-| Request : Std.U32 → cluster.model.RemoteEvent
-| Migrate : Std.U32 → cluster.model.RemoteEvent
-| Deactivate : cluster.model.RemoteEvent
-| DeliverActivation : cluster.model.RemoteEvent
-| HostActivated : cluster.model.RemoteEvent
-| DeliverActivated : cluster.model.RemoteEvent
-| DropActivated : cluster.model.RemoteEvent
-| HostReleased : cluster.model.RemoteEvent
-| DeliverReleased : cluster.model.RemoteEvent
-| DropReleased : cluster.model.RemoteEvent
-
-/-- [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteEvent}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:9-16:14
-    Visibility: public -/
-def cluster.model.RemoteEvent.Insts.CoreFmtDebug.fmt
-  (self : cluster.model.RemoteEvent) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  match self with
-  | cluster.model.RemoteEvent.Request __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Request placement")
-      __self_01
-  | cluster.model.RemoteEvent.Migrate __self_0 =>
-    let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Migrate to")
-      __self_01
-  | cluster.model.RemoteEvent.Deactivate =>
-    core.fmt.Formatter.write_str f (toStr "Deactivate")
-  | cluster.model.RemoteEvent.DeliverActivation =>
-    core.fmt.Formatter.write_str f (toStr "DeliverActivation")
-  | cluster.model.RemoteEvent.HostActivated =>
-    core.fmt.Formatter.write_str f (toStr "HostActivated")
-  | cluster.model.RemoteEvent.DeliverActivated =>
-    core.fmt.Formatter.write_str f (toStr "DeliverActivated")
-  | cluster.model.RemoteEvent.DropActivated =>
-    core.fmt.Formatter.write_str f (toStr "DropActivated")
-  | cluster.model.RemoteEvent.HostReleased =>
-    core.fmt.Formatter.write_str f (toStr "HostReleased")
-  | cluster.model.RemoteEvent.DeliverReleased =>
-    core.fmt.Formatter.write_str f (toStr "DeliverReleased")
-  | cluster.model.RemoteEvent.DropReleased =>
-    core.fmt.Formatter.write_str f (toStr "DropReleased")
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteEvent}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:9-16:14 -/
-@[reducible]
-def cluster.model.RemoteEvent.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.model.RemoteEvent := {
-  fmt := cluster.model.RemoteEvent.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteEvent}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:16-16:21
-    Visibility: public -/
-def cluster.model.RemoteEvent.Insts.CoreCloneClone.clone
-  (self : cluster.model.RemoteEvent) : Result cluster.model.RemoteEvent := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteEvent}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:16-16:21 -/
-@[reducible]
-def cluster.model.RemoteEvent.Insts.CoreCloneClone : core.clone.Clone
-  cluster.model.RemoteEvent := {
-  clone := cluster.model.RemoteEvent.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::Copy for v_verified_core::cluster::model::RemoteEvent}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:23-16:27 -/
-@[reducible]
-def cluster.model.RemoteEvent.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.model.RemoteEvent := {
-  cloneInst := cluster.model.RemoteEvent.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteEvent> for v_verified_core::cluster::model::RemoteEvent}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:29-16:38
-    Visibility: public -/
-def cluster.model.RemoteEvent.Insts.CoreCmpPartialEqRemoteEvent.eq
-  (self : cluster.model.RemoteEvent) (other : cluster.model.RemoteEvent) :
-  Result Bool
-  := do
-  let self1 := read_discriminant self
-  let other1 := read_discriminant other
-  if self1 = other1
-  then
-    match self with
-    | cluster.model.RemoteEvent.Request __self_0 =>
-      match other with
-      | cluster.model.RemoteEvent.Request __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.model.RemoteEvent.Migrate _ => ok true
-      | cluster.model.RemoteEvent.Deactivate => ok true
-      | cluster.model.RemoteEvent.DeliverActivation => ok true
-      | cluster.model.RemoteEvent.HostActivated => ok true
-      | cluster.model.RemoteEvent.DeliverActivated => ok true
-      | cluster.model.RemoteEvent.DropActivated => ok true
-      | cluster.model.RemoteEvent.HostReleased => ok true
-      | cluster.model.RemoteEvent.DeliverReleased => ok true
-      | cluster.model.RemoteEvent.DropReleased => ok true
-    | cluster.model.RemoteEvent.Migrate __self_0 =>
-      match other with
-      | cluster.model.RemoteEvent.Request _ => ok true
-      | cluster.model.RemoteEvent.Migrate __arg1_0 =>
-        lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
-      | cluster.model.RemoteEvent.Deactivate => ok true
-      | cluster.model.RemoteEvent.DeliverActivation => ok true
-      | cluster.model.RemoteEvent.HostActivated => ok true
-      | cluster.model.RemoteEvent.DeliverActivated => ok true
-      | cluster.model.RemoteEvent.DropActivated => ok true
-      | cluster.model.RemoteEvent.HostReleased => ok true
-      | cluster.model.RemoteEvent.DeliverReleased => ok true
-      | cluster.model.RemoteEvent.DropReleased => ok true
-    | cluster.model.RemoteEvent.Deactivate => ok true
-    | cluster.model.RemoteEvent.DeliverActivation => ok true
-    | cluster.model.RemoteEvent.HostActivated => ok true
-    | cluster.model.RemoteEvent.DeliverActivated => ok true
-    | cluster.model.RemoteEvent.DropActivated => ok true
-    | cluster.model.RemoteEvent.HostReleased => ok true
-    | cluster.model.RemoteEvent.DeliverReleased => ok true
-    | cluster.model.RemoteEvent.DropReleased => ok true
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteEvent> for v_verified_core::cluster::model::RemoteEvent}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:29-16:38 -/
-@[reducible]
-def cluster.model.RemoteEvent.Insts.CoreCmpPartialEqRemoteEvent :
-  core.cmp.PartialEq cluster.model.RemoteEvent cluster.model.RemoteEvent := {
-  eq := cluster.model.RemoteEvent.Insts.CoreCmpPartialEqRemoteEvent.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::model::RemoteEvent}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:29-16:38 -/
-@[reducible]
-def cluster.model.RemoteEvent.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.model.RemoteEvent := {
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteEvent}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:40-16:42
-    Visibility: public -/
-def cluster.model.RemoteEvent.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.model.RemoteEvent) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteEvent}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 16:40-16:42 -/
-@[reducible]
-def cluster.model.RemoteEvent.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.model.RemoteEvent := {
-  partialEqInst := cluster.model.RemoteEvent.Insts.CoreCmpPartialEqRemoteEvent
-  assert_fields_are_eq :=
-    cluster.model.RemoteEvent.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::directory::system::HostedInstance]
-    Source: 'crates/v-verified-core/src/directory/system.rs', lines 5:0-14:1
-    Visibility: public -/
-structure directory.system.HostedInstance where
-  shard : Std.U32
-  generation : Std.U64
-  «exists» : Bool
-  stop_requested : Bool
-
-/-- [v_verified_core::cluster::model::RemoteSystem]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 68:0-83:1
-    Visibility: public -/
-structure cluster.model.RemoteSystem where
-  entry : directory.entry.DirectoryEntry
-  «instance» : Option directory.system.HostedInstance
-  activation : Option cluster.model.RemoteActivation
-  activated_in_flight : Option Std.U64
-  released_in_flight : Option Std.U64
-  doubled : Bool
-  misrouted : Bool
-
-/-- [v_verified_core::cluster::model::RemoteStep]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 52:0-57:1
-    Visibility: public -/
-structure cluster.model.RemoteStep where
-  system : cluster.model.RemoteSystem
-  effect : Option directory.entry.DirectoryEffect
-
-/-- [v_verified_core::directory::system::{impl core::fmt::Debug for v_verified_core::directory::system::HostedInstance}::fmt]:
-    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:9-4:14
-    Visibility: public -/
-def directory.system.HostedInstance.Insts.CoreFmtDebug.fmt
-  (self : directory.system.HostedInstance) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ core.fmt.DebugU32 self.shard
-  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.generation
-  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.exists
-  let dyn3 :=
-    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.stop_requested
-  core.fmt.Formatter.debug_struct_field4_finish f (toStr
-    "HostedInstance shard generation exists stop_requested") dyn dyn1 dyn2 dyn3
-
-/-- Trait implementation: [v_verified_core::directory::system::{impl core::fmt::Debug for v_verified_core::directory::system::HostedInstance}]
-    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:9-4:14 -/
-@[reducible]
-def directory.system.HostedInstance.Insts.CoreFmtDebug : core.fmt.Debug
-  directory.system.HostedInstance := {
-  fmt := directory.system.HostedInstance.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteSystem}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:9-67:14
-    Visibility: public -/
-def cluster.model.RemoteSystem.Insts.CoreFmtDebug.fmt
-  (self : cluster.model.RemoteSystem) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn :=
-    Dyn.mk _ directory.entry.DirectoryEntry.Insts.CoreFmtDebug self.entry
-  let dyn1 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
-      directory.system.HostedInstance.Insts.CoreFmtDebug) self.instance
-  let dyn2 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug
-      cluster.model.RemoteActivation.Insts.CoreFmtDebug) self.activation
-  let dyn3 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
-      self.activated_in_flight
-  let dyn4 :=
-    Dyn.mk _ (core.option.Option.Insts.CoreFmtDebug core.fmt.DebugU64)
-      self.released_in_flight
-  let dyn5 := Dyn.mk _ core.fmt.DebugBool self.doubled
-  let dyn6 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.misrouted
-  let s :=
-    Array.to_slice
-      (Array.make 7#usize [ dyn, dyn1, dyn2, dyn3, dyn4, dyn5, dyn6 ])
-  core.fmt.Formatter.debug_struct_fields_finish f (toStr
-    "RemoteSystem entry instance activation activated_in_flight released_in_flight doubled misrouted")
-    s
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:9-67:14 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.model.RemoteSystem := {
-  fmt := cluster.model.RemoteSystem.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteStep}::fmt]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:9-51:14
-    Visibility: public -/
-def cluster.model.RemoteStep.Insts.CoreFmtDebug.fmt
-  (self : cluster.model.RemoteStep) (f : core.fmt.Formatter) :
-  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
-  := do
-  let dyn := Dyn.mk _ cluster.model.RemoteSystem.Insts.CoreFmtDebug self.system
-  let dyn1 :=
-    Dyn.mk _ (core.fmt.DebugShared (core.option.Option.Insts.CoreFmtDebug
-      directory.entry.DirectoryEffect.Insts.CoreFmtDebug)) self.effect
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr
-    "RemoteStep system effect") dyn dyn1
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::fmt::Debug for v_verified_core::cluster::model::RemoteStep}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:9-51:14 -/
-@[reducible]
-def cluster.model.RemoteStep.Insts.CoreFmtDebug : core.fmt.Debug
-  cluster.model.RemoteStep := {
-  fmt := cluster.model.RemoteStep.Insts.CoreFmtDebug.fmt
-}
-
-/-- [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteStep}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:16-51:21
-    Visibility: public -/
-def cluster.model.RemoteStep.Insts.CoreCloneClone.clone
-  (self : cluster.model.RemoteStep) : Result cluster.model.RemoteStep := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteStep}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:16-51:21 -/
-@[reducible]
-def cluster.model.RemoteStep.Insts.CoreCloneClone : core.clone.Clone
-  cluster.model.RemoteStep := {
-  clone := cluster.model.RemoteStep.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::Copy for v_verified_core::cluster::model::RemoteStep}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:23-51:27 -/
-@[reducible]
-def cluster.model.RemoteStep.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.model.RemoteStep := {
-  cloneInst := cluster.model.RemoteStep.Insts.CoreCloneClone
-}
-
-/-- [v_verified_core::directory::system::{impl core::cmp::PartialEq<v_verified_core::directory::system::HostedInstance> for v_verified_core::directory::system::HostedInstance}::eq]:
-    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:29-4:38
-    Visibility: public -/
-def directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance.eq
-  (self : directory.system.HostedInstance)
-  (other : directory.system.HostedInstance) :
-  Result Bool
-  := do
-  if self.shard = other.shard
-  then
-    if self.generation = other.generation
-    then
-      if self.exists = other.exists
-      then ok (self.stop_requested = other.stop_requested)
-      else ok false
-    else ok false
-  else ok false
-
-/-- Trait implementation: [v_verified_core::directory::system::{impl core::cmp::PartialEq<v_verified_core::directory::system::HostedInstance> for v_verified_core::directory::system::HostedInstance}]
-    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:29-4:38 -/
-@[reducible]
-def directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance :
-  core.cmp.PartialEq directory.system.HostedInstance
-  directory.system.HostedInstance := {
-  eq := directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance.eq
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteSystem> for v_verified_core::cluster::model::RemoteSystem}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:29-67:38
-    Visibility: public -/
-def cluster.model.RemoteSystem.Insts.CoreCmpPartialEqRemoteSystem.eq
-  (self : cluster.model.RemoteSystem) (other : cluster.model.RemoteSystem) :
-  Result Bool
-  := do
-  if self.doubled = other.doubled
-  then
-    if self.misrouted = other.misrouted
-    then
-      let b ←
-        directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
-          self.entry other.entry
-      if b
-      then
-        let b1 ←
-          core.option.Option.Insts.CoreCmpPartialEqOption.eq
-            directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance
-            self.instance other.instance
-        if b1
-        then
-          let b2 ←
-            core.option.Option.Insts.CoreCmpPartialEqOption.eq
-              cluster.model.RemoteActivation.Insts.CoreCmpPartialEqRemoteActivation
-              self.activation other.activation
-          if b2
-          then
-            let b3 ←
-              core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                core.cmp.PartialEqU64 self.activated_in_flight
-                other.activated_in_flight
-            if b3
-            then
-              core.option.Option.Insts.CoreCmpPartialEqOption.eq
-                core.cmp.PartialEqU64 self.released_in_flight
-                other.released_in_flight
-            else ok false
-          else ok false
-        else ok false
-      else ok false
-    else ok false
-  else ok false
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteStep> for v_verified_core::cluster::model::RemoteStep}::eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:29-51:38
-    Visibility: public -/
-def cluster.model.RemoteStep.Insts.CoreCmpPartialEqRemoteStep.eq
-  (self : cluster.model.RemoteStep) (other : cluster.model.RemoteStep) :
-  Result Bool
-  := do
-  let b ←
-    cluster.model.RemoteSystem.Insts.CoreCmpPartialEqRemoteSystem.eq
-      self.system other.system
-  if b
-  then
-    core.option.Option.Insts.CoreCmpPartialEqOption.eq
-      directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect
-      self.effect other.effect
-  else ok false
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteStep> for v_verified_core::cluster::model::RemoteStep}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:29-51:38 -/
-@[reducible]
-def cluster.model.RemoteStep.Insts.CoreCmpPartialEqRemoteStep :
-  core.cmp.PartialEq cluster.model.RemoteStep cluster.model.RemoteStep := {
-  eq := cluster.model.RemoteStep.Insts.CoreCmpPartialEqRemoteStep.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::model::RemoteStep}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:29-51:38 -/
-@[reducible]
-def cluster.model.RemoteStep.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.model.RemoteStep := {
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:40-51:42
-    Visibility: public -/
-def cluster.model.RemoteStep.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.model.RemoteStep) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteStep}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 51:40-51:42 -/
-@[reducible]
-def cluster.model.RemoteStep.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.model.RemoteStep := {
-  partialEqInst := cluster.model.RemoteStep.Insts.CoreCmpPartialEqRemoteStep
-  assert_fields_are_eq :=
-    cluster.model.RemoteStep.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteSystem}::clone]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:16-67:21
-    Visibility: public -/
-def cluster.model.RemoteSystem.Insts.CoreCloneClone.clone
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteSystem := do
-  ok self
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::clone::Clone for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:16-67:21 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreCloneClone : core.clone.Clone
-  cluster.model.RemoteSystem := {
-  clone := cluster.model.RemoteSystem.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::Copy for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:23-67:27 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreMarkerCopy : core.marker.Copy
-  cluster.model.RemoteSystem := {
-  cloneInst := cluster.model.RemoteSystem.Insts.CoreCloneClone
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::PartialEq<v_verified_core::cluster::model::RemoteSystem> for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:29-67:38 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreCmpPartialEqRemoteSystem :
-  core.cmp.PartialEq cluster.model.RemoteSystem cluster.model.RemoteSystem := {
-  eq := cluster.model.RemoteSystem.Insts.CoreCmpPartialEqRemoteSystem.eq
-}
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::marker::StructuralPartialEq for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:29-67:38 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq cluster.model.RemoteSystem := {
-}
-
-/-- [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteSystem}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:40-67:42
-    Visibility: public -/
-def cluster.model.RemoteSystem.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : cluster.model.RemoteSystem) : Result Unit := do
-  ok ()
-
-/-- Trait implementation: [v_verified_core::cluster::model::{impl core::cmp::Eq for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/model.rs', lines 67:40-67:42 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreCmpEq : core.cmp.Eq
-  cluster.model.RemoteSystem := {
-  partialEqInst :=
-    cluster.model.RemoteSystem.Insts.CoreCmpPartialEqRemoteSystem
-  assert_fields_are_eq :=
-    cluster.model.RemoteSystem.Insts.CoreCmpEq.assert_fields_are_eq
-}
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::new]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 8:4-18:5
-    Visibility: public -/
-def cluster.system.RemoteSystem.new : Result cluster.model.RemoteSystem := do
-  let de ← directory.entry.DirectoryEntry.new
-  ok
-    {
-      entry := de,
-      «instance» := none,
-      activation := none,
-      activated_in_flight := none,
-      released_in_flight := none,
-      doubled := false,
-      misrouted := false
-    }
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::instance_exists]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 22:4-27:5
-    Visibility: public -/
-def cluster.system.RemoteSystem.instance_exists
-  (self : cluster.model.RemoteSystem) : Result Bool := do
-  match self.instance with
-  | none => ok false
-  | some «instance» => ok «instance».exists
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::targets_instance]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 30:4-35:5 -/
-def cluster.system.RemoteSystem.targets_instance
-  (self : cluster.model.RemoteSystem) (shard : Std.U32) (generation : Std.U64)
-  :
-  Result Bool
-  := do
-  match self.instance with
-  | none => ok false
-  | some «instance» =>
-    if «instance».shard = shard
-    then ok («instance».generation = generation)
-    else ok false
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::unchanged]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 37:4-42:5 -/
-def cluster.system.RemoteSystem.unchanged
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  ok { system := self, effect := none }
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::with_in_flight]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 45:4-58:5 -/
-def cluster.system.RemoteSystem.with_in_flight
-  (self : cluster.model.RemoteSystem) (activated : Option Std.U64)
-  (released : Option Std.U64) :
-  Result cluster.model.RemoteStep
-  := do
-  ok
-    {
-      system :=
-        {
-          self
-            with
-            activated_in_flight := activated, released_in_flight := released
-        },
-      effect := none
-    }
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::execute]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 61:4-120:5 -/
-def cluster.system.RemoteSystem.execute
-  (self : cluster.model.RemoteSystem) (entry : directory.entry.DirectoryEntry)
-  (effect : directory.entry.DirectoryEffect) :
-  Result cluster.model.RemoteSystem
-  := do
-  match effect with
-  | directory.entry.DirectoryEffect.None => ok { self with entry }
-  | directory.entry.DirectoryEffect.Activate shard generation =>
-    ok
-      {
-        self
-          with
-          entry, activation := (some { shard, generation, delivered := false })
-      }
-  | directory.entry.DirectoryEffect.Route shard generation =>
-    if self.misrouted
-    then ok { self with entry }
-    else
-      let b ←
-        cluster.system.RemoteSystem.targets_instance self shard generation
-      ok { self with entry, misrouted := (¬ b) }
-  | directory.entry.DirectoryEffect.Wait => ok { self with entry }
-  | directory.entry.DirectoryEffect.Stop shard generation =>
-    let targets ←
-      cluster.system.RemoteSystem.targets_instance self shard generation
-    let «instance» ←
-      match self.instance with
-      | none => ok none
-      | some instance1 =>
-        do
-        let hi ←
-          if targets
-          then ok { instance1 with stop_requested := true }
-          else ok instance1
-        ok (some hi)
-    if self.misrouted
-    then ok { self with entry, «instance» }
-    else ok { self with entry, «instance», misrouted := (¬ targets) }
-  | directory.entry.DirectoryEffect.WakeWaiters shard generation =>
-    if self.misrouted
-    then ok { self with entry }
-    else
-      let b ←
-        cluster.system.RemoteSystem.targets_instance self shard generation
-      ok { self with entry, misrouted := (¬ b) }
-  | directory.entry.DirectoryEffect.FailWaiters => ok { self with entry }
-  | directory.entry.DirectoryEffect.RetryWaiters => ok { self with entry }
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::deliver]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 123:4-129:5 -/
-def cluster.system.RemoteSystem.deliver
-  (self : cluster.model.RemoteSystem) (event : directory.entry.DirectoryEvent)
-  :
-  Result cluster.model.RemoteStep
-  := do
-  let step ← directory.entry.DirectoryEntry.step self.entry event
-  let rs ← cluster.system.RemoteSystem.execute self step.entry step.effect
-  ok { system := rs, effect := (some step.effect) }
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::deliver_activation]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 134:4-159:5 -/
-def cluster.system.RemoteSystem.deliver_activation
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  match self.activation with
-  | none => cluster.system.RemoteSystem.unchanged self
-  | some activation =>
-    if activation.delivered
-    then cluster.system.RemoteSystem.unchanged self
-    else
-      if self.doubled
-      then
-        ok
-          {
-            system :=
-              {
-                self
-                  with
-                  «instance» :=
-                    (some
-                      {
-                        shard := activation.shard,
-                        generation := activation.generation,
-                        «exists» := true,
-                        stop_requested := false
-                      }),
-                  activation := (some { activation with delivered := true }),
-                  activated_in_flight := none,
-                  released_in_flight := none
-              },
-            effect := none
-          }
-      else
-        let b ← cluster.system.RemoteSystem.instance_exists self
-        ok
-          {
-            system :=
-              {
-                self
-                  with
-                  «instance» :=
-                    (some
-                      {
-                        shard := activation.shard,
-                        generation := activation.generation,
-                        «exists» := true,
-                        stop_requested := false
-                      }),
-                  activation := (some { activation with delivered := true }),
-                  activated_in_flight := none,
-                  released_in_flight := none,
-                  doubled := b
-              },
-            effect := none
-          }
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::host_activated]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 162:4-170:5 -/
-def cluster.system.RemoteSystem.host_activated
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  match self.instance with
-  | none => cluster.system.RemoteSystem.unchanged self
-  | some «instance» =>
-    if «instance».exists
-    then
-      cluster.system.RemoteSystem.with_in_flight self (some
-        «instance».generation) self.released_in_flight
-    else cluster.system.RemoteSystem.unchanged self
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::deliver_activated]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 173:4-178:5 -/
-def cluster.system.RemoteSystem.deliver_activated
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  match self.activated_in_flight with
-  | none => cluster.system.RemoteSystem.unchanged self
-  | some generation =>
-    cluster.system.RemoteSystem.deliver self
-      (directory.entry.DirectoryEvent.Activated generation)
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::drop_activated]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 181:4-184:5 -/
-def cluster.system.RemoteSystem.drop_activated
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  cluster.system.RemoteSystem.with_in_flight self none self.released_in_flight
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::host_released]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 187:4-208:5 -/
-def cluster.system.RemoteSystem.host_released
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  match self.instance with
-  | none => cluster.system.RemoteSystem.unchanged self
-  | some «instance» =>
-    if «instance».exists
-    then
-      ok
-        {
-          system :=
-            {
-              self
-                with
-                «instance» :=
-                  (some { «instance» with «exists» := false }),
-                released_in_flight := (some «instance».generation)
-            },
-          effect := none
-        }
-    else cluster.system.RemoteSystem.unchanged self
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::deliver_released]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 211:4-216:5 -/
-def cluster.system.RemoteSystem.deliver_released
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  match self.released_in_flight with
-  | none => cluster.system.RemoteSystem.unchanged self
-  | some generation =>
-    cluster.system.RemoteSystem.deliver self
-      (directory.entry.DirectoryEvent.Released generation)
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::drop_released]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 219:4-222:5 -/
-def cluster.system.RemoteSystem.drop_released
-  (self : cluster.model.RemoteSystem) : Result cluster.model.RemoteStep := do
-  cluster.system.RemoteSystem.with_in_flight self self.activated_in_flight none
-
-/-- [v_verified_core::cluster::system::{v_verified_core::cluster::model::RemoteSystem}::step]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 226:4-241:5
-    Visibility: public -/
-def cluster.system.RemoteSystem.step
-  (self : cluster.model.RemoteSystem) (event : cluster.model.RemoteEvent) :
-  Result cluster.model.RemoteStep
-  := do
-  match event with
-  | cluster.model.RemoteEvent.Request placement =>
-    cluster.system.RemoteSystem.deliver self
-      (directory.entry.DirectoryEvent.Request placement)
-  | cluster.model.RemoteEvent.Migrate «to» =>
-    cluster.system.RemoteSystem.deliver self
-      (directory.entry.DirectoryEvent.Migrate «to»)
-  | cluster.model.RemoteEvent.Deactivate =>
-    cluster.system.RemoteSystem.deliver self
-      directory.entry.DirectoryEvent.Deactivate
-  | cluster.model.RemoteEvent.DeliverActivation =>
-    cluster.system.RemoteSystem.deliver_activation self
-  | cluster.model.RemoteEvent.HostActivated =>
-    cluster.system.RemoteSystem.host_activated self
-  | cluster.model.RemoteEvent.DeliverActivated =>
-    cluster.system.RemoteSystem.deliver_activated self
-  | cluster.model.RemoteEvent.DropActivated =>
-    cluster.system.RemoteSystem.drop_activated self
-  | cluster.model.RemoteEvent.HostReleased =>
-    cluster.system.RemoteSystem.host_released self
-  | cluster.model.RemoteEvent.DeliverReleased =>
-    cluster.system.RemoteSystem.deliver_released self
-  | cluster.model.RemoteEvent.DropReleased =>
-    cluster.system.RemoteSystem.drop_released self
-
-/-- [v_verified_core::cluster::system::{impl core::default::Default for v_verified_core::cluster::model::RemoteSystem}::default]:
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 245:4-247:5
-    Visibility: public -/
-def cluster.model.RemoteSystem.Insts.CoreDefaultDefault.default
-  : Result cluster.model.RemoteSystem := do
-  cluster.system.RemoteSystem.new
-
-/-- Trait implementation: [v_verified_core::cluster::system::{impl core::default::Default for v_verified_core::cluster::model::RemoteSystem}]
-    Source: 'crates/v-verified-core/src/cluster/system.rs', lines 244:0-248:1 -/
-@[reducible]
-def cluster.model.RemoteSystem.Insts.CoreDefaultDefault : core.default.Default
-  cluster.model.RemoteSystem := {
-  default := cluster.model.RemoteSystem.Insts.CoreDefaultDefault.default
-}
-
 /-- [v_verified_core::directory::delivery::Mailbox]
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 6:0-11:1
     Visibility: public -/
@@ -5043,6 +1832,28 @@ def directory.delivery.DeliveryEvent.Insts.CoreCmpEq : core.cmp.Eq
     directory.delivery.DeliveryEvent.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
+/-- [v_verified_core::directory::entry::DirectoryState]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 3:0-37:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.entry.DirectoryState where
+| Absent : directory.entry.DirectoryState
+| Activating : Std.U32 → Std.U64 → directory.entry.DirectoryState
+| Active : Std.U32 → Std.U64 → directory.entry.DirectoryState
+| Migrating :
+  Std.U32 →
+  Std.U32 →
+  Std.U64 →
+  directory.entry.DirectoryState
+| Deactivating : Std.U32 → Std.U64 → directory.entry.DirectoryState
+
+/-- [v_verified_core::directory::entry::DirectoryEntry]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 111:0-116:1
+    Visibility: public -/
+structure directory.entry.DirectoryEntry where
+  state : directory.entry.DirectoryState
+  next_generation : Std.U64
+
 /-- [v_verified_core::directory::delivery::DeliveryFaults]
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 120:0-125:1
     Visibility: public -/
@@ -5069,6 +1880,68 @@ structure directory.delivery.DeliverySystem where
   next_to_handle : Std.U64
   routing : directory.delivery.RoutingFaults
   delivery : directory.delivery.DeliveryFaults
+
+/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryState}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:9-2:14
+    Visibility: public -/
+def directory.entry.DirectoryState.Insts.CoreFmtDebug.fmt
+  (self : directory.entry.DirectoryState) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | directory.entry.DirectoryState.Absent =>
+    core.fmt.Formatter.write_str f (toStr "Absent")
+  | directory.entry.DirectoryState.Activating __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Activating shard generation") __self_01 __self_11
+  | directory.entry.DirectoryState.Active __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Active shard generation") __self_01 __self_11
+  | directory.entry.DirectoryState.Migrating __self_0 __self_1 __self_2 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ core.fmt.DebugU32 __self_1
+    let __self_21 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_2
+    core.fmt.Formatter.debug_struct_field3_finish f (toStr
+      "Migrating from to generation") __self_01 __self_11 __self_21
+  | directory.entry.DirectoryState.Deactivating __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Deactivating shard generation") __self_01 __self_11
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryState}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:9-2:14 -/
+@[reducible]
+def directory.entry.DirectoryState.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.entry.DirectoryState := {
+  fmt := directory.entry.DirectoryState.Insts.CoreFmtDebug.fmt
+}
+
+/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14
+    Visibility: public -/
+def directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
+  (self : directory.entry.DirectoryEntry) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ directory.entry.DirectoryState.Insts.CoreFmtDebug self.state
+  let dyn1 :=
+    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) self.next_generation
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr
+    "DirectoryEntry state next_generation") dyn dyn1
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEntry}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:9-110:14 -/
+@[reducible]
+def directory.entry.DirectoryEntry.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.entry.DirectoryEntry := {
+  fmt := directory.entry.DirectoryEntry.Insts.CoreFmtDebug.fmt
+}
 
 /-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryFaults}::fmt]:
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:9-119:14
@@ -5174,6 +2047,84 @@ def directory.delivery.DeliverySystem.Insts.CoreMarkerCopy : core.marker.Copy
   directory.delivery.DeliverySystem := {
   cloneInst := directory.delivery.DeliverySystem.Insts.CoreCloneClone
 }
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryState> for v_verified_core::directory::entry::DirectoryState}::eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 2:29-2:38
+    Visibility: public -/
+def directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
+  (self : directory.entry.DirectoryState)
+  (other : directory.entry.DirectoryState) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | directory.entry.DirectoryState.Absent => ok true
+    | directory.entry.DirectoryState.Activating __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryState.Absent => ok true
+      | directory.entry.DirectoryState.Activating __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+      | directory.entry.DirectoryState.Active _ _ => ok true
+      | directory.entry.DirectoryState.Migrating _ _ _ => ok true
+      | directory.entry.DirectoryState.Deactivating _ _ => ok true
+    | directory.entry.DirectoryState.Active __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryState.Absent => ok true
+      | directory.entry.DirectoryState.Activating _ _ => ok true
+      | directory.entry.DirectoryState.Active __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+      | directory.entry.DirectoryState.Migrating _ _ _ => ok true
+      | directory.entry.DirectoryState.Deactivating _ _ => ok true
+    | directory.entry.DirectoryState.Migrating __self_0 __self_1 __self_2 =>
+      match other with
+      | directory.entry.DirectoryState.Absent => ok true
+      | directory.entry.DirectoryState.Activating _ _ => ok true
+      | directory.entry.DirectoryState.Active _ _ => ok true
+      | directory.entry.DirectoryState.Migrating __arg1_0 __arg1_1 __arg1_2 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then
+          let b1 ← lift (core.cmp.impls.PartialEqU32.eq __self_1 __arg1_1)
+          if b1
+          then lift (core.cmp.impls.PartialEqU64.eq __self_2 __arg1_2)
+          else ok false
+        else ok false
+      | directory.entry.DirectoryState.Deactivating _ _ => ok true
+    | directory.entry.DirectoryState.Deactivating __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryState.Absent => ok true
+      | directory.entry.DirectoryState.Activating _ _ => ok true
+      | directory.entry.DirectoryState.Active _ _ => ok true
+      | directory.entry.DirectoryState.Migrating _ _ _ => ok true
+      | directory.entry.DirectoryState.Deactivating __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+  else ok false
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEntry> for v_verified_core::directory::entry::DirectoryEntry}::eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 110:29-110:38
+    Visibility: public -/
+def directory.entry.DirectoryEntry.Insts.CoreCmpPartialEqDirectoryEntry.eq
+  (self : directory.entry.DirectoryEntry)
+  (other : directory.entry.DirectoryEntry) :
+  Result Bool
+  := do
+  if self.next_generation = other.next_generation
+  then
+    directory.entry.DirectoryState.Insts.CoreCmpPartialEqDirectoryState.eq
+      self.state other.state
+  else ok false
 
 /-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryFaults> for v_verified_core::directory::delivery::DeliveryFaults}::eq]:
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 119:29-119:38
@@ -5402,12 +2353,71 @@ def directory.delivery.DeliveryFaults.Insts.CoreCmpEq : core.cmp.Eq
     directory.delivery.DeliveryFaults.Insts.CoreCmpEq.assert_fields_are_eq
 }
 
+/-- [v_verified_core::directory::entry::DirectoryEffect]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 70:0-107:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.entry.DirectoryEffect where
+| None : directory.entry.DirectoryEffect
+| Activate : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
+| Route : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
+| Wait : directory.entry.DirectoryEffect
+| Stop : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
+| WakeWaiters : Std.U32 → Std.U64 → directory.entry.DirectoryEffect
+| FailWaiters : directory.entry.DirectoryEffect
+| RetryWaiters : directory.entry.DirectoryEffect
+
 /-- [v_verified_core::directory::delivery::DeliveryStep]
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 129:0-134:1
     Visibility: public -/
 structure directory.delivery.DeliveryStep where
   system : directory.delivery.DeliverySystem
   effect : Option directory.entry.DirectoryEffect
+
+/-- [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEffect}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:9-69:14
+    Visibility: public -/
+def directory.entry.DirectoryEffect.Insts.CoreFmtDebug.fmt
+  (self : directory.entry.DirectoryEffect) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  match self with
+  | directory.entry.DirectoryEffect.None =>
+    core.fmt.Formatter.write_str f (toStr "None")
+  | directory.entry.DirectoryEffect.Activate __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Activate shard generation") __self_01 __self_11
+  | directory.entry.DirectoryEffect.Route __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Route shard generation") __self_01 __self_11
+  | directory.entry.DirectoryEffect.Wait =>
+    core.fmt.Formatter.write_str f (toStr "Wait")
+  | directory.entry.DirectoryEffect.Stop __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "Stop shard generation") __self_01 __self_11
+  | directory.entry.DirectoryEffect.WakeWaiters __self_0 __self_1 =>
+    let __self_01 := Dyn.mk _ core.fmt.DebugU32 __self_0
+    let __self_11 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU64) __self_1
+    core.fmt.Formatter.debug_struct_field2_finish f (toStr
+      "WakeWaiters shard generation") __self_01 __self_11
+  | directory.entry.DirectoryEffect.FailWaiters =>
+    core.fmt.Formatter.write_str f (toStr "FailWaiters")
+  | directory.entry.DirectoryEffect.RetryWaiters =>
+    core.fmt.Formatter.write_str f (toStr "RetryWaiters")
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::fmt::Debug for v_verified_core::directory::entry::DirectoryEffect}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:9-69:14 -/
+@[reducible]
+def directory.entry.DirectoryEffect.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.entry.DirectoryEffect := {
+  fmt := directory.entry.DirectoryEffect.Insts.CoreFmtDebug.fmt
+}
 
 /-- [v_verified_core::directory::delivery::{impl core::fmt::Debug for v_verified_core::directory::delivery::DeliveryStep}::fmt]:
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 128:9-128:14
@@ -5455,6 +2465,91 @@ def directory.delivery.DeliveryStep.Insts.CoreCloneClone : core.clone.Clone
 def directory.delivery.DeliveryStep.Insts.CoreMarkerCopy : core.marker.Copy
   directory.delivery.DeliveryStep := {
   cloneInst := directory.delivery.DeliveryStep.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEffect> for v_verified_core::directory::entry::DirectoryEffect}::eq]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:29-69:38
+    Visibility: public -/
+def directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
+  (self : directory.entry.DirectoryEffect)
+  (other : directory.entry.DirectoryEffect) :
+  Result Bool
+  := do
+  let self1 := read_discriminant self
+  let other1 := read_discriminant other
+  if self1 = other1
+  then
+    match self with
+    | directory.entry.DirectoryEffect.None => ok true
+    | directory.entry.DirectoryEffect.Activate __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryEffect.None => ok true
+      | directory.entry.DirectoryEffect.Activate __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+      | directory.entry.DirectoryEffect.Route _ _ => ok true
+      | directory.entry.DirectoryEffect.Wait => ok true
+      | directory.entry.DirectoryEffect.Stop _ _ => ok true
+      | directory.entry.DirectoryEffect.WakeWaiters _ _ => ok true
+      | directory.entry.DirectoryEffect.FailWaiters => ok true
+      | directory.entry.DirectoryEffect.RetryWaiters => ok true
+    | directory.entry.DirectoryEffect.Route __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryEffect.None => ok true
+      | directory.entry.DirectoryEffect.Activate _ _ => ok true
+      | directory.entry.DirectoryEffect.Route __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+      | directory.entry.DirectoryEffect.Wait => ok true
+      | directory.entry.DirectoryEffect.Stop _ _ => ok true
+      | directory.entry.DirectoryEffect.WakeWaiters _ _ => ok true
+      | directory.entry.DirectoryEffect.FailWaiters => ok true
+      | directory.entry.DirectoryEffect.RetryWaiters => ok true
+    | directory.entry.DirectoryEffect.Wait => ok true
+    | directory.entry.DirectoryEffect.Stop __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryEffect.None => ok true
+      | directory.entry.DirectoryEffect.Activate _ _ => ok true
+      | directory.entry.DirectoryEffect.Route _ _ => ok true
+      | directory.entry.DirectoryEffect.Wait => ok true
+      | directory.entry.DirectoryEffect.Stop __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+      | directory.entry.DirectoryEffect.WakeWaiters _ _ => ok true
+      | directory.entry.DirectoryEffect.FailWaiters => ok true
+      | directory.entry.DirectoryEffect.RetryWaiters => ok true
+    | directory.entry.DirectoryEffect.WakeWaiters __self_0 __self_1 =>
+      match other with
+      | directory.entry.DirectoryEffect.None => ok true
+      | directory.entry.DirectoryEffect.Activate _ _ => ok true
+      | directory.entry.DirectoryEffect.Route _ _ => ok true
+      | directory.entry.DirectoryEffect.Wait => ok true
+      | directory.entry.DirectoryEffect.Stop _ _ => ok true
+      | directory.entry.DirectoryEffect.WakeWaiters __arg1_0 __arg1_1 =>
+        let b ← lift (core.cmp.impls.PartialEqU32.eq __self_0 __arg1_0)
+        if b
+        then lift (core.cmp.impls.PartialEqU64.eq __self_1 __arg1_1)
+        else ok false
+      | directory.entry.DirectoryEffect.FailWaiters => ok true
+      | directory.entry.DirectoryEffect.RetryWaiters => ok true
+    | directory.entry.DirectoryEffect.FailWaiters => ok true
+    | directory.entry.DirectoryEffect.RetryWaiters => ok true
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::entry::{impl core::cmp::PartialEq<v_verified_core::directory::entry::DirectoryEffect> for v_verified_core::directory::entry::DirectoryEffect}]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 69:29-69:38 -/
+@[reducible]
+def directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect :
+  core.cmp.PartialEq directory.entry.DirectoryEffect
+  directory.entry.DirectoryEffect := {
+  eq :=
+    directory.entry.DirectoryEffect.Insts.CoreCmpPartialEqDirectoryEffect.eq
 }
 
 /-- [v_verified_core::directory::delivery::{impl core::cmp::PartialEq<v_verified_core::directory::delivery::DeliveryStep> for v_verified_core::directory::delivery::DeliveryStep}::eq]:
@@ -5508,6 +2603,15 @@ def directory.delivery.DeliveryStep.Insts.CoreCmpEq : core.cmp.Eq
   assert_fields_are_eq :=
     directory.delivery.DeliveryStep.Insts.CoreCmpEq.assert_fields_are_eq
 }
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::new]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 130:4-135:5
+    Visibility: public -/
+def directory.entry.DirectoryEntry.new
+  : Result directory.entry.DirectoryEntry := do
+  ok
+    { state := directory.entry.DirectoryState.Absent, next_generation := 0#u64
+    }
 
 /-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::new]:
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 139:4-156:5
@@ -5701,6 +2805,206 @@ def directory.delivery.DeliverySystem.execute
     directory.delivery.DeliverySystem.hand_back { self with entry }
   | directory.entry.DirectoryEffect.RetryWaiters =>
     directory.delivery.DeliverySystem.hand_back { self with entry }
+
+/-- [v_verified_core::directory::entry::DirectoryStep]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 120:0-125:1
+    Visibility: public -/
+structure directory.entry.DirectoryStep where
+  entry : directory.entry.DirectoryEntry
+  effect : directory.entry.DirectoryEffect
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::with_state]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 156:4-164:5 -/
+def directory.entry.DirectoryEntry.with_state
+  (self : directory.entry.DirectoryEntry)
+  (state : directory.entry.DirectoryState)
+  (effect : directory.entry.DirectoryEffect) :
+  Result directory.entry.DirectoryStep
+  := do
+  ok { entry := { self with state }, effect }
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::unchanged]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 149:4-154:5 -/
+def directory.entry.DirectoryEntry.unchanged
+  (self : directory.entry.DirectoryEntry) :
+  Result directory.entry.DirectoryStep
+  := do
+  ok { entry := self, effect := directory.entry.DirectoryEffect.None }
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_deactivate]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 262:4-270:5 -/
+def directory.entry.DirectoryEntry.on_deactivate
+  (self : directory.entry.DirectoryEntry) :
+  Result directory.entry.DirectoryStep
+  := do
+  match self.state with
+  | directory.entry.DirectoryState.Absent =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Activating _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Active shard generation =>
+    directory.entry.DirectoryEntry.with_state self
+      (directory.entry.DirectoryState.Deactivating shard generation)
+      (directory.entry.DirectoryEffect.Stop shard generation)
+  | directory.entry.DirectoryState.Migrating _ _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Deactivating _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_migrate]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 248:4-260:5 -/
+def directory.entry.DirectoryEntry.on_migrate
+  (self : directory.entry.DirectoryEntry) («to» : Std.U32) :
+  Result directory.entry.DirectoryStep
+  := do
+  match self.state with
+  | directory.entry.DirectoryState.Absent =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Activating _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Active shard generation =>
+    if shard != «to»
+    then
+      directory.entry.DirectoryEntry.with_state self
+        (directory.entry.DirectoryState.Migrating shard «to» generation)
+        (directory.entry.DirectoryEffect.Stop shard generation)
+    else directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Migrating _ _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Deactivating _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::activate]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 167:4-176:5 -/
+def directory.entry.DirectoryEntry.activate
+  (self : directory.entry.DirectoryEntry) (shard : Std.U32) :
+  Result directory.entry.DirectoryStep
+  := do
+  let i ← lift (core.num.U64.wrapping_add self.next_generation 1#u64)
+  ok
+    {
+      entry :=
+        {
+          state :=
+            (directory.entry.DirectoryState.Activating
+              shard
+              self.next_generation),
+          next_generation := i
+        },
+      effect :=
+        (directory.entry.DirectoryEffect.Activate shard self.next_generation)
+    }
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_released]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 219:4-246:5 -/
+def directory.entry.DirectoryEntry.on_released
+  (self : directory.entry.DirectoryEntry) (generation : Std.U64) :
+  Result directory.entry.DirectoryStep
+  := do
+  match self.state with
+  | directory.entry.DirectoryState.Absent =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Activating _ current =>
+    if current = generation
+    then
+      directory.entry.DirectoryEntry.with_state self
+        directory.entry.DirectoryState.Absent
+        directory.entry.DirectoryEffect.FailWaiters
+    else directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Active _ current =>
+    if current = generation
+    then
+      directory.entry.DirectoryEntry.with_state self
+        directory.entry.DirectoryState.Absent
+        directory.entry.DirectoryEffect.None
+    else directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Migrating _ «to» current =>
+    if current = generation
+    then directory.entry.DirectoryEntry.activate self «to»
+    else directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Deactivating _ current =>
+    if current = generation
+    then
+      directory.entry.DirectoryEntry.with_state self
+        directory.entry.DirectoryState.Absent
+        directory.entry.DirectoryEffect.RetryWaiters
+    else directory.entry.DirectoryEntry.unchanged self
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_activated]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 204:4-215:5 -/
+def directory.entry.DirectoryEntry.on_activated
+  (self : directory.entry.DirectoryEntry) (generation : Std.U64) :
+  Result directory.entry.DirectoryStep
+  := do
+  match self.state with
+  | directory.entry.DirectoryState.Absent =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Activating shard current =>
+    if current = generation
+    then
+      directory.entry.DirectoryEntry.with_state self
+        (directory.entry.DirectoryState.Active shard generation)
+        (directory.entry.DirectoryEffect.WakeWaiters shard generation)
+    else directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Active _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Migrating _ _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+  | directory.entry.DirectoryState.Deactivating _ _ =>
+    directory.entry.DirectoryEntry.unchanged self
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::on_request]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 178:4-202:5 -/
+def directory.entry.DirectoryEntry.on_request
+  (self : directory.entry.DirectoryEntry) (placement : Std.U32) :
+  Result directory.entry.DirectoryStep
+  := do
+  match self.state with
+  | directory.entry.DirectoryState.Absent =>
+    directory.entry.DirectoryEntry.activate self placement
+  | directory.entry.DirectoryState.Activating _ _ =>
+    ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
+  | directory.entry.DirectoryState.Active shard generation =>
+    ok
+      {
+        entry := self,
+        effect := (directory.entry.DirectoryEffect.Route shard generation)
+      }
+  | directory.entry.DirectoryState.Migrating _ _ _ =>
+    ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
+  | directory.entry.DirectoryState.Deactivating _ _ =>
+    ok { entry := self, effect := directory.entry.DirectoryEffect.Wait }
+
+/-- [v_verified_core::directory::entry::DirectoryEvent]
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 41:0-66:1
+    Visibility: public -/
+@[discriminant isize]
+inductive directory.entry.DirectoryEvent where
+| Request : Std.U32 → directory.entry.DirectoryEvent
+| Activated : Std.U64 → directory.entry.DirectoryEvent
+| Released : Std.U64 → directory.entry.DirectoryEvent
+| Migrate : Std.U32 → directory.entry.DirectoryEvent
+| Deactivate : directory.entry.DirectoryEvent
+
+/-- [v_verified_core::directory::entry::{v_verified_core::directory::entry::DirectoryEntry}::step]:
+    Source: 'crates/v-verified-core/src/directory/entry.rs', lines 139:4-147:5
+    Visibility: public -/
+def directory.entry.DirectoryEntry.step
+  (self : directory.entry.DirectoryEntry)
+  (event : directory.entry.DirectoryEvent) :
+  Result directory.entry.DirectoryStep
+  := do
+  match event with
+  | directory.entry.DirectoryEvent.Request placement =>
+    directory.entry.DirectoryEntry.on_request self placement
+  | directory.entry.DirectoryEvent.Activated generation =>
+    directory.entry.DirectoryEntry.on_activated self generation
+  | directory.entry.DirectoryEvent.Released generation =>
+    directory.entry.DirectoryEntry.on_released self generation
+  | directory.entry.DirectoryEvent.Migrate «to» =>
+    directory.entry.DirectoryEntry.on_migrate self «to»
+  | directory.entry.DirectoryEvent.Deactivate =>
+    directory.entry.DirectoryEntry.on_deactivate self
 
 /-- [v_verified_core::directory::delivery::{v_verified_core::directory::delivery::DeliverySystem}::deliver]:
     Source: 'crates/v-verified-core/src/directory/delivery.rs', lines 258:4-264:5 -/
@@ -7354,6 +4658,38 @@ def directory.shared.SharedMailboxSystem.Insts.CoreDefaultDefault :
     directory.shared.SharedMailboxSystem.Insts.CoreDefaultDefault.default
 }
 
+/-- [v_verified_core::directory::system::HostedInstance]
+    Source: 'crates/v-verified-core/src/directory/system.rs', lines 5:0-14:1
+    Visibility: public -/
+structure directory.system.HostedInstance where
+  shard : Std.U32
+  generation : Std.U64
+  «exists» : Bool
+  stop_requested : Bool
+
+/-- [v_verified_core::directory::system::{impl core::fmt::Debug for v_verified_core::directory::system::HostedInstance}::fmt]:
+    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:9-4:14
+    Visibility: public -/
+def directory.system.HostedInstance.Insts.CoreFmtDebug.fmt
+  (self : directory.system.HostedInstance) (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn := Dyn.mk _ core.fmt.DebugU32 self.shard
+  let dyn1 := Dyn.mk _ core.fmt.DebugU64 self.generation
+  let dyn2 := Dyn.mk _ core.fmt.DebugBool self.exists
+  let dyn3 :=
+    Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) self.stop_requested
+  core.fmt.Formatter.debug_struct_field4_finish f (toStr
+    "HostedInstance shard generation exists stop_requested") dyn dyn1 dyn2 dyn3
+
+/-- Trait implementation: [v_verified_core::directory::system::{impl core::fmt::Debug for v_verified_core::directory::system::HostedInstance}]
+    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:9-4:14 -/
+@[reducible]
+def directory.system.HostedInstance.Insts.CoreFmtDebug : core.fmt.Debug
+  directory.system.HostedInstance := {
+  fmt := directory.system.HostedInstance.Insts.CoreFmtDebug.fmt
+}
+
 /-- [v_verified_core::directory::system::{impl core::clone::Clone for v_verified_core::directory::system::HostedInstance}::clone]:
     Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:16-4:21
     Visibility: public -/
@@ -7377,6 +4713,33 @@ def directory.system.HostedInstance.Insts.CoreCloneClone : core.clone.Clone
 def directory.system.HostedInstance.Insts.CoreMarkerCopy : core.marker.Copy
   directory.system.HostedInstance := {
   cloneInst := directory.system.HostedInstance.Insts.CoreCloneClone
+}
+
+/-- [v_verified_core::directory::system::{impl core::cmp::PartialEq<v_verified_core::directory::system::HostedInstance> for v_verified_core::directory::system::HostedInstance}::eq]:
+    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:29-4:38
+    Visibility: public -/
+def directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance.eq
+  (self : directory.system.HostedInstance)
+  (other : directory.system.HostedInstance) :
+  Result Bool
+  := do
+  if self.shard = other.shard
+  then
+    if self.generation = other.generation
+    then
+      if self.exists = other.exists
+      then ok (self.stop_requested = other.stop_requested)
+      else ok false
+    else ok false
+  else ok false
+
+/-- Trait implementation: [v_verified_core::directory::system::{impl core::cmp::PartialEq<v_verified_core::directory::system::HostedInstance> for v_verified_core::directory::system::HostedInstance}]
+    Source: 'crates/v-verified-core/src/directory/system.rs', lines 4:29-4:38 -/
+@[reducible]
+def directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance :
+  core.cmp.PartialEq directory.system.HostedInstance
+  directory.system.HostedInstance := {
+  eq := directory.system.HostedInstance.Insts.CoreCmpPartialEqHostedInstance.eq
 }
 
 /-- Trait implementation: [v_verified_core::directory::system::{impl core::marker::StructuralPartialEq for v_verified_core::directory::system::HostedInstance}]

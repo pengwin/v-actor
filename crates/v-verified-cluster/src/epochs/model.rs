@@ -1,4 +1,4 @@
-use crate::directory::{DirectoryEffect, DirectoryEntry};
+use v_verified_core::directory::{DirectoryEffect, DirectoryEntry};
 
 /// The latest instance of the id, as its host knows it.
 // Four independent facts of the host about the instance; an enum of their combinations would

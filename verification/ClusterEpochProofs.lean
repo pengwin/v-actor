@@ -1,16 +1,16 @@
 import Aeneas
-import VVerifiedCore
+import VVerifiedCluster
 
 namespace VActor.Verification.ClusterEpoch
 
 open Aeneas Aeneas.Std Result WP
-open v_verified_core.directory.entry
-open v_verified_core.cluster.epoch.model v_verified_core.cluster.epoch.system
-open v_verified_core.cluster.epoch.host v_verified_core.cluster.epoch.lame
+open v_verified_cluster.v_verified_core.directory.entry
+open v_verified_cluster.epochs.model v_verified_cluster.epochs.system
+open v_verified_cluster.epochs.host v_verified_cluster.epochs.lame
 
 /-!
 Formal verification of the directory entry of one id across membership epochs
-(`crates/v-verified-core/src/cluster/epoch/{model,system,host,lame}.rs`).
+(`crates/v-verified-cluster/src/epochs/{model,system,host,lame}.rs`).
 
 Consensus commits membership epochs, and every epoch names the owner node of the partition of
 the id. The owner of a new epoch rebuilds the entry before it serves: every live host answers

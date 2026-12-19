@@ -1,4 +1,4 @@
-use crate::directory::{DirectoryEffect, DirectoryEntry, DirectoryEvent, HostedInstance};
+use v_verified_core::directory::{DirectoryEffect, DirectoryEntry, DirectoryEvent, HostedInstance};
 
 use super::{RemoteActivation, RemoteEvent, RemoteStep, RemoteSystem};
 

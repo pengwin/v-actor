@@ -49,7 +49,7 @@ pub enum Admission {
 ///
 /// The owner of an id is the member with the highest rendezvous score for its key. Every new
 /// epoch, and a fence, retires every entry: an owner that keeps an id rebuilds its entry from
-/// the reports of every member, as `v_verified_core::cluster::epoch::EpochSystem` requires,
+/// the reports of every member, as `v_verified_cluster::epochs::EpochSystem` requires,
 /// before it serves again. Entries are created and retired under the lock of the view, so no
 /// entry of an earlier epoch is ever served in a later one.
 pub struct Epochs<Id> {

@@ -3496,6 +3496,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "v-verified-cluster"
+version = "0.0.1"
+dependencies = [
+ "proptest",
+ "rstest",
+ "v-verified-core",
+]
+
+[[package]]
 name = "v-verified-core"
 version = "0.0.1"
 dependencies = [

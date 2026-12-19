@@ -14,6 +14,9 @@ lean_lib VVerifiedCore
 lean_lib VVerifiedRuntime
 
 @[default_target]
+lean_lib VVerifiedCluster
+
+@[default_target]
 lean_lib Proofs
 
 @[default_target]

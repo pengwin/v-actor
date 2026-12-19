@@ -13,7 +13,7 @@ hosts refuse what owners of earlier epochs send once they answered the new one.
 
 ## Step 1: the verified model (done)
 
-`v_verified_core::cluster::epoch::EpochSystem` models one id: the epoch and its owner, whether
+`v_verified_cluster::epochs::EpochSystem` models one id: the epoch and its owner, whether
 the owner serves, its `DirectoryEntry` (the one of the static cluster, unchanged), the latest
 instance on its host, the latest `Activate` with the epoch of its sender, and the copies of
 `Activated` and `Released` on their way. Beside the owner that rebuilds, the owner of an earlier
@@ -21,7 +21,7 @@ epoch may still serve: it has not applied the new epoch yet (the lame duck, with
 and its own copies of `Activated` and `Released`). `verification/ClusterEpochProofs.lean` proves for every
 sequence of events that an id never has two instances (`no_instance_is_ever_doubled`) and that
 requests, wake-ups and stops go only to the latest instance (`no_message_is_ever_misrouted`).
-`crates/v-verified-core/src/cluster/epoch/system_tests.rs` has scenarios and a property test
+`crates/v-verified-cluster/src/epochs/system_tests.rs` has scenarios and a property test
 over the same events.
 
 | Event | Meaning |

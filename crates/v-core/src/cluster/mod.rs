@@ -16,7 +16,7 @@
 //!
 //! [`ClusterDirectory`] is the directory of one actor type on one node: the owner of the ids
 //! that hash to the node, and the host of the instances the owners place on it. Owners and
-//! hosts talk by the protocol of `v_verified_core::cluster::RemoteSystem` through a
+//! hosts talk by the protocol of `v_verified_cluster::remote::RemoteSystem` through a
 //! [`DirectoryClient`]; [`ClusterAddress`] sends to an id from any node through a
 //! [`MessageClient`]. [`ClusterRegistry`] gives a server transport the directories of a node.
 

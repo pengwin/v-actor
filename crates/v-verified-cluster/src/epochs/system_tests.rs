@@ -1,7 +1,7 @@
 use proptest::prelude::*;
 use rstest::{fixture, rstest};
 
-use crate::directory::{DirectoryEffect, DirectoryState};
+use v_verified_core::directory::{DirectoryEffect, DirectoryState};
 
 use super::{EpochEvent, EpochSystem};
 

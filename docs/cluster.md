@@ -5,7 +5,7 @@ set of nodes is fixed in configuration and every configured node is a member. A 
 follows the membership decided by consensus works the same way within one epoch, and rebuilds
 its entries between epochs: see `docs/cluster-membership.md`. Code: `crates/v-core/src/cluster`, HTTP routes in
 `crates/v-axum-transport/src/cluster`, HTTP client in `crates/v-reqwest-transport/src/cluster`,
-model and proof in `crates/v-verified-core/src/cluster` and `verification/ClusterProofs.lean`.
+model and proof in `crates/v-verified-cluster/src/remote` and `verification/ClusterProofs.lean`.
 
 ## Roles
 
@@ -57,7 +57,7 @@ host refuses requests of owners of earlier epochs with `StaleEpoch`, and an owne
   runs. A sender sends one message at a time, so its messages are handled in order. A message is
   never sent again after a transport error, because it may have arrived.
 
-`v_verified_core::cluster::RemoteSystem` models the entry, the latest instance and the copies of
+`v_verified_cluster::remote::RemoteSystem` models the entry, the latest instance and the copies of
 `Activate`, `Activated` and `Released` on the network. `verification/ClusterProofs.lean` proves
 for any sequence of events that an id never has two instances, and that requests and stops go
 only to the instance the entry tracks. The key lemma is that the next generation differs from

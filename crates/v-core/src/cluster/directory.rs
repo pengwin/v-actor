@@ -40,7 +40,7 @@ pub struct ClusterPlacement {
 /// directory entries, the state machine `v_verified_core::directory::DirectoryEntry`, and
 /// places, moves and stops their instances on any node; as a host, it runs the instances the
 /// owners ask for on its local shards. The two talk by the protocol of
-/// `v_verified_core::cluster::RemoteSystem`, for which Lean proves that an id never has two
+/// `v_verified_cluster::remote::RemoteSystem`, for which Lean proves that an id never has two
 /// instances and nothing goes to an instance the entry does not track, however the network
 /// delays, loses or repeats the messages. Requests to the local node take no network.
 ///
@@ -48,7 +48,7 @@ pub struct ClusterPlacement {
 /// that follows the membership ([`ClusterDirectory::with_lease`] and
 /// [`ClusterDirectory::apply`]) owns the ids that hash to it among the members of the current
 /// epoch, and rebuilds its entries from the reports of every member at the start of each epoch,
-/// by the protocol of `v_verified_core::cluster::epoch::EpochSystem`: messages carry the epoch
+/// by the protocol of `v_verified_cluster::epochs::EpochSystem`: messages carry the epoch
 /// of the sender, and a host that answered the rebuild of an epoch refuses what owners of
 /// earlier epochs ask.
 pub struct ClusterDirectory<A: VirtualActor> {

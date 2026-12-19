@@ -1,4 +1,4 @@
-use crate::directory::{DirectoryEffect, DirectoryEntry, DirectoryEvent};
+use v_verified_core::directory::{DirectoryEffect, DirectoryEntry, DirectoryEvent};
 
 use super::{EpochActivation, EpochInstance, EpochStep, EpochSystem, LameDuck};
 

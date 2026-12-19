@@ -1,4 +1,4 @@
-use crate::directory::{DirectoryEffect, DirectoryEntry, HostedInstance};
+use v_verified_core::directory::{DirectoryEffect, DirectoryEntry, HostedInstance};
 
 /// The latest `Activate` the owner sent, with every copy of it on the network.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
