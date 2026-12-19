@@ -37,6 +37,12 @@ tokio = { workspace = true, default-features = false, features = [
 
 [dev-dependencies]
 googletest = { workspace = true }
+parking_lot = { workspace = true }
+tokio = { workspace = true, default-features = false, features = [
+    "macros",
+    "net",
+    "rt-multi-thread",
+] }
 rstest = { workspace = true }
 test-log = { workspace = true, default-features = false, features = ["trace"] }
 

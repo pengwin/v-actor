@@ -3152,6 +3152,7 @@ dependencies = [
  "googletest",
  "http-body-util",
  "mime",
+ "parking_lot",
  "rstest",
  "serde",
  "serde_json",
