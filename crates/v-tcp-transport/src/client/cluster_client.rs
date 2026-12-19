@@ -1,0 +1,118 @@
+use std::{collections::HashMap, sync::Arc};
+
+use parking_lot::Mutex;
+use v_core::{
+    cluster::{
+        ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedReply,
+        MessageClient, NodeId,
+    },
+    message::{FromMessage, Message},
+    utils::BoxedSendFuture,
+    virtual_actor::VirtualActor,
+};
+
+use crate::{
+    PostcardCodec,
+    wire::{Frame, Kind, route_id},
+};
+
+use super::connection::Connection;
+
+/// Reaches the other nodes of a cluster over TCP, at the endpoints of their configuration.
+///
+/// An endpoint is `host:port`. The client keeps one connection per node, opened on the first
+/// request and opened again after it failed. As with the HTTP client, the cluster sends a failed directory
+/// request again but never a failed message.
+#[derive(Default)]
+pub struct TcpClusterClient {
+    connections: Mutex<HashMap<NodeId, Arc<Connection>>>,
+}
+
+impl TcpClusterClient {
+    /// Creates a client without connections.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    async fn connection(&self, node: &ClusterNode) -> Result<Arc<Connection>, ClusterError> {
+        let open = self.connections.lock().get(&node.id).cloned();
+        if let Some(connection) = open.filter(|connection| connection.is_alive()) {
+            return Ok(connection);
+        }
+        let connection = Connection::open(&node.endpoint.endpoint)
+            .await
+            .map_err(|err| ClusterError::Transport(format!("cannot reach {}: {err}", node.id)))?;
+        let connection = Arc::new(connection);
+        self.connections
+            .lock()
+            .insert(node.id.clone(), Arc::clone(&connection));
+        Ok(connection)
+    }
+
+    async fn request(
+        &self,
+        node: &ClusterNode,
+        kind: Kind,
+        route: u32,
+        fill: impl FnOnce(Vec<u8>) -> Result<Vec<u8>, ClusterError>,
+    ) -> Result<Frame, ClusterError> {
+        let connection = self.connection(node).await?;
+        connection.request(kind, route, fill).await
+    }
+}
+
+fn encoding(err: &postcard::Error) -> ClusterError {
+    ClusterError::Serialization(err.to_string())
+}
+
+impl DirectoryClient for TcpClusterClient {
+    fn call<'a>(
+        &'a self,
+        node: &'a ClusterNode,
+        request: &'a DirectoryRequest,
+    ) -> BoxedSendFuture<'a, Result<DirectoryReply, ClusterError>> {
+        Box::pin(async move {
+            let frame = self
+                .request(node, Kind::Directory, 0, |buf| {
+                    postcard::to_extend(request, buf).map_err(|err| encoding(&err))
+                })
+                .await?;
+            postcard::from_bytes(&frame.payload).map_err(|err| encoding(&err))
+        })
+    }
+}
+
+impl MessageClient for TcpClusterClient {
+    type Codec = PostcardCodec;
+
+    fn deliver<'a, A, M>(
+        &'a self,
+        node: &'a ClusterNode,
+        id: &'a A::Id,
+        generation: u64,
+        message: &'a [u8],
+        wait_reply: bool,
+    ) -> BoxedSendFuture<'a, Result<HostedReply<Option<M::Result>>, ClusterError>>
+    where
+        A: VirtualActor,
+        M: Message + serde::Serialize + serde::de::DeserializeOwned + 'static,
+        M::Result: Send + serde::Serialize + serde::de::DeserializeOwned,
+        A::Envelope: FromMessage<M>,
+    {
+        Box::pin(async move {
+            let kind = if wait_reply { Kind::Ask } else { Kind::Tell };
+            let route = route_id(A::name().as_str(), M::name().as_str());
+            let frame = self
+                .request(node, kind, route, |buf| {
+                    // The id and the generation, then the message, encoded already.
+                    let mut buf = postcard::to_extend(&(id, generation), buf)
+                        .map_err(|err| encoding(&err))?;
+                    buf.extend_from_slice(message);
+                    Ok(buf)
+                })
+                .await?;
+            postcard::from_bytes(&frame.payload).map_err(|err| encoding(&err))
+        })
+    }
+}
