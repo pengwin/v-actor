@@ -2,6 +2,8 @@ use std::{sync::Arc, time::Instant};
 
 use parking_lot::Mutex;
 
+use crate::utils::BoxedSendFuture;
+
 /// Whether the local node may act as a member of the cluster.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LeaseState {
@@ -23,6 +25,9 @@ pub enum LeaseState {
 /// Called when the local node fences itself.
 pub type FenceHook = Box<dyn Fn() + Send + Sync>;
 
+/// Gives a future that completes once what a fenced node stopped has ended.
+pub type DrainHook = Box<dyn Fn() -> BoxedSendFuture<'static, ()> + Send + Sync>;
+
 struct LeaseCell {
     state: LeaseState,
     deadline: Option<Instant>,
@@ -31,6 +36,7 @@ struct LeaseCell {
 struct LeaseInner {
     cell: Mutex<LeaseCell>,
     hooks: Mutex<Vec<FenceHook>>,
+    drains: Mutex<Vec<DrainHook>>,
 }
 
 /// The lease of the local node, shared by the consensus that renews it and by everything that
@@ -55,6 +61,7 @@ impl Lease {
                     deadline: None,
                 }),
                 hooks: Mutex::new(Vec::new()),
+                drains: Mutex::new(Vec::new()),
             }),
         }
     }
@@ -122,6 +129,21 @@ impl Lease {
     /// Runs `hook` every time the node fences itself.
     pub fn on_fence(&self, hook: FenceHook) {
         self.inner.hooks.lock().push(hook);
+    }
+
+    /// Makes [`Lease::drained`] wait for the future `hook` gives.
+    pub fn on_drain(&self, hook: DrainHook) {
+        self.inner.drains.lock().push(hook);
+    }
+
+    /// Completes once everything the node stopped when it fenced itself has ended, such as the
+    /// instances of its directories: a fenced node rejoins only after that.
+    pub async fn drained(&self) {
+        let pending: Vec<BoxedSendFuture<'static, ()>> =
+            self.inner.drains.lock().iter().map(|hook| hook()).collect();
+        for drain in pending {
+            drain.await;
+        }
     }
 }
 

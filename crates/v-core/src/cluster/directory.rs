@@ -1,7 +1,6 @@
 use std::{sync::Arc, time::Duration};
 
 use v_async_runtime::AsyncRuntime;
-use v_verified_core::directory::DirectoryEvent;
 
 use crate::{
     DefaultRuntime,
@@ -16,15 +15,15 @@ use crate::{
 
 use super::{
     ClusterAddress, ClusterConfig, ClusterError, ClusterNode, Codec, DirectoryClient,
-    DirectoryCommand, DirectoryReply, DirectoryRequest, HostedReply, Lease, MessageClient, NodeId,
-    host::Host,
-    owner::{Next, OwnerEntry},
+    DirectoryCommand, DirectoryReply, DirectoryRequest, HostedInstance, HostedReply, Lease,
+    Membership, MembershipEvent, MembershipListener, MessageClient, NodeId, epochs::Epochs,
+    hash::key_hash, host::Host,
 };
 
 /// First pause before a request that got no answer is sent again.
-const RETRY_FIRST: Duration = Duration::from_millis(5);
+pub const RETRY_FIRST: Duration = Duration::from_millis(5);
 /// Longest pause between two copies of a request.
-const RETRY_MAX: Duration = Duration::from_millis(500);
+pub const RETRY_MAX: Duration = Duration::from_millis(500);
 
 /// Where an instance runs in the cluster: its host node and its generation.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,7 +34,7 @@ pub struct ClusterPlacement {
     pub generation: u64,
 }
 
-/// The directory of the actors of one type on one node of a static cluster.
+/// The directory of the actors of one type on one node of the cluster.
 ///
 /// Every node runs one for the type. As the owner of the ids that hash to it, it keeps their
 /// directory entries, the state machine `v_verified_core::directory::DirectoryEntry`, and
@@ -44,17 +43,26 @@ pub struct ClusterPlacement {
 /// `v_verified_core::cluster::RemoteSystem`, for which Lean proves that an id never has two
 /// instances and nothing goes to an instance the entry does not track, however the network
 /// delays, loses or repeats the messages. Requests to the local node take no network.
+///
+/// In a static cluster every configured node is a member and owners never change. A directory
+/// that follows the membership ([`ClusterDirectory::with_lease`] and
+/// [`ClusterDirectory::apply`]) owns the ids that hash to it among the members of the current
+/// epoch, and rebuilds its entries from the reports of every member at the start of each epoch,
+/// by the protocol of `v_verified_core::cluster::epoch::EpochSystem`: messages carry the epoch
+/// of the sender, and a host that answered the rebuild of an epoch refuses what owners of
+/// earlier epochs ask.
 pub struct ClusterDirectory<A: VirtualActor> {
-    shared: Arc<Shared<A>>,
+    pub(super) shared: Arc<Shared<A>>,
 }
 
-struct Shared<A: VirtualActor> {
-    config: Arc<ClusterConfig>,
-    encode_id: fn(&A::Id) -> Result<Vec<u8>, ClusterError>,
-    decode_id: fn(&[u8]) -> Result<A::Id, ClusterError>,
-    client: Arc<dyn DirectoryClient>,
-    owned: scc::HashMap<A::Id, Arc<OwnerEntry>>,
-    host: Arc<Host<A>>,
+/// What the clones of a directory share.
+pub struct Shared<A: VirtualActor> {
+    pub config: Arc<ClusterConfig>,
+    pub encode_id: fn(&A::Id) -> Result<Vec<u8>, ClusterError>,
+    pub decode_id: fn(&[u8]) -> Result<A::Id, ClusterError>,
+    pub client: Arc<dyn DirectoryClient>,
+    pub epochs: Epochs<A::Id>,
+    pub host: Arc<Host<A>>,
 }
 
 impl<A: VirtualActor> Clone for ClusterDirectory<A> {
@@ -95,27 +103,73 @@ impl<A: VirtualActor> ClusterDirectory<A> {
             Box::new(SpawnContextBuilder::<F>::new(params)),
             runtime_ref.clone(),
         ));
+        let epochs = Epochs::fixed(config.local().clone(), config.nodes());
         Ok(Self {
             shared: Arc::new(Shared {
                 config,
                 encode_id: |id| K::encode(id),
                 decode_id: |bytes| K::decode(bytes),
                 client,
-                owned: scc::HashMap::new(),
+                epochs,
                 host,
             }),
         })
     }
 
-    /// Makes the directory act only while the node holds `lease`: without it, it refuses to
-    /// own ids and to create instances, and when the node fences itself it stops every
-    /// instance it hosts. A directory follows one lease; a second one is ignored.
+    /// Makes the directory follow the membership of the node that holds `lease`: it owns and
+    /// hosts nothing until it applied a membership that includes the node, acts only while the
+    /// node holds the lease, and when the node fences itself it stops every instance it hosts
+    /// and drops its entries. The node rejoins only once those instances ended. Hand it every
+    /// [`MembershipEvent`] of the node through [`ClusterDirectory::membership_listener`]. A
+    /// directory follows one lease; a second one is ignored.
     #[must_use]
     pub fn with_lease(self, lease: Lease) -> Self {
-        if !Host::follow(&self.shared.host, lease) {
+        if Host::follow(&self.shared.host, lease) {
+            self.shared.epochs.await_membership();
+            self.shared.host.close();
+        } else {
             tracing::warn!(actor = %A::name(), "the directory follows a lease already");
         }
         self
+    }
+
+    /// Applies an event of the membership of the node: a new epoch, in which the directory
+    /// rebuilds what it owns before it serves, a fence or a rejoin.
+    pub fn apply(&self, event: &MembershipEvent) {
+        match event {
+            MembershipEvent::Changed(membership) => self.apply_membership(membership),
+            MembershipEvent::Fenced { .. } => self.shared.epochs.fence(),
+            MembershipEvent::Rejoined(_) => self.shared.epochs.rejoin(),
+        }
+    }
+
+    fn apply_membership(&self, membership: &Membership) {
+        if self.shared.epochs.apply(membership) {
+            // The host refuses owners of earlier epochs from now on: refusing more than the
+            // protocol needs only makes them ask again.
+            self.shared.host.raise(membership.epoch);
+            tracing::debug!(actor = %A::name(), epoch = membership.epoch, "membership applied");
+        }
+    }
+
+    /// A listener that hands every event of the membership to the directory, for the cluster
+    /// actor of the node.
+    #[must_use]
+    pub fn membership_listener(&self) -> MembershipListener
+    where
+        A: 'static,
+    {
+        let directory = self.clone();
+        Arc::new(move |event| {
+            directory.apply(&event);
+            Box::pin(async {})
+        })
+    }
+
+    /// The membership epoch the directory applied; 0 in a static cluster.
+    #[must_use]
+    pub fn epoch(&self) -> u64 {
+        self.shared.epochs.epoch()
     }
 
     /// The configuration of the cluster.
@@ -217,92 +271,84 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         ClusterAddress::new(id.clone(), self.clone(), client)
     }
 
-    /// Carries out a request of the protocol that reached this node.
-    pub async fn handle(&self, id: A::Id, command: DirectoryCommand) -> DirectoryReply {
-        let owner_command = matches!(
-            command,
-            DirectoryCommand::Resolve { .. }
-                | DirectoryCommand::Migrate { .. }
-                | DirectoryCommand::Deactivate
-        );
-        if owner_command && !self.shared.host.acting() {
-            return DirectoryReply::Failed {
-                reason: ClusterError::Fenced(self.config().local().clone()).to_string(),
-            };
+    /// Carries out a request of the protocol that reached this node, with its id still
+    /// encoded.
+    pub async fn handle_request(&self, request: DirectoryRequest) -> DirectoryReply {
+        if request.command == DirectoryCommand::Rebuild {
+            return self.rebuild_reply(request.epoch);
         }
-        if owner_command && !self.owns(&id) {
-            return DirectoryReply::Failed {
-                reason: format!("{} does not own the id", self.config().local()),
-            };
+        match self.decode_id(&request.id) {
+            Ok(id) => self.handle(id, request.epoch, request.command).await,
+            Err(err) => DirectoryReply::Failed {
+                reason: format!("bad id: {err}"),
+            },
         }
+    }
+
+    /// Carries out a request of the protocol about `id` from a sender in `epoch` that reached
+    /// this node.
+    pub async fn handle(&self, id: A::Id, epoch: u64, command: DirectoryCommand) -> DirectoryReply {
         let host = &self.shared.host;
-        let result = match command {
-            DirectoryCommand::Resolve { placement, stale } => self
-                .owner_resolve(&id, &placement, stale)
-                .await
-                .map(|placement| DirectoryReply::Placement {
-                    node: placement.node,
-                    generation: placement.generation,
-                }),
-            DirectoryCommand::Migrate { to } => self
-                .owner_migrate(&id, &to)
-                .await
-                .map(|()| DirectoryReply::Done),
-            DirectoryCommand::Deactivate => self
-                .owner_deactivate(&id)
-                .await
-                .map(|()| DirectoryReply::Done),
-            DirectoryCommand::Activate { generation } => Ok(host.activate(&id, generation).await),
-            DirectoryCommand::Stop { generation } => {
-                host.stop(&id, generation);
-                Ok(DirectoryReply::Done)
+        match command {
+            DirectoryCommand::Resolve { .. }
+            | DirectoryCommand::Migrate { .. }
+            | DirectoryCommand::Deactivate => self.serve_owner(&id, epoch, command).await,
+            DirectoryCommand::Activate { generation } => {
+                host.activate(&id, generation, epoch).await
             }
-            DirectoryCommand::Watch { generation } => Ok(host.watch(&id, generation).await),
-        };
-        result.unwrap_or_else(|err| DirectoryReply::Failed {
-            reason: err.to_string(),
-        })
-    }
-
-    fn owns(&self, id: &A::Id) -> bool {
-        self.config()
-            .owner::<A>(id)
-            .is_ok_and(|owner| self.config().is_local(&owner.id))
-    }
-
-    /// Sends `command` about `id` to the owner of `id`.
-    async fn ask_owner(
-        &self,
-        id: &A::Id,
-        command: DirectoryCommand,
-    ) -> Result<DirectoryReply, ClusterError> {
-        let owner = self.config().owner::<A>(id)?.clone();
-        match self.call(&owner, id, command, true).await? {
-            DirectoryReply::Failed { reason } => Err(ClusterError::Remote(reason)),
-            reply => Ok(reply),
+            DirectoryCommand::Stop { generation } => host.stop(&id, generation, epoch),
+            DirectoryCommand::Watch { generation } => host.watch(&id, generation, epoch).await,
+            DirectoryCommand::Rebuild => self.rebuild_reply(epoch),
         }
     }
 
-    /// Sends `command` about `id` to `node` until it answers. The local node is called
-    /// directly.
+    /// What the host answers an owner of `epoch` that rebuilds: every instance it runs.
+    pub(super) fn rebuild_reply(&self, epoch: u64) -> DirectoryReply {
+        match self.shared.host.rebuild(epoch) {
+            Ok(reports) => {
+                let mut instances = Vec::with_capacity(reports.len());
+                for report in reports {
+                    match (self.shared.encode_id)(&report.id) {
+                        Ok(id) => instances.push(HostedInstance {
+                            id,
+                            generation: report.generation,
+                            activated: report.activated,
+                        }),
+                        Err(err) => {
+                            return DirectoryReply::Failed {
+                                reason: err.to_string(),
+                            };
+                        }
+                    }
+                }
+                DirectoryReply::Rebuilt { instances }
+            }
+            Err(barrier) => DirectoryReply::StaleEpoch { barrier },
+        }
+    }
+
+    /// Sends `command` about `id` to `node` until it answers, in `epoch`. The local node is
+    /// called directly.
     ///
     /// An incompatible node ends a request of a waiter to an owner at once (`fail_fast`): the
     /// caller gets the error and nothing changed. An effect the owner executes on a host is sent
     /// again instead, because the entry waits for its answer; it goes through once the node is
     /// redeployed.
-    async fn call(
+    pub(super) async fn call(
         &self,
         node: &ClusterNode,
         id: &A::Id,
+        epoch: u64,
         command: DirectoryCommand,
         fail_fast: bool,
     ) -> Result<DirectoryReply, ClusterError> {
         if self.config().is_local(&node.id) {
-            return Ok(Box::pin(self.handle(id.clone(), command)).await);
+            return Ok(Box::pin(self.handle(id.clone(), epoch, command)).await);
         }
         let request = DirectoryRequest {
             actor: A::name(),
             id: (self.shared.encode_id)(id)?,
+            epoch,
             command,
         };
         let mut pause = RETRY_FIRST;
@@ -310,6 +356,11 @@ impl<A: VirtualActor> ClusterDirectory<A> {
             // A fenced node sends nothing more: not even an owner's effect retried until now.
             if !self.shared.host.acting() {
                 return Err(ClusterError::Fenced(self.config().local().clone()));
+            }
+            // Nor does a request of an epoch the node left: its entry is retired, and the node
+            // it waits for may be gone for good.
+            if epoch < self.shared.epochs.epoch() {
+                return Err(ClusterError::NotReady);
             }
             match self.shared.client.call(node, &request).await {
                 Ok(reply) => return Ok(reply),
@@ -329,21 +380,15 @@ impl<A: VirtualActor> ClusterDirectory<A> {
         }
     }
 
-    fn owned(&self, id: &A::Id) -> Arc<OwnerEntry> {
-        let owned = &self.shared.owned;
-        if let Some(entry) = owned.read_sync(id, |_, entry| Arc::clone(entry)) {
-            return entry;
-        }
-        Arc::clone(
-            owned
-                .entry_sync(id.clone())
-                .or_insert_with(|| Arc::new(OwnerEntry::new()))
-                .get(),
-        )
+    /// The hash of the key of `id`, by which owners are chosen.
+    pub(super) fn key(id: &A::Id) -> Result<u64, ClusterError> {
+        let bytes =
+            serde_json::to_vec(id).map_err(|err| ClusterError::Serialization(err.to_string()))?;
+        Ok(key_hash(A::name().as_str(), &bytes))
     }
 
     /// The shard of `node`: its index in the configuration.
-    fn shard_of(&self, node: &NodeId) -> Result<u32, ClusterError> {
+    pub(super) fn shard_of(&self, node: &NodeId) -> Result<u32, ClusterError> {
         self.config()
             .nodes()
             .iter()
@@ -353,135 +398,17 @@ impl<A: VirtualActor> ClusterDirectory<A> {
     }
 
     /// The node of `shard`.
-    fn node_of(&self, shard: u32) -> Result<&ClusterNode, ClusterError> {
+    pub(super) fn node_of(&self, shard: u32) -> Result<&ClusterNode, ClusterError> {
         usize::try_from(shard)
             .ok()
             .and_then(|index| self.config().nodes().get(index))
             .ok_or(ClusterError::UnknownShard(shard))
     }
 
-    fn unexpected(reply: DirectoryReply) -> ClusterError {
+    pub(super) fn unexpected(reply: DirectoryReply) -> ClusterError {
         match reply {
             DirectoryReply::Failed { reason } => ClusterError::Remote(reason),
             other => ClusterError::UnexpectedReply(format!("{other:?}")),
-        }
-    }
-
-    async fn owner_resolve(
-        &self,
-        id: &A::Id,
-        placement: &NodeId,
-        stale: Option<u64>,
-    ) -> Result<ClusterPlacement, ClusterError> {
-        let placement = self.shard_of(placement)?;
-        let entry = self.owned(id);
-        if let Some(generation) = stale
-            && let Some(shard) = entry.activated(generation)
-        {
-            self.execute(&entry, id, Next::AwaitRelease { shard, generation })
-                .await?;
-        }
-        loop {
-            match entry.step(DirectoryEvent::Request { placement }) {
-                Next::Route { shard, generation } => {
-                    return Ok(ClusterPlacement {
-                        node: self.node_of(shard)?.id.clone(),
-                        generation,
-                    });
-                }
-                next => self.execute(&entry, id, next).await?,
-            }
-        }
-    }
-
-    async fn owner_migrate(&self, id: &A::Id, to: &NodeId) -> Result<(), ClusterError> {
-        let to = self.shard_of(to)?;
-        let entry = self.owned(id);
-        let next = entry.step(DirectoryEvent::Migrate { to });
-        self.execute(&entry, id, next).await?;
-        self.settle(&entry, id).await
-    }
-
-    async fn owner_deactivate(&self, id: &A::Id) -> Result<(), ClusterError> {
-        let entry = self.owned(id);
-        let next = entry.step(DirectoryEvent::Deactivate);
-        self.execute(&entry, id, next).await?;
-        self.settle(&entry, id).await
-    }
-
-    /// Drives the entry until nothing is in progress.
-    async fn settle(&self, entry: &OwnerEntry, id: &A::Id) -> Result<(), ClusterError> {
-        loop {
-            let next = entry.progress();
-            if matches!(next, Next::Idle) {
-                return Ok(());
-            }
-            self.execute(entry, id, next).await?;
-        }
-    }
-
-    /// Executes what the entry decided, and steps it with what the hosts answer.
-    async fn execute(
-        &self,
-        entry: &OwnerEntry,
-        id: &A::Id,
-        next: Next,
-    ) -> Result<(), ClusterError> {
-        match next {
-            Next::Route { .. } | Next::Idle => Ok(()),
-            Next::Activate { shard, generation } => {
-                let node = self.node_of(shard)?;
-                match self
-                    .call(node, id, DirectoryCommand::Activate { generation }, false)
-                    .await?
-                {
-                    DirectoryReply::Activated { generation } => {
-                        entry.step(DirectoryEvent::Activated { generation });
-                        Ok(())
-                    }
-                    // A late copy finds an instance that already ended; only the answer that
-                    // ends the activation is a failure.
-                    DirectoryReply::Released { generation } => {
-                        let (next, failed) = entry.released(generation);
-                        Box::pin(self.execute(entry, id, next)).await?;
-                        if failed {
-                            return Err(ClusterError::ActivationFailed {
-                                node: node.id.clone(),
-                                generation,
-                            });
-                        }
-                        Ok(())
-                    }
-                    other => Err(Self::unexpected(other)),
-                }
-            }
-            Next::Stop { shard, generation } => {
-                let node = self.node_of(shard)?;
-                match self
-                    .call(node, id, DirectoryCommand::Stop { generation }, false)
-                    .await?
-                {
-                    DirectoryReply::Done => Ok(()),
-                    other => Err(Self::unexpected(other)),
-                }
-            }
-            Next::AwaitRelease { shard, generation } => {
-                let node = self.node_of(shard)?;
-                match self
-                    .call(node, id, DirectoryCommand::Watch { generation }, false)
-                    .await?
-                {
-                    DirectoryReply::Released { generation } => {
-                        let (next, _) = entry.released(generation);
-                        Box::pin(self.execute(entry, id, next)).await
-                    }
-                    other => Err(Self::unexpected(other)),
-                }
-            }
-            Next::AwaitChange(listener) => {
-                listener.await;
-                Ok(())
-            }
         }
     }
 }

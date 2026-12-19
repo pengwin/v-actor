@@ -3,11 +3,11 @@ use std::{
     sync::{Arc, OnceLock, Weak},
 };
 
-use parking_lot::Mutex;
+use parking_lot::{Mutex, RwLock};
 
 use crate::{
     actor_task::{ActorSpawnContext, ActorTaskHandle, SpawnContextFactory},
-    context::{ActorRef, MessageContext, RequestContext},
+    context::{ActorLifecycleState, ActorRef, MessageContext, RequestContext},
     executor::{ExecutorName, ExecutorRef},
     mailbox::MailboxSenderError,
     message::{FromMessage, Message},
@@ -18,17 +18,32 @@ use crate::{
 
 use super::{DirectoryReply, HostedReply, Lease};
 
+/// The barrier of a host that has not applied a membership yet: it refuses every owner.
+const CLOSED: u64 = u64::MAX;
+
+/// An instance a host runs, as it reports it to a rebuilding owner.
+pub struct Report<Id> {
+    pub id: Id,
+    pub generation: u64,
+    pub activated: bool,
+}
+
 /// The instances of one actor type that this node hosts, at most one per id.
 ///
 /// A host creates an instance only for a generation of the id it has not seen: every later
 /// copy of the same `Activate`, and a late copy of an earlier one, creates nothing and is
-/// answered with what became of that generation.
+/// answered with what became of that generation. Its barrier is the epoch of the latest
+/// rebuild it answered: it refuses `Activate`, `Stop` and `Watch` of owners of earlier epochs.
+/// Admitting an instance holds the barrier for reading, and a rebuild raises it and reports
+/// the instances under the write lock, so every instance created for an earlier epoch is in
+/// the report and none is created after it.
 pub struct Host<A: VirtualActor> {
     shards: Box<[ExecutorName]>,
     factory: Box<dyn SpawnContextFactory<A>>,
     runtime_ref: RuntimeRef,
     slots: scc::HashMap<A::Id, Arc<Slot<A>>>,
     lease: OnceLock<Lease>,
+    barrier: RwLock<u64>,
 }
 
 /// What a host knows of one id: the latest generation it saw, and the instance of it.
@@ -47,6 +62,8 @@ enum Admission<A: VirtualActor> {
     Create(Arc<ActorTaskHandle<A>>, ActorSpawnContext<A>),
     /// The instance of the generation was created by an earlier copy.
     Existing(ActorRef<A>),
+    /// The node is fenced and created the instance of the generation earlier: it is ending.
+    Ending(ActorRef<A>),
     /// The generation is older than the latest one, so its instance is gone.
     Gone,
 }
@@ -63,6 +80,7 @@ impl<A: VirtualActor> Host<A> {
             runtime_ref,
             slots: scc::HashMap::new(),
             lease: OnceLock::new(),
+            barrier: RwLock::new(0),
         }
     }
 
@@ -78,6 +96,17 @@ impl<A: VirtualActor> Host<A> {
                 host.stop_all();
             }
         }));
+        let weak: Weak<Self> = Arc::downgrade(host);
+        lease.on_drain(Box::new(move || {
+            let instances = weak
+                .upgrade()
+                .map_or_else(Vec::new, |host| host.instances());
+            Box::pin(async move {
+                for actor_ref in instances {
+                    actor_ref.wait_for_finish().await;
+                }
+            })
+        }));
         host.lease.set(lease).is_ok()
     }
 
@@ -86,39 +115,83 @@ impl<A: VirtualActor> Host<A> {
         self.lease.get().is_none_or(Lease::is_held)
     }
 
+    /// The latest instance of every id.
+    fn instances(&self) -> Vec<ActorRef<A>> {
+        let mut instances = Vec::new();
+        self.slots.iter_sync(|_, slot| {
+            instances.extend(slot.current());
+            true
+        });
+        instances
+    }
+
     /// Asks every instance to stop once it handled what it accepted.
     pub fn stop_all(&self) {
-        let mut stopped = 0_usize;
-        self.slots.iter_sync(|_, slot| {
-            if let Some(actor_ref) = slot.current() {
-                actor_ref.graceful_shutdown();
-                stopped += 1;
+        let instances = self.instances();
+        for actor_ref in &instances {
+            actor_ref.graceful_shutdown();
+        }
+        tracing::info!(
+            stopped = instances.len(),
+            "fenced: stopping hosted instances"
+        );
+    }
+
+    /// Refuses every owner until the node applied a membership: [`Host::raise`] or a rebuild
+    /// opens the host again.
+    pub fn close(&self) {
+        *self.barrier.write() = CLOSED;
+    }
+
+    /// Refuses owners of epochs earlier than `epoch` from now on.
+    pub fn raise(&self, epoch: u64) {
+        let mut barrier = self.barrier.write();
+        if *barrier == CLOSED || epoch > *barrier {
+            *barrier = epoch;
+        }
+    }
+
+    /// Answers the rebuild of an owner of `epoch`: raises the barrier to `epoch` and reports
+    /// every instance that still exists. Returns the barrier instead when a later rebuild was
+    /// answered already.
+    pub fn rebuild(&self, epoch: u64) -> Result<Vec<Report<A::Id>>, u64> {
+        let mut barrier = self.barrier.write();
+        if *barrier != CLOSED && epoch < *barrier {
+            return Err(*barrier);
+        }
+        *barrier = epoch;
+        let mut reports = Vec::new();
+        self.slots.iter_sync(|id, slot| {
+            if let Some((generation, actor_ref)) = slot.latest() {
+                let state = actor_ref.lifecycle_state();
+                if !state.is_released() {
+                    reports.push(Report {
+                        id: id.clone(),
+                        generation,
+                        activated: state != ActorLifecycleState::Starting,
+                    });
+                }
             }
             true
         });
-        tracing::info!(stopped, "fenced: stopping hosted instances");
+        drop(barrier);
+        Ok(reports)
+    }
+
+    /// The barrier when `epoch` is below it.
+    fn stale(&self, epoch: u64) -> Option<DirectoryReply> {
+        let barrier = *self.barrier.read();
+        (epoch < barrier).then_some(DirectoryReply::StaleEpoch { barrier })
     }
 
     /// Carries out `Activate` for `generation`: creates and starts the instance for a new
     /// generation, and answers once the instance started or is gone.
-    pub async fn activate(&self, id: &A::Id, generation: u64) -> DirectoryReply {
+    pub async fn activate(&self, id: &A::Id, generation: u64, epoch: u64) -> DirectoryReply {
         let slot = self.slot(id);
-        if !self.acting() {
-            // A fenced node creates nothing: the generation counts as seen and gone, so a later
-            // copy of the `Activate` creates nothing either.
-            if let Some(actor_ref) = slot.refuse(generation) {
-                actor_ref.wait_for_finish().await;
-            }
-            return DirectoryReply::Released { generation };
-        }
-        let admission = slot.admit(generation, || {
-            ExecutorRef::prepare(
-                id,
-                &self.factory,
-                &RequestContext::default(),
-                &self.runtime_ref,
-            )
-        });
+        let admission = match self.admit(&slot, id, generation, epoch) {
+            Ok(admission) => admission,
+            Err(barrier) => return DirectoryReply::StaleEpoch { barrier },
+        };
         match admission {
             Admission::Create(handle, spawn_ctx) => {
                 self.start(id, generation, &handle, spawn_ctx).await
@@ -131,20 +204,70 @@ impl<A: VirtualActor> Host<A> {
                     DirectoryReply::Released { generation }
                 }
             }
+            Admission::Ending(actor_ref) => {
+                actor_ref.wait_for_finish().await;
+                DirectoryReply::Released { generation }
+            }
             Admission::Gone => DirectoryReply::Released { generation },
         }
     }
 
+    /// Admits `Activate` for `generation` from an owner of `epoch` into `slot`, or returns the
+    /// barrier that refuses it.
+    // The barrier stays read-locked while the slot admits the instance: a rebuild raises it
+    // under the write lock and reports the slots, so it sees every instance admitted for an
+    // earlier epoch, and none is admitted for one after it.
+    #[expect(
+        clippy::significant_drop_tightening,
+        reason = "the barrier guard must cover the admission"
+    )]
+    fn admit(
+        &self,
+        slot: &Slot<A>,
+        id: &A::Id,
+        generation: u64,
+        epoch: u64,
+    ) -> Result<Admission<A>, u64> {
+        let barrier = self.barrier.read();
+        if epoch < *barrier {
+            return Err(*barrier);
+        }
+        let admission = if self.acting() {
+            slot.admit(generation, || {
+                ExecutorRef::prepare(
+                    id,
+                    &self.factory,
+                    &RequestContext::default(),
+                    &self.runtime_ref,
+                )
+            })
+        } else {
+            // A fenced node creates nothing: the generation counts as seen and gone, so a
+            // later copy of the `Activate` creates nothing either.
+            slot.refuse(generation)
+                .map_or(Admission::Gone, Admission::Ending)
+        };
+        drop(barrier);
+        Ok(admission)
+    }
+
     /// Carries out `Stop` for `generation`: asks the instance to stop once it handled what
     /// it accepted.
-    pub fn stop(&self, id: &A::Id, generation: u64) {
+    pub fn stop(&self, id: &A::Id, generation: u64, epoch: u64) -> DirectoryReply {
+        if let Some(stale) = self.stale(epoch) {
+            return stale;
+        }
         if let Some(actor_ref) = self.instance(id, generation) {
             actor_ref.graceful_shutdown();
         }
+        DirectoryReply::Done
     }
 
     /// Carries out `Watch` for `generation`: answers once its instance no longer exists.
-    pub async fn watch(&self, id: &A::Id, generation: u64) -> DirectoryReply {
+    pub async fn watch(&self, id: &A::Id, generation: u64, epoch: u64) -> DirectoryReply {
+        if let Some(stale) = self.stale(epoch) {
+            return stale;
+        }
         let slot = self.slot(id);
         let (seen, instance) = slot.lookup(generation);
         match instance {
@@ -180,7 +303,8 @@ impl<A: VirtualActor> Host<A> {
         M: Message,
         A::Envelope: FromMessage<M>,
     {
-        let Some(actor_ref) = self.instance(id, generation) else {
+        // A fenced node hands no message to an instance: the sender asks the owner again.
+        let Some(actor_ref) = self.instance(id, generation).filter(|_| self.acting()) else {
             return HostedReply::Bounced;
         };
         let context: MessageContext<M> = message.into();
@@ -310,6 +434,15 @@ impl<A: VirtualActor> Slot<A> {
             .as_ref()
             .filter(|(current, _)| *current == generation)
             .map(|(_, handle)| handle.actor_ref().clone())
+    }
+
+    /// The latest instance with its generation, if this node still has it.
+    fn latest(&self) -> Option<(u64, ActorRef<A>)> {
+        self.cell
+            .lock()
+            .instance
+            .as_ref()
+            .map(|(generation, handle)| (*generation, handle.actor_ref().clone()))
     }
 
     /// The latest instance, if this node still has it.

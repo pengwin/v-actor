@@ -10,8 +10,10 @@ use super::NodeId;
 pub struct DirectoryRequest {
     /// Name of the actor type.
     pub actor: ActorName,
-    /// The actor id, encoded.
+    /// The actor id, encoded; empty for a request about every id.
     pub id: Vec<u8>,
+    /// The membership epoch of the sender; 0 in a static cluster.
+    pub epoch: u64,
     /// What the sender asks for.
     pub command: DirectoryCommand,
 }
@@ -36,7 +38,8 @@ pub enum DirectoryCommand {
     /// To the owner: stop the instance without a next one, and answer once it is gone.
     Deactivate,
     /// To a host: create and start the instance `generation`, unless that generation was
-    /// seen already, and answer once it started or is gone.
+    /// seen already, and answer once it started or is gone. A host that answered the rebuild
+    /// of a later epoch than the sender's refuses it, as it does `Stop` and `Watch`.
     Activate {
         /// Generation of the instance.
         generation: u64,
@@ -51,6 +54,21 @@ pub enum DirectoryCommand {
         /// Generation of the instance.
         generation: u64,
     },
+    /// To a host, from an owner that rebuilds its entries in the epoch of the request: report
+    /// every instance of the actor type, and refuse what owners of earlier epochs send from now
+    /// on. The id of the request is empty.
+    Rebuild,
+}
+
+/// An instance a host reports to a rebuilding owner.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct HostedInstance {
+    /// The actor id, encoded.
+    pub id: Vec<u8>,
+    /// Generation of the instance.
+    pub generation: u64,
+    /// Whether it finished its activation.
+    pub activated: bool,
 }
 
 /// The answer to a [`DirectoryRequest`]; receiving it acknowledges the request.
@@ -75,6 +93,26 @@ pub enum DirectoryReply {
     },
     /// The request was carried out.
     Done,
+    /// The node does not own the id in its epoch `epoch`, or is fenced; the sender asks the
+    /// owner of the id in that epoch once it applied it.
+    NotOwner {
+        /// Epoch of the node that answered.
+        epoch: u64,
+    },
+    /// The host answered the rebuild of the later epoch `barrier` and refuses what an owner of
+    /// an earlier epoch sends.
+    StaleEpoch {
+        /// Epoch of the latest rebuild the host answered.
+        barrier: u64,
+    },
+    /// The owner has not applied the epoch of the sender yet, or rebuilds for longer than the
+    /// sender waits; the sender asks again.
+    NotYet,
+    /// The instances a host runs, for a rebuilding owner.
+    Rebuilt {
+        /// Every instance of the actor type the host runs.
+        instances: Vec<HostedInstance>,
+    },
     /// The request could not be carried out.
     Failed {
         /// Why.

@@ -16,6 +16,8 @@ pub enum Next {
     AwaitRelease { shard: u32, generation: u64 },
     /// Wait for the entry to change.
     AwaitChange(EventListener),
+    /// The entry was dropped for a new epoch: the caller asks the owner again.
+    Retired,
     /// Nothing to do.
     Idle,
 }
@@ -25,24 +27,77 @@ pub enum Next {
 /// The owner knows of the instance only what the entry knows: its node and generation.
 /// Whoever steps the entry executes its effect, and a caller that has to wait asks the host
 /// itself and reports the answer. An answer names the generation it is about, so a late or
-/// repeated one changes nothing.
+/// repeated one changes nothing. An entry belongs to one epoch of the membership: a new epoch
+/// retires it, and the owner rebuilds a new one.
 pub struct OwnerEntry {
-    machine: Mutex<DirectoryEntry>,
+    epoch: u64,
+    machine: Mutex<Machine>,
     changed: Event,
 }
 
+struct Machine {
+    entry: DirectoryEntry,
+    retired: bool,
+}
+
 impl OwnerEntry {
-    pub fn new() -> Self {
+    /// An entry of `epoch` that starts from `entry`.
+    pub fn new(epoch: u64, entry: DirectoryEntry) -> Self {
         Self {
-            machine: Mutex::new(DirectoryEntry::new()),
+            epoch,
+            machine: Mutex::new(Machine {
+                entry,
+                retired: false,
+            }),
             changed: Event::new(),
         }
+    }
+
+    /// An entry of `epoch` without an instance. Its first generation is `epoch << 32`, above
+    /// every generation of an earlier epoch while an owner uses fewer than 2^32 per epoch.
+    pub fn absent(epoch: u64) -> Self {
+        Self::new(
+            epoch,
+            DirectoryEntry {
+                state: DirectoryState::Absent,
+                next_generation: epoch << 32,
+            },
+        )
+    }
+
+    /// An entry of `epoch` rebuilt from the instance `generation` a host reported on
+    /// `shard`: active once it finished its activation, else activating. The next instance
+    /// gets the generation after it.
+    pub fn rebuilt(epoch: u64, shard: u32, generation: u64, activated: bool) -> Self {
+        let state = if activated {
+            DirectoryState::Active { shard, generation }
+        } else {
+            DirectoryState::Activating { shard, generation }
+        };
+        Self::new(
+            epoch,
+            DirectoryEntry {
+                state,
+                next_generation: generation.wrapping_add(1),
+            },
+        )
+    }
+
+    /// The epoch of the entry: the owner sends it with what it asks of the hosts.
+    pub const fn epoch(&self) -> u64 {
+        self.epoch
+    }
+
+    /// Drops the entry for a new epoch: every caller it parks asks the owner again.
+    pub fn retire(&self) {
+        self.machine.lock().retired = true;
+        self.changed.notify(usize::MAX);
     }
 
     /// The shard of the instance `generation`, when the entry tracks it as activated: active,
     /// or stopping.
     pub fn activated(&self, generation: u64) -> Option<u32> {
-        let state = self.machine.lock().state;
+        let state = self.machine.lock().entry.state;
         match state {
             DirectoryState::Active {
                 shard,
@@ -65,7 +120,10 @@ impl OwnerEntry {
     /// for anything.
     pub fn progress(&self) -> Next {
         let machine = self.machine.lock();
-        match machine.state {
+        if machine.retired {
+            return Next::Retired;
+        }
+        match machine.entry.state {
             DirectoryState::Absent
             | DirectoryState::Active {
                 shard: _,
@@ -89,14 +147,17 @@ impl OwnerEntry {
 
     fn step_with_effect(&self, event: DirectoryEvent) -> (Next, DirectoryEffect) {
         let mut machine = self.machine.lock();
-        let step = machine.step(event);
-        *machine = step.entry;
+        if machine.retired {
+            return (Next::Retired, DirectoryEffect::None);
+        }
+        let step = machine.entry.step(event);
+        machine.entry = step.entry;
         // A parked caller listens before the lock is released, so it sees every later change.
         let next = match step.effect {
             DirectoryEffect::Activate { shard, generation } => Next::Activate { shard, generation },
             DirectoryEffect::Route { shard, generation } => Next::Route { shard, generation },
             DirectoryEffect::Stop { shard, generation } => Next::Stop { shard, generation },
-            DirectoryEffect::Wait => self.wait(machine.state),
+            DirectoryEffect::Wait => self.wait(machine.entry.state),
             DirectoryEffect::WakeWaiters {
                 shard: _,
                 generation: _,

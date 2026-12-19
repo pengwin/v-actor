@@ -63,6 +63,9 @@ impl LeaseKeeper {
 
     /// Joins again as a new incarnation, until it succeeds.
     async fn rejoin(&self) {
+        // Nothing the node ran as the fenced incarnation may overlap with what it runs as the
+        // next one: it joins again only once every instance it stopped has ended.
+        self.lease.drained().await;
         let member = {
             let mut local = self.local.borrow_mut();
             local.incarnation = (local.incarnation + 1).max(RaftSettings::clock_incarnation());

@@ -1,188 +1,18 @@
-use std::{sync::Arc, time::Duration};
+//! The directory over the in-memory network: placement, migration, deactivation, concurrent
+//! first messages, an incompatible owner and a fenced node.
 
-use rstest::{fixture, rstest};
+use std::time::Duration;
+
+use rstest::rstest;
 use test_log::test;
 use tokio::task::JoinSet;
 
-use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters},
-    cluster::{
-        ClusterAddress, ClusterConfig, ClusterDirectory, ClusterError, ClusterNode,
-        ClusterRegistry, DirectoryCommand, DirectoryReply, JsonCodec, Lease, NodeId,
-    },
-    executor::{
-        ExecutorName, registry::ExecutorRegistryBuilder,
-        single_threaded::SingleThreadedExecutorParams,
-    },
-    registry::RegistryBuilder,
-    runtime::{Runtime, RuntimeConfig},
-    transport::TransportEndpoint,
+use v_core::cluster::{ClusterError, DirectoryCommand, DirectoryReply, MembershipEvent, NodeId};
+
+use super::test_cluster::{
+    Cluster, TestResult, cluster, expected, faulty_cluster, migrations, per_sender, tasks,
 };
-
-use super::memory_net::MemoryNet;
-use crate::actors::journal_actor::{
-    AppendMessage, Journal, JournalActorFactory, JournalVirtualActor, ThreadNameMessage,
-};
-
-type TestResult = Result<(), Box<dyn std::error::Error>>;
-
-/// Local shards of every node.
-const SHARDS: u32 = 2;
-
-/// One node of the test cluster: its runtime, its directory of journal actors and the lease
-/// the directory follows, held for an hour unless a test fences it.
-struct Node {
-    id: NodeId,
-    runtime: Runtime,
-    directory: ClusterDirectory<JournalVirtualActor>,
-    lease: Lease,
-}
-
-/// Three nodes in one process, joined by an in-memory network, whose journal actors all
-/// write into one journal.
-struct Cluster {
-    nodes: Vec<Node>,
-    net: Arc<MemoryNet>,
-    journal: Arc<Journal>,
-}
-
-impl Cluster {
-    fn address(&self, node: usize) -> ClusterAddress<JournalVirtualActor, MemoryNet> {
-        self.nodes[node]
-            .directory
-            .address(&7, Arc::clone(&self.net))
-    }
-
-    async fn shutdown(self) -> TestResult {
-        for node in self.nodes {
-            node.runtime.shutdown(Duration::from_secs(5)).await?;
-        }
-        Ok(())
-    }
-}
-
-#[fixture]
-fn node_ids() -> Vec<NodeId> {
-    ["node-a", "node-b", "node-c"]
-        .into_iter()
-        .map(NodeId::new)
-        .collect()
-}
-
-#[fixture]
-fn members(node_ids: Vec<NodeId>) -> Vec<ClusterNode> {
-    node_ids
-        .into_iter()
-        .map(|id| ClusterNode {
-            endpoint: TransportEndpoint::from(("memory", id.as_str())),
-            id,
-        })
-        .collect()
-}
-
-/// A network that delivers everything once.
-#[fixture]
-fn net() -> MemoryNet {
-    MemoryNet::default()
-}
-
-#[fixture]
-fn cluster(members: Vec<ClusterNode>, net: MemoryNet) -> Cluster {
-    let net = Arc::new(net);
-    let journal = Arc::new(Journal::default());
-    let nodes = members
-        .iter()
-        .map(|member| {
-            let shards: Vec<ExecutorName> = (0..SHARDS)
-                .map(|shard| format!("{}-shard-{shard}", member.id).into())
-                .collect();
-            let executors = shards
-                .iter()
-                .fold(ExecutorRegistryBuilder::default(), |builder, name| {
-                    builder.register(SingleThreadedExecutorParams {
-                        name: name.clone(),
-                        stack_size: None,
-                        start_queue_limit: 64,
-                    })
-                })
-                .build();
-            let runtime = Runtime::new(
-                tracing::Span::none(),
-                RuntimeConfig {
-                    task_start_timeout: Duration::from_secs(5),
-                    actor_shutdown_timeout: Duration::from_secs(5),
-                },
-                RegistryBuilder::default().build(),
-                executors,
-            );
-            let config = ClusterConfig::new(member.id.clone(), members.clone())
-                .unwrap_or_else(|err| panic!("config: {err}"));
-            let directory = ClusterDirectory::new(
-                &runtime.weak(),
-                Arc::new(config),
-                Arc::clone(&net) as _,
-                shards,
-                ActorRunnerParameters::new(
-                    ActorParameters {
-                        mailbox_size: 16,
-                        lifetime: v_core::actor::Lifetime::Pinned,
-                        ..Default::default()
-                    },
-                    JournalActorFactory {
-                        journal: Arc::clone(&journal),
-                    },
-                ),
-                JsonCodec,
-            )
-            .unwrap_or_else(|err| panic!("directory: {err}"));
-            let lease = Lease::new();
-            lease.hold(1, std::time::Instant::now() + Duration::from_secs(3_600));
-            let directory = directory.with_lease(lease.clone());
-            let registry = ClusterRegistry::default();
-            registry.register(&directory);
-            net.connect(member.id.clone(), registry);
-            Node {
-                id: member.id.clone(),
-                runtime,
-                directory,
-                lease,
-            }
-        })
-        .collect();
-    Cluster {
-        nodes,
-        net,
-        journal,
-    }
-}
-
-/// The cluster over a network that loses and repeats directory requests.
-#[fixture]
-fn faulty_cluster(members: Vec<ClusterNode>) -> Cluster {
-    cluster(members, MemoryNet::faulty())
-}
-
-/// Messages each sender writes; there is one sender on every node.
-#[fixture]
-fn per_sender() -> u64 {
-    1_000
-}
-
-#[fixture]
-fn expected(per_sender: u64) -> Vec<u64> {
-    (0..per_sender).collect()
-}
-
-#[fixture]
-fn tasks() -> JoinSet<Result<(), ClusterError>> {
-    JoinSet::new()
-}
-
-/// Migrations between nodes while the senders write.
-#[fixture]
-fn migrations() -> usize {
-    30
-}
+use crate::actors::journal_actor::{AppendMessage, ThreadNameMessage};
 
 #[rstest]
 #[case(0)]
@@ -279,6 +109,8 @@ async fn migration_between_nodes_loses_nothing_and_keeps_order(
     migrations: usize,
     mut tasks: JoinSet<Result<(), ClusterError>>,
 ) -> TestResult {
+    // The instance exists before the balancer starts: a migration without one does nothing.
+    cluster.address(0).ask(ThreadNameMessage).await?;
     for node in 0..3_u32 {
         let address = cluster.address(node as usize);
         tasks.spawn(async move {
@@ -327,6 +159,9 @@ async fn migration_between_nodes_loses_nothing_and_keeps_order(
 #[rstest]
 #[test_log::test(tokio::test(flavor = "multi_thread", worker_threads = 4))]
 async fn an_incompatible_owner_fails_requests_at_once(cluster: Cluster) -> TestResult {
+    // The owner rebuilds its entries from the reports of every node first, which it cannot
+    // while they refuse it: a request without an instance gets that done beforehand.
+    cluster.nodes[0].directory.deactivate(&7).await?;
     cluster.net.set_incompatible(true);
     let refused = tokio::time::timeout(
         Duration::from_secs(5),
@@ -366,6 +201,9 @@ async fn a_fenced_node_stops_its_instances_and_acts_no_more(cluster: Cluster) ->
     let hosted = cluster.journal.live();
 
     let fenced = cluster.nodes[1].lease.fence();
+    cluster.nodes[1]
+        .directory
+        .apply(&MembershipEvent::Fenced { incarnation: 1 });
     tokio::time::timeout(Duration::from_secs(5), async {
         while cluster.journal.live() > 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
@@ -377,6 +215,7 @@ async fn a_fenced_node_stops_its_instances_and_acts_no_more(cluster: Cluster) ->
         .directory
         .handle(
             7,
+            1,
             DirectoryCommand::Activate {
                 generation: 1 << 40,
             },

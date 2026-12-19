@@ -26,6 +26,17 @@ pub enum ClusterError {
     /// The consensus on membership refused or could not carry out a change.
     #[error("Membership change failed: {0}")]
     Membership(String),
+    /// The owner asked is not the owner of the id in the epoch `epoch`, or a host answered the
+    /// rebuild of that later epoch; the sender asks again once it applied it.
+    #[error("Not the owner of the id in epoch {epoch}")]
+    NotOwner {
+        /// The later epoch.
+        epoch: u64,
+    },
+    /// The owner rebuilds its entries for a new epoch, or has not applied the epoch of the
+    /// sender; the sender asks again.
+    #[error("The owner is not ready in this epoch")]
+    NotReady,
     /// A node that is not in the cluster was named.
     #[error("Node {0} is not in the cluster")]
     UnknownNode(NodeId),

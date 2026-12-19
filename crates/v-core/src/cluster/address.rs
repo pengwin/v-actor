@@ -98,9 +98,12 @@ impl<A: VirtualActor, C: MessageClient> ClusterAddress<A, C> {
                 let node = config
                     .node(&placement.node)
                     .ok_or_else(|| ClusterError::UnknownNode(placement.node.clone()))?;
-                self.client
+                let delivered = self
+                    .client
                     .deliver::<A, M>(node, &self.id, placement.generation, &encoded, wait_reply)
-                    .await?
+                    .await;
+                // The host may be gone for good: the next message asks the owner again.
+                delivered.inspect_err(|_| self.forget(&placement))?
             };
             match reply {
                 HostedReply::Handled(result) => return Ok(result),
