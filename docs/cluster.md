@@ -63,6 +63,26 @@ registered with `ClusterRouter`. These are the `#[remote_message]` messages of t
 `ReqwestClusterClient` sends both. Requests to the local node and messages to a local instance
 take no network.
 
+The binary TCP transport (`crates/v-tcp-transport`) does the same with less latency: an
+endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer` the server.
+
+- **One connection per pair of nodes**, opened on the first request with `TCP_NODELAY` and
+  opened again after it failed. All requests to a node share it; answers come back in any order,
+  so a long `Watch` holds up nothing.
+- **Frames**: a 17-byte header (u32 length, u64 request id, u8 kind, u32 route) and the payload.
+  Kinds are a directory request, an `ask`, a `tell` and their answers. The route of a message is
+  32-bit FNV-1a of the actor and message names, computed on both sides; the server refuses a
+  second message type on a route that is taken.
+- **Payloads** are postcard over the same serde types: `PostcardCodec`, behind the `Codec` trait
+  the directory and the addresses use, so another binary codec plugs in the same way. The hash
+  that picks the owner of an id keeps using JSON, so every transport agrees on owners.
+- **Writes**: one writer task per connection takes every frame that queued up while it was busy
+  and writes them with one vectored write. Reads take frames out of one buffer without copying.
+- **Failures** are those of HTTP: a request without an answer within 30 s or on a closed
+  connection fails, and the cluster sends directory requests again but never a message.
+
+`docs/benchmarks.md` compares both transports.
+
 ## Not covered yet
 
 - **Node failure and restart.** An owner retries a request to a node that is down forever. A
