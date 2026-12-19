@@ -324,6 +324,10 @@ async fn causal_chains_through_other_actors_keep_their_order(
         result??;
     }
     balancer.await??;
+    // The last message of every chain is a tell from a forwarder: its ask returns once the
+    // journal accepted that message, not once it handled it. An ask sent now goes through the
+    // same mailbox after all of them, so its reply means every chain was handled.
+    scene.directory.address(&7).ask(ThreadNameMessage).await?;
 
     for sender in 0..senders {
         assert_eq!(
