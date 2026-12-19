@@ -21,6 +21,11 @@ pub mod transport {
         pub use v_reqwest_transport::cluster as reqwest_cluster;
     }
 
+    /// Binary TCP transport between cluster nodes
+    pub mod tcp {
+        pub use v_tcp_transport::*;
+    }
+
     /// Server transports
     pub mod servers {
         pub use v_axum_transport::cluster as axum_cluster;

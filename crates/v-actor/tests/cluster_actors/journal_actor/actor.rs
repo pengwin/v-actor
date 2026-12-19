@@ -1,17 +1,15 @@
 use std::sync::Arc;
 
-use v_actor_derive::Actor;
-use v_core::{
+use v_actor::{
     actor::{ActorFactory, ActorFactoryError, ActorId},
     context::{ActorContext, MessageContext},
     message::MessageHandler,
-    runtime::RuntimeRef,
+    prelude::{Actor, RuntimeRef},
 };
 
 use super::{AppendMessage, Journal, JournalVirtualActor, ThreadNameMessage};
 
 #[derive(Actor)]
-#[v_core]
 #[virtual_actor(JournalVirtualActor)]
 pub struct JournalActor {
     id: u8,
