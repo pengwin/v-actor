@@ -137,6 +137,9 @@ of the actors.
 
 ## Not covered yet
 
+`docs/cluster-membership.md` plans the next steps (membership epochs, failure and restart) and
+describes their verified model.
+
 - **Node failure and restart.** An owner retries a request to a node that is down forever. A
   restarted host has forgotten the generations it saw, and a restarted owner has forgotten its
   entries, so the generation numbers could repeat. Persistent or epoch-tagged generations are
