@@ -801,7 +801,7 @@ def
 }
 
 /-- [v_verified_cluster::epochs::model::LameDuck]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 49:0-58:1
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 52:0-61:1
     Visibility: public -/
 structure epochs.model.LameDuck where
   epoch : Std.U64
@@ -831,7 +831,7 @@ structure epochs.model.EpochInstance where
   reported : Bool
 
 /-- [v_verified_cluster::epochs::model::EpochSystem]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 158:0-181:1
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 161:0-184:1
     Visibility: public -/
 structure epochs.model.EpochSystem where
   epoch : Std.U64
@@ -847,7 +847,7 @@ structure epochs.model.EpochSystem where
   lame : Option epochs.model.LameDuck
 
 /-- [v_verified_cluster::epochs::model::EpochStep]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 142:0-147:1
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 145:0-150:1
     Visibility: public -/
 structure epochs.model.EpochStep where
   system : epochs.model.EpochSystem
@@ -1464,7 +1464,7 @@ def epochs.model.EpochActivation.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::LameDuck}::fmt]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:9-48:14
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:9-51:14
     Visibility: public -/
 def epochs.model.LameDuck.Insts.CoreFmtDebug.fmt
   (self : epochs.model.LameDuck) (f : core.fmt.Formatter) :
@@ -1485,7 +1485,7 @@ def epochs.model.LameDuck.Insts.CoreFmtDebug.fmt
     dyn2 dyn3
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::LameDuck}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:9-48:14 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:9-51:14 -/
 @[reducible]
 def epochs.model.LameDuck.Insts.CoreFmtDebug : core.fmt.Debug
   epochs.model.LameDuck := {
@@ -1493,14 +1493,14 @@ def epochs.model.LameDuck.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::LameDuck}::clone]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:16-48:21
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:16-51:21
     Visibility: public -/
 def epochs.model.LameDuck.Insts.CoreCloneClone.clone
   (self : epochs.model.LameDuck) : Result epochs.model.LameDuck := do
   ok self
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::LameDuck}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:16-48:21 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:16-51:21 -/
 @[reducible]
 def epochs.model.LameDuck.Insts.CoreCloneClone : core.clone.Clone
   epochs.model.LameDuck := {
@@ -1508,7 +1508,7 @@ def epochs.model.LameDuck.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::Copy for v_verified_cluster::epochs::model::LameDuck}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:23-48:27 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:23-51:27 -/
 @[reducible]
 def epochs.model.LameDuck.Insts.CoreMarkerCopy : core.marker.Copy
   epochs.model.LameDuck := {
@@ -1516,7 +1516,7 @@ def epochs.model.LameDuck.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::LameDuck> for v_verified_cluster::epochs::model::LameDuck}::eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:29-48:38
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:29-51:38
     Visibility: public -/
 def epochs.model.LameDuck.Insts.CoreCmpPartialEqLameDuck.eq
   (self : epochs.model.LameDuck) (other : epochs.model.LameDuck) :
@@ -1543,7 +1543,7 @@ def epochs.model.LameDuck.Insts.CoreCmpPartialEqLameDuck.eq
   else ok false
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::LameDuck> for v_verified_cluster::epochs::model::LameDuck}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:29-48:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:29-51:38 -/
 @[reducible]
 def epochs.model.LameDuck.Insts.CoreCmpPartialEqLameDuck : core.cmp.PartialEq
   epochs.model.LameDuck epochs.model.LameDuck := {
@@ -1551,21 +1551,21 @@ def epochs.model.LameDuck.Insts.CoreCmpPartialEqLameDuck : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::StructuralPartialEq for v_verified_cluster::epochs::model::LameDuck}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:29-48:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:29-51:38 -/
 @[reducible]
 def epochs.model.LameDuck.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq epochs.model.LameDuck := {
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::LameDuck}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:40-48:42
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:40-51:42
     Visibility: public -/
 def epochs.model.LameDuck.Insts.CoreCmpEq.assert_fields_are_eq
   (self : epochs.model.LameDuck) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::LameDuck}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 48:40-48:42 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 51:40-51:42 -/
 @[reducible]
 def epochs.model.LameDuck.Insts.CoreCmpEq : core.cmp.Eq epochs.model.LameDuck
   := {
@@ -1575,7 +1575,7 @@ def epochs.model.LameDuck.Insts.CoreCmpEq : core.cmp.Eq epochs.model.LameDuck
 }
 
 /-- [v_verified_cluster::epochs::model::EpochEvent]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 62:0-138:1
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 65:0-141:1
     Visibility: public -/
 @[discriminant isize]
 inductive epochs.model.EpochEvent where
@@ -1601,7 +1601,7 @@ inductive epochs.model.EpochEvent where
 | LameApplies : epochs.model.EpochEvent
 
 /-- [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::EpochEvent}::fmt]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:9-61:14
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:9-64:14
     Visibility: public -/
 def epochs.model.EpochEvent.Insts.CoreFmtDebug.fmt
   (self : epochs.model.EpochEvent) (f : core.fmt.Formatter) :
@@ -1667,7 +1667,7 @@ def epochs.model.EpochEvent.Insts.CoreFmtDebug.fmt
     core.fmt.Formatter.write_str f (toStr "LameApplies")
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::EpochEvent}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:9-61:14 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:9-64:14 -/
 @[reducible]
 def epochs.model.EpochEvent.Insts.CoreFmtDebug : core.fmt.Debug
   epochs.model.EpochEvent := {
@@ -1675,14 +1675,14 @@ def epochs.model.EpochEvent.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::EpochEvent}::clone]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:16-61:21
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:16-64:21
     Visibility: public -/
 def epochs.model.EpochEvent.Insts.CoreCloneClone.clone
   (self : epochs.model.EpochEvent) : Result epochs.model.EpochEvent := do
   ok self
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::EpochEvent}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:16-61:21 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:16-64:21 -/
 @[reducible]
 def epochs.model.EpochEvent.Insts.CoreCloneClone : core.clone.Clone
   epochs.model.EpochEvent := {
@@ -1690,7 +1690,7 @@ def epochs.model.EpochEvent.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::Copy for v_verified_cluster::epochs::model::EpochEvent}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:23-61:27 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:23-64:27 -/
 @[reducible]
 def epochs.model.EpochEvent.Insts.CoreMarkerCopy : core.marker.Copy
   epochs.model.EpochEvent := {
@@ -1698,7 +1698,7 @@ def epochs.model.EpochEvent.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::EpochEvent> for v_verified_cluster::epochs::model::EpochEvent}::eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:29-61:38
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:29-64:38
     Visibility: public -/
 def epochs.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent.eq
   (self : epochs.model.EpochEvent) (other : epochs.model.EpochEvent) :
@@ -1911,7 +1911,7 @@ def epochs.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent.eq
   else ok false
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::EpochEvent> for v_verified_cluster::epochs::model::EpochEvent}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:29-61:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:29-64:38 -/
 @[reducible]
 def epochs.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent :
   core.cmp.PartialEq epochs.model.EpochEvent epochs.model.EpochEvent := {
@@ -1919,21 +1919,21 @@ def epochs.model.EpochEvent.Insts.CoreCmpPartialEqEpochEvent :
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::StructuralPartialEq for v_verified_cluster::epochs::model::EpochEvent}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:29-61:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:29-64:38 -/
 @[reducible]
 def epochs.model.EpochEvent.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq epochs.model.EpochEvent := {
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::EpochEvent}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:40-61:42
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:40-64:42
     Visibility: public -/
 def epochs.model.EpochEvent.Insts.CoreCmpEq.assert_fields_are_eq
   (self : epochs.model.EpochEvent) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::EpochEvent}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 61:40-61:42 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 64:40-64:42 -/
 @[reducible]
 def epochs.model.EpochEvent.Insts.CoreCmpEq : core.cmp.Eq
   epochs.model.EpochEvent := {
@@ -1943,7 +1943,7 @@ def epochs.model.EpochEvent.Insts.CoreCmpEq : core.cmp.Eq
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::EpochSystem}::fmt]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:9-157:14
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:9-160:14
     Visibility: public -/
 def epochs.model.EpochSystem.Insts.CoreFmtDebug.fmt
   (self : epochs.model.EpochSystem) (f : core.fmt.Formatter) :
@@ -1982,7 +1982,7 @@ def epochs.model.EpochSystem.Insts.CoreFmtDebug.fmt
     s
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::EpochSystem}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:9-157:14 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:9-160:14 -/
 @[reducible]
 def epochs.model.EpochSystem.Insts.CoreFmtDebug : core.fmt.Debug
   epochs.model.EpochSystem := {
@@ -1990,7 +1990,7 @@ def epochs.model.EpochSystem.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::EpochStep}::fmt]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:9-141:14
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:9-144:14
     Visibility: public -/
 def epochs.model.EpochStep.Insts.CoreFmtDebug.fmt
   (self : epochs.model.EpochStep) (f : core.fmt.Formatter) :
@@ -2005,7 +2005,7 @@ def epochs.model.EpochStep.Insts.CoreFmtDebug.fmt
     "EpochStep system effect") dyn dyn1
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::fmt::Debug for v_verified_cluster::epochs::model::EpochStep}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:9-141:14 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:9-144:14 -/
 @[reducible]
 def epochs.model.EpochStep.Insts.CoreFmtDebug : core.fmt.Debug
   epochs.model.EpochStep := {
@@ -2013,14 +2013,14 @@ def epochs.model.EpochStep.Insts.CoreFmtDebug : core.fmt.Debug
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::EpochStep}::clone]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:16-141:21
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:16-144:21
     Visibility: public -/
 def epochs.model.EpochStep.Insts.CoreCloneClone.clone
   (self : epochs.model.EpochStep) : Result epochs.model.EpochStep := do
   ok self
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::EpochStep}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:16-141:21 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:16-144:21 -/
 @[reducible]
 def epochs.model.EpochStep.Insts.CoreCloneClone : core.clone.Clone
   epochs.model.EpochStep := {
@@ -2028,7 +2028,7 @@ def epochs.model.EpochStep.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::Copy for v_verified_cluster::epochs::model::EpochStep}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:23-141:27 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:23-144:27 -/
 @[reducible]
 def epochs.model.EpochStep.Insts.CoreMarkerCopy : core.marker.Copy
   epochs.model.EpochStep := {
@@ -2036,7 +2036,7 @@ def epochs.model.EpochStep.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::EpochSystem> for v_verified_cluster::epochs::model::EpochSystem}::eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:29-157:38
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:29-160:38
     Visibility: public -/
 def epochs.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem.eq
   (self : epochs.model.EpochSystem) (other : epochs.model.EpochSystem) :
@@ -2096,7 +2096,7 @@ def epochs.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem.eq
   else ok false
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::EpochStep> for v_verified_cluster::epochs::model::EpochStep}::eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:29-141:38
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:29-144:38
     Visibility: public -/
 def epochs.model.EpochStep.Insts.CoreCmpPartialEqEpochStep.eq
   (self : epochs.model.EpochStep) (other : epochs.model.EpochStep) :
@@ -2113,7 +2113,7 @@ def epochs.model.EpochStep.Insts.CoreCmpPartialEqEpochStep.eq
   else ok false
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::EpochStep> for v_verified_cluster::epochs::model::EpochStep}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:29-141:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:29-144:38 -/
 @[reducible]
 def epochs.model.EpochStep.Insts.CoreCmpPartialEqEpochStep : core.cmp.PartialEq
   epochs.model.EpochStep epochs.model.EpochStep := {
@@ -2121,21 +2121,21 @@ def epochs.model.EpochStep.Insts.CoreCmpPartialEqEpochStep : core.cmp.PartialEq
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::StructuralPartialEq for v_verified_cluster::epochs::model::EpochStep}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:29-141:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:29-144:38 -/
 @[reducible]
 def epochs.model.EpochStep.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq epochs.model.EpochStep := {
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::EpochStep}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:40-141:42
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:40-144:42
     Visibility: public -/
 def epochs.model.EpochStep.Insts.CoreCmpEq.assert_fields_are_eq
   (self : epochs.model.EpochStep) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::EpochStep}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 141:40-141:42 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 144:40-144:42 -/
 @[reducible]
 def epochs.model.EpochStep.Insts.CoreCmpEq : core.cmp.Eq epochs.model.EpochStep
   := {
@@ -2145,14 +2145,14 @@ def epochs.model.EpochStep.Insts.CoreCmpEq : core.cmp.Eq epochs.model.EpochStep
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::EpochSystem}::clone]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:16-157:21
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:16-160:21
     Visibility: public -/
 def epochs.model.EpochSystem.Insts.CoreCloneClone.clone
   (self : epochs.model.EpochSystem) : Result epochs.model.EpochSystem := do
   ok self
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::clone::Clone for v_verified_cluster::epochs::model::EpochSystem}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:16-157:21 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:16-160:21 -/
 @[reducible]
 def epochs.model.EpochSystem.Insts.CoreCloneClone : core.clone.Clone
   epochs.model.EpochSystem := {
@@ -2160,7 +2160,7 @@ def epochs.model.EpochSystem.Insts.CoreCloneClone : core.clone.Clone
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::Copy for v_verified_cluster::epochs::model::EpochSystem}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:23-157:27 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:23-160:27 -/
 @[reducible]
 def epochs.model.EpochSystem.Insts.CoreMarkerCopy : core.marker.Copy
   epochs.model.EpochSystem := {
@@ -2168,7 +2168,7 @@ def epochs.model.EpochSystem.Insts.CoreMarkerCopy : core.marker.Copy
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::PartialEq<v_verified_cluster::epochs::model::EpochSystem> for v_verified_cluster::epochs::model::EpochSystem}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:29-157:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:29-160:38 -/
 @[reducible]
 def epochs.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem :
   core.cmp.PartialEq epochs.model.EpochSystem epochs.model.EpochSystem := {
@@ -2176,21 +2176,21 @@ def epochs.model.EpochSystem.Insts.CoreCmpPartialEqEpochSystem :
 }
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::marker::StructuralPartialEq for v_verified_cluster::epochs::model::EpochSystem}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:29-157:38 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:29-160:38 -/
 @[reducible]
 def epochs.model.EpochSystem.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq epochs.model.EpochSystem := {
 }
 
 /-- [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::EpochSystem}::assert_fields_are_eq]:
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:40-157:42
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:40-160:42
     Visibility: public -/
 def epochs.model.EpochSystem.Insts.CoreCmpEq.assert_fields_are_eq
   (self : epochs.model.EpochSystem) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [v_verified_cluster::epochs::model::{impl core::cmp::Eq for v_verified_cluster::epochs::model::EpochSystem}]
-    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 157:40-157:42 -/
+    Source: 'crates/v-verified-cluster/src/epochs/model.rs', lines 160:40-160:42 -/
 @[reducible]
 def epochs.model.EpochSystem.Insts.CoreCmpEq : core.cmp.Eq
   epochs.model.EpochSystem := {

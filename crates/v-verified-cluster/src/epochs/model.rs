@@ -41,6 +41,9 @@ pub struct EpochActivation {
 
 /// An owner of an earlier epoch that still serves while the current owner rebuilds.
 ///
+/// There is at most one: owners of epochs that never served executed nothing, so the lame duck
+/// is the last owner that served.
+///
 /// It has not applied the current epoch yet. It steps its entry, sends
 /// `Activate` tagged with its own epoch and stops, and hears `Activated` and `Released` from
 /// hosts that have not answered the current owner. Once the current owner serves, every host
