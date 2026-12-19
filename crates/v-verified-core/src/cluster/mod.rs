@@ -9,6 +9,7 @@
 //! exists for: an id never has two instances, and requests and stops go only to the instance
 //! the entry tracks.
 
+pub mod epoch;
 mod model;
 mod system;
 #[cfg(test)]

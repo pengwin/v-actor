@@ -42,3 +42,6 @@ lean_lib DirectoryProofs
 
 @[default_target]
 lean_lib ClusterProofs
+
+@[default_target]
+lean_lib ClusterEpochProofs
