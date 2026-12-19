@@ -1,5 +1,5 @@
-//! Messages and directory requests between two nodes of a static cluster on localhost, by
-//! transport. The instance runs on node `a`; node `b` sends, so every message crosses the
+//! Messages and directory requests between two nodes of a static cluster on localhost, over
+//! HTTP and over the binary TCP transport. The instance runs on node `a`; node `b` sends, so every message crosses the
 //! network.
 
 use std::{
@@ -7,21 +7,23 @@ use std::{
     time::{Duration, Instant},
 };
 
-use criterion::{BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkGroup, BenchmarkId, Criterion, Throughput, measurement::WallTime};
 use parking_lot::Mutex;
 use tokio::{net::TcpListener, task::JoinSet};
 
 use v_actor::{
     cluster::{
-        ClusterAddress, ClusterConfig, ClusterDirectory, ClusterNode, ClusterRegistry, JsonCodec,
-        MessageClient, NodeId,
+        ClusterAddress, ClusterConfig, ClusterDirectory, ClusterNode, ClusterRegistry,
+        DirectoryClient, MessageClient, NodeId,
     },
     executor::ExecutorName,
     prelude::VRuntimeBuilder,
     runtime::VRuntime,
     transport::{
-        TransportEndpoint, clients::reqwest_cluster::ReqwestClusterClient,
+        TransportEndpoint,
+        clients::reqwest_cluster::ReqwestClusterClient,
         servers::axum_cluster::ClusterRouter,
+        tcp::{TcpClusterClient, TcpClusterServer},
     },
 };
 
@@ -33,23 +35,60 @@ use crate::{
 /// Concurrent senders in the throughput benchmark.
 const SENDERS: u64 = 64;
 
-/// The transports under comparison.
+/// The transports under comparison: HTTP with JSON, and the binary TCP transport.
 #[derive(Clone, Copy)]
 pub enum Wire {
     Http,
+    Tcp,
 }
 
 impl Wire {
-    const ALL: [Self; 1] = [Self::Http];
+    const ALL: [Self; 2] = [Self::Http, Self::Tcp];
 
     const fn name(self) -> &'static str {
         match self {
             Self::Http => "http",
+            Self::Tcp => "tcp",
         }
     }
 }
 
-/// Two cluster nodes, `a` and `b`, each with one executor and an HTTP server on a local port.
+/// The client of a transport, as the benchmarks need it.
+trait WireClient: MessageClient<Codec: Default> + DirectoryClient + Sized + 'static {
+    const WIRE: Wire;
+
+    fn connect() -> BenchResult<Self>;
+}
+
+impl WireClient for ReqwestClusterClient {
+    const WIRE: Wire = Wire::Http;
+
+    fn connect() -> BenchResult<Self> {
+        Ok(Self::new()?)
+    }
+}
+
+impl WireClient for TcpClusterClient {
+    const WIRE: Wire = Wire::Tcp;
+
+    fn connect() -> BenchResult<Self> {
+        Ok(Self::new())
+    }
+}
+
+/// Runs `$bench::<C>` with the client `C` of every transport.
+macro_rules! for_every_wire {
+    ($bench:ident($($argument:expr),*)) => {
+        for wire in Wire::ALL {
+            match wire {
+                Wire::Http => $bench::<ReqwestClusterClient>($($argument),*),
+                Wire::Tcp => $bench::<TcpClusterClient>($($argument),*),
+            }
+        }
+    };
+}
+
+/// Two cluster nodes, `a` and `b`, each with one executor and a server on a local port.
 struct Pair<C: MessageClient> {
     runtimes: Vec<VRuntime>,
     directories: Vec<ClusterDirectory<Remote>>,
@@ -58,20 +97,26 @@ struct Pair<C: MessageClient> {
     id: u64,
 }
 
-impl Pair<ReqwestClusterClient> {
-    async fn http() -> BenchResult<Self> {
+impl<C: WireClient> Pair<C> {
+    async fn start() -> BenchResult<Self> {
         let mut listeners = Vec::new();
         let mut members = Vec::new();
         for name in ["a", "b"] {
             let listener = TcpListener::bind("127.0.0.1:0").await?;
-            let url = format!("http://{}", listener.local_addr()?);
+            let address = listener.local_addr()?;
+            let endpoint = match C::WIRE {
+                Wire::Http => {
+                    TransportEndpoint::from(("http", format!("http://{address}").as_str()))
+                }
+                Wire::Tcp => TransportEndpoint::from(("tcp", address.to_string().as_str())),
+            };
             members.push(ClusterNode {
                 id: NodeId::new(name),
-                endpoint: TransportEndpoint::from(("http", url.as_str())),
+                endpoint,
             });
             listeners.push(listener);
         }
-        let client = Arc::new(ReqwestClusterClient::new()?);
+        let client = Arc::new(C::connect()?);
         let mut runtimes = Vec::new();
         let mut directories = Vec::new();
         for (member, listener) in members.iter().zip(listeners) {
@@ -85,14 +130,22 @@ impl Pair<ReqwestClusterClient> {
                 Arc::clone(&client) as _,
                 vec![shard],
                 WorkerFactory::<Remote>::new(Gc::On).into(),
-                JsonCodec,
+                C::Codec::default(),
             )?;
             let registry = ClusterRegistry::default();
             registry.register(&directory);
-            let router = ClusterRouter::default()
-                .register::<Remote>()
-                .build(registry);
-            tokio::spawn(async move { axum::serve(listener, router).await });
+            match C::WIRE {
+                Wire::Http => {
+                    let router = ClusterRouter::default()
+                        .register::<Remote>()
+                        .build(registry);
+                    tokio::spawn(async move { axum::serve(listener, router).await });
+                }
+                Wire::Tcp => {
+                    let server = TcpClusterServer::default().register::<Remote>();
+                    tokio::spawn(server.serve(listener, registry));
+                }
+            }
             runtimes.push(runtime);
             directories.push(directory);
         }
@@ -105,9 +158,7 @@ impl Pair<ReqwestClusterClient> {
         pair.place().await?;
         Ok(pair)
     }
-}
 
-impl<C: MessageClient> Pair<C> {
     /// Picks an id that node `a` owns and starts its instance there, so a request from `b`
     /// crosses the network once.
     async fn place(&mut self) -> BenchResult<()> {
@@ -172,68 +223,68 @@ impl Latencies {
 pub fn ask_latency(criterion: &mut Criterion, caller: &Caller) {
     let mut group = criterion.benchmark_group("remote/ask_latency");
     group.throughput(Throughput::Elements(1));
-    for wire in Wire::ALL {
-        let pair = match wire {
-            Wire::Http => caller.run(Pair::http()),
-        };
-        let latencies = Latencies::default();
-        group.bench_function(BenchmarkId::from_parameter(wire.name()), |bencher| {
-            bencher.iter_custom(|messages| {
-                let address = pair.sender();
-                caller.run(async {
-                    address.ask(Touch).await?;
-                    let mut total = Duration::ZERO;
-                    for _ in 0..messages {
-                        let started = Instant::now();
-                        address.ask(Touch).await?;
-                        let elapsed = started.elapsed();
-                        latencies.record(elapsed);
-                        total += elapsed;
-                    }
-                    Ok(total)
-                })
-            });
-        });
-        latencies.report(&format!("remote/ask_latency/{}", wire.name()));
-        Caller::ok(pair.stop(caller));
-    }
+    for_every_wire!(ask_latency_on(&mut group, caller));
     group.finish();
+}
+
+fn ask_latency_on<C: WireClient>(group: &mut BenchmarkGroup<'_, WallTime>, caller: &Caller) {
+    let pair = caller.run(Pair::<C>::start());
+    let latencies = Latencies::default();
+    group.bench_function(BenchmarkId::from_parameter(C::WIRE.name()), |bencher| {
+        bencher.iter_custom(|messages| {
+            let address = pair.sender();
+            caller.run(async {
+                address.ask(Touch).await?;
+                let mut total = Duration::ZERO;
+                for _ in 0..messages {
+                    let started = Instant::now();
+                    address.ask(Touch).await?;
+                    let elapsed = started.elapsed();
+                    latencies.record(elapsed);
+                    total += elapsed;
+                }
+                Ok(total)
+            })
+        });
+    });
+    latencies.report(&format!("remote/ask_latency/{}", C::WIRE.name()));
+    Caller::ok(pair.stop(caller));
 }
 
 /// Requests from many senders on node `b` at once to the instance on node `a`.
 pub fn ask_throughput(criterion: &mut Criterion, caller: &Caller) {
     let mut group = criterion.benchmark_group("remote/ask_throughput");
     group.throughput(Throughput::Elements(1));
-    for wire in Wire::ALL {
-        let pair = match wire {
-            Wire::Http => caller.run(Pair::http()),
-        };
-        group.bench_function(BenchmarkId::from_parameter(wire.name()), |bencher| {
-            bencher.iter_custom(|messages| {
-                let senders: Vec<_> = (0..SENDERS).map(|_| pair.sender()).collect();
-                caller.run(async move {
-                    for sender in &senders {
-                        sender.ask(Touch).await?;
-                    }
-                    let started = Instant::now();
-                    let mut tasks = JoinSet::new();
-                    for (index, sender) in (0..).zip(senders) {
-                        let count = share(messages, SENDERS, index);
-                        tasks.spawn(async move {
-                            for _ in 0..count {
-                                sender.ask(Touch).await?;
-                            }
-                            Ok(())
-                        });
-                    }
-                    join_all(tasks).await?;
-                    Ok(started.elapsed())
-                })
-            });
-        });
-        Caller::ok(pair.stop(caller));
-    }
+    for_every_wire!(ask_throughput_on(&mut group, caller));
     group.finish();
+}
+
+fn ask_throughput_on<C: WireClient>(group: &mut BenchmarkGroup<'_, WallTime>, caller: &Caller) {
+    let pair = caller.run(Pair::<C>::start());
+    group.bench_function(BenchmarkId::from_parameter(C::WIRE.name()), |bencher| {
+        bencher.iter_custom(|messages| {
+            let senders: Vec<_> = (0..SENDERS).map(|_| pair.sender()).collect();
+            caller.run(async move {
+                for sender in &senders {
+                    sender.ask(Touch).await?;
+                }
+                let started = Instant::now();
+                let mut tasks = JoinSet::new();
+                for (index, sender) in (0..).zip(senders) {
+                    let count = share(messages, SENDERS, index);
+                    tasks.spawn(async move {
+                        for _ in 0..count {
+                            sender.ask(Touch).await?;
+                        }
+                        Ok(())
+                    });
+                }
+                join_all(tasks).await?;
+                Ok(started.elapsed())
+            })
+        });
+    });
+    Caller::ok(pair.stop(caller));
 }
 
 /// One directory request at a time: node `b` asks the owner `a` where the active instance
@@ -241,29 +292,29 @@ pub fn ask_throughput(criterion: &mut Criterion, caller: &Caller) {
 pub fn directory_latency(criterion: &mut Criterion, caller: &Caller) {
     let mut group = criterion.benchmark_group("remote/directory_latency");
     group.throughput(Throughput::Elements(1));
-    for wire in Wire::ALL {
-        let pair = match wire {
-            Wire::Http => caller.run(Pair::http()),
-        };
-        let latencies = Latencies::default();
-        group.bench_function(BenchmarkId::from_parameter(wire.name()), |bencher| {
-            bencher.iter_custom(|requests| {
-                let directory = pair.directories[1].clone();
-                caller.run(async {
-                    let mut total = Duration::ZERO;
-                    for _ in 0..requests {
-                        let started = Instant::now();
-                        directory.resolve(&pair.id).await?;
-                        let elapsed = started.elapsed();
-                        latencies.record(elapsed);
-                        total += elapsed;
-                    }
-                    Ok(total)
-                })
-            });
-        });
-        latencies.report(&format!("remote/directory_latency/{}", wire.name()));
-        Caller::ok(pair.stop(caller));
-    }
+    for_every_wire!(directory_latency_on(&mut group, caller));
     group.finish();
+}
+
+fn directory_latency_on<C: WireClient>(group: &mut BenchmarkGroup<'_, WallTime>, caller: &Caller) {
+    let pair = caller.run(Pair::<C>::start());
+    let latencies = Latencies::default();
+    group.bench_function(BenchmarkId::from_parameter(C::WIRE.name()), |bencher| {
+        bencher.iter_custom(|requests| {
+            let directory = pair.directories[1].clone();
+            caller.run(async {
+                let mut total = Duration::ZERO;
+                for _ in 0..requests {
+                    let started = Instant::now();
+                    directory.resolve(&pair.id).await?;
+                    let elapsed = started.elapsed();
+                    latencies.record(elapsed);
+                    total += elapsed;
+                }
+                Ok(total)
+            })
+        });
+    });
+    latencies.report(&format!("remote/directory_latency/{}", C::WIRE.name()));
+    Caller::ok(pair.stop(caller));
 }
