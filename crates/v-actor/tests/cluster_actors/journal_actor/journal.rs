@@ -19,18 +19,34 @@ pub struct Journal {
     constructed: AtomicUsize,
     live: AtomicUsize,
     max_live: AtomicUsize,
+    /// Instances alive now, per id, and the most of one id that lived at once.
+    per_id: Mutex<(std::collections::HashMap<u8, usize>, usize)>,
 }
 
 impl Journal {
     /// Counts a new instance and returns its number, from 1.
-    pub fn on_constructed(&self) -> usize {
+    pub fn on_constructed(&self, id: u8) -> usize {
+        let mut per_id = self.per_id.lock();
+        let (live_ids, max) = &mut *per_id;
+        let of_id = live_ids.entry(id).or_default();
+        *of_id += 1;
+        *max = (*max).max(*of_id);
+        drop(per_id);
         let live = self.live.fetch_add(1, Ordering::SeqCst) + 1;
         self.max_live.fetch_max(live, Ordering::SeqCst);
         self.constructed.fetch_add(1, Ordering::SeqCst) + 1
     }
 
-    pub fn on_dropped(&self) {
+    pub fn on_dropped(&self, id: u8) {
+        if let Some(of_id) = self.per_id.lock().0.get_mut(&id) {
+            *of_id -= 1;
+        }
         self.live.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    /// Most instances of one id that lived at the same time.
+    pub fn max_live_per_id(&self) -> usize {
+        self.per_id.lock().1
     }
 
     /// Writes a handled message, with the thread that handles it: for an actor, its executor.

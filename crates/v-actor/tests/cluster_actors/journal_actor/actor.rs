@@ -19,7 +19,7 @@ pub struct JournalActor {
 
 impl Drop for JournalActor {
     fn drop(&mut self) {
-        self.journal.on_dropped();
+        self.journal.on_dropped(self.id);
     }
 }
 
@@ -63,7 +63,7 @@ impl ActorFactory for JournalActorFactory {
         id: ActorId<Self::Actor>,
         _: &RuntimeRef,
     ) -> Result<Self::Actor, ActorFactoryError> {
-        let instance = self.journal.on_constructed();
+        let instance = self.journal.on_constructed(id);
         Ok(JournalActor {
             id,
             journal: Arc::clone(&self.journal),

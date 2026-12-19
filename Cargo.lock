@@ -3329,6 +3329,7 @@ dependencies = [
  "v-async-runtime",
  "v-axum-transport",
  "v-core",
+ "v-membership",
  "v-reqwest-transport",
  "v-runtime",
  "v-tcp-transport",

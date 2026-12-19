@@ -35,6 +35,7 @@ test-log = { workspace = true, default-features = false, features = ["trace"] }
 tracing = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }
+v-membership = { path = "../v-membership" }
 
 [[bench]]
 name = "runtime"
