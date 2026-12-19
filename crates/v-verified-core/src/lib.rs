@@ -2,6 +2,7 @@
 //! for formal verification in Lean 4 via Aeneas.
 
 pub mod address_retry;
+pub mod cluster;
 pub mod directory;
 pub mod executor_start;
 pub mod lifecycle;
