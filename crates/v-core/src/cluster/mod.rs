@@ -1,4 +1,4 @@
-//! Static cluster of nodes: who they are and which node owns the directory entry of an id.
+//! Static cluster of nodes: placement of virtual actors on any node through owner nodes.
 //!
 //! A [`ClusterConfig`] lists every node of the cluster with the endpoint it is reached at,
 //! and names the local one. The list is fixed for the life of the cluster: nodes neither
@@ -6,15 +6,35 @@
 //! computes it alone and gets the same answer, since [`ClusterConfig::owner`] depends only on
 //! the actor type, the serialized id and the set of node ids, through a hash that is the same
 //! on every platform and in every build.
+//!
+//! [`ClusterDirectory`] is the directory of one actor type on one node: the owner of the ids
+//! that hash to the node, and the host of the instances the owners place on it. Owners and
+//! hosts talk by the protocol of `v_verified_core::cluster::RemoteSystem` through a
+//! [`DirectoryClient`]; [`ClusterAddress`] sends to an id from any node through a
+//! [`MessageClient`]. [`ClusterRegistry`] gives a server transport the directories of a node.
 
+mod address;
+mod client;
 mod config;
 #[cfg(test)]
 mod config_tests;
+mod directory;
 mod error;
 mod hash;
 #[cfg(test)]
 mod hash_tests;
+mod host;
+mod owner;
+mod protocol;
+mod registry;
 
+pub use address::ClusterAddress;
+pub use client::{DirectoryClient, MessageClient};
 pub use config::{ClusterConfig, ClusterNode, NodeId};
+pub use directory::{ClusterDirectory, ClusterPlacement};
 pub use error::ClusterError;
 pub use hash::{key_hash, rendezvous_score};
+pub use protocol::{
+    DirectoryCommand, DirectoryReply, DirectoryRequest, HostedMessage, HostedReply,
+};
+pub use registry::ClusterRegistry;
