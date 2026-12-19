@@ -1,0 +1,77 @@
+# Static cluster
+
+A first step towards distributing virtual actors over several nodes. The set of nodes is fixed
+in configuration; there is no consensus yet. Code: `crates/v-core/src/cluster`, HTTP routes in
+`crates/v-axum-transport/src/cluster`, HTTP client in `crates/v-reqwest-transport/src/cluster`,
+model and proof in `crates/v-verified-core/src/cluster` and `verification/ClusterProofs.lean`.
+
+## Roles
+
+- **Configuration.** `ClusterConfig` lists every node (`NodeId` and transport endpoint) and
+  names the local one. Every node has the same list, in any order.
+- **Owner.** The owner of an id keeps its directory entry, the verified `DirectoryEntry`
+  state machine. It is the node with the highest rendezvous score for the key of the actor:
+  64-bit FNV-1a over the actor type name and the id serialized as JSON, mixed with the node id
+  through the SplitMix64 finalizer. The hash is pinned by tests: it must not change between
+  builds, as every node computes owners on its own. It does not depend on the order of the
+  nodes, and if a node were removed, only the keys it owned would move.
+- **Host.** Any node can host the instance of any id. A new instance goes to the node that
+  asked for it; a migration moves it to any node.
+
+`ClusterDirectory<A>` plays both roles for the actor type `A` on one node.
+`ClusterAddress<A, C>` sends to an id from any node.
+
+## Protocol
+
+The owner talks to hosts with requests that carry the generation of the instance they are
+about. Receiving the answer acknowledges a request; a request without an answer is sent again,
+so a host may receive any number of copies, late or not at all.
+
+| Request | From → to | Answer |
+| --- | --- | --- |
+| `Resolve { placement, stale }` | any node → owner | `Placement { node, generation }` once the instance runs |
+| `Migrate { to }`, `Deactivate` | any node → owner | `Done` once the instance runs on `to` / is gone |
+| `Activate { generation }` | owner → host | `Activated` or `Released` for that generation |
+| `Stop { generation }` | owner → host | `Done`; the instance stops after what it accepted |
+| `Watch { generation }` | owner → host | `Released` once the instance no longer exists |
+
+- A host creates an instance only for a generation of the id newer than every one it saw. Every
+  other copy of `Activate` is answered with what became of that generation.
+- The owner steps its entry with every answer. The entry ignores an answer about a generation
+  it does not track, so late and repeated answers change nothing.
+- As in `ShardedDirectory`, whoever steps an entry executes its effect. A caller the entry parks
+  asks the host itself: it sends its own copy of `Activate` while the entry activates, and
+  `Watch` while the instance stops. No background task is needed for progress, and a cancelled
+  caller leaves the work to the next one.
+- A message to an actor goes to the host with the generation the sender resolved. If that
+  instance is gone or stopping, the message bounces. The sender then sends `Resolve` with
+  `stale` set to that generation: the owner answers once that instance is gone and the next one
+  runs. A sender sends one message at a time, so its messages are handled in order. A message is
+  never sent again after a transport error, because it may have arrived.
+
+`v_verified_core::cluster::RemoteSystem` models the entry, the latest instance and the copies of
+`Activate`, `Activated` and `Released` on the network. `verification/ClusterProofs.lean` proves
+for any sequence of events that an id never has two instances, and that requests and stops go
+only to the instance the entry tracks. The key lemma is that the next generation differs from
+the current one, also when it wraps around.
+
+## Transport
+
+Over HTTP every node serves `POST /cluster/directory` for the protocol, and
+`POST /cluster/actor/{actor}/{ask|tell}/{message}` for the messages of every actor type
+registered with `ClusterRouter`. These are the `#[remote_message]` messages of the actor.
+`ReqwestClusterClient` sends both. Requests to the local node and messages to a local instance
+take no network.
+
+## Not covered yet
+
+- **Node failure and restart.** An owner retries a request to a node that is down forever. A
+  restarted host has forgotten the generations it saw, and a restarted owner has forgotten its
+  entries, so the generation numbers could repeat. Persistent or epoch-tagged generations are
+  needed first.
+- **Membership changes.** Nodes cannot join or leave. Moving the entries of a key to its new
+  owner needs agreement on the membership (Raft or similar), the second step of this work.
+- **Liveness.** The proof covers safety only. That a waiting caller eventually gets an answer
+  rests on the retries and is checked by tests, not proved.
+- **Back pressure and timeouts.** A sender waits as long as the owner and hosts take. A `Watch`
+  that times out on the HTTP client is sent again.
