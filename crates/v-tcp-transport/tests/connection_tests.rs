@@ -423,13 +423,13 @@ async fn a_node_of_another_cluster_is_refused(
 )]
 #[case::wrong_version(
     &[35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0,
-      b'V', b'A', b'C', b'T', 2, 8, b'p', b'o', b's', b't', b'c', b'a', b'r', b'd',
+      b'V', b'A', b'C', b'T', 3, 8, b'p', b'o', b's', b't', b'c', b'a', b'r', b'd',
       6, b'c', b'l', b'i', b'e', b'n', b't', 0],
     "version"
 )]
 #[case::wrong_codec(
     &[31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0,
-      b'V', b'A', b'C', b'T', 1, 4, b'r', b'k', b'y', b'v',
+      b'V', b'A', b'C', b'T', 2, 4, b'r', b'k', b'y', b'v',
       6, b'c', b'l', b'i', b'e', b'n', b't', 0],
     "codec"
 )]

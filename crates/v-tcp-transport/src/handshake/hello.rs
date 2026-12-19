@@ -7,7 +7,7 @@ use v_core::cluster::{ClusterConfig, NodeId};
 pub const MAGIC: [u8; 4] = *b"VACT";
 
 /// Version of the frames and of what they carry. Nodes talk only with the same version.
-pub const PROTOCOL_VERSION: u16 = 1;
+pub const PROTOCOL_VERSION: u16 = 2;
 
 /// Name of the codec of the payloads.
 pub const CODEC: &str = "postcard";

@@ -23,6 +23,10 @@ pub enum Kind {
     Hello,
     /// The answer to a `Hello`.
     HelloReply,
+    /// A message of the consensus on membership.
+    Raft,
+    /// The answer to a `Raft` frame.
+    RaftReply,
 }
 
 impl Kind {
@@ -35,6 +39,8 @@ impl Kind {
             Self::MessageReply => 4,
             Self::Hello => 5,
             Self::HelloReply => 6,
+            Self::Raft => 7,
+            Self::RaftReply => 8,
         }
     }
 
@@ -47,6 +53,8 @@ impl Kind {
             4 => Some(Self::MessageReply),
             5 => Some(Self::Hello),
             6 => Some(Self::HelloReply),
+            7 => Some(Self::Raft),
+            8 => Some(Self::RaftReply),
             _ => None,
         }
     }

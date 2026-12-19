@@ -17,12 +17,14 @@ use tokio::{
 use v_core::{
     cluster::{
         ClusterConfig, ClusterError, ClusterRegistry, DirectoryReply, DirectoryRequest, NodeId,
+        RaftInbox,
     },
     message::{FromMessage, Message},
     runtime::RuntimeRef,
     transport::TransportRegistry,
     virtual_actor::VirtualActor,
 };
+use v_runtime::actors::cluster::{ClusterVirtualActor, GetRaftInbox};
 
 use crate::{
     handshake::{HANDSHAKE_TIMEOUT, Hello, HelloReply, Identity, Welcome},
@@ -44,6 +46,7 @@ use super::route::{MessageRoute, Route};
 pub struct TcpClusterServer {
     identity: Identity,
     routes: HashMap<u32, Arc<dyn Route>>,
+    raft: Option<Arc<dyn RaftInbox>>,
 }
 
 /// The peers connected to a server after their handshake, by connection.
@@ -53,6 +56,7 @@ pub type Inbound = Mutex<HashMap<u64, NodeId>>;
 struct Served {
     identity: Identity,
     routes: HashMap<u32, Arc<dyn Route>>,
+    raft: Option<Arc<dyn RaftInbox>>,
     inbound: Arc<Inbound>,
     next_connection: AtomicU64,
 }
@@ -76,22 +80,27 @@ impl TcpClusterServer {
         Self {
             identity: Identity::new(config),
             routes: HashMap::new(),
+            raft: None,
         }
     }
 
     /// Serves through the listener actor of `runtime`, whose builder installed a
     /// [`crate::TcpCluster`]: accepts connections on `listener` and serves the directories of
-    /// `registry` until the runtime stops. Returns the address it listens at.
+    /// `registry` until the runtime stops. Returns the address it listens at. When the cluster
+    /// actor runs a consensus on membership, its messages from other nodes go to it.
     ///
     /// # Errors
     ///
     /// Returns an error when the runtime has no listener actor or it serves already.
     pub async fn start(
-        self,
+        mut self,
         runtime: &RuntimeRef,
         listener: TcpListener,
         registry: ClusterRegistry,
     ) -> Result<SocketAddr, ClusterError> {
+        if let Ok(cluster) = runtime.local_addr::<ClusterVirtualActor>(&()) {
+            self.raft = cluster.send_local(GetRaftInbox.into()).await.ok().flatten();
+        }
         let actor = |err: &dyn std::fmt::Display| {
             ClusterError::Transport(format!("no listener actor: {err}"))
         };
@@ -135,6 +144,7 @@ impl TcpClusterServer {
         let served = Arc::new(Served {
             identity: self.identity,
             routes: self.routes,
+            raft: self.raft,
             inbound,
             next_connection: AtomicU64::new(0),
         });
@@ -303,7 +313,21 @@ async fn answer(frame: Frame, served: &Served, registry: &ClusterRegistry) -> Op
             };
             (Kind::MessageReply, body)
         }
-        Kind::DirectoryReply | Kind::MessageReply | Kind::Hello | Kind::HelloReply => {
+        Kind::Raft => {
+            let reply: Result<Vec<u8>, String> = match &served.raft {
+                Some(inbox) => inbox
+                    .deliver(payload.to_vec())
+                    .await
+                    .map_err(|err| err.to_string()),
+                None => Err("the node runs no consensus on membership".to_owned()),
+            };
+            (Kind::RaftReply, postcard::to_allocvec(&reply).ok()?)
+        }
+        Kind::DirectoryReply
+        | Kind::MessageReply
+        | Kind::Hello
+        | Kind::HelloReply
+        | Kind::RaftReply => {
             return None;
         }
     };

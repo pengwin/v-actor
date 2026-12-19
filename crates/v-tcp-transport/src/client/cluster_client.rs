@@ -4,7 +4,7 @@ use parking_lot::Mutex;
 use v_core::{
     cluster::{
         ClusterError, ClusterNode, DirectoryClient, DirectoryReply, DirectoryRequest, HostedReply,
-        MessageClient, NodeId,
+        MessageClient, NodeId, RaftClient,
     },
     message::{FromMessage, Message},
     runtime::RuntimeRef,
@@ -134,6 +134,26 @@ impl MessageClient for TcpClusterClient {
                 })
                 .await?;
             postcard::from_bytes(&frame.payload).map_err(|err| encoding(&err))
+        })
+    }
+}
+
+impl RaftClient for TcpClusterClient {
+    fn raft_call<'a>(
+        &'a self,
+        node: &'a ClusterNode,
+        request: Vec<u8>,
+    ) -> BoxedSendFuture<'a, Result<Vec<u8>, ClusterError>> {
+        Box::pin(async move {
+            let frame = self
+                .request(node, Kind::Raft, 0, |mut buf| {
+                    buf.extend_from_slice(&request);
+                    Ok(buf)
+                })
+                .await?;
+            postcard::from_bytes::<Result<Vec<u8>, String>>(&frame.payload)
+                .map_err(|err| encoding(&err))?
+                .map_err(ClusterError::Membership)
         })
     }
 }
