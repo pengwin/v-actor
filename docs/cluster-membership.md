@@ -63,21 +63,109 @@ as owner and before every message an instance handles.
 - Generation deduplication on a host across epochs is abstracted as "a delivered `Activate`
   creates nothing again".
 
-## Step 2 onwards: plan
+## Step 2: consensus on membership (done)
 
-### Consensus library
+Decisions: **openraft** 0.10.2 as the Raft library, a **limited set of voters** from the
+configuration with every other node a learner, and the Raft log **in memory**.
 
-Proposal: **openraft**. It is async (tokio), lets the application provide the network
-(`RaftNetwork`) and the storage (`RaftLogStorage`, `RaftStateMachine`), supports joint
-consensus for membership changes and learners, and is maintained (used by Databend and
-others). `raft-rs` (TiKV) is the alternative: battle-tested but lower level (a synchronous
-`RawNode` to drive by hand, protobuf messages), more code on our side. Writing our own Raft is
-out of scope.
+### Where it runs
 
-Raft runs over our TCP transport: new frame kinds for `AppendEntries`, `Vote` and
-`InstallSnapshot` with postcard payloads, sent through the existing `PeerActor` connections.
-The state machine is small: the membership (members with endpoints and incarnations, the
-epoch, leases), so snapshots are a few kilobytes.
+The crate `v-membership` holds the consensus; `v-core::cluster` holds only its interface
+(`MembershipConsensus`, `MembershipConsensusFactory`, `RaftClient`, `RaftInbox`,
+`Membership`), so v-core and v-runtime do not depend on openraft.
+
+- `ClusterActor` owns the consensus: its factory starts it when the actor is created
+  (`VRuntimeBuilder::with_cluster_membership`, or `TcpCluster::with_membership`), and
+  `on_shutdown` stops it.
+- Openraft runs with its `single-threaded` feature on the tokio runtime of the executor thread of
+  `ClusterActor` (the pinned actor's thread, a `current_thread` runtime with a `LocalSet`): its
+  tasks are spawned with `spawn_local` there, and the log and the state machine are shared
+  through `Rc`. This needs openraft's `tokio-rt` feature next to `serde` and `single-threaded`.
+  An `AsyncRuntime` over `v-async-runtime` was not possible: openraft's runtime needs `spawn`,
+  sleeping, timeouts, mpsc/oneshot/watch channels and a mutex, while `v-async-runtime` offers
+  only spawning of `Send` closures; the executors are tokio already, so `TokioRuntime` runs on
+  them as they are.
+- Messages from other nodes do not pass through the mailbox of `ClusterActor`: the transport
+  hands them to the `RaftInbox` it got from `GetRaftInbox` when the server started, a channel to
+  a task of the consensus on the same thread. A join that waits for the leader therefore holds
+  up no heartbeat.
+
+### Voters and learners
+
+`ClusterConfig::voters` are the voters: by default the first three nodes by id
+(`DEFAULT_VOTERS`), or a chosen set of 1 to 7 (`with_voters`). They are part of the
+fingerprint, so every node agrees on them or the handshake refuses it. Every voter starts the
+consensus with `initialize(voters)`, all with the same voters, so whichever does it first, they
+agree; the others' calls fail harmlessly.
+
+`JoinCluster` sends `Join(member)` to the leader (found from the metrics of the local node, or
+by asking each voter in turn, following `NotLeader` hints, for up to 10 s). The leader adds the
+node as a learner if Raft does not know it yet, promotes it if it is a configured voter that
+does not vote yet, and commits `Register(member)` with the incarnation of the node.
+`LeaveCluster` and `RemoveNode(node)` commit `Unregister(node)` and then take the node out of the
+voters (joint consensus) or the learners.
+
+### State machine and epochs
+
+The replicated state is `MembershipState`: the voters and learners as openraft keeps them, the
+registered members (node with endpoint, incarnation) and the epoch. The epoch is the log index
+of the last entry that changed the membership: a membership entry of openraft, a registration
+of a new incarnation or an unregistration. Every node applies the same log, so it gets the same
+epoch for the same membership, and epochs only grow. A blank entry of a new leader or a
+registration that repeats the registered incarnation is no change.
+
+After every applied change the consensus hands the `Membership { epoch, voters, learners,
+members }` to `ClusterActor` (`MembershipApplied`), which keeps it and passes it on to every
+listener registered with `SubscribeMembership`: this is the `MembershipChanged` broadcast. Who
+listens (the directories, to rebuild owners) is item 3 of the order below. `GetMembership`
+answers the leader known to the node and the current membership.
+
+### On the wire
+
+Raft messages are new TCP frame kinds, `Raft` and `RaftReply` (protocol version 2), on the
+connections of the peer actors. The payload is a postcard `RaftRequest`: `Append`, `Vote`,
+`PreVote`, `Snapshot` (the whole state machine, a few hundred bytes) and the membership changes
+`Join` and `Remove`; the answer a `RaftResponse`. Openraft's `AppendResult` is not
+serializable, so `AppendReply` carries it.
+
+The handshake keeps the configuration fingerprint as the identity of the cluster rather than a
+separate cluster id: which nodes may take part is still the configured node list, and the
+voters are part of it. The fingerprint is also the `cluster_name` of openraft. A cluster id that
+admits nodes outside the configuration belongs to joins of new nodes (item 4 of the order below).
+
+### In-memory log: what it means
+
+- A node that restarts comes back with an empty log and vote, as a new incarnation (the clock at
+  its start). A learner or a voter that restarts while the other voters keep a majority is
+  brought up to date by the leader (entries or a snapshot) and registers its new incarnation.
+- A voter that restarts lost its vote and log; this is safe only while the voters that kept
+  theirs are a majority of the voters. If a majority of voters restart, entries committed by
+  them can be lost and two leaders of the same term become possible. Restart voters one at a time
+  and only after they caught up.
+- A cluster that restarts as a whole starts again from its configuration: the voters initialize
+  a new log, epochs start again from the beginning, and nothing from before is kept. Epochs are
+  therefore only comparable within one run of the cluster; the owner rebuild must not let a barrier from an
+  earlier run outlive it (hosts restart too, so their barriers start empty).
+
+### Tests
+
+`crates/v-membership/tests/membership_tests.rs` runs four nodes in one process, each with its
+runtime and TCP transport on local ports: three voters and one learner elect a leader and agree
+on voters, learners and members; removing the learner and taking it back are two later epochs;
+when the leader stops, the two other voters elect one of them, which removes the stopped node.
+`state_machine/state_tests.rs` checks which entries start an epoch. The tests use real time
+(elections take about a second): a deterministic run with tokio's paused clock is possible,
+since openraft runs on tokio, but the TCP connections run on real I/O; it is left for the
+failure tests.
+
+### Not done in step 2
+
+- Leases, self-fencing and the failure detector (next step): a node that stopped stays a member
+  until someone sends `RemoveNode`.
+- Directories do not listen to the membership yet, and owners are still computed from the
+  configured node list.
+
+## Step 3 onwards: plan
 
 ### Membership state and owners
 
@@ -136,7 +224,8 @@ with no history but a barrier equal to the epoch it joined in.
 ### Order of the next steps
 
 1. Membership state machine and openraft in `ClusterActor`, Raft frames on the TCP transport,
-   in-memory log; static bootstrap from the configuration. Tests with nodes in one process.
+   in-memory log; static bootstrap from the configuration. Tests with nodes in one process
+   (done, step 2 above).
 2. Leases, self-fencing and the failure detector; `HostDown` by lease expiry.
 3. Epoch-tagged directory protocol, host barriers, owner rebuild and parked requests in
    `ClusterDirectory`, following `EpochSystem`.
@@ -146,10 +235,9 @@ with no history but a barrier equal to the epoch it joined in.
 
 ## Open questions
 
-1. Raft library: openraft (proposed) or raft-rs?
-2. Voters: every node, or a fixed set of 3 or 5 voters with the other nodes as learners?
-3. Raft log storage: in memory (a restart of the whole cluster starts again from the
-   configuration) or on disk?
+Settled: openraft as the library, a fixed set of voters with learners, the log in memory
+(step 2).
+
 4. Lease length and drift bound: for example a 10 s lease and 500 ms bound. Shorter leases make
    failover faster and self-fencing more frequent under load.
 5. Requests while an owner rebuilds: park them (proposed) or fail fast with a retry hint?

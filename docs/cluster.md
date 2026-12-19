@@ -70,7 +70,8 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
   opened again after it failed. All requests to a node share it; answers come back in any order,
   so a long `Watch` holds up nothing.
 - **Frames**: a 17-byte header (u32 length, u64 request id, u8 kind, u32 route) and the payload.
-  Kinds are a directory request, an `ask`, a `tell` and their answers. The route of a message is
+  Kinds are a directory request, an `ask`, a `tell`, a message of the consensus on membership
+  (`docs/cluster-membership.md`) and their answers. The route of a message is
   32-bit FNV-1a of the actor and message names, computed on both sides; the server refuses a
   second message type on a route that is taken.
 - **Payloads** are postcard over the same serde types: `PostcardCodec`, behind the `Codec` trait
@@ -79,9 +80,9 @@ endpoint is `host:port`, `TcpClusterClient` is the client and `TcpClusterServer`
 - **Writes**: one writer task per connection takes every frame that queued up while it was busy
   and writes them with one vectored write. Reads take frames out of one buffer without copying.
 - **Handshake**: the first frame of a connection is a `Hello` from the node that opened it:
-  the magic `VACT`, the protocol version (1), the codec (`postcard`), its node id and the
+  the magic `VACT`, the protocol version (2), the codec (`postcard`), its node id and the
   fingerprint of its cluster configuration (`ClusterConfig::fingerprint`, a hash of the sorted
-  members and their endpoints). The server answers with a `HelloReply`: `Welcome` with its own
+  members, their endpoints and the voters of the consensus on membership). The server answers with a `HelloReply`: `Welcome` with its own
   node id and the routes it serves, or `Rejected` with the reason, after which it closes the
   connection. It refuses a different magic, version or codec, a node that is no member of its
   configuration, and a different fingerprint; a first frame that is no `Hello`, or none within
