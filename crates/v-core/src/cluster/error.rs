@@ -14,6 +14,12 @@ pub enum ClusterError {
     /// The local node is not in the list of nodes.
     #[error("The local node {0} is not in the cluster")]
     UnknownLocalNode(NodeId),
+    /// The voters of the configuration are not a valid quorum.
+    #[error("Invalid voters: {0}")]
+    InvalidVoters(String),
+    /// The consensus on membership refused or could not carry out a change.
+    #[error("Membership change failed: {0}")]
+    Membership(String),
     /// A node that is not in the cluster was named.
     #[error("Node {0} is not in the cluster")]
     UnknownNode(NodeId),

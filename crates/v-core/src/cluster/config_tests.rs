@@ -120,7 +120,7 @@ fn test_fingerprint_is_shared_by_every_node(
         ClusterConfig::new(NodeId::new(local), nodes)
             .map(|config| config.fingerprint())
             .ok(),
-        Some(0x3a01_24c4_6091_e472)
+        Some(0x3d15_eeb1_77b5_e150)
     );
 }
 
@@ -143,4 +143,51 @@ fn test_fingerprint_changes_with_the_members(
             .ok(),
         Some(config.fingerprint())
     );
+}
+
+/// The nodes of the `config` fixture and `node-0`, which sorts first.
+#[fixture]
+fn four_nodes(mut nodes: Vec<ClusterNode>) -> Result<ClusterConfig, ClusterError> {
+    nodes.push(ClusterNode {
+        id: NodeId::new("node-0"),
+        endpoint: TransportEndpoint::from(("http", "node-0")),
+    });
+    ClusterConfig::new(NodeId::new("node-b"), nodes)
+}
+
+/// Without a choice, the first three nodes by id vote.
+#[rstest]
+fn test_the_first_nodes_vote_by_default(four_nodes: Result<ClusterConfig, ClusterError>) {
+    assert_eq!(
+        four_nodes.map(|config| config.voters().to_vec()).ok(),
+        Some(["node-0", "node-a", "node-b"].map(NodeId::new).to_vec())
+    );
+}
+
+/// The chosen voters are kept in id order, and change the fingerprint.
+#[rstest]
+fn test_chosen_voters_are_sorted_and_change_the_fingerprint(config: ClusterConfig) {
+    let fingerprint = config.fingerprint();
+    let chosen = config.with_voters(vec![NodeId::new("node-c"), NodeId::new("node-a")]);
+
+    let chosen = chosen.unwrap_or_else(|err| panic!("{err}"));
+    assert_eq!(
+        chosen.voters(),
+        ["node-a", "node-c"].map(NodeId::new).as_slice()
+    );
+    assert!(chosen.is_voter(&NodeId::new("node-c")));
+    assert!(!chosen.is_voter(&NodeId::new("node-b")));
+    assert_ne!(chosen.fingerprint(), fingerprint);
+}
+
+/// Voters must be nodes of the cluster, each listed once, and at least one.
+#[rstest]
+#[case::none(&[])]
+#[case::twice(&["node-a", "node-a"])]
+#[case::unknown(&["node-a", "node-d"])]
+fn test_config_rejects_invalid_voters(config: ClusterConfig, #[case] voters: &[&str]) {
+    assert!(matches!(
+        config.with_voters(voters.iter().map(|id| NodeId::new(id)).collect()),
+        Err(ClusterError::InvalidVoters(_))
+    ));
 }
