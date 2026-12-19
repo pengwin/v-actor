@@ -1,0 +1,103 @@
+use proptest::prelude::*;
+use rstest::{fixture, rstest};
+
+use super::{ClusterConfig, ClusterError, ClusterNode, NodeId};
+use crate::transport::TransportEndpoint;
+
+#[fixture]
+fn nodes() -> Vec<ClusterNode> {
+    ["node-a", "node-b", "node-c"]
+        .into_iter()
+        .map(|id| ClusterNode {
+            id: NodeId::new(id),
+            endpoint: TransportEndpoint::from(("http", id)),
+        })
+        .collect()
+}
+
+#[fixture]
+fn config(nodes: Vec<ClusterNode>) -> ClusterConfig {
+    ClusterConfig::new(NodeId::new("node-b"), nodes).unwrap_or_else(|err| panic!("{err}"))
+}
+
+#[rstest]
+fn test_config_knows_the_local_node(config: ClusterConfig) {
+    assert_eq!(config.local().as_str(), "node-b");
+    assert!(config.is_local(&NodeId::new("node-b")));
+    assert!(!config.is_local(&NodeId::new("node-a")));
+    assert_eq!(config.nodes().len(), 3);
+    assert!(config.node(&NodeId::new("node-c")).is_some());
+    assert!(config.node(&NodeId::new("node-d")).is_none());
+}
+
+#[rstest]
+fn test_config_needs_nodes() {
+    assert!(matches!(
+        ClusterConfig::new(NodeId::new("node-a"), Vec::new()),
+        Err(ClusterError::NoNodes)
+    ));
+}
+
+#[rstest]
+fn test_config_rejects_a_node_listed_twice(nodes: Vec<ClusterNode>) {
+    let twice = nodes.iter().chain(nodes.first()).cloned().collect();
+    assert!(matches!(
+        ClusterConfig::new(NodeId::new("node-a"), twice),
+        Err(ClusterError::DuplicateNode(id)) if id.as_str() == "node-a"
+    ));
+}
+
+#[rstest]
+fn test_config_rejects_an_unknown_local_node(nodes: Vec<ClusterNode>) {
+    assert!(matches!(
+        ClusterConfig::new(NodeId::new("node-d"), nodes),
+        Err(ClusterError::UnknownLocalNode(id)) if id.as_str() == "node-d"
+    ));
+}
+
+/// Keys spread evenly: each of three nodes owns a third of 30 000 keys, give or take 5 %.
+#[rstest]
+fn test_keys_spread_evenly(config: ClusterConfig) {
+    let mut owned = [0_u32; 3];
+    for key in 0..30_000_u64 {
+        let owner = config.owner_of_hash(super::key_hash("counter", key.to_string().as_bytes()));
+        if let Some(index) = config.nodes().iter().position(|node| node.id == owner.id) {
+            owned[index] += 1;
+        }
+    }
+    for count in owned {
+        assert!((9_500..=10_500).contains(&count), "{owned:?}");
+    }
+}
+
+proptest! {
+    /// The owner does not depend on the order of the nodes in the configuration, so nodes
+    /// whose configurations list the same nodes differently still agree.
+    #[test]
+    fn prop_owner_does_not_depend_on_node_order(key in any::<u64>(), rotation in 0_usize..3) {
+        let mut listed = nodes();
+        listed.rotate_left(rotation);
+        let rotated = ClusterConfig::new(NodeId::new("node-a"), listed);
+        prop_assert!(rotated.is_ok());
+        let original = config(nodes());
+        if let Ok(rotated) = rotated {
+            prop_assert_eq!(&rotated.owner_of_hash(key).id, &original.owner_of_hash(key).id);
+        }
+    }
+
+    /// Without one node only the keys that node owned move; every other key keeps its owner.
+    #[test]
+    fn prop_only_keys_of_a_removed_node_move(key in any::<u64>(), removed in 0_usize..3) {
+        let full = config(nodes());
+        let mut fewer = nodes();
+        let gone = fewer.remove(removed).id;
+        let local = fewer.first().map(|node| node.id.clone());
+        prop_assert!(local.is_some());
+        if let Some(Ok(smaller)) = local.map(|local| ClusterConfig::new(local, fewer)) {
+            let before = &full.owner_of_hash(key).id;
+            if *before != gone {
+                prop_assert_eq!(&smaller.owner_of_hash(key).id, before);
+            }
+        }
+    }
+}
