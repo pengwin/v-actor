@@ -1,9 +1,17 @@
-use crate::{NodeName, actors::node::NodeActorFactory, v_runtime::VRuntime};
+use std::sync::Arc;
+
+use crate::{
+    NodeName,
+    actors::{cluster::ClusterActorFactory, node::NodeActorFactory},
+    v_runtime::VRuntime,
+};
 use v_core::{
-    actor::{ActorParameters, ActorRunnerParameters},
+    actor::{ActorEnvelope, ActorFactory, ActorParameters, ActorRunnerParameters},
+    cluster::ClusterConfig,
     executor::{
         BoxedExecutorFactory, ExecutorName, name_literal, registry::ExecutorRegistryBuilder,
     },
+    message::HandleBy,
     registry::RegistryBuilder,
     transport::{ServerTransport, ZeroServerTransport},
 };
@@ -65,6 +73,39 @@ impl<S: ServerTransport> VRuntimeBuilder<S> {
             actor_registry,
             node_builder,
         }
+    }
+
+    /// Registers a system actor: it runs on the executor of the runtime, like the node and GC
+    /// actors, is never collected nor stopped for being idle, and stops with the runtime.
+    /// Address it with `RuntimeRef::local_addr`; it starts on its first message.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the actor is already registered.
+    #[must_use]
+    pub fn with_system_actor<T, F>(mut self, registration: T) -> Self
+    where
+        T: Into<ActorRunnerParameters<F>>,
+        F: ActorFactory,
+        ActorEnvelope<F::Actor>: HandleBy<F::Actor>,
+    {
+        let mut params: ActorRunnerParameters<F> = registration.into();
+        params.parameters.gc_period = None;
+        params.parameters.idle_timeout = None;
+        params.placement_strategy = None;
+        self.actor_registry = self.actor_registry.register_with_parameters(
+            RUNTIME_EXECUTOR_NAME.clone(),
+            params,
+            None,
+        );
+        self
+    }
+
+    /// Registers the [`ClusterActor`](crate::actors::cluster::ClusterActor) of the local node
+    /// of `config` as a system actor.
+    #[must_use]
+    pub fn with_cluster(self, config: Arc<ClusterConfig>) -> Self {
+        self.with_system_actor(ClusterActorFactory::new(config))
     }
 
     /// Registers actors for the given executor factory

@@ -26,6 +26,7 @@ mod hash;
 mod hash_tests;
 mod host;
 mod owner;
+mod peer;
 mod protocol;
 mod registry;
 
@@ -36,6 +37,7 @@ pub use config::{ClusterConfig, ClusterNode, NodeId};
 pub use directory::{ClusterDirectory, ClusterPlacement};
 pub use error::ClusterError;
 pub use hash::{key_hash, rendezvous_score};
+pub use peer::{PeerState, PeerStatus};
 pub use protocol::{
     DirectoryCommand, DirectoryReply, DirectoryRequest, HostedMessage, HostedReply,
 };
